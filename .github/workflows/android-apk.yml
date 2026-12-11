@@ -36,6 +36,7 @@ jobs:
         working-directory: apps/mobile
         run: |
           if [ ! -d "android" ]; then npx cap add android; fi
+          npx --yes @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#141413' --splashBackgroundColorDark '#141413'
           npx cap sync android
 
       - name: Assemble Android Debug APK

@@ -9,6 +9,7 @@ apps/desktop/bin/
 apps/desktop/release/
 apps/mobile/android/
 apps/mobile/ios/
+apps/mobile/release/
 engines/python/.venv/
 __pycache__/
 
