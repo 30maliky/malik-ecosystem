@@ -10,7 +10,6 @@ import { registerEngineIpc } from "./engineRunner";
 import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
 import { registerFizikIpc, stopFizikWatcher } from "./fizik";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
-import { resolveSafeChildPath } from "./security";
 import { registerTtsIpc } from "./tts";
 import { loadWindowState, trackWindowState } from "./windowState";
 
@@ -40,19 +39,40 @@ const STATIC_MIME: Record<string, string> = {
 function startLocalStaticServer(distDir: string): Promise<string> {
   if (localUiUrlPromise) return localUiUrlPromise;
 
-  localUiUrlPromise = new Promise<string>((resolve, reject) => {
+  const normalizedRoot = path.resolve(distDir);
+
+  localUiUrlPromise = new Promise<string>((resolve) => {
     const server = http.createServer((req, res) => {
-      const rawPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
-      const rel = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
-      let target: string | null = null;
+      let rawPath = "/";
       try {
-        target = resolveSafeChildPath(distDir, rel);
+        rawPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
       } catch {
-        target = null;
+        res.statusCode = 400;
+        res.end("Bad Request");
+        return;
       }
-      if (!target || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-        target = path.join(distDir, "index.html");
+
+      if (rawPath.includes("\0")) {
+        res.statusCode = 400;
+        res.end("Bad Request");
+        return;
       }
+
+      const rel = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
+      const candidate = path.resolve(normalizedRoot, rel);
+      const isInsideRoot =
+        candidate === normalizedRoot || candidate.startsWith(normalizedRoot + path.sep);
+
+      let target = isInsideRoot ? candidate : path.join(normalizedRoot, "index.html");
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        if (path.extname(rel)) {
+          res.statusCode = 404;
+          res.end("Not Found");
+          return;
+        }
+        target = path.join(normalizedRoot, "index.html");
+      }
+
       const ext = path.extname(target).toLowerCase();
       res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
       fs.createReadStream(target).pipe(res);
