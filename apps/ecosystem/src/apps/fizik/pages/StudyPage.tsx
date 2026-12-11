@@ -3,6 +3,7 @@ import { Badge, Button, MathExpression, OutlineTree, PageHeader, SectionCard, Sp
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { AppRuntimeContext } from "../../../core/types";
 import { buildTopicGlossary, MathBlock, MathGlossaryProvider, MathText } from "../components/MathText";
+import { BigPictureStudio, hasNativeDecisionTree } from "../components/BigPictureStudio";
 import { AnimationEmbed, CheckpointCard, MediaEmbed } from "../components/PhysicsBlocks";
 import { fizikActions, getTopicSections, useFizikStore } from "../store";
 import type { LessonBlock } from "../types";
@@ -250,6 +251,16 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
               );
 
             case "animation":
+              if (hasNativeDecisionTree(block.file)) {
+                return (
+                  <BigPictureStudio
+                    key={block.id}
+                    file={block.file}
+                    title={block.title}
+                    caption={block.caption}
+                  />
+                );
+              }
               return (
                 <AnimationEmbed
                   key={block.id}
