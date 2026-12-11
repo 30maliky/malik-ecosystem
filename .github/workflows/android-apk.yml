@@ -57,13 +57,18 @@ jobs:
 
       - name: Sync Capacitor Android
         working-directory: apps/mobile
-        env:
-          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           if [ ! -d "android" ]; then npx cap add android; fi
-          if [ -n "$GOOGLE_SERVICES_B64" ]; then
-            printf '%s' "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
-          fi
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android:scheme=\"com.malik.ecosystem\"")) {
+              const intent = "\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"com.malik.ecosystem\" android:host=\"auth\" />\n            </intent-filter>";
+              xml = xml.replace("</activity>", intent + "\n        </activity>");
+              fs.writeFileSync(p, xml, "utf8");
+            }
+          '
           npx --yes @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#141413' --splashBackgroundColorDark '#141413'
           npx cap sync android
 

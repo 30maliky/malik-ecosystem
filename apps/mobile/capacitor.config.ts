@@ -10,18 +10,14 @@ const config: CapacitorConfig = {
   webDir: "../ecosystem/dist",
   backgroundColor: "#141413",
   server: {
-    androidScheme: "https"
+    url: "https://malik-ecosystem.web.app",
+    androidScheme: "https",
+    cleartext: false
   },
   android: {
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false
-  },
-  plugins: {
-    FirebaseAuthentication: {
-      skipNativeAuth: false,
-      providers: ["google.com"]
-    }
   }
 };
 

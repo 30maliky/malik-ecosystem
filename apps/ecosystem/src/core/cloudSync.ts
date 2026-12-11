@@ -625,24 +625,88 @@ export const cloudSync = {
           Capacitor?: {
             isNativePlatform?: () => boolean;
             Plugins?: {
-              FirebaseAuthentication?: {
-                signInWithGoogle: () => Promise<{ credential?: { idToken?: string } }>;
-                signOut: () => Promise<void>;
+              Browser?: {
+                open: (opts: { url: string }) => Promise<void>;
+                close: () => Promise<void>;
+              };
+              App?: {
+                addListener: (
+                  event: "appUrlOpen",
+                  cb: (data: { url: string }) => void
+                ) => Promise<{ remove: () => Promise<void> }>;
               };
             };
           };
         }
       ).Capacitor;
       if (cap?.isNativePlatform?.()) {
-        const nativeAuth = cap.Plugins?.FirebaseAuthentication;
-        if (!nativeAuth) {
-          throw new Error("Native FirebaseAuthentication eklentisi bu APK derlemesinde bulunamadı.");
+        const browserPlugin = cap.Plugins?.Browser;
+        const appPlugin = cap.Plugins?.App;
+        if (!browserPlugin || !appPlugin) {
+          throw new Error("Mobil tarayıcı giriş eklentileri (Browser/App) bu APK derlemesinde bulunamadı.");
         }
-        const result = await nativeAuth.signInWithGoogle();
-        const idToken = result.credential?.idToken;
-        if (!idToken) {
-          throw new Error("Google girişinden kimlik belirteci (idToken) alınamadı.");
-        }
+
+        const nonce =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+        const idToken = await new Promise<string>((resolve, reject) => {
+          let settled = false;
+          let listenerHandle: { remove: () => Promise<void> } | null = null;
+          const cleanup = () => {
+            if (listenerHandle) {
+              void listenerHandle.remove().catch(() => undefined);
+              listenerHandle = null;
+            }
+          };
+
+          const timer = window.setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error("Tarayıcı girişi zaman aşımına uğradı."));
+          }, 180_000);
+
+          void appPlugin
+            .addListener("appUrlOpen", (data) => {
+              if (settled || !data?.url) return;
+              if (!data.url.startsWith("com.malik.ecosystem://auth")) return;
+              try {
+                const parsed = new URL(data.url);
+                const returnedState = parsed.searchParams.get("state");
+                const returnedToken = parsed.searchParams.get("id_token");
+                const returnedError = parsed.searchParams.get("error");
+                if (returnedState !== nonce) return;
+
+                settled = true;
+                window.clearTimeout(timer);
+                cleanup();
+                void browserPlugin.close().catch(() => undefined);
+
+                if (returnedToken) {
+                  resolve(returnedToken);
+                } else {
+                  reject(new Error(returnedError || "Google kimlik belirteci alınamadı."));
+                }
+              } catch {
+                // ignore malformed deep links
+              }
+            })
+            .then((handle) => {
+              listenerHandle = handle;
+              const authUrl = `https://malik-ecosystem.web.app/?mobile_auth_state=${encodeURIComponent(nonce)}`;
+              return browserPlugin.open({ url: authUrl });
+            })
+            .catch((err) => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timer);
+              cleanup();
+              reject(err instanceof Error ? err : new Error("Tarayıcı açılamadı."));
+            });
+        });
+
         const credential = GoogleAuthProvider.credential(idToken);
         await signInWithCredential(firebaseAuth, credential);
         return { ok: true };
@@ -673,6 +737,30 @@ export const cloudSync = {
       const msg = err instanceof Error ? err.message : "Google ile giriş başarısız.";
       setState({ status: "signed_out", error: msg });
       return { ok: false, error: msg };
+    }
+  },
+
+  async completeMobileExternalAuth(
+    authState: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    await initCloudSync();
+    if (!firebaseAuth) {
+      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
+    }
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(firebaseAuth, provider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = cred?.idToken;
+      if (!idToken) {
+        throw new Error("Google kimlik belirteci (idToken) alınamadı.");
+      }
+      const deepLink = `com.malik.ecosystem://auth?state=${encodeURIComponent(authState)}&id_token=${encodeURIComponent(idToken)}`;
+      window.location.href = deepLink;
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Google girişi başarısız." };
     }
   },
 

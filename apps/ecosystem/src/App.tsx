@@ -47,23 +47,36 @@ function getInitialTheme(): ThemeMode {
   return window.malikDesktop?.initialTheme === "dark" ? "dark" : "light";
 }
 
-function DesktopExternalAuthBridge({ port, authState }: { port: string; authState: string }) {
+function ExternalAuthBridge({
+  mode,
+  port,
+  authState
+}: {
+  mode: "desktop" | "mobile";
+  port?: string;
+  authState: string;
+}) {
   const [phase, setPhase] = useState<"idle" | "working" | "done" | "error">("idle");
   const [errorText, setErrorText] = useState<string | null>(null);
 
   async function handleContinue() {
     setPhase("working");
     setErrorText(null);
-    const res = await cloudSync.completeDesktopExternalAuth(port, authState);
+    const res =
+      mode === "mobile"
+        ? await cloudSync.completeMobileExternalAuth(authState)
+        : await cloudSync.completeDesktopExternalAuth(port || "41731", authState);
     if (res.ok) {
       setPhase("done");
-      setTimeout(() => {
-        try {
-          window.close();
-        } catch {
-          // Browser may block programmatic close
-        }
-      }, 900);
+      if (mode === "desktop") {
+        setTimeout(() => {
+          try {
+            window.close();
+          } catch {
+            // Browser may block programmatic close
+          }
+        }, 900);
+      }
     } else {
       setPhase("error");
       setErrorText(res.error ?? "Giriş tamamlanamadı.");
@@ -94,13 +107,15 @@ function DesktopExternalAuthBridge({ port, authState }: { port: string; authStat
         }}
       >
         <div style={{ fontSize: "0.75rem", letterSpacing: "0.08em", color: "var(--accent)", fontWeight: 600 }}>
-          MALIK ECOSYSTEM · MASAÜSTÜ GİRİŞİ
+          {mode === "mobile" ? "MALIK ECOSYSTEM · MOBİL GİRİŞ" : "MALIK ECOSYSTEM · MASAÜSTÜ GİRİŞİ"}
         </div>
         <h1 style={{ margin: 0, fontSize: "1.2rem" }}>Google Hesabınla Bağlan</h1>
         <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-muted)", lineHeight: 1.5 }}>
           {phase === "done"
-            ? "Giriş tamamlandı ve masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
-            : "Tarayıcındaki Google hesabını seçtiğinde Malik Ecosystem masaüstü uygulaması otomatik olarak senkronizasyona başlayacak."}
+            ? mode === "mobile"
+              ? "Giriş tamamlandı, Malik Ecosystem uygulamasına dönülüyor..."
+              : "Giriş tamamlandı ve masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
+            : "Tarayıcındaki Google hesabını seçtiğinde Malik Ecosystem otomatik olarak senkronizasyona başlayacak."}
         </p>
         {errorText && (
           <div style={{ fontSize: "0.85rem", color: "var(--danger)" }}>{errorText}</div>
@@ -121,18 +136,26 @@ function DesktopExternalAuthBridge({ port, authState }: { port: string; authStat
 }
 
 export function App() {
-  const desktopAuthParams = useMemo(() => {
+  const externalAuthParams = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
+    const mobileState = params.get("mobile_auth_state");
+    if (mobileState) {
+      return { mode: "mobile" as const, authState: mobileState };
+    }
     const port = params.get("desktop_auth_port");
     const authState = params.get("desktop_auth_state");
-    return port && authState ? { port, authState } : null;
+    if (port && authState) {
+      return { mode: "desktop" as const, port, authState };
+    }
+    return null;
   }, []);
 
-  if (desktopAuthParams) {
+  if (externalAuthParams) {
     return (
-      <DesktopExternalAuthBridge
-        port={desktopAuthParams.port}
-        authState={desktopAuthParams.authState}
+      <ExternalAuthBridge
+        mode={externalAuthParams.mode}
+        port={externalAuthParams.mode === "desktop" ? externalAuthParams.port : undefined}
+        authState={externalAuthParams.authState}
       />
     );
   }
