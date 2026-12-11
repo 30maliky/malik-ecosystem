@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   DataTable,
-  Input,
   SettingsList,
   Switch,
   Textarea,
@@ -58,8 +57,6 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
   const farscaState = useFarscaStore();
   const cloudState = useCloudSyncState();
   const [firebaseConfigInput, setFirebaseConfigInput] = useState("");
-  const [cloudEmail, setCloudEmail] = useState("");
-  const [cloudPassword, setCloudPassword] = useState("");
   const [cloudBusy, setCloudBusy] = useState(false);
   const [showConfigEditor, setShowConfigEditor] = useState(false);
 
@@ -276,26 +273,6 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     }
   }
 
-  async function handleCloudSignIn() {
-    if (!cloudEmail.trim() || !cloudPassword) {
-      toast({ title: "E-posta ve şifre gerekli", variant: "warning" });
-      return;
-    }
-    setCloudBusy(true);
-    const res = await cloudSync.signIn(cloudEmail, cloudPassword);
-    setCloudBusy(false);
-    if (res.ok) {
-      setCloudPassword("");
-      toast({ title: "Firebase oturumu açıldı, veriler eşitleniyor...", variant: "success" });
-    } else {
-      toast({
-        title: "Giriş başarısız",
-        description: res.error,
-        variant: "danger"
-      });
-    }
-  }
-
   async function handleCloudSyncNow() {
     setCloudBusy(true);
     await cloudSync.syncNow();
@@ -457,7 +434,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           )}
 
           {cloudState.configured && !showConfigEditor && !cloudState.userUid && (
-            <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "grid", gap: 10 }}>
               <div className="stg-path-box">
                 Proje: <strong>{cloudState.projectId}</strong>{" "}
                 ({cloudState.configSource === "env" ? "Derleme içi yapılandırma" : "Yerel yapılandırma"})
@@ -481,37 +458,6 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                     Yapılandırmayı Değiştir
                   </Button>
                 )}
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
-                <Input
-                  type="email"
-                  size="sm"
-                  value={cloudEmail}
-                  onChange={(e) => setCloudEmail(e.target.value)}
-                  placeholder="veya Firebase e-posta adresi"
-                  aria-label="Firebase e-posta"
-                />
-                <Input
-                  type="password"
-                  size="sm"
-                  value={cloudPassword}
-                  onChange={(e) => setCloudPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleCloudSignIn();
-                  }}
-                  placeholder="Şifre"
-                  aria-label="Firebase şifre"
-                />
-              </div>
-              <div className="stg-actions">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={cloudBusy}
-                  onClick={() => void handleCloudSignIn()}
-                >
-                  E-posta ile Giriş Yap
-                </Button>
               </div>
             </div>
           )}

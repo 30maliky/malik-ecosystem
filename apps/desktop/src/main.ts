@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
 import { registerDialogIpc } from "./dialogs";
@@ -9,10 +10,72 @@ import { registerEngineIpc } from "./engineRunner";
 import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
 import { registerFizikIpc, stopFizikWatcher } from "./fizik";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
+import { resolveSafeChildPath } from "./security";
 import { registerTtsIpc } from "./tts";
 import { loadWindowState, trackWindowState } from "./windowState";
 
 const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
+const LOCAL_UI_PORT = 41731;
+let localUiServer: http.Server | null = null;
+let localUiUrlPromise: Promise<string> | null = null;
+
+const STATIC_MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf"
+};
+
+function startLocalStaticServer(distDir: string): Promise<string> {
+  if (localUiUrlPromise) return localUiUrlPromise;
+
+  localUiUrlPromise = new Promise<string>((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const rawPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
+      const rel = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
+      let target: string | null = null;
+      try {
+        target = resolveSafeChildPath(distDir, rel);
+      } catch {
+        target = null;
+      }
+      if (!target || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        target = path.join(distDir, "index.html");
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
+      fs.createReadStream(target).pipe(res);
+    });
+
+    server.once("error", () => {
+      // Fallback to an ephemeral localhost port if LOCAL_UI_PORT is busy
+      server.listen(0, "127.0.0.1", () => {
+        const addr = server.address();
+        const port = typeof addr === "object" && addr ? addr.port : LOCAL_UI_PORT;
+        localUiServer = server;
+        resolve(`http://localhost:${port}`);
+      });
+    });
+
+    server.listen(LOCAL_UI_PORT, "127.0.0.1", () => {
+      localUiServer = server;
+      resolve(`http://localhost:${LOCAL_UI_PORT}`);
+    });
+  });
+
+  return localUiUrlPromise;
+}
 
 export interface DesktopUpdateStatus {
   state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
@@ -438,10 +501,46 @@ function createMainWindow(): BrowserWindow {
     window.show();
   });
 
-  // Open external HTTP(S) links in the OS default browser instead of spawning new Electron windows.
+  // Allow Firebase / Google OAuth popups inside a clean sandboxed Electron window,
+  // and open all other external HTTP(S) links in the OS default browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     try {
+      if (url === "about:blank") {
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            width: 520,
+            height: 660,
+            autoHideMenuBar: true,
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true
+            }
+          }
+        };
+      }
       const parsed = new URL(url);
+      const isAuthPopup =
+        parsed.hostname === "accounts.google.com" ||
+        parsed.hostname.endsWith(".firebaseapp.com") ||
+        parsed.hostname.endsWith(".web.app") ||
+        parsed.hostname === "localhost";
+      if (isAuthPopup) {
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            width: 520,
+            height: 660,
+            autoHideMenuBar: true,
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true
+            }
+          }
+        };
+      }
       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
         void shell.openExternal(url);
       }
@@ -452,16 +551,16 @@ function createMainWindow(): BrowserWindow {
   });
 
   if (app.isPackaged) {
-    const indexHtml = path.join(__dirname, "..", "web-dist", "index.html");
-    void window.loadFile(indexHtml);
+    const distDir = path.join(__dirname, "..", "web-dist");
+    void startLocalStaticServer(distDir).then((url) => window.loadURL(url));
     setTimeout(() => {
       void autoUpdater.checkForUpdates().catch(() => undefined);
     }, 3000);
   } else if (DEV_SERVER_URL) {
     void window.loadURL(DEV_SERVER_URL);
   } else {
-    const builtHtml = path.resolve(__dirname, "..", "..", "ecosystem", "dist", "index.html");
-    void window.loadFile(builtHtml);
+    const distDir = path.resolve(__dirname, "..", "..", "ecosystem", "dist");
+    void startLocalStaticServer(distDir).then((url) => window.loadURL(url));
   }
 
   return window;
@@ -483,6 +582,18 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
+    // Strip Electron token from User-Agent for Google OAuth so accounts.google.com allows Sign-In popups
+    const cleanChromeUa = session.defaultSession
+      .getUserAgent()
+      .replace(/\s*Electron\/[\d.]+/gi, "");
+    session.defaultSession.webRequest.onBeforeSendHeaders(
+      { urls: ["https://accounts.google.com/*", "https://*.firebaseapp.com/*"] },
+      (details, callback) => {
+        details.requestHeaders["User-Agent"] = cleanChromeUa;
+        callback({ requestHeaders: details.requestHeaders });
+      }
+    );
+
     await initDatabase();
     setupAutoUpdater();
     setupEcosystemIpc();

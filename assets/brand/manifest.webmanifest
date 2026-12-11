@@ -1,11 +1,11 @@
 {
-  "name": "Malik Design System",
+  "name": "Malik Ecosystem",
   "short_name": "Malik",
   "description": "Kişisel araçlar ekosistemi — Web, Masaüstü ve Mobil",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#e9e9e6",
-  "theme_color": "#FF9000",
+  "background_color": "#141413",
+  "theme_color": "#141413",
   "icons": [
     {
       "src": "./logo-circle.png",
