@@ -633,7 +633,7 @@ export const cloudSync = {
                 addListener: (
                   event: "appUrlOpen",
                   cb: (data: { url: string }) => void
-                ) => Promise<{ remove: () => Promise<void> }>;
+                ) => { remove: () => Promise<void> | void } | Promise<{ remove: () => Promise<void> | void }>;
               };
             };
           };
@@ -653,10 +653,10 @@ export const cloudSync = {
 
         const idToken = await new Promise<string>((resolve, reject) => {
           let settled = false;
-          let listenerHandle: { remove: () => Promise<void> } | null = null;
+          let listenerHandle: { remove: () => Promise<void> | void } | null = null;
           const cleanup = () => {
             if (listenerHandle) {
-              void listenerHandle.remove().catch(() => undefined);
+              void Promise.resolve(listenerHandle.remove()).catch(() => undefined);
               listenerHandle = null;
             }
           };
@@ -668,8 +668,8 @@ export const cloudSync = {
             reject(new Error("Tarayıcı girişi zaman aşımına uğradı."));
           }, 180_000);
 
-          void appPlugin
-            .addListener("appUrlOpen", (data) => {
+          void Promise.resolve(
+            appPlugin.addListener("appUrlOpen", (data) => {
               if (settled || !data?.url) return;
               if (!data.url.startsWith("com.malik.ecosystem://auth")) return;
               try {
@@ -693,6 +693,7 @@ export const cloudSync = {
                 // ignore malformed deep links
               }
             })
+          )
             .then((handle) => {
               listenerHandle = handle;
               const authUrl = `https://malik-ecosystem.web.app/?mobile_auth_state=${encodeURIComponent(nonce)}`;
