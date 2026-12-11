@@ -261,6 +261,21 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     }
   }
 
+  async function handleCloudGoogleSignIn() {
+    setCloudBusy(true);
+    const res = await cloudSync.signInWithGoogle();
+    setCloudBusy(false);
+    if (res.ok) {
+      toast({ title: "Google ile giriş yapıldı, veriler eşitleniyor...", variant: "success" });
+    } else {
+      toast({
+        title: "Google ile giriş başarısız",
+        description: res.error,
+        variant: "danger"
+      });
+    }
+  }
+
   async function handleCloudSignIn() {
     if (!cloudEmail.trim() || !cloudPassword) {
       toast({ title: "E-posta ve şifre gerekli", variant: "warning" });
@@ -442,31 +457,10 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           )}
 
           {cloudState.configured && !showConfigEditor && !cloudState.userUid && (
-            <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gap: 12 }}>
               <div className="stg-path-box">
                 Proje: <strong>{cloudState.projectId}</strong>{" "}
                 ({cloudState.configSource === "env" ? "Derleme içi yapılandırma" : "Yerel yapılandırma"})
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
-                <Input
-                  type="email"
-                  size="sm"
-                  value={cloudEmail}
-                  onChange={(e) => setCloudEmail(e.target.value)}
-                  placeholder="Firebase e-posta adresin"
-                  aria-label="Firebase e-posta"
-                />
-                <Input
-                  type="password"
-                  size="sm"
-                  value={cloudPassword}
-                  onChange={(e) => setCloudPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleCloudSignIn();
-                  }}
-                  placeholder="Şifren"
-                  aria-label="Firebase şifre"
-                />
               </div>
               <div className="stg-actions">
                 <Button
@@ -474,9 +468,9 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                   size="sm"
                   loading={cloudBusy}
                   leftIcon={<Cloud size={14} strokeWidth={1.8} />}
-                  onClick={() => void handleCloudSignIn()}
+                  onClick={() => void handleCloudGoogleSignIn()}
                 >
-                  Giriş Yap &amp; Eşitle
+                  Google ile Giriş Yap
                 </Button>
                 {cloudState.configSource !== "env" && (
                   <Button
@@ -487,6 +481,37 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                     Yapılandırmayı Değiştir
                   </Button>
                 )}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+                <Input
+                  type="email"
+                  size="sm"
+                  value={cloudEmail}
+                  onChange={(e) => setCloudEmail(e.target.value)}
+                  placeholder="veya Firebase e-posta adresi"
+                  aria-label="Firebase e-posta"
+                />
+                <Input
+                  type="password"
+                  size="sm"
+                  value={cloudPassword}
+                  onChange={(e) => setCloudPassword(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void handleCloudSignIn();
+                  }}
+                  placeholder="Şifre"
+                  aria-label="Firebase şifre"
+                />
+              </div>
+              <div className="stg-actions">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={cloudBusy}
+                  onClick={() => void handleCloudSignIn()}
+                >
+                  E-posta ile Giriş Yap
+                </Button>
               </div>
             </div>
           )}

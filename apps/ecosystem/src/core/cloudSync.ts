@@ -2,8 +2,11 @@ import { useSyncExternalStore } from "react";
 import { initializeApp, deleteApp, type FirebaseApp } from "firebase/app";
 import {
   getAuth,
+  GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type Auth,
   type Unsubscribe as AuthUnsubscribe,
@@ -610,6 +613,59 @@ export const cloudSync = {
     }
   },
 
+  async signInWithGoogle(): Promise<{ ok: boolean; error?: string }> {
+    if (!firebaseAuth) {
+      return { ok: false, error: "Önce Firebase yapılandırmasını kaydetmelisin." };
+    }
+    try {
+      setState({ status: "connecting", error: null });
+
+      const cap = (
+        window as Window & {
+          Capacitor?: {
+            isNativePlatform?: () => boolean;
+            Plugins?: {
+              FirebaseAuthentication?: {
+                signInWithGoogle: () => Promise<{ credential?: { idToken?: string } }>;
+                signOut: () => Promise<void>;
+              };
+            };
+          };
+        }
+      ).Capacitor;
+      if (cap?.isNativePlatform?.()) {
+        const nativeAuth = cap.Plugins?.FirebaseAuthentication;
+        if (!nativeAuth) {
+          throw new Error("Native FirebaseAuthentication eklentisi bu APK derlemesinde bulunamadı.");
+        }
+        const result = await nativeAuth.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (!idToken) {
+          throw new Error("Google girişinden kimlik belirteci (idToken) alınamadı.");
+        }
+        const credential = GoogleAuthProvider.credential(idToken);
+        await signInWithCredential(firebaseAuth, credential);
+        return { ok: true };
+      }
+
+      if (window.location.protocol === "file:") {
+        const msg =
+          "Google pop-up girişi yerel dosya (file://) modunda tarayıcı tarafından engelleniyor. Masaüstünde geliştirme sunucusundan (localhost) veya E-posta/Şifre ile giriş yapabilirsin.";
+        setState({ status: "signed_out", error: msg });
+        return { ok: false, error: msg };
+      }
+
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await signInWithPopup(firebaseAuth, provider);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Google ile giriş başarısız.";
+      setState({ status: "signed_out", error: msg });
+      return { ok: false, error: msg };
+    }
+  },
+
   async signIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
     if (!firebaseAuth) {
       return { ok: false, error: "Önce Firebase yapılandırmasını kaydetmelisin." };
@@ -628,6 +684,25 @@ export const cloudSync = {
   async signOut(): Promise<void> {
     if (!firebaseAuth) return;
     detachRealtimeListeners();
+    try {
+      const cap = (
+        window as Window & {
+          Capacitor?: {
+            isNativePlatform?: () => boolean;
+            Plugins?: {
+              FirebaseAuthentication?: {
+                signOut: () => Promise<void>;
+              };
+            };
+          };
+        }
+      ).Capacitor;
+      if (cap?.isNativePlatform?.()) {
+        await cap.Plugins?.FirebaseAuthentication?.signOut();
+      }
+    } catch {
+      // ignore native signOut errors
+    }
     await signOut(firebaseAuth);
   },
 
