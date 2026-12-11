@@ -1,10 +1,26 @@
 name: Build Android APK
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/ecosystem/**"
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - "packages/ui/**"
+      - "assets/brand/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -39,12 +55,40 @@ jobs:
           npx --yes @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#141413' --splashBackgroundColorDark '#141413'
           npx cap sync android
 
-      - name: Assemble Android Debug APK
+      - name: Restore persistent debug keystore
+        if: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "$HOME/.android"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+
+      - name: Assemble Android APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
+
+      - name: Prepare APK filename
+        run: cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk MalikEcosystem.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: malik-ecosystem-android-apk
-          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          path: MalikEcosystem.apk
+
+      - name: Publish rolling android-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          NOTES=$(printf 'Otomatik Android APK derlemesi.\n\n- **Commit:** `%s` — %s\n- **Tarih:** %s\n\nSabit imzalama anahtarı ile üretildiği için eski uygulamayı silmeden doğrudan üzerine kurabilirsiniz.' "$SHORT_SHA" "$COMMIT_MSG" "$BUILD_TIME")
+
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest MalikEcosystem.apk --clobber
+            gh release edit android-latest --title "Malik Ecosystem Android (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create android-latest MalikEcosystem.apk --title "Malik Ecosystem Android (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
