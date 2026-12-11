@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dönme Kinematiği: Açısal ve Doğrusal Büyüklükler</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c26;
+    --border: #2a3040;
+    --text: #eef1f7;
+    --text-muted: #9aa4b8;
+    --accent: #6c8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-size: 12.5px;
+    padding: 6px;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr 230px;
+    gap: 8px;
+    height: 100%;
+  }
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ctrl { margin-bottom: 7px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .ctrl label b { color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .readout {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .row { display: flex; justify-content: space-between; }
+  .val { font-weight: 700; }
+  .btns { display: flex; gap: 6px; margin-top: 8px; }
+  button {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div class="panel">
+    <div>
+      <div class="ctrl">
+        <label><span>Açısal Hız ω</span><b id="vw">2.0 rad/s</b></label>
+        <input id="sw" type="range" min="0" max="50" value="20" />
+      </div>
+      <div class="ctrl">
+        <label><span>Açısal İvme α</span><b id="va">0.5 rad/s²</b></label>
+        <input id="sa" type="range" min="-20" max="20" value="5" />
+      </div>
+      <div class="ctrl">
+        <label><span>Nokta Uzaklığı r</span><b id="vr">0.80 m</b></label>
+        <input id="sr" type="range" min="25" max="100" value="80" />
+      </div>
+      <div class="readout">
+        <div class="row"><span>Açı θ</span><span class="val" style="color:#e2e8f0" id="vth">0.0 rad (0°)</span></div>
+        <div class="row"><span>Teğetsel hız v = rω</span><span class="val" style="color:#22c55e" id="vv">1.60 m/s</span></div>
+        <div class="row"><span>Teğetsel ivme a_tan = rα</span><span class="val" style="color:#38bdf8" id="vatan">0.40 m/s²</span></div>
+        <div class="row"><span>Merkezcil ivme a_rad = ω²r</span><span class="val" style="color:#f97316" id="varad">3.20 m/s²</span></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="playBtn" class="primary">Duraklat</button>
+      <button id="resetBtn">Sıfırla</button>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const sw = document.getElementById('sw');
+const sa = document.getElementById('sa');
+const sr = document.getElementById('sr');
+const playBtn = document.getElementById('playBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+let running = true;
+let theta = 0;
+let omega = 2.0;
+let lastTime = null;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (typeof draw === 'function') draw();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function drawArrow(x1, y1, x2, y2, color, width = 2.4) {
+  const dx = x2 - x1, dy = y2 - y1;
+  if (Math.hypot(dx, dy) < 2) return;
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const h = 7;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - h * Math.cos(ang - 0.42), y2 - h * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - h * Math.cos(ang + 0.42), y2 - h * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const alpha = parseFloat(sa.value) / 10;
+  const r = parseFloat(sr.value) / 100;
+  const v = r * Math.abs(omega);
+  const atan = r * alpha;
+  const arad = omega * omega * r;
+
+  document.getElementById('vw').textContent = `${omega.toFixed(1)} rad/s`;
+  document.getElementById('va').textContent = `${alpha.toFixed(1)} rad/s²`;
+  document.getElementById('vr').textContent = `${r.toFixed(2)} m`;
+  const deg = ((theta * 180 / Math.PI) % 360 + 360) % 360;
+  document.getElementById('vth').textContent = `${theta.toFixed(1)} rad (${deg.toFixed(0)}°)`;
+  document.getElementById('vv').textContent = `${v.toFixed(2)} m/s`;
+  document.getElementById('vatan').textContent = `${atan.toFixed(2)} m/s²`;
+  document.getElementById('varad').textContent = `${arad.toFixed(2)} m/s²`;
+
+  const cx = w / 2, cy = h / 2 + 8;
+  const R = Math.min(w, h) * 0.38;
+
+  // Legend
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = '#9aa4b8';
+  ctx.fillText('Yeşil: v = rω   |   Mavi: a_tan = rα   |   Turuncu: a_rad = ω²r', 10, 17);
+
+  // Disk
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e2433';
+  ctx.fill();
+  ctx.strokeStyle = '#3b455e';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Reference +x axis
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + R + 16, cy);
+  ctx.stroke();
+  ctx.restore();
+
+  // Angle arc
+  const visTh = ((theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 24, 0, -visTh, true);
+  ctx.strokeStyle = '#6c8cff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Rotating spoke
+  const ux = Math.cos(-theta), uy = Math.sin(-theta);
+  const tx = Math.cos(-theta - Math.PI / 2), ty = Math.sin(-theta - Math.PI / 2);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + ux * R, cy + uy * R);
+  ctx.stroke();
+
+  // Orbit of selected point P
+  const rPx = R * r;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(108,140,255,0.25)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  const px = cx + ux * rPx;
+  const py = cy + uy * rPx;
+
+  // Vectors from P
+  const vLen = Math.min(v * 18, 70);
+  const vSign = omega >= 0 ? 1 : -1;
+  drawArrow(px, py, px + tx * vLen * vSign, py + ty * vLen * vSign, '#22c55e', 2.4);
+
+  const atanLen = Math.max(-55, Math.min(atan * 22, 55));
+  drawArrow(px, py, px + tx * atanLen, py + ty * atanLen, '#38bdf8', 2.2);
+
+  const aradLen = Math.min(arad * 6, rPx - 8);
+  drawArrow(px, py, px - ux * aradLen, py - uy * aradLen, '#f97316', 2.4);
+
+  // Point P
+  ctx.fillStyle = '#eef1f7';
+  ctx.beginPath();
+  ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6c8cff';
+  ctx.beginPath();
+  ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Center O
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function step(ts) {
+  if (lastTime === null) lastTime = ts;
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  if (running) {
+    const alpha = parseFloat(sa.value) / 10;
+    omega = Math.max(-6, Math.min(6, omega + alpha * dt));
+    sw.value = Math.round(Math.max(0, Math.min(50, Math.abs(omega) * 10)));
+    theta += omega * dt;
+  }
+  draw();
+  requestAnimationFrame(step);
+}
+
+sw.addEventListener('input', () => { omega = parseFloat(sw.value) / 10; draw(); });
+sa.addEventListener('input', draw);
+sr.addEventListener('input', draw);
+playBtn.addEventListener('click', () => {
+  running = !running;
+  playBtn.textContent = running ? 'Duraklat' : 'Oynat';
+});
+resetBtn.addEventListener('click', () => {
+  theta = 0;
+  omega = 2.0;
+  sw.value = 20;
+  sa.value = 5;
+  sr.value = 80;
+  running = true;
+  playBtn.textContent = 'Duraklat';
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

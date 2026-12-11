@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430">
+  <defs>
+    <linearGradient id="bg101" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="100%" stop-color="#0e1017"/>
+    </linearGradient>
+    <marker id="arrRed101" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#ef4444"/>
+    </marker>
+    <marker id="arrAmb101" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrGrn101" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="430" rx="16" fill="url(#bg101)" stroke="#232938" stroke-width="1.5"/>
+  <text x="490" y="36" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="800">10.1 TORK (DÖNDÜRME ETKİSİ) — ANAHTARI NEREDEN İTMELİSİN?</text>
+
+  <!-- CARD 1 -->
+  <g transform="translate(24, 58)">
+    <rect width="300" height="348" rx="14" fill="#171b25" stroke="#3b2025" stroke-width="1.5"/>
+    <rect x="16" y="14" width="268" height="32" rx="8" fill="#2a1519"/>
+    <text x="150" y="35" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">1. EKSENE DOĞRU İTME</text>
+
+    <g transform="translate(56, 152)">
+      <rect x="0" y="-11" width="150" height="22" rx="11" fill="#334155" stroke="#64748b" stroke-width="2"/>
+      <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="7" fill="#94a3b8"/>
+      <text x="0" y="36" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Vida (O)</text>
+      <line x1="202" y1="0" x2="154" y2="0" stroke="#ef4444" stroke-width="4.5" marker-end="url(#arrRed101)"/>
+      <text x="178" y="-14" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">F</text>
+      <text x="84" y="-36" text-anchor="middle" fill="#ef4444" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">✕</text>
+    </g>
+
+    <rect x="16" y="236" width="268" height="96" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="150" y="262" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="800">HİÇ DÖNMEZ (τ = 0)</text>
+    <text x="150" y="286" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5">Kuvvet doğrudan eksenden geçiyor.</text>
+    <text x="150" y="306" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">φ = 180° → sin 180° = 0</text>
+  </g>
+
+  <!-- CARD 2 -->
+  <g transform="translate(340, 58)">
+    <rect width="300" height="348" rx="14" fill="#171b25" stroke="#3c2f18" stroke-width="1.5"/>
+    <rect x="16" y="14" width="268" height="32" rx="8" fill="#2a2010"/>
+    <text x="150" y="35" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">2. YAKINDAN İTME</text>
+
+    <g transform="translate(72, 152)">
+      <rect x="0" y="-11" width="152" height="22" rx="11" fill="#334155" stroke="#64748b" stroke-width="2"/>
+      <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="7" fill="#94a3b8"/>
+      <text x="0" y="36" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Vida (O)</text>
+      <line x1="0" y1="-26" x2="54" y2="-26" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="27" y="-34" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Kısa r</text>
+      <line x1="54" y1="-10" x2="54" y2="54" stroke="#f59e0b" stroke-width="4.5" marker-end="url(#arrAmb101)"/>
+      <text x="72" y="42" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">F</text>
+    </g>
+
+    <rect x="16" y="236" width="268" height="96" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="150" y="262" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="800">ZOR DÖNER (KÜÇÜK τ)</text>
+    <text x="150" y="286" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5">Kuvvet kolu kısa olduğu için</text>
+    <text x="150" y="306" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">kapıyı menteşe dibinden itmek gibi!</text>
+  </g>
+
+  <!-- CARD 3 -->
+  <g transform="translate(656, 58)">
+    <rect width="300" height="348" rx="14" fill="#171b25" stroke="#1d3b2c" stroke-width="1.5"/>
+    <rect x="16" y="14" width="268" height="32" rx="8" fill="#11271d"/>
+    <text x="150" y="35" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">3. UZAKTAN VE DİK İTME</text>
+
+    <g transform="translate(72, 152)">
+      <rect x="0" y="-11" width="152" height="22" rx="11" fill="#334155" stroke="#64748b" stroke-width="2"/>
+      <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="7" fill="#94a3b8"/>
+      <text x="0" y="36" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Vida (O)</text>
+      <line x1="0" y1="-26" x2="144" y2="-26" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="72" y="-34" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">En uzun kol (r maks.)</text>
+      <rect x="132" y="11" width="12" height="12" fill="none" stroke="#4ade80" stroke-width="1.5"/>
+      <text x="114" y="27" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">90°</text>
+      <line x1="144" y1="-10" x2="144" y2="56" stroke="#22c55e" stroke-width="4.5" marker-end="url(#arrGrn101)"/>
+      <text x="162" y="42" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">F</text>
+    </g>
+
+    <rect x="16" y="236" width="268" height="96" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="150" y="262" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="800">KOLAY DÖNER (MAKS. τ)</text>
+    <text x="150" y="286" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5">En uçtan ve 90° dik bastığında:</text>
+    <text x="150" y="306" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">τ = r · F · sin 90° = r · F</text>
+  </g>
+</svg>

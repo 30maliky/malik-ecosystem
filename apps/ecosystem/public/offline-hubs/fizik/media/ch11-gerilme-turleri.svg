@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430">
+  <defs>
+    <linearGradient id="bg114" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="100%" stop-color="#0e1017"/>
+    </linearGradient>
+    <marker id="aBlu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="aGrn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="aAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="430" rx="16" fill="url(#bg114)" stroke="#232938" stroke-width="1.5"/>
+  <text x="490" y="36" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="18.5" font-weight="800">11.4 ÜÇ TEMEL ESNEKLİK DEFORMASYONU VE MODÜLLERİ (Y, B, S)</text>
+
+  <!-- CARD 1: YOUNG MODÜLÜ -->
+  <g transform="translate(22, 56)">
+    <rect width="302" height="350" rx="14" fill="#171b25" stroke="#24344d" stroke-width="1.5"/>
+    <rect x="14" y="14" width="274" height="30" rx="8" fill="#17253a"/>
+    <text x="151" y="34" text-anchor="middle" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">1. ÇEKME / BASMA (YOUNG, Y)</text>
+
+    <!-- Original rod dashed -->
+    <rect x="86" y="122" width="130" height="36" rx="4" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <!-- Stretched rod -->
+    <rect x="66" y="126" width="170" height="28" rx="4" fill="#1e3a5f" stroke="#60a5fa" stroke-width="2"/>
+    <!-- Cross section A -->
+    <ellipse cx="66" cy="140" rx="5" ry="14" fill="#3b82f6" opacity="0.6"/>
+    <text x="66" y="114" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Kesit A</text>
+
+    <!-- Force arrows -->
+    <line x1="62" y1="140" x2="22" y2="140" stroke="#60a5fa" stroke-width="4" marker-end="url(#aBlu)"/>
+    <text x="34" y="128" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="800">F⊥</text>
+    <line x1="240" y1="140" x2="280" y2="140" stroke="#60a5fa" stroke-width="4" marker-end="url(#aBlu)"/>
+    <text x="256" y="128" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="800">F⊥</text>
+
+    <!-- L0 and delta L -->
+    <line x1="86" y1="180" x2="216" y2="180" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="151" y="196" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">l₀</text>
+    <line x1="216" y1="180" x2="236" y2="180" stroke="#60a5fa" stroke-width="2.5"/>
+    <text x="228" y="196" text-anchor="middle" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="800">Δl</text>
+
+    <rect x="14" y="226" width="274" height="108" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="151" y="250" text-anchor="middle" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">Y = (F⊥ / A) / (Δl / l₀)</text>
+    <text x="151" y="274" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Gerilme: F⊥ / A   |   Gerinim: Δl / l₀</text>
+    <text x="151" y="296" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Uzama/kısalma direnci (Halat, kolon, kemik)</text>
+    <text x="151" y="318" text-anchor="middle" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Çelik: Y ≈ 2.0 × 10¹¹ Pa</text>
+  </g>
+
+  <!-- CARD 2: HACİM MODÜLÜ -->
+  <g transform="translate(339, 56)">
+    <rect width="302" height="350" rx="14" fill="#171b25" stroke="#1f3b2c" stroke-width="1.5"/>
+    <rect x="14" y="14" width="274" height="30" rx="8" fill="#12271e"/>
+    <text x="151" y="34" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">2. HACİM SIKIŞMASI (BULK, B)</text>
+
+    <!-- Original cube dashed -->
+    <rect x="101" y="96" width="100" height="88" rx="10" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="192" y="112" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">V₀</text>
+    <!-- Compressed cube -->
+    <rect x="115" y="110" width="72" height="60" rx="8" fill="#153c29" stroke="#22c55e" stroke-width="2"/>
+    <text x="151" y="144" text-anchor="middle" fill="#86efac" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800">V₀ - |ΔV|</text>
+
+    <!-- Pressure arrows from all sides -->
+    <line x1="151" y1="62" x2="151" y2="96" stroke="#22c55e" stroke-width="3.5" marker-end="url(#aGrn)"/>
+    <line x1="151" y1="214" x2="151" y2="182" stroke="#22c55e" stroke-width="3.5" marker-end="url(#aGrn)"/>
+    <line x1="58" y1="140" x2="98" y2="140" stroke="#22c55e" stroke-width="3.5" marker-end="url(#aGrn)"/>
+    <line x1="244" y1="140" x2="204" y2="140" stroke="#22c55e" stroke-width="3.5" marker-end="url(#aGrn)"/>
+    <text x="72" y="128" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800">Δp</text>
+    <text x="220" y="128" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800">Δp</text>
+
+    <rect x="14" y="226" width="274" height="108" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="151" y="250" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">B = − Δp / (ΔV / V₀)</text>
+    <text x="151" y="274" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Eksi işareti: Δp &gt; 0 iken ΔV &lt; 0 ⇒ B &gt; 0</text>
+    <text x="151" y="296" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Sıvı ve katıların her yönden basınç direnci</text>
+    <text x="151" y="318" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Sıkıştırılabilirlik: k = 1 / B (Pa⁻¹)</text>
+  </g>
+
+  <!-- CARD 3: KAYMA MODÜLÜ -->
+  <g transform="translate(656, 56)">
+    <rect width="302" height="350" rx="14" fill="#171b25" stroke="#3c2f18" stroke-width="1.5"/>
+    <rect x="14" y="14" width="274" height="30" rx="8" fill="#2a2010"/>
+    <text x="151" y="34" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">3. KAYMA / KESME (SHEAR, S)</text>
+
+    <!-- Original rectangle dashed -->
+    <rect x="86" y="102" width="110" height="84" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <!-- Sheared parallelogram -->
+    <polygon points="116,102 226,102 196,186 86,186" fill="#3a2810" stroke="#f59e0b" stroke-width="2"/>
+
+    <!-- Top force F|| right, bottom F|| left -->
+    <line x1="126" y1="88" x2="210" y2="88" stroke="#f59e0b" stroke-width="3.5" marker-end="url(#aAmb)"/>
+    <text x="168" y="79" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="800">F∥</text>
+    <line x1="184" y1="200" x2="100" y2="200" stroke="#f59e0b" stroke-width="3.5" marker-end="url(#aAmb)"/>
+    <text x="142" y="216" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="800">F∥</text>
+
+    <!-- x and h annotations -->
+    <line x1="86" y1="96" x2="116" y2="96" stroke="#fbbf24" stroke-width="2"/>
+    <text x="101" y="90" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800">x</text>
+    <text x="72" y="148" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">h</text>
+
+    <rect x="14" y="226" width="274" height="108" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="151" y="250" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">S = (F∥ / A) / (x / h)</text>
+    <text x="151" y="274" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Teğetsel kuvvetle şekil kayması (Hacim sabit!)</text>
+    <text x="151" y="296" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Kalın bir kitabı üst kapağından itmek gibi</text>
+    <text x="151" y="318" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Sıvı ve gazlarda S = 0 (şekil direnci yok)</text>
+  </g>
+</svg>

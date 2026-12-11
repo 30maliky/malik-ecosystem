@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" width="840" height="340" role="img" aria-label="Rampada devrilme sınırı üçgeni tan(theta) = w/h">
+  <defs>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+  </defs>
+  <rect width="840" height="340" rx="14" fill="#141412" stroke="#2c2c28" stroke-width="1.5"/>
+
+  <!-- LEFT PANEL: Tilted Block on Ramp -->
+  <text x="28" y="34" fill="#f3f2ee" font-family="system-ui, sans-serif" font-size="14" font-weight="700">1. Tam Devrilme Anı (Düşey Ok Alt Köşeden Geçer)</text>
+
+  <!-- Ground horizontal line -->
+  <line x1="40" y1="292" x2="430" y2="292" stroke="#44423c" stroke-width="2"/>
+
+  <!-- Ramp line at ~31 degrees (w/h = 0.6 => atan(0.6) = 31 deg) -->
+  <!-- Pivot corner C at (290, 224) -->
+  <line x1="65" y1="89" x2="404" y2="292" stroke="#6c8cff" stroke-width="3"/>
+  <!-- Angle theta at bottom right of ramp -->
+  <path d="M 352 292 A 52 52 0 0 1 360 266" fill="none" stroke="#f59e0b" stroke-width="2"/>
+  <text x="336" y="284" fill="#f59e0b" font-family="system-ui, sans-serif" font-size="14" font-weight="700">θ</text>
+
+  <!-- Tilted rectangle block (rotated +31 deg around bottom-right corner C = (290, 224)) -->
+  <!-- w = 108, h = 180 => w/2 = 54, h/2 = 90. tan(theta) = 54/90 = 0.6 => theta = 30.96 deg -->
+  <!-- So CM is DIRECTLY vertically above C! -->
+  <g transform="translate(290, 224) rotate(30.96)">
+    <!-- Block body -->
+    <rect x="-108" y="-180" width="108" height="180" rx="3" fill="rgba(245, 158, 11, 0.12)" stroke="#f59e0b" stroke-width="2.5"/>
+    <!-- Highlighted right triangle inside block: CM(-54,-90) -> MidBottom(-54,0) -> Corner(0,0) -->
+    <polygon points="-54,-90 -54,0 0,0" fill="rgba(52, 211, 153, 0.22)" stroke="#34d399" stroke-width="2"/>
+    <!-- Right angle marker at (-54, 0) -->
+    <polyline points="-54,-11 -43,-11 -43,0" fill="none" stroke="#34d399" stroke-width="1.5"/>
+    <!-- Labels inside rotated frame -->
+    <text x="-86" y="-42" fill="#34d399" font-family="system-ui, sans-serif" font-size="13" font-weight="700">h/2</text>
+    <text x="-38" y="16" fill="#34d399" font-family="system-ui, sans-serif" font-size="13" font-weight="700">w/2</text>
+    <!-- CM dot -->
+    <circle cx="-54" cy="-90" r="5.5" fill="#f87171" stroke="#fff" stroke-width="1.5"/>
+    <!-- Corner C dot -->
+    <circle cx="0" cy="0" r="5" fill="#f59e0b"/>
+  </g>
+
+  <!-- Vertical gravity arrow straight down from CM(290, 119) through Corner C(290, 224) -->
+  <!-- Distance CM to C = sqrt(54^2 + 90^2) = 104.95 -> CM is at (290, 224 - 105) = (290, 119) -->
+  <line x1="290" y1="125" x2="290" y2="278" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arr-red)"/>
+  <text x="302" y="114" fill="#f87171" font-family="system-ui, sans-serif" font-size="13" font-weight="700">CM (Ağırlık Merkezi)</text>
+  <text x="300" y="274" fill="#f87171" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Mg (tam köşeden!)</text>
+
+  <!-- Angle theta at CM inside the triangle -->
+  <text x="275" y="156" fill="#fde68a" font-family="system-ui, sans-serif" font-size="13" font-weight="700">θ</text>
+
+  <!-- RIGHT PANEL: Extracted Right Triangle + Formula -->
+  <line x1="455" y1="24" x2="455" y2="316" stroke="#2c2c28" stroke-width="1.5"/>
+
+  <text x="480" y="34" fill="#f3f2ee" font-family="system-ui, sans-serif" font-size="14" font-weight="700">2. O Yeşil Dik Üçgeni Dışarı Çıkar!</text>
+
+  <!-- Clean extracted right triangle -->
+  <polygon points="560,72 560,210 650,210" fill="rgba(52, 211, 153, 0.14)" stroke="#34d399" stroke-width="2.5"/>
+  <polyline points="560,196 574,196 574,210" fill="none" stroke="#34d399" stroke-width="1.8"/>
+  <circle cx="560" cy="72" r="5" fill="#f87171"/>
+  <circle cx="650" cy="210" r="5" fill="#f59e0b"/>
+
+  <text x="515" y="76" fill="#f87171" font-family="system-ui, sans-serif" font-size="12" font-weight="700">CM</text>
+  <text x="660" y="214" fill="#f59e0b" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Alt Köşe</text>
+  <text x="568" y="114" fill="#fde68a" font-family="system-ui, sans-serif" font-size="15" font-weight="700">θ</text>
+
+  <text x="488" y="146" fill="#34d399" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">Komşu = h/2</text>
+  <text x="566" y="232" fill="#34d399" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">Karşı = w/2</text>
+
+  <!-- Formula box -->
+  <rect x="480" y="252" width="332" height="62" rx="9" fill="#1d1d1a" stroke="rgba(245,158,11,0.4)" stroke-width="1.5"/>
+  <text x="498" y="278" fill="#fde68a" font-family="Georgia, serif" font-size="16" font-weight="700">tan θ = Karşı / Komşu = (w/2) / (h/2) = w / h</text>
+  <text x="498" y="301" fill="#b8b5ad" font-family="system-ui, sans-serif" font-size="12">Geniş (w büyük) ve alçak (h küçük) → zor devrilir!</text>
+</svg>

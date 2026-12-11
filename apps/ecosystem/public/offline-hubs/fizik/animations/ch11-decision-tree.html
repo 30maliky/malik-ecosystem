@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bölüm 11 — Karar Ağacı ve Soru Teşhis Sihirbazı</title>
+</head>
+<body>
+<style id="dt-local-style">
+  :root {
+    --dt-bg: var(--bg, #141413);
+    --dt-surface: var(--surface, #1c1c1a);
+    --dt-elevated: var(--surface-elevated, #242421);
+    --dt-border: var(--border, #2e2e2a);
+    --dt-border-strong: var(--border-strong, #3f3f39);
+    --dt-text: var(--text, #ededeb);
+    --dt-muted: var(--text-muted, #94948c);
+    --dt-accent: var(--accent, #FF9000);
+    --dt-accent-soft: var(--accent-soft, rgba(255, 144, 0, 0.14));
+    --dt-success: var(--success, #4fb481);
+    --dt-danger: var(--danger, #e06458);
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 580px !important;
+    overflow: hidden !important;
+    background: var(--dt-surface) !important;
+    color: var(--dt-text) !important;
+    font-family: "Inter Variable", Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif !important;
+    font-size: 13px !important;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #dt.wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    width: 100% !important;
+    height: 580px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--dt-surface) !important;
+    color: var(--dt-text) !important;
+    overflow: hidden !important;
+  }
+
+  #dt button {
+    flex: initial !important;
+    height: auto !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+  }
+
+  /* TOP BAR */
+  #dt .dt-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 46px;
+    padding: 0 14px;
+    background: var(--dt-surface);
+    border-bottom: 1px solid var(--dt-border);
+    flex-shrink: 0;
+  }
+
+  #dt .dt-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    max-width: 340px;
+  }
+
+  #dt .dt-search-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--dt-muted);
+    pointer-events: none;
+  }
+
+  #dt .dt-search {
+    width: 100%;
+    height: 30px;
+    padding: 0 28px 0 30px;
+    border-radius: 7px;
+    border: 1px solid var(--dt-border);
+    background: var(--dt-bg);
+    color: var(--dt-text);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+
+  #dt .dt-search::placeholder { color: var(--dt-muted); }
+  #dt .dt-search:focus { border-color: var(--dt-accent); }
+
+  #dt button.dt-search-clear {
+    position: absolute;
+    right: 6px;
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 4px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dt-muted) !important;
+    font-size: 14px !important;
+  }
+
+  #dt button.dt-search-clear:hover {
+    background: var(--dt-elevated) !important;
+    color: var(--dt-text) !important;
+  }
+
+  #dt .dt-wiz-status {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--dt-muted);
+  }
+
+  #dt .dt-wiz-status b { color: var(--dt-text); font-weight: 600; }
+
+  #dt .dt-seg {
+    display: inline-flex;
+    align-items: center;
+    background: var(--dt-bg);
+    border: 1px solid var(--dt-border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  #dt button.dt-seg-btn {
+    height: 26px !important;
+    padding: 0 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--dt-muted) !important;
+    white-space: nowrap !important;
+  }
+
+  #dt button.dt-seg-btn:hover { color: var(--dt-text) !important; }
+  #dt button.dt-seg-btn.active {
+    background: var(--dt-surface) !important;
+    border-color: var(--dt-border-strong) !important;
+    color: var(--dt-accent) !important;
+  }
+
+  /* MAIN 2-COLUMN LAYOUT */
+  #dt .dt-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    background: var(--dt-bg);
+  }
+
+  /* LEFT SIDEBAR */
+  #dt .dt-nav {
+    background: var(--dt-surface);
+    border-right: 1px solid var(--dt-border);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+
+  #dt .dt-nav::-webkit-scrollbar,
+  #dt .dt-detail::-webkit-scrollbar { width: 5px; }
+  #dt .dt-nav::-webkit-scrollbar-thumb,
+  #dt .dt-detail::-webkit-scrollbar-thumb {
+    background: var(--dt-border-strong);
+    border-radius: 99px;
+  }
+
+  #dt .dt-nav-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--dt-muted);
+    padding: 2px 6px 6px;
+  }
+
+  #dt .dt-branch { display: flex; flex-direction: column; }
+
+  #dt button.dt-branch-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 8px !important;
+    border-radius: 7px !important;
+    border: 1px solid transparent !important;
+    color: var(--dt-muted) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-align: left;
+  }
+
+  #dt button.dt-branch-btn:hover {
+    background: var(--dt-elevated) !important;
+    color: var(--dt-text) !important;
+  }
+
+  #dt button.dt-branch-btn.open {
+    background: var(--dt-elevated) !important;
+    border-color: var(--dt-border) !important;
+    color: var(--dt-text) !important;
+    font-weight: 600 !important;
+  }
+
+  #dt .dt-b-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  #dt .dt-b-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--dt-muted);
+  }
+  #dt button.dt-branch-btn.open .dt-b-num { color: var(--dt-accent); }
+  #dt .dt-b-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dt .dt-chev { width: 12px; height: 12px; color: var(--dt-muted); flex-shrink: 0; transition: transform 0.14s ease; }
+  #dt button.dt-branch-btn.open .dt-chev { transform: rotate(90deg); color: var(--dt-accent); }
+
+  #dt .dt-leaves {
+    margin: 3px 0 5px 12px;
+    padding-left: 10px;
+    border-left: 1px solid var(--dt-border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #dt button.dt-leaf-btn {
+    position: relative;
+    width: 100%;
+    padding: 6px 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    color: var(--dt-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.32 !important;
+    text-align: left;
+  }
+
+  #dt button.dt-leaf-btn::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 8px;
+    height: 1px;
+    background: var(--dt-border);
+  }
+
+  #dt button.dt-leaf-btn:hover {
+    background: var(--dt-elevated) !important;
+    color: var(--dt-text) !important;
+  }
+
+  #dt button.dt-leaf-btn.active {
+    background: var(--dt-accent-soft) !important;
+    border-color: color-mix(in srgb, var(--dt-accent) 45%, transparent) !important;
+    color: var(--dt-text) !important;
+    font-weight: 600 !important;
+  }
+
+  #dt button.dt-leaf-btn.active::before { background: var(--dt-accent); }
+
+  #dt .dt-empty {
+    padding: 18px 10px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--dt-muted);
+    border: 1px dashed var(--dt-border);
+    border-radius: 8px;
+    margin-top: 6px;
+  }
+
+  /* RIGHT DETAIL PANE */
+  #dt .dt-detail {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--dt-bg);
+  }
+
+  /* Section 1: Header + Plain Explanation + Clean Diagram */
+  #dt .dt-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  #dt .dt-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #dt .dt-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--dt-muted);
+  }
+
+  #dt .dt-diag-pill {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dt-accent);
+    background: var(--dt-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--dt-accent) 40%, transparent);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+
+  #dt .dt-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--dt-text);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  #dt .dt-summary {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+
+  #dt .dt-sum-row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 8px;
+    font-size: 12.2px;
+    line-height: 1.45;
+    color: var(--dt-text);
+  }
+
+  #dt .dt-sum-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dt-accent);
+    padding-top: 2px;
+  }
+
+  #dt .dt-schema {
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  #dt .dt-schema svg {
+    width: 100%;
+    height: 100%;
+    max-height: 104px;
+    display: block;
+  }
+
+  /* Section 2: REAL TYPESET MATH CARD */
+  #dt .dt-math-card {
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-left: 3px solid var(--dt-accent);
+    border-radius: 9px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #dt .dt-eq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #dt .dt-eq-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+
+  #dt .dt-eq-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dt-muted);
+  }
+
+  #dt .dt-eq-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  #dt .dt-eq-why {
+    font-size: 11.2px;
+    color: var(--dt-muted);
+    line-height: 1.35;
+  }
+
+  #dt .dt-eq {
+    display: block;
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+    font-size: 15.5px;
+    color: var(--dt-text);
+    line-height: 1.75;
+  }
+
+  #dt .dt-eq i { font-style: italic; }
+  #dt .dt-eq sub {
+    font-size: 0.68em;
+    font-style: normal;
+    vertical-align: -0.22em;
+    line-height: 0;
+  }
+  #dt .dt-eq sup {
+    font-size: 0.68em;
+    font-style: normal;
+    vertical-align: 0.42em;
+    line-height: 0;
+  }
+  #dt .dt-eq .m-op { margin: 0 5px; color: var(--dt-muted); font-style: normal; }
+  #dt .dt-eq .m-eq { margin: 0 7px; color: var(--dt-accent); font-weight: 700; font-style: normal; }
+  #dt .dt-eq .m-note {
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: 11px;
+    color: var(--dt-muted);
+    margin-left: 8px;
+  }
+
+  /* Real Stacked Fraction */
+  #dt .m-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    line-height: 1.15;
+    font-size: 0.88em;
+  }
+  #dt .m-num {
+    padding: 0 4px 2px;
+    border-bottom: 1.25px solid var(--dt-text);
+    text-align: center;
+  }
+  #dt .m-den {
+    padding: 2px 4px 0;
+    text-align: center;
+  }
+
+  /* Real Square Root Radical */
+  #dt .m-sqrt {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+    margin: 0 2px;
+  }
+  #dt .m-rad {
+    font-size: 1.3em;
+    line-height: 1;
+    margin-right: 1px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--dt-text);
+  }
+  #dt .m-rad-body {
+    border-top: 1.25px solid var(--dt-text);
+    padding: 2px 4px 0 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* Integral Sign */
+  #dt .m-int {
+    font-size: 1.35em;
+    line-height: 1;
+    margin-right: 2px;
+    color: var(--dt-accent);
+  }
+
+  /* Symbol Legend Chips */
+  #dt .dt-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--dt-border);
+  }
+
+  #dt .dt-leg-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--dt-muted);
+    background: var(--dt-bg);
+    border: 1px solid var(--dt-border);
+    border-radius: 5px;
+    padding: 2px 8px;
+  }
+
+  #dt .dt-leg-sym {
+    font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dt-text);
+  }
+
+  /* Section 3: Clean 2-Column Steps vs Mistakes */
+  #dt .dt-split {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 12px;
+  }
+
+  #dt .dt-box {
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-radius: 9px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #dt .dt-box.dont {
+    background: color-mix(in srgb, var(--dt-danger) 5%, var(--dt-surface));
+    border-color: color-mix(in srgb, var(--dt-danger) 28%, var(--dt-border));
+  }
+
+  #dt .dt-box-hdr {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  #dt .dt-box-hdr.do { color: var(--dt-success); }
+  #dt .dt-box-hdr.dont { color: var(--dt-danger); }
+  #dt .dt-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  #dt .dt-list { display: flex; flex-direction: column; gap: 7px; }
+
+  #dt .dt-item {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 7px;
+    font-size: 12.2px;
+    line-height: 1.48;
+    color: var(--dt-muted);
+  }
+
+  #dt .dt-item b { color: var(--dt-text); font-weight: 600; }
+  #dt .dt-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--dt-accent);
+    padding-top: 2px;
+  }
+  #dt .dt-x { font-size: 12.5px; font-weight: 700; color: var(--dt-danger); line-height: 1.3; }
+
+  /* Section 4: Subtle Exam Keywords Strip */
+  #dt .dt-signals-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 11px;
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-radius: 8px;
+  }
+
+  #dt .dt-sig-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--dt-muted);
+    margin-right: 2px;
+  }
+
+  #dt .dt-sig {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.8px;
+    color: var(--dt-text);
+    background: var(--dt-bg);
+    border: 1px solid var(--dt-border);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+
+  /* WIZARD VIEW */
+  #dt .dt-wiz {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    background: var(--dt-bg);
+    padding: 20px 28px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  #dt .dt-wiz.show { display: flex; }
+
+  #dt .dt-wiz-card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--dt-surface);
+    border: 1px solid var(--dt-border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  #dt .dt-wiz-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #dt .dt-wiz-step {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dt-accent);
+    background: var(--dt-accent-soft);
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+
+  #dt .dt-wiz-trail { display: flex; flex-wrap: wrap; gap: 5px; }
+  #dt .dt-trail-chip {
+    font-size: 11px;
+    color: var(--dt-muted);
+    background: var(--dt-bg);
+    border: 1px solid var(--dt-border);
+    border-radius: 5px;
+    padding: 2px 8px;
+  }
+
+  #dt .dt-wiz-q {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--dt-text);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  #dt .dt-wiz-hint { font-size: 12.2px; color: var(--dt-muted); line-height: 1.45; }
+
+  #dt .dt-wiz-opts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #dt .dt-wiz-opts.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  #dt button.dt-wiz-opt {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 12px 14px !important;
+    border-radius: 9px !important;
+    border: 1px solid var(--dt-border-strong) !important;
+    background: var(--dt-bg) !important;
+    text-align: left;
+  }
+
+  #dt button.dt-wiz-opt:hover {
+    border-color: var(--dt-accent) !important;
+    background: var(--dt-accent-soft) !important;
+  }
+
+  #dt .dt-opt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dt-text);
+  }
+
+  #dt .dt-opt-arr { color: var(--dt-accent); font-size: 13px; flex-shrink: 0; }
+  #dt .dt-opt-sub { font-size: 11.2px; color: var(--dt-muted); line-height: 1.38; }
+
+  #dt .dt-wiz-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--dt-border);
+  }
+
+  #dt button.dt-ghost-btn {
+    padding: 5px 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--dt-border) !important;
+    background: var(--dt-bg) !important;
+    color: var(--dt-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+  }
+
+  #dt button.dt-ghost-btn:hover {
+    border-color: var(--dt-border-strong) !important;
+    color: var(--dt-text) !important;
+  }
+
+  @media (max-width: 760px) {
+    #dt .dt-main { grid-template-columns: 190px minmax(0, 1fr); }
+    #dt .dt-head { grid-template-columns: 1fr; }
+    #dt .dt-schema { display: none; }
+    #dt .dt-split { grid-template-columns: 1fr; }
+    #dt .dt-wiz-opts, #dt .dt-wiz-opts.cols-3 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    #dt .dt-bar { height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    #dt .dt-search-wrap { max-width: 100%; flex-basis: 100%; }
+    #dt .dt-seg { width: 100%; }
+    #dt button.dt-seg-btn { flex: 1 !important; text-align: center; justify-content: center; }
+    #dt .dt-main { grid-template-columns: 1fr; grid-template-rows: 168px minmax(0, 1fr); }
+    #dt .dt-nav { border-right: none; border-bottom: 1px solid var(--dt-border); padding: 8px; }
+    #dt .dt-detail { padding: 12px; gap: 10px; }
+    #dt .dt-eq-row { grid-template-columns: 1fr; gap: 4px; }
+    #dt .dt-sum-row { grid-template-columns: 68px minmax(0, 1fr); }
+    #dt .dt-wiz { padding: 12px; }
+    #dt .dt-wiz-card { padding: 14px; }
+  }
+</style>
+
+<div id="dt" class="wrap">
+  <div class="dt-bar">
+    <div class="dt-search-wrap" id="dtSearchWrap">
+      <svg class="dt-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="dtSearch" class="dt-search" type="text" placeholder="Soru tipi veya kelime ara (kiriş, merdiven, Young, bulk)..." autocomplete="off" />
+      <button id="dtSearchClear" class="dt-search-clear" type="button" style="display:none" aria-label="Temizle">×</button>
+    </div>
+
+    <div class="dt-wiz-status" id="dtWizStatus">
+      <b>Teşhis Sihirbazı</b> · Soruda ne olduğunu seç, doğru stratejiyi hemen çıkaralım
+    </div>
+
+    <div class="dt-seg" role="tablist">
+      <button class="dt-seg-btn active" id="tabTree" type="button" role="tab" aria-selected="true" onclick="setView('tree')">Ağaç Haritası</button>
+      <button class="dt-seg-btn" id="tabWiz" type="button" role="tab" aria-selected="false" onclick="setView('wizard')">Teşhis Sihirbazı</button>
+    </div>
+  </div>
+
+  <div class="dt-main" id="treeView">
+    <aside class="dt-nav" id="treePane" aria-label="Soru Tipleri"></aside>
+    <main class="dt-detail" id="detailPane"></main>
+  </div>
+
+  <section class="dt-wiz" id="wizView" aria-label="Soru Teşhis Sihirbazı"></section>
+</div>
+
+<script>
+/* Unlock mouse wheel scrolling on scrollable inner panes */
+window.addEventListener('wheel', function (e) {
+  var el = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+  while (el && el !== document.documentElement) {
+    var oy = window.getComputedStyle(el).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+      e.stopImmediatePropagation();
+      return;
+    }
+    el = el.parentElement;
+  }
+}, { capture: true, passive: true });
+
+/* Real math typesetting helpers */
+const F = (n, d) => `<span class="m-frac"><span class="m-num">${n}</span><span class="m-den">${d}</span></span>`;
+const SQ = (x) => `<span class="m-sqrt"><span class="m-rad">√</span><span class="m-rad-body">${x}</span></span>`;
+const EQ = `<span class="m-eq">=</span>`;
+const PLUS = `<span class="m-op">+</span>`;
+const MINUS = `<span class="m-op">−</span>`;
+const INT = `<span class="m-int">∫</span>`;
+
+const SCHEMAS = {
+  'beam-cable': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="28" y1="10" x2="28" y2="86" stroke="var(--dt-border-strong)" stroke-width="2.5"/>
+    <circle cx="31" cy="58" r="3.5" fill="var(--dt-accent)"/>
+    <text x="8" y="61" fill="var(--dt-accent)" font-size="8" font-weight="700">vida</text>
+    <rect x="31" y="55" width="96" height="6" rx="2" fill="var(--dt-elevated)" stroke="var(--dt-text)" stroke-width="1.3"/>
+    <line x1="28" y1="22" x2="112" y2="55" stroke="var(--dt-success)" stroke-width="1.6"/>
+    <text x="72" y="33" fill="var(--dt-success)" font-size="8.5" font-weight="700">halat (T)</text>
+    <line x1="122" y1="61" x2="122" y2="84" stroke="var(--dt-danger)" stroke-width="1.6"/>
+    <polygon points="122,86 118.5,80 125.5,80" fill="var(--dt-danger)"/>
+    <text x="128" y="80" fill="var(--dt-danger)" font-size="8" font-weight="700">yük</text>
+    <line x1="78" y1="61" x2="78" y2="80" stroke="var(--dt-muted)" stroke-width="1.4"/>
+    <polygon points="78,82 75,77 81,77" fill="var(--dt-muted)"/>
+    <text x="58" y="88" fill="var(--dt-muted)" font-size="7.5">kiriş ağırlığı</text>
+  </svg>`,
+
+  'trapdoor': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="16" y1="74" x2="152" y2="74" stroke="var(--dt-border-strong)" stroke-width="1.5"/>
+    <circle cx="36" cy="72" r="3.5" fill="var(--dt-accent)"/>
+    <line x1="36" y1="72" x2="114" y2="38" stroke="var(--dt-text)" stroke-width="4" stroke-linecap="round"/>
+    <line x1="114" y1="38" x2="100" y2="10" stroke="var(--dt-success)" stroke-width="1.7"/>
+    <polygon points="99,8 98,15 104,12" fill="var(--dt-success)"/>
+    <text x="108" y="20" fill="var(--dt-success)" font-size="8.5" font-weight="700">dik ip (T)</text>
+    <line x1="75" y1="55" x2="75" y2="86" stroke="var(--dt-danger)" stroke-width="1.5"/>
+    <polygon points="75,88 72,82 78,82" fill="var(--dt-danger)"/>
+    <text x="80" y="86" fill="var(--dt-danger)" font-size="8" font-weight="700">ağırlık</text>
+    <text x="54" y="70" fill="var(--dt-muted)" font-size="8.5">θ</text>
+  </svg>`,
+
+  'ladder-smooth': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="126" y1="10" x2="126" y2="78" stroke="var(--dt-border-strong)" stroke-width="2"/>
+    <line x1="20" y1="78" x2="136" y2="78" stroke="var(--dt-border-strong)" stroke-width="2"/>
+    <line x1="56" y1="78" x2="126" y2="20" stroke="var(--dt-text)" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="126" y1="20" x2="98" y2="20" stroke="var(--dt-success)" stroke-width="1.6"/>
+    <polygon points="96,20 102,17 102,23" fill="var(--dt-success)"/>
+    <text x="76" y="16" fill="var(--dt-success)" font-size="8" font-weight="700">duvar iter (n₂)</text>
+    <line x1="56" y1="78" x2="84" y2="78" stroke="var(--dt-accent)" stroke-width="2"/>
+    <polygon points="86,78 80,75 80,81" fill="var(--dt-accent)"/>
+    <text x="54" y="90" fill="var(--dt-accent)" font-size="8" font-weight="700">zemin sürtünmesi</text>
+  </svg>`,
+
+  'ladder-both': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="126" y1="10" x2="126" y2="78" stroke="var(--dt-border-strong)" stroke-width="2"/>
+    <line x1="20" y1="78" x2="136" y2="78" stroke="var(--dt-border-strong)" stroke-width="2"/>
+    <line x1="56" y1="78" x2="126" y2="26" stroke="var(--dt-text)" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="126" y1="26" x2="126" y2="8" stroke="var(--dt-accent)" stroke-width="2"/>
+    <polygon points="126,6 123,12 129,12" fill="var(--dt-accent)"/>
+    <text x="131" y="18" fill="var(--dt-accent)" font-size="8" font-weight="700">f₂ ↑</text>
+    <line x1="56" y1="78" x2="84" y2="78" stroke="var(--dt-accent)" stroke-width="2"/>
+    <polygon points="86,78 80,75 80,81" fill="var(--dt-accent)"/>
+    <text x="58" y="90" fill="var(--dt-accent)" font-size="8" font-weight="700">f₁ → (iki yüzeyde!)</text>
+  </svg>`,
+
+  'tipping': `<svg viewBox="0 0 168 96" fill="none">
+    <rect x="20" y="46" width="128" height="6" rx="2" fill="var(--dt-elevated)" stroke="var(--dt-text)" stroke-width="1.3"/>
+    <polygon points="44,52 38,68 50,68" fill="var(--dt-surface)" stroke="var(--dt-muted)" stroke-width="1.3"/>
+    <polygon points="104,52 98,68 110,68" fill="var(--dt-accent-soft)" stroke="var(--dt-accent)" stroke-width="1.5"/>
+    <text x="28" y="80" fill="var(--dt-danger)" font-size="8" font-weight="700">N_A = 0</text>
+    <text x="92" y="80" fill="var(--dt-accent)" font-size="8" font-weight="700">B (pivot)</text>
+    <circle cx="136" cy="36" r="5" fill="var(--dt-accent)"/>
+    <line x1="136" y1="41" x2="136" y2="46" stroke="var(--dt-accent)" stroke-width="2"/>
+    <text x="116" y="25" fill="var(--dt-text)" font-size="8" font-weight="600">uçtaki kişi</text>
+  </svg>`,
+
+  'nonuniform': `<svg viewBox="0 0 168 96" fill="none">
+    <defs>
+      <linearGradient id="ng" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--dt-surface)"/>
+        <stop offset="100%" stop-color="var(--dt-accent)"/>
+      </linearGradient>
+    </defs>
+    <rect x="20" y="40" width="128" height="10" rx="3" fill="url(#ng)" stroke="var(--dt-text)" stroke-width="1.2"/>
+    <circle cx="106" cy="45" r="3.5" fill="var(--dt-bg)" stroke="var(--dt-text)" stroke-width="1.5"/>
+    <line x1="106" y1="50" x2="106" y2="74" stroke="var(--dt-danger)" stroke-width="1.6"/>
+    <polygon points="106,76 102.5,70 109.5,70" fill="var(--dt-danger)"/>
+    <text x="86" y="88" fill="var(--dt-danger)" font-size="8" font-weight="700">ağırlık sağa kaymış</text>
+    <text x="22" y="31" fill="var(--dt-muted)" font-size="8">hafif uç</text>
+    <text x="112" y="31" fill="var(--dt-accent)" font-size="8" font-weight="700">ağır uç</text>
+  </svg>`,
+
+  'young-basic': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="56" y1="12" x2="112" y2="12" stroke="var(--dt-border-strong)" stroke-width="2.5"/>
+    <rect x="79" y="12" width="10" height="44" fill="var(--dt-elevated)" stroke="var(--dt-text)" stroke-width="1.3"/>
+    <rect x="79" y="56" width="10" height="16" fill="var(--dt-accent-soft)" stroke="var(--dt-accent)" stroke-width="1.3" stroke-dasharray="2 2"/>
+    <line x1="84" y1="72" x2="84" y2="88" stroke="var(--dt-danger)" stroke-width="1.8"/>
+    <polygon points="84,90 80.5,84 87.5,84" fill="var(--dt-danger)"/>
+    <text x="95" y="38" fill="var(--dt-muted)" font-size="8.5">ilk boy l₀</text>
+    <text x="95" y="67" fill="var(--dt-accent)" font-size="8.5" font-weight="700">uzama Δl</text>
+    <text x="93" y="88" fill="var(--dt-danger)" font-size="8" font-weight="700">çekme F</text>
+  </svg>`,
+
+  'spider-vol': `<svg viewBox="0 0 168 96" fill="none">
+    <rect x="24" y="20" width="52" height="14" rx="3" fill="var(--dt-elevated)" stroke="var(--dt-text)" stroke-width="1.3"/>
+    <text x="84" y="30" fill="var(--dt-muted)" font-size="8.5">ilk: kalın (A₀, L₀)</text>
+    <rect x="24" y="54" width="104" height="7" rx="2" fill="var(--dt-accent-soft)" stroke="var(--dt-accent)" stroke-width="1.4"/>
+    <text x="24" y="76" fill="var(--dt-accent)" font-size="8.5" font-weight="700">uzayınca incelir (hacim sabit)</text>
+  </svg>`,
+
+  'stress-graph': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="26" y1="78" x2="152" y2="78" stroke="var(--dt-border-strong)" stroke-width="1.3"/>
+    <line x1="26" y1="78" x2="26" y2="14" stroke="var(--dt-border-strong)" stroke-width="1.3"/>
+    <path d="M26 78 L66 30 Q92 22 134 32" stroke="var(--dt-accent)" stroke-width="2" fill="none"/>
+    <circle cx="66" cy="30" r="3" fill="var(--dt-success)"/>
+    <text x="6" y="20" fill="var(--dt-text)" font-size="8.5" font-weight="700">σ</text>
+    <text x="148" y="88" fill="var(--dt-muted)" font-size="8.5">ε</text>
+    <text x="32" y="42" fill="var(--dt-success)" font-size="8" font-weight="700">eğim = Y</text>
+    <text x="86" y="46" fill="var(--dt-muted)" font-size="7.5">plastik bölge</text>
+  </svg>`,
+
+  'bulk': `<svg viewBox="0 0 168 96" fill="none">
+    <rect x="56" y="26" width="56" height="44" rx="6" fill="var(--dt-elevated)" stroke="var(--dt-border-strong)" stroke-dasharray="3 2" stroke-width="1.3"/>
+    <rect x="66" y="34" width="36" height="28" rx="4" fill="var(--dt-accent-soft)" stroke="var(--dt-accent)" stroke-width="1.5"/>
+    <line x1="30" y1="48" x2="52" y2="48" stroke="var(--dt-accent)" stroke-width="1.6"/>
+    <polygon points="54,48 48,45 48,51" fill="var(--dt-accent)"/>
+    <line x1="138" y1="48" x2="116" y2="48" stroke="var(--dt-accent)" stroke-width="1.6"/>
+    <polygon points="114,48 120,45 120,51" fill="var(--dt-accent)"/>
+    <line x1="84" y1="8" x2="84" y2="23" stroke="var(--dt-accent)" stroke-width="1.6"/>
+    <polygon points="84,25 81,19 87,19" fill="var(--dt-accent)"/>
+    <text x="48" y="86" fill="var(--dt-muted)" font-size="8">her yönden basınç → hacim küçülür</text>
+  </svg>`,
+
+  'shear': `<svg viewBox="0 0 168 96" fill="none">
+    <line x1="26" y1="74" x2="142" y2="74" stroke="var(--dt-border-strong)" stroke-width="2"/>
+    <polygon points="52,74 112,74 128,32 68,32" fill="var(--dt-elevated)" stroke="var(--dt-text)" stroke-width="1.5"/>
+    <line x1="52" y1="32" x2="52" y2="74" stroke="var(--dt-muted)" stroke-width="1" stroke-dasharray="2 2"/>
+    <line x1="68" y1="24" x2="118" y2="24" stroke="var(--dt-accent)" stroke-width="1.8"/>
+    <polygon points="120,24 114,21 114,27" fill="var(--dt-accent)"/>
+    <text x="72" y="18" fill="var(--dt-accent)" font-size="8.5" font-weight="700">yandan kuvvet F</text>
+    <text x="55" y="28" fill="var(--dt-success)" font-size="8" font-weight="700">x</text>
+    <text x="38" y="56" fill="var(--dt-muted)" font-size="8.5">h</text>
+  </svg>`
+};
+
+const TREE = [
+  {
+    id: 'hinge-beam',
+    num: '01',
+    title: 'Vidalı Kiriş, Halat & Kapak',
+    leaves: [
+      {
+        id: 'beam-cable',
+        short: 'Duvara Vidalı Kiriş + Halat',
+        event: 'Bir ucundan duvara vidalı (menteşeli) bir direk/kiriş var; düşmemesi için üstten bir halat tutuyor ve ucuna tabela/yük asılı.',
+        asks: 'Halattaki gerilme kuvvetini (T) ve duvardaki vidanın kirişe uyguladığı yatay/düşey kuvvetleri (Rₓ, Rᵧ) sorar.',
+        signals: ['hinged beam / strut', 'cable tension', 'hinge force'],
+        equations: [
+          {
+            lbl: '1. Vidadan Tork',
+            why: 'Vidaya göre yukarı döndüren halat = Aşağı deviren kiriş ve yük ağırlığı',
+            html: `<i>T</i> · <i>l</i><sub>T</sub> ${EQ} <i>W</i><sub>kiriş</sub> · ${F('<i>L</i>', '2')} cos <i>θ</i> ${PLUS} <i>W</i><sub>yük</sub> · <i>L</i> cos <i>θ</i>`
+          },
+          {
+            lbl: '2. Vida Kuvveti',
+            why: 'Sistem kıpırdamadığı için sağa çeken = sola çeken, yukarı çeken = aşağı çeken',
+            html: `<i>R</i><sub>x</sub> ${EQ} <i>T</i><sub>x</sub> &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>R</i><sub>y</sub> ${EQ} <i>W</i><sub>kiriş</sub> ${PLUS} <i>W</i><sub>yük</sub> ${MINUS} <i>T</i><sub>y</sub>`
+          }
+        ],
+        legend: [
+          ['T', 'halat gerilmesi'],
+          ['l<sub>T</sub>', 'halatın vidaya dik kolu'],
+          ['W', 'ağırlık (Mg)'],
+          ['R<sub>x</sub>, R<sub>y</sub>', 'vidanın yatay ve düşey tepkisi']
+        ],
+        dos: [
+          '<b>Önce vidayı dönme noktası (pivot) seç:</b> Bilinmeyen R<sub>x</sub> ve R<sub>y</sub> tam vidadan geçtiği için denklemden düşer, tek adımda T çıkar.',
+          '<b>Kirişin kendi ağırlığını tam ortasına (L/2) koy:</b> "Uniform beam" yazıyorsa kirişin kendi ağırlığını asla unutma.',
+          '<b>T\'yi bulunca kuvvetleri eşitle:</b> Yatay ve düşey dengeden R<sub>x</sub> ile R<sub>y</sub> doğrudan gelir.'
+        ],
+        donts: [
+          '<b>Vida kuvvetini sadece yukarı sanma:</b> Halat kirişi duvara doğru çektiği için vida hem yatay (R<sub>x</sub>) hem düşey (R<sub>y</sub>) kuvvet uygular.',
+          '<b>R<sub>y</sub>\'yi direkt toplam ağırlık alma:</b> Halatın yukarı taşıdığı payı (T<sub>y</sub>) mutlaka çıkarmalısın.'
+        ]
+      },
+      {
+        id: 'trapdoor',
+        short: 'İple Açık Tutulan Kapak (Trapdoor)',
+        event: 'Bir ucundan menteşeli bir yer kapağı θ açısıyla açık tutuluyor ve kapağın ucundan kapağa DİK bir ip çekiyor.',
+        asks: 'İpteki gerilmeyi (T) ve menteşenin kapağa uyguladığı kuvvetin bileşenlerini sorar.',
+        signals: ['trapdoor', 'rope perpendicular to door', 'hinge force'],
+        equations: [
+          {
+            lbl: '1. Tork Dengesi',
+            why: 'İp kapağa dik olduğu için kuvvet kolu doğrudan kapağın tam boyudur (L)',
+            html: `<i>T</i> · <i>L</i> ${EQ} <i>M</i><i>g</i> · ${F('<i>L</i>', '2')} cos <i>θ</i> &nbsp;&nbsp;⇒&nbsp;&nbsp; <i>T</i> ${EQ} ${F('1', '2')}<i>M</i><i>g</i> cos <i>θ</i>`
+          },
+          {
+            lbl: '2. Menteşe Kuvveti',
+            why: 'Kapak eğik olduğundan ona dik olan ipin hem yatay hem düşey payı vardır',
+            html: `<i>F</i><sub>x</sub> ${EQ} <i>T</i> sin <i>θ</i> &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>F</i><sub>y</sub> ${EQ} <i>M</i><i>g</i> ${MINUS} <i>T</i> cos <i>θ</i>`
+          }
+        ],
+        legend: [
+          ['T', 'ipteki çekme kuvveti'],
+          ['M', 'kapağın kütlesi'],
+          ['θ', 'kapağın yerle yaptığı açı'],
+          ['F<sub>x</sub>, F<sub>y</sub>', 'menteşe kuvveti']
+        ],
+        dos: [
+          '<b>Menteşeyi pivot seç:</b> İp kapağa 90° dik olduğu için tork denklemi tek satırda biter ve L\'ler sadeleşir.',
+          '<b>İpin açısına dikkat et:</b> Kapak yatayla θ yapıyorsa, ona dik olan ip düşeyle θ açısı yapar.'
+        ],
+        donts: [
+          '<b>İp kapağa dik diye yatay bileşeni sıfır sanma:</b> Kapak eğik durduğu için ip de eğiktir (hem T<sub>x</sub> hem T<sub>y</sub> vardır).',
+          '<b>Ağırlığın kolunu direkt L/2 alma:</b> Yatay izdüşüm (L/2)·cos θ kullanılmalıdır.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'ladder',
+    num: '02',
+    title: 'Duvara Yaslı Merdiven',
+    leaves: [
+      {
+        id: 'ladder-smooth',
+        short: 'Kaygan Duvar + Pürüzlü Zemin',
+        event: 'Kaygan (sürtünmesiz) bir duvara yaslı merdiven ve üstüne tırmanan bir kişi var. Merdivenin kaymamasını sadece yerdeki sürtünme önlüyor.',
+        asks: 'Zemin ve duvar tepkilerini, sürtünme kuvvetini ya da kaymaması için gereken en küçük sürtünme katsayısını (μ_min) sorar.',
+        signals: ['frictionless wall', 'ladder', 'minimum coefficient', 'person climbs'],
+        equations: [
+          {
+            lbl: '1. Kuvvet Dengesi',
+            why: 'Duvar sürtünmesizse tüm ağırlığı yer taşır; duvarın itmesini de yer sürtünmesi tutar',
+            html: `<i>n</i><sub>1</sub> ${EQ} <i>W</i><sub>merdiven</sub> ${PLUS} <i>W</i><sub>kişi</sub> &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>f</i><sub>s</sub> ${EQ} <i>n</i><sub>2</sub>`
+          },
+          {
+            lbl: '2. Alt Uçtan Tork',
+            why: 'Alt ucu pivot seçince yer kuvvetleri elenir; duvarın itmesi (n₂) tek adımda çıkar',
+            html: `<i>n</i><sub>2</sub> · <i>L</i> sin <i>θ</i> ${EQ} <i>W</i><sub>merdiven</sub> ${F('<i>L</i>', '2')} cos <i>θ</i> ${PLUS} <i>W</i><sub>kişi</sub> <i>d</i> cos <i>θ</i> &nbsp;⇒&nbsp; <i>μ</i><sub>min</sub> ${EQ} ${F('<i>f</i><sub>s</sub>', '<i>n</i><sub>1</sub>')}`
+          }
+        ],
+        legend: [
+          ['n<sub>1</sub>', 'yerin yukarı itmesi'],
+          ['n<sub>2</sub>', 'duvarın yatay itmesi'],
+          ['f<sub>s</sub>', 'yer sürtünmesi'],
+          ['d', 'kişinin alt uçtan uzaklığı']
+        ],
+        dos: [
+          '<b>Alt ucu pivot seç:</b> Bilinmeyen n<sub>1</sub> ve f<sub>s</sub> tam oradan geçtiği için yok olur, doğrudan duvar tepkisi n<sub>2</sub> çıkar.',
+          '<b>Kişi yukarı tırmandıkça:</b> d büyür → n<sub>2</sub> ve sürtünme f<sub>s</sub> artar ama yer tepkisi n<sub>1</sub> HEP SABİT kalır.',
+          '<b>En küçük sürtünme katsayısı:</b> En son μ<sub>min</sub> = f<sub>s</sub> / n<sub>1</sub> oranından bulunur.'
+        ],
+        donts: [
+          '<b>Kişi tırmandıkça n<sub>1</sub> artar sanma:</b> Duvar kaygansa yer her zaman toplam ağırlığı (W<sub>m</sub> + W<sub>k</sub>) taşır.',
+          '<b>Kayma sınırında değilken f<sub>s</sub> = μ<sub>s</sub>n<sub>1</sub> yazma:</b> Sürtünme önce torktan (n<sub>2</sub>) bulunur.'
+        ]
+      },
+      {
+        id: 'ladder-both',
+        short: 'Hem Duvar Hem Zemin Sürtünmeli',
+        event: 'Bu kez hem yer hem de duvar pürüzlü (sürtünmeli). Merdiven kaymak üzereyken iki yüzeyde de maksimum sürtünme çalışır.',
+        asks: 'Merdivenin kaymadan durabileceği en büyük açıyı veya gereken sürtünme katsayısını sorar.',
+        signals: ['friction at both wall and floor', 'max angle with wall'],
+        equations: [
+          {
+            lbl: '1. İki Sürtünme',
+            why: 'Merdiven aşağı kaymak istediği için duvar sürtünmesi YUKARI, yer sürtünmesi İÇERİ çeker',
+            html: `<i>N</i><sub>2</sub> ${EQ} <i>μ</i><sub>s</sub><i>N</i><sub>1</sub> &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>N</i><sub>1</sub> ${PLUS} <i>μ</i><sub>s</sub><i>N</i><sub>2</sub> ${EQ} <i>M</i><i>g</i>`
+          },
+          {
+            lbl: '2. En Büyük Açı',
+            why: 'Aynı μₛ katsayısı için merdivenin duvarla yapabileceği en büyük açı',
+            html: `tan <i>θ</i><sub>max</sub> ${EQ} ${F('2<i>μ</i><sub>s</sub>', '1 − <i>μ</i><sub>s</sub><sup>2</sup>')} <span class="m-note">(θ: duvarla yapılan açı)</span>`
+          }
+        ],
+        legend: [
+          ['N<sub>1</sub>, N<sub>2</sub>', 'zemin ve duvar dik tepkisi'],
+          ['μ<sub>s</sub>', 'statik sürtünme katsayısı'],
+          ['θ<sub>max</sub>', 'duvarla en büyük açı']
+        ],
+        dos: [
+          '<b>Duvar sürtünmesini YUKARI çiz:</b> Merdivenin üst ucu aşağı kaymak ister, o yüzden duvar onu yukarı tutar.',
+          '<b>İki sürtünmeyi de sınırda al:</b> f<sub>1</sub> = μ<sub>s</sub>N<sub>1</sub> ve f<sub>2</sub> = μ<sub>s</sub>N<sub>2</sub> yazıp alt uca göre tork al.'
+        ],
+        donts: [
+          '<b>Duvar sürtünmesini unutma:</b> Düşey dengede N<sub>1</sub> artık tek başına Mg değildir; N<sub>1</sub> + f<sub>2</sub> = Mg olur.',
+          '<b>Açının duvarla mı yerle mi verildiğini kaçırma:</b> Duvarla verildiyse sin ve cos yer değiştirir.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'supports',
+    num: '03',
+    title: 'Destekler & Ağırlık Merkezi',
+    leaves: [
+      {
+        id: 'tipping',
+        short: 'İki Destek & Devrilme Sınırı',
+        event: 'İki sehpa (A ve B desteği) üzerine konmuş bir kalas var; bir işçi kalasın dışarı sarkan ucuna doğru yürüyor.',
+        asks: 'Kalas devrilmeden işçinin dış uca en fazla ne kadar yürüyebileceğini sorar.',
+        signals: ['two supports / sawhorses', 'verge of tipping', 'overhang'],
+        equations: [
+          {
+            lbl: 'Devrilme Şartı',
+            why: 'Kalas sağa devrilmeye başladığı an arka destekten (A) havalanır — temas kesilir',
+            html: `<i>N</i><sub>A</sub> ${EQ} 0`
+          },
+          {
+            lbl: 'B Desteğinden Tork',
+            why: 'B desteğine göre kalasın kendi ağırlığı = Dışarıdaki işçinin devirme torku',
+            html: `<i>W</i><sub>kalas</sub> · <i>d</i><sub>1</sub> ${EQ} <i>W</i><sub>kişi</sub> · <i>d</i><sub>2</sub>`
+          }
+        ],
+        legend: [
+          ['N<sub>A</sub>', 'arka desteğin tepkisi'],
+          ['d<sub>1</sub>', 'kalas ortasının B\'ye uzaklığı'],
+          ['d<sub>2</sub>', 'kişinin B\'den dışarı uzaklığı']
+        ],
+        dos: [
+          '<b>Arka desteği sıfırla:</b> Devrilme tam sınırında arka destek artık kalasa değmez (N<sub>A</sub> = 0).',
+          '<b>Pivot olarak B desteğini seç:</b> N<sub>B</sub> denklemden düşer, maksimum mesafe d<sub>2</sub> tek satırda çıkar.'
+        ],
+        donts: [
+          '<b>Destek tepkisi eksi çıkabilir sanma:</b> Sehpa kalası aşağı çekemez, sadece yukarı itebilir (N ≥ 0).',
+          '<b>Kalasın kendi ağırlığını unutma:</b> Kalası yerinde tutan şey zaten kendi ağırlığının B\'ye göre torkudur.'
+        ]
+      },
+      {
+        id: 'nonuniform',
+        short: 'Yoğunluğu Değişen Kiriş — λ(x)',
+        event: 'Bir ucu hafif, diğer ucu ağır olan (homojen olmayan) bir kiriş iki destek üstünde duruyor; birim uzunluk kütlesi λ(x) formülüyle verilmiş.',
+        asks: 'Kirişin toplam kütlesini (M), ağırlık merkezini (x_cm) ve iki desteğin taşıdığı kuvvetleri sorar.',
+        signals: ['non-uniform beam', 'linear mass density', 'λ(x)'],
+        equations: [
+          {
+            lbl: '1. Kütle & Merkez',
+            why: 'İntegralle önce toplam kütleyi, sonra ağırlığın tam hangi noktada toplandığını bul',
+            html: `<i>M</i> ${EQ} ${INT} <i>λ</i>(<i>x</i>) <i>dx</i> &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>x</i><sub>cm</sub> ${EQ} ${F('1', '<i>M</i>')} ${INT} <i>x</i> · <i>λ</i>(<i>x</i>) <i>dx</i>`
+          },
+          {
+            lbl: '2. Destek Kuvveti',
+            why: 'Tüm ağırlığı x_cm noktasına koy; artık normal iki destekli kiriş gibi çöz',
+            html: `<i>n</i><sub>A</sub> · <i>L</i> ${EQ} <i>M</i><i>g</i> (<i>x</i><sub>B</sub> ${MINUS} <i>x</i><sub>cm</sub>) &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>n</i><sub>B</sub> ${EQ} <i>M</i><i>g</i> ${MINUS} <i>n</i><sub>A</sub>`
+          }
+        ],
+        legend: [
+          ['λ(x)', 'uzunluk başına kütle (kg/m)'],
+          ['x<sub>cm</sub>', 'ağırlık merkezinin konumu'],
+          ['n<sub>A</sub>, n<sub>B</sub>', 'destek tepkileri']
+        ],
+        dos: [
+          '<b>Önce iki integrali al:</b> Sınırları kirişin başlangıç ve bitiş noktaları [0, L] olarak koy.',
+          '<b>Ağırlığı tek noktaya topla:</b> x<sub>cm</sub>\'yi bulduktan sonra tüm Mg ağırlığını oraya koyup tork al.'
+        ],
+        donts: [
+          '<b>Ağırlık merkezini orta nokta (L/2) sanma:</b> Yoğunluk değişiyorsa merkez mutlaka ağır uca kayar.',
+          '<b>x<sub>cm</sub> integralinde x çarpanını unutma:</b> Kütle için ∫λ dx, merkez için ∫x·λ dx alınır.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'young',
+    num: '04',
+    title: 'Uzama, Kopma & Grafik (Young)',
+    leaves: [
+      {
+        id: 'young-basic',
+        short: 'Tel / Halat Uzaması & Asansör Kablosu',
+        event: 'Bir çelik tel veya asansör kablosu ağırlık altında çekiliyor ve milimetreler düzeyinde uzuyor.',
+        asks: 'Telin ne kadar uzayacağını (Δl), iki telin uzama oranını veya kopmaması için en küçük kablo kalınlığını sorar.',
+        signals: ['Young\'s modulus', 'stretches Δl', 'elevator cable', 'minimum radius'],
+        equations: [
+          {
+            lbl: 'Uzama Miktarı',
+            why: 'Kuvvet ve ilk boy arttıkça uzama artar; tel kalınlaştıkça (A) ve sertleştikçe (Y) uzama azalır',
+            html: `Δ<i>l</i> ${EQ} ${F('<i>F</i> · <i>l</i><sub>0</sub>', '<i>A</i> · <i>Y</i>')} &nbsp;&nbsp;<span class="m-note">(kesit alanı: A = πr² = πd²/4)</span>`
+          },
+          {
+            lbl: 'Asansör / Sınır',
+            why: 'Yukarı hızlanan asansörde ipteki kuvvet ağırlıktan fazladır',
+            html: `<i>T</i> ${EQ} <i>m</i>(<i>g</i> ${PLUS} <i>a</i>) &nbsp;&nbsp;&nbsp;ve&nbsp;&nbsp;&nbsp; <i>A</i><sub>min</sub> ${EQ} ${F('<i>T</i>', '<i>σ</i><sub>max</sub>')}`
+          }
+        ],
+        legend: [
+          ['Y', 'Young modülü (sertlik)'],
+          ['l<sub>0</sub>', 'ilk boy'],
+          ['A', 'kesit alanı (m²)'],
+          ['σ<sub>max</sub>', 'kopma gerilmesi']
+        ],
+        dos: [
+          '<b>Önce birimleri metre ve Pascal\'a çevir:</b> mm → 10<sup>−3</sup> m, cm<sup>2</sup> → 10<sup>−4</sup> m<sup>2</sup>, GPa → 10<sup>9</sup> Pa.',
+          '<b>Kalınlık oranına dikkat et:</b> Yarıçap (veya çap) 2 katına çıkarsa kesit alanı A = πr<sup>2</sup> yüzünden 4 katına çıkar!'
+        ],
+        donts: [
+          '<b>Yarıçap 2 katına çıkınca alan 2 kat artar sanma:</b> Alan yarıçapın KARESİYLE artar (4 kat).',
+          '<b>Hızlanan asansörde T = mg alma:</b> Yukarı ivmeleniyorsa T = m(g + a) yazmalısın.'
+        ]
+      },
+      {
+        id: 'spider-vol',
+        short: 'İncelerek Uzayan İp (Sabit Hacim)',
+        event: 'Örümcek ağı veya lastik gibi çok esneyen bir ip büyük oranda uzarken hacmini koruduğu için gözle görülür biçimde inceliyor.',
+        asks: 'İncelmiş haldeki gerçek kesit alanını (A_f) ve ipin taşıyabileceği kopma kuvvetini sorar.',
+        signals: ['constant volume', 'large strain', 'breaking stress', 'spider silk'],
+        equations: [
+          {
+            lbl: 'Yeni Kesit Alanı',
+            why: 'Hacim (A·L) sabit kaldığı için boy (1 + ε) kat uzarsa, kesit alanı aynı oranda incelir',
+            html: `<i>L</i><sub>f</sub> ${EQ} (1 ${PLUS} <i>ε</i>) <i>L</i><sub>0</sub> &nbsp;&nbsp;⇒&nbsp;&nbsp; <i>A</i><sub>f</sub> ${EQ} ${F('<i>A</i><sub>0</sub>', '1 + <i>ε</i>')}`
+          },
+          {
+            lbl: 'Kopma Kuvveti',
+            why: 'Kopma gerilmesi baştaki kalın alana değil, o anki incelmiş alana göre hesaplanır',
+            html: `<i>T</i> ${EQ} <i>σ</i> · <i>A</i><sub>f</sub>`
+          }
+        ],
+        legend: [
+          ['ε', 'uzama oranı (ΔL / L₀)'],
+          ['A<sub>0</sub>, A<sub>f</sub>', 'ilk ve incelmiş kesit alanı'],
+          ['σ', 'kopma gerilmesi']
+        ],
+        dos: [
+          '<b>Önce son boyu ve yeni alanı bul:</b> L<sub>f</sub> = (1 + ε)L<sub>0</sub> ve A<sub>f</sub> = A<sub>0</sub> / (1 + ε) yaz.',
+          '<b>Sarkma açısı varsa üçgen kur:</b> İpin ortası aşağı sarkınca sin θ = √(L<sub>f</sub><sup>2</sup> − L<sub>0</sub><sup>2</sup>) / L<sub>f</sub> olur.'
+        ],
+        donts: [
+          '<b>Kopma hesabında ilk alan A<sub>0</sub>\'ı kullanma:</b> İp inceldiği için kopma yeni alan A<sub>f</sub> üzerinden olur.',
+          '<b>ε = 2 iken son boyu 2L<sub>0</sub> sanma:</b> ΔL = 2L<sub>0</sub> demek, üstüne 2 kat eklendiği için L<sub>f</sub> = 3L<sub>0</sub> olur!'
+        ]
+      },
+      {
+        id: 'stress-graph',
+        short: 'Gerilme – Gerinim Grafiği (Sünek / Gevrek)',
+        event: 'İki farklı malzemenin çekme testi grafiği (σ – ε eğrisi) veriliyor ve malzemeleri kıyaslaman isteniyor.',
+        asks: 'Hangisinin daha sert (Y büyük), hangisinin sünek (eğilip bükülen), hangisinin gevrek (aniden kırılan) olduğunu sorar.',
+        signals: ['stress-strain curve', 'elastic limit', 'ductile vs. brittle'],
+        equations: [
+          {
+            lbl: 'Grafiğin Eğimi',
+            why: 'Başlangıçtaki düz çizginin dikliği doğrudan Young modülünü (sertliği) verir',
+            html: `<i>Y</i> ${EQ} ${F('Δ<i>σ</i>', 'Δ<i>ε</i>')} <span class="m-note">(ne kadar dik = o kadar sert)</span>`
+          }
+        ],
+        legend: [
+          ['σ', 'gerilme (F / A, birimi Pa)'],
+          ['ε', 'gerinim (Δl / l₀, birimsiz)'],
+          ['Y', 'sertlik (Young modülü)']
+        ],
+        dos: [
+          '<b>Sertlik için baştaki eğime bak:</b> Düz çizgi ne kadar dikse malzeme o kadar serttir (Y büyüktür).',
+          '<b>Kırılma öncesi uzunluğa bak:</b> Uzun yatay bölge = sünek (çelik/bakır); hiç uzamadan küt diye kopma = gevrek (cam).'
+        ],
+        donts: [
+          '<b>Elastik sınır geçilince yük kalkınca sıfıra döner sanma:</b> Grafik ilk eğime paralel iner, kalıcı yamulma kalır.',
+          '<b>Gerinimin (ε) birimi var sanma:</b> Uzunluk ÷ uzunluk olduğu için tamamen birimsizdir.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'bulk-shear',
+    num: '05',
+    title: 'Basınç (Bulk) & Kayma (Shear)',
+    leaves: [
+      {
+        id: 'bulk',
+        short: 'Her Yönden Basınç — Hacim Modülü (B)',
+        event: 'Derin okyanusa indirilen bir blok veya hidrolik preste sıkıştırılan bir sıvı her yönden eşit basınca (Δp) maruz kalıyor.',
+        asks: 'Cismin hacminin ne kadar küçüleceğini (ΔV) veya bağıl hacim değişimini sorar.',
+        signals: ['Bulk modulus', 'compressibility k', 'hydrostatic pressure', 'volume change'],
+        equations: [
+          {
+            lbl: 'Hacim Sıkışması',
+            why: 'Basınç arttıkça hacim küçülür (ΔV eksi çıkar); baştaki eksi işareti B\'yi pozitif tutar',
+            html: `<i>B</i> ${EQ} ${MINUS} ${F('Δ<i>p</i>', 'Δ<i>V</i> / <i>V</i><sub>0</sub>')} &nbsp;&nbsp;⇒&nbsp;&nbsp; |Δ<i>V</i>| ${EQ} <i>V</i><sub>0</sub> · ${F('Δ<i>p</i>', '<i>B</i>')}`
+          },
+          {
+            lbl: 'Sıkıştırılabilirlik',
+            why: 'Bazı sorularda B yerine tersi olan k (sıkıştırılabilirlik) verilir',
+            html: `<i>k</i> ${EQ} ${F('1', '<i>B</i>')} &nbsp;&nbsp;⇒&nbsp;&nbsp; |Δ<i>V</i>| ${EQ} <i>k</i> · <i>V</i><sub>0</sub> · Δ<i>p</i>`
+          }
+        ],
+        legend: [
+          ['B', 'hacim modülü (Pa)'],
+          ['k', 'sıkıştırılabilirlik (1/Pa)'],
+          ['Δp', 'basınç artışı (Pa)'],
+          ['V<sub>0</sub>', 'ilk hacim (m³)']
+        ],
+        dos: [
+          '<b>Her yönden basınç görürsen direkt B kullan:</b> Hem katılarda hem sıvı/gazlarda tek geçerli modüldür.',
+          '<b>İstenene dikkat et:</b> "Fractional change" diyorsa ΔV/V<sub>0</sub> oranını, "volume change" diyorsa ΔV\'yi bul.'
+        ],
+        donts: [
+          '<b>B\'yi eksi bulma:</b> Basınç artınca ΔV negatiftir; formüldeki eksi ile çarpılınca B daima pozitif çıkar.',
+          '<b>ΔV ile ΔV/V<sub>0</sub>\'ı karıştırma:</b> ΔV/V<sub>0</sub> birimsiz bir orandır, ΔV ise m<sup>3</sup> cinsindendir.'
+        ]
+      },
+      {
+        id: 'shear',
+        short: 'Yandan Kaydırma — Kayma Modülü (S)',
+        event: 'Kalın bir kitabın üst kapağını yana itmek gibi, bir levhanın veya cıvatanın yüzeyine PARALEL kuvvet uygulanıp yana yamultuluyor.',
+        asks: 'Üst yüzeyin yana ne kadar kaydığını (x) veya kayma gerilmesini sorar.',
+        signals: ['Shear modulus', 'parallel force', 'rivet / bolt / plate', 'shear displacement'],
+        equations: [
+          {
+            lbl: 'Yana Kayma (x)',
+            why: 'Kuvvet paralel yüzeye (A) etki eder; üst kenar alttan h yükseklikte x kadar yana kayar',
+            html: `<i>S</i> ${EQ} ${F('<i>F</i><sub>∥</sub> / <i>A</i>', '<i>x</i> / <i>h</i>')} &nbsp;&nbsp;⇒&nbsp;&nbsp; <i>x</i> ${EQ} ${F('<i>F</i><sub>∥</sub> · <i>h</i>', '<i>A</i> · <i>S</i>')}`
+          }
+        ],
+        legend: [
+          ['F<sub>∥</sub>', 'yüzeye paralel kuvvet'],
+          ['A', 'kuvvete paralel kesit alanı'],
+          ['h', 'iki zıt kuvvet arası mesafe'],
+          ['x', 'yana kayma miktarı']
+        ],
+        dos: [
+          '<b>Alanı (A) doğru seç:</b> A, kuvvetin paralel sürüklendiği kesit alanıdır (levhada uzunluk × kalınlık, cıvatada πr<sup>2</sup>).',
+          '<b>Yüksekliği (h) doğru seç:</b> h, iki zıt kayma kuvvetinin arasındaki dik mesafedir.'
+        ],
+        donts: [
+          '<b>A olarak levhanın geniş ön yüzünü alma:</b> Kuvvetin paralel uygulandığı ince yan şeridin alanını al!',
+          '<b>Sıvılarda kayma modülü arama:</b> Sıvılar yandan itmeye direnemez, akıp gider (S = 0).'
+        ]
+      }
+    ]
+  }
+];
+
+const WIZARD = {
+  start: {
+    step: 1,
+    total: 3,
+    q: 'Soru sabit duran bir cismin DENGESİYLE mi ilgili, yoksa malzemenin UZAMA / SIKIŞMASIYLA mı?',
+    hint: 'Kiriş, halat, merdiven, destek, devrilme → Denge. Tel uzaması, basınç, levha kayması, grafik → Esneklik.',
+    opts: [
+      { label: 'Denge Sorusu (Kuvvet & Tork = 0)', sub: 'Kiriş, kablo, kapak, merdiven, destekler', next: 'w_eq' },
+      { label: 'Esneklik & Şekil Değişimi (Y, B, S)', sub: 'Halat uzaması, basınç, kayma, grafik', next: 'w_el' }
+    ]
+  },
+  w_eq: {
+    step: 2,
+    total: 3,
+    q: 'Sorudaki düzenek hangisi?',
+    hint: 'Şekle bakıp ana düzeneği seç.',
+    cols: 3,
+    opts: [
+      { label: 'Vidalı kiriş + halat / kapak', sub: 'Halat gerilmesi (T) ve vida kuvveti', next: 'w_beam' },
+      { label: 'Duvara yaslı merdiven', sub: 'Kayma sınırı, sürtünme veya en büyük açı', next: 'w_lad' },
+      { label: 'İki destekli kalas / kiriş', sub: 'Devrilme sınırı veya yoğunluğu değişen λ(x)', next: 'w_sup' }
+    ]
+  },
+  w_beam: {
+    step: 3,
+    total: 3,
+    q: 'Halat kirişe açılı mı bağlı, yoksa kapağa 90° DİK mi?',
+    hint: 'İp kapağa dikse tork kolu doğrudan kapak boyu (L) olur.',
+    opts: [
+      { label: 'Duvara vidalı kiriş + açılı halat', sub: 'Önce vidadan tork → T, sonra Rₓ ve Rᵧ', leaf: [0, 0] },
+      { label: 'Kapağa 90° dik iple tutulan kapak', sub: 'T·L = Mg(L/2)cos θ (tuzak kapağı)', leaf: [0, 1] }
+    ]
+  },
+  w_lad: {
+    step: 3,
+    total: 3,
+    q: 'Duvar kaygan (sürtünmesiz) mı, yoksa HEM duvar HEM yer mi sürtünmeli?',
+    hint: 'Duvar da sürtünmeliyse yukarı bakan ikinci sürtünme kuvveti eklenir.',
+    opts: [
+      { label: 'Duvar kaygan, sadece yer pürüzlü', sub: 'Yer tüm ağırlığı taşır, alt uç pivot seçilir', leaf: [1, 0] },
+      { label: 'Hem duvar hem yer sürtünmeli', sub: 'İki yüzeyde de sürtünme var (duvarda yukarı!)', leaf: [1, 1] }
+    ]
+  },
+  w_sup: {
+    step: 3,
+    total: 3,
+    q: 'Normal bir kalasın devrilmesi mi soruluyor, yoksa yoğunluğu değişen λ(x) kirişi mi?',
+    hint: 'Formülde λ(x) verildiyse önce integral ile ağırlık merkezi bulunur.',
+    opts: [
+      { label: 'Kalas + devrilme sınırı', sub: 'Devrilirken arka destek N_A = 0 olur', leaf: [2, 0] },
+      { label: 'Yoğunluğu değişen kiriş — λ(x)', sub: 'İntegralle M ve x_cm bulunur', leaf: [2, 1] }
+    ]
+  },
+  w_el: {
+    step: 2,
+    total: 3,
+    q: 'Malzemeye kuvvet hangi yönde uygulanıyor?',
+    hint: 'Kuvvetin yönü hangi modülü (Y, B, S) kullanacağını doğrudan belirler.',
+    cols: 3,
+    opts: [
+      { label: 'Çekme / Uzama / Grafik', sub: 'Young Modülü (Y) — tel, halat, kopma', next: 'w_young' },
+      { label: 'Her yönden basınç (Δp)', sub: 'Hacim Modülü (B) — hacim küçülmesi ΔV', leaf: [4, 0] },
+      { label: 'Yüzeye paralel kaydırma', sub: 'Kayma Modülü (S) — levha, cıvata yamulması', leaf: [4, 1] }
+    ]
+  },
+  w_young: {
+    step: 3,
+    total: 3,
+    q: 'Soruda tam olarak ne soruluyor?',
+    hint: 'Sabit hacimli büyük uzamada kesit alanı küçülür.',
+    cols: 3,
+    opts: [
+      { label: 'Tel / asansör kablosu uzaması', sub: 'Δl = Fl₀/(AY) ve T = m(g+a)', leaf: [3, 0] },
+      { label: 'İncelerek büyük uzama (örümcek ağı)', sub: 'Hacim sabit → yeni alan A_f = A₀/(1+ε)', leaf: [3, 1] },
+      { label: 'σ–ε grafiği yorumu', sub: 'Sertlik (eğim = Y), sünek / gevrek kıyaslama', leaf: [3, 2] }
+    ]
+  }
+};
+
+let openBranch = 0;
+let activeLeaf = [0, 0];
+let view = 'tree';
+let searchQuery = '';
+let diagnosedBadge = false;
+let wizHistory = [{ node: 'start', label: null }];
+
+const searchInput = document.getElementById('dtSearch');
+const searchClear = document.getElementById('dtSearchClear');
+
+searchInput.addEventListener('input', () => {
+  searchQuery = searchInput.value.trim().toLowerCase();
+  searchClear.style.display = searchQuery ? 'flex' : 'none';
+  diagnosedBadge = false;
+  renderTree();
+});
+
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  searchClear.style.display = 'none';
+  renderTree();
+  searchInput.focus();
+});
+
+function setView(v) {
+  view = v;
+  const isTree = v === 'tree';
+  document.getElementById('tabTree').classList.toggle('active', isTree);
+  document.getElementById('tabTree').setAttribute('aria-selected', String(isTree));
+  document.getElementById('tabWiz').classList.toggle('active', !isTree);
+  document.getElementById('tabWiz').setAttribute('aria-selected', String(!isTree));
+  document.getElementById('treeView').style.display = isTree ? 'grid' : 'none';
+  document.getElementById('wizView').classList.toggle('show', !isTree);
+  document.getElementById('dtSearchWrap').style.display = isTree ? 'flex' : 'none';
+  document.getElementById('dtWizStatus').style.display = isTree ? 'none' : 'flex';
+  if (!isTree) {
+    wizHistory = [{ node: 'start', label: null }];
+    renderWizard();
+  }
+}
+
+function toggleBranch(bi) {
+  openBranch = bi;
+  activeLeaf = [bi, 0];
+  diagnosedBadge = false;
+  renderTree();
+}
+
+function pickLeaf(bi, li) {
+  openBranch = bi;
+  activeLeaf = [bi, li];
+  diagnosedBadge = false;
+  renderTree();
+  document.getElementById('detailPane').scrollTop = 0;
+}
+
+function leafMatches(b, l, q) {
+  if (!q) return true;
+  const hay = [b.title, l.short, l.event, l.asks, ...l.signals].join(' ').toLowerCase();
+  return hay.includes(q);
+}
+
+function renderTree() {
+  const treePane = document.getElementById('treePane');
+  const q = searchQuery;
+  let totalMatches = 0;
+  let firstMatch = null;
+
+  const branchesHtml = TREE.map((b, bi) => {
+    const matchedLeaves = b.leaves
+      .map((l, li) => ({ l, li }))
+      .filter(({ l }) => leafMatches(b, l, q));
+
+    if (q && matchedLeaves.length === 0) return '';
+    totalMatches += matchedLeaves.length;
+    if (!firstMatch && matchedLeaves.length > 0) {
+      firstMatch = [bi, matchedLeaves[0].li];
+    }
+
+    const isOpen = q ? true : bi === openBranch;
+    const leavesHtml = isOpen
+      ? `<div class="dt-leaves">
+          ${matchedLeaves.map(({ l, li }) => `
+            <button type="button" class="dt-leaf-btn ${activeLeaf[0] === bi && activeLeaf[1] === li ? 'active' : ''}" onclick="pickLeaf(${bi}, ${li})">
+              ${l.short}
+            </button>
+          `).join('')}
+        </div>`
+      : '';
+
+    return `
+      <div class="dt-branch">
+        <button type="button" class="dt-branch-btn ${isOpen ? 'open' : ''}" onclick="toggleBranch(${bi})">
+          <span class="dt-b-left">
+            <span class="dt-b-num">${b.num}</span>
+            <span class="dt-b-title">${b.title}</span>
+          </span>
+          <svg class="dt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+        ${leavesHtml}
+      </div>`;
+  }).join('');
+
+  if (q && firstMatch) {
+    const curValid = leafMatches(TREE[activeLeaf[0]], TREE[activeLeaf[0]].leaves[activeLeaf[1]], q);
+    if (!curValid) activeLeaf = firstMatch;
+  }
+
+  const safeQ = q.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  treePane.innerHTML =
+    `<div class="dt-nav-hdr"><span>Soru Tipleri</span><span>${q ? totalMatches + ' sonuç' : '11 tip'}</span></div>` +
+    (branchesHtml || `<div class="dt-empty">«${safeQ}» için eşleşen soru tipi yok.</div>`);
+
+  const b = TREE[activeLeaf[0]];
+  const l = b.leaves[activeLeaf[1]];
+  const detailPane = document.getElementById('detailPane');
+  const svgHtml = SCHEMAS[l.id] || '';
+
+  detailPane.innerHTML = `
+    <div class="dt-head">
+      <div class="dt-head-text">
+        <div class="dt-kicker">
+          <span>Bölüm 11</span>
+          <span>›</span>
+          <span>${b.title}</span>
+          ${diagnosedBadge ? '<span class="dt-diag-pill">Teşhis Edildi</span>' : ''}
+        </div>
+        <div class="dt-title">${l.short}</div>
+        <div class="dt-summary">
+          <div class="dt-sum-row"><span class="dt-sum-lbl">Olay</span><span>${l.event}</span></div>
+          <div class="dt-sum-row"><span class="dt-sum-lbl">Ne İster?</span><span>${l.asks}</span></div>
+        </div>
+      </div>
+      <div class="dt-schema" aria-hidden="true">${svgHtml}</div>
+    </div>
+
+    <div class="dt-math-card">
+      <div class="dt-eq-list">
+        ${l.equations.map(eq => `
+          <div class="dt-eq-row">
+            <span class="dt-eq-lbl">${eq.lbl}</span>
+            <div class="dt-eq-wrap">
+              ${eq.why ? `<div class="dt-eq-why">${eq.why}</div>` : ''}
+              <div class="dt-eq">${eq.html}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="dt-legend">
+        ${l.legend.map(([sym, desc]) => `
+          <span class="dt-leg-chip"><span class="dt-leg-sym">${sym}</span><span>${desc}</span></span>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="dt-split">
+      <div class="dt-box">
+        <div class="dt-box-hdr do"><span class="dt-dot"></span>Çözüm Sırası</div>
+        <div class="dt-list">
+          ${l.dos.map((d, idx) => `
+            <div class="dt-item">
+              <span class="dt-num">0${idx + 1}</span>
+              <span>${d}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="dt-box dont">
+        <div class="dt-box-hdr dont"><span class="dt-dot"></span>Yapma (Sınav Tuzağı)</div>
+        <div class="dt-list">
+          ${l.donts.map(d => `
+            <div class="dt-item">
+              <span class="dt-x">×</span>
+              <span>${d}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="dt-signals-bar">
+      <span class="dt-sig-lbl">Soruda bu kelimeleri görürsen:</span>
+      ${l.signals.map(s => `<span class="dt-sig">${s}</span>`).join('')}
+    </div>
+  `;
+}
+
+function renderWizard() {
+  const cur = wizHistory[wizHistory.length - 1];
+  const node = WIZARD[cur.node];
+  const trailLabels = wizHistory.slice(1).map(h => h.label).filter(Boolean);
+  const el = document.getElementById('wizView');
+
+  el.innerHTML = `
+    <div class="dt-wiz-card">
+      <div class="dt-wiz-top">
+        <span class="dt-wiz-step">Adım ${node.step} / ${node.total}</span>
+        ${trailLabels.length ? `<div class="dt-wiz-trail">${trailLabels.map(t => `<span class="dt-trail-chip">${t}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="dt-wiz-q">${node.q}</div>
+      <div class="dt-wiz-hint">${node.hint}</div>
+      <div class="dt-wiz-opts ${node.cols === 3 ? 'cols-3' : ''}">
+        ${node.opts.map((o, idx) => `
+          <button type="button" class="dt-wiz-opt" onclick="wizPick(${idx})">
+            <span class="dt-opt-head"><span>${o.label}</span><span class="dt-opt-arr">→</span></span>
+            <span class="dt-opt-sub">${o.sub}</span>
+          </button>`).join('')}
+      </div>
+      ${wizHistory.length > 1 ? `
+        <div class="dt-wiz-actions">
+          <button type="button" class="dt-ghost-btn" onclick="wizBack()">← Önceki Adım</button>
+          <button type="button" class="dt-ghost-btn" onclick="wizReset()">Başa Dön</button>
+        </div>` : ''}
+    </div>
+  `;
+}
+
+window.wizPick = function(idx) {
+  const cur = wizHistory[wizHistory.length - 1];
+  const o = WIZARD[cur.node].opts[idx];
+  if (o.leaf) {
+    openBranch = o.leaf[0];
+    activeLeaf = o.leaf;
+    searchQuery = '';
+    searchInput.value = '';
+    searchClear.style.display = 'none';
+    diagnosedBadge = true;
+    setView('tree');
+    renderTree();
+    document.getElementById('detailPane').scrollTop = 0;
+  } else {
+    wizHistory.push({ node: o.next, label: o.label });
+    renderWizard();
+  }
+};
+
+window.wizBack = function() {
+  if (wizHistory.length > 1) {
+    wizHistory.pop();
+    renderWizard();
+  }
+};
+
+window.wizReset = function() {
+  wizHistory = [{ node: 'start', label: null }];
+  renderWizard();
+};
+
+window.addEventListener('keydown', (e) => {
+  if (view !== 'tree' || document.activeElement === searchInput) return;
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const flat = [];
+  TREE.forEach((b, bi) => b.leaves.forEach((_, li) => flat.push([bi, li])));
+  const idx = flat.findIndex(([bi, li]) => bi === activeLeaf[0] && li === activeLeaf[1]);
+  const next = e.key === 'ArrowDown' ? (idx + 1) % flat.length : (idx - 1 + flat.length) % flat.length;
+  openBranch = flat[next][0];
+  activeLeaf = flat[next];
+  diagnosedBadge = false;
+  renderTree();
+  document.getElementById('detailPane').scrollTop = 0;
+});
+
+window.setView = setView;
+window.toggleBranch = toggleBranch;
+window.pickLeaf = pickLeaf;
+
+renderTree();
+</script>
+</body>
+</html>

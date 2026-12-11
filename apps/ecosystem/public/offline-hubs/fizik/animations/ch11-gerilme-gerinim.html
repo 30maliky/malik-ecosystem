@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gerilme–Gerinim Diyagramı ve Çekme Testi Laboratuvarı</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c26;
+    --border: #2a3040;
+    --text: #eef1f7;
+    --text-muted: #9aa4b8;
+    --accent: #6c8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-size: 12.5px;
+    padding: 6px;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr 228px;
+    gap: 8px;
+    height: 100%;
+  }
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ctrl { margin-bottom: 8px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    margin-bottom: 3px;
+  }
+  .ctrl label b { color: var(--text); font-weight: 600; }
+  select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .readout {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .readout .row { display: flex; justify-content: space-between; }
+  .readout .val { font-weight: 700; color: var(--accent); }
+  .badge {
+    margin-top: 6px;
+    text-align: center;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .btns { display: flex; gap: 6px; margin-top: 7px; }
+  button {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div class="panel">
+    <div>
+      <div class="ctrl">
+        <label><span>Malzeme Seçimi</span></label>
+        <select id="matSel">
+          <option value="steel">Çelik (Sünek · Y = 200 GPa)</option>
+          <option value="alu">Alüminyum (Sünek · Y = 70 GPa)</option>
+          <option value="glass">Cam (Gevrek · Y = 70 GPa)</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label><span>Uygulanan Gerinim ε</span><b id="vEps">0.00%</b></label>
+        <input id="sEps" type="range" min="0" max="100" value="18" />
+      </div>
+      <div class="readout">
+        <div class="row"><span>Gerilme σ (F/A)</span><span class="val" id="vSig">0 MPa</span></div>
+        <div class="row"><span>Young Modülü Y</span><span class="val" id="vY">200 GPa</span></div>
+        <div class="row"><span>Kalıcı Uzama</span><span class="val" id="vPerm">0.00%</span></div>
+      </div>
+      <div id="regionBadge" class="badge">ELASTİK BÖLGE (Hooke Yasası)</div>
+    </div>
+    <div class="btns">
+      <button id="playBtn" class="primary">Çek</button>
+      <button id="unloadBtn">Yükü Bırak</button>
+      <button id="resetBtn">Sıfırla</button>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const matSel = document.getElementById('matSel');
+const sEps = document.getElementById('sEps');
+const playBtn = document.getElementById('playBtn');
+const unloadBtn = document.getElementById('unloadBtn');
+const resetBtn = document.getElementById('resetBtn');
+const badge = document.getElementById('regionBadge');
+
+const MATS = {
+  steel: { name: 'Çelik', Y: 200, epsY: 0.25, sigY: 320, epsU: 0.72, sigU: 460, epsF: 0.94, sigF: 390, ductile: true, color: '#60a5fa' },
+  alu:   { name: 'Alüminyum', Y: 70, epsY: 0.30, sigY: 210, epsU: 0.75, sigU: 300, epsF: 0.92, sigF: 255, ductile: true, color: '#4ade80' },
+  glass: { name: 'Cam', Y: 70, epsY: 0.34, sigY: 190, epsU: 0.36, sigU: 198, epsF: 0.37, sigF: 198, ductile: false, color: '#f59e0b' }
+};
+
+let running = false;
+let unloaded = false;
+let maxEpsReached = 0.18;
+let lastTime = null;
+
+function css(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+function stressAt(mat, e) {
+  if (e <= 0) return 0;
+  if (e >= mat.epsF) return 0;
+  if (e <= mat.epsY) {
+    return (e / mat.epsY) * mat.sigY;
+  }
+  if (!mat.ductile) {
+    const t = (e - mat.epsY) / (mat.epsF - mat.epsY);
+    return mat.sigY + t * (mat.sigF - mat.sigY);
+  }
+  if (e <= mat.epsU) {
+    const t = (e - mat.epsY) / (mat.epsU - mat.epsY);
+    return mat.sigY + (mat.sigU - mat.sigY) * Math.sin(t * Math.PI / 2);
+  }
+  const t = (e - mat.epsU) / (mat.epsF - mat.epsU);
+  return mat.sigU - (mat.sigU - mat.sigF) * (t * t);
+}
+
+function permStrain(mat, maxE) {
+  if (maxE <= mat.epsY || !mat.ductile || maxE >= mat.epsF) return 0;
+  const sig = stressAt(mat, maxE);
+  const slope = mat.sigY / mat.epsY;
+  return Math.max(0, maxE - sig / slope);
+}
+
+function draw() {
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
+  const mat = MATS[matSel.value];
+  const e = parseFloat(sEps.value) / 100;
+  if (!unloaded && e > maxEpsReached) maxEpsReached = e;
+
+  const fractured = e >= mat.epsF;
+  const sig = unloaded ? 0 : stressAt(mat, e);
+  const perm = permStrain(mat, maxEpsReached);
+  const dispEps = unloaded ? (fractured ? mat.epsF : perm) : e;
+
+  document.getElementById('vEps').textContent = `${(dispEps * 10).toFixed(2)}%`;
+  document.getElementById('vSig').textContent = `${sig.toFixed(0)} MPa`;
+  document.getElementById('vY').textContent = `${mat.Y} GPa`;
+  document.getElementById('vPerm').textContent = `${(perm * 10).toFixed(2)}%`;
+
+  if (fractured) {
+    badge.style.background = 'rgba(239,68,68,0.18)';
+    badge.style.color = '#f87171';
+    badge.style.border = '1px solid rgba(239,68,68,0.4)';
+    badge.textContent = mat.ductile ? 'KOPMA NOKTASI (Boyun Vererek Koptu)' : 'GEVREK KIRILMA (Plastik Bölge Yok!)';
+  } else if (unloaded && perm > 0.005) {
+    badge.style.background = 'rgba(245,158,11,0.18)';
+    badge.style.color = '#fbbf24';
+    badge.style.border = '1px solid rgba(245,158,11,0.4)';
+    badge.textContent = 'KALICI PLASTİK UZAMA KALDI!';
+  } else if (e <= mat.epsY) {
+    badge.style.background = 'rgba(34,197,94,0.16)';
+    badge.style.color = '#4ade80';
+    badge.style.border = '1px solid rgba(34,197,94,0.35)';
+    badge.textContent = 'ELASTİK BÖLGE (Hooke Yasası: σ = Y·ε)';
+  } else {
+    badge.style.background = 'rgba(245,158,11,0.18)';
+    badge.style.color = '#fbbf24';
+    badge.style.border = '1px solid rgba(245,158,11,0.4)';
+    badge.textContent = 'PLASTİK BÖLGE (Kalıcı Şekil Değişimi)';
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = css('--surface', '#181c26');
+  ctx.fillRect(0, 0, W, H);
+
+  // --- TOP: Specimen bar ---
+  const barY = 30;
+  const baseW = Math.min(180, W * 0.44);
+  const stretch = dispEps * (W * 0.24);
+  const curW = baseW + stretch;
+  const cx = W * 0.5;
+  const barH = 18;
+  const neck = (mat.ductile && dispEps > mat.epsU && !unloaded) ? Math.min(8, (dispEps - mat.epsU) * 32) : 0;
+
+  ctx.fillStyle = css('--text-muted', '#9aa4b8');
+  ctx.font = '600 10.5px system-ui';
+  ctx.fillText('Çekme Numunesi (Canlı Deformasyon)', 14, 16);
+
+  // Clamps
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(cx - curW/2 - 14, barY - 4, 14, barH + 8);
+  ctx.fillRect(cx + curW/2, barY - 4, 14, barH + 8);
+
+  if (fractured) {
+    // Two snapped halves
+    const gap = 14;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(cx - curW/2, barY, curW/2 - gap, barH);
+    ctx.fillRect(cx + gap, barY, curW/2 - gap, barH);
+    ctx.fillStyle = '#f87171';
+    ctx.font = '800 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('✕ KOPTU', cx, barY + 13);
+    ctx.textAlign = 'left';
+  } else {
+    ctx.fillStyle = mat.color;
+    ctx.beginPath();
+    ctx.moveTo(cx - curW/2, barY);
+    ctx.quadraticCurveTo(cx, barY + neck, cx + curW/2, barY);
+    ctx.lineTo(cx + curW/2, barY + barH);
+    ctx.quadraticCurveTo(cx, barY + barH - neck, cx - curW/2, barY + barH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // --- BOTTOM: Stress-Strain Graph ---
+  const gx = 46, gy = 72, gw = W - 64, gh = H - 102;
+  const maxSig = 520;
+
+  // Axes
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh);
+  ctx.stroke();
+
+  ctx.fillStyle = '#9aa4b8';
+  ctx.font = '600 10.5px system-ui';
+  ctx.fillText('σ (MPa)', 6, gy + 10);
+  ctx.fillText('Gerinim ε →', gx + gw - 62, gy + gh + 20);
+
+  // Elastic region shading
+  const xY = gx + mat.epsY * gw;
+  ctx.fillStyle = 'rgba(34,197,94,0.08)';
+  ctx.fillRect(gx + 1, gy, xY - gx, gh - 1);
+  ctx.strokeStyle = 'rgba(34,197,94,0.45)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(xY, gy); ctx.lineTo(xY, gy + gh); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#4ade80';
+  ctx.font = '600 9.5px system-ui';
+  ctx.fillText('Akma Sınırı', xY + 4, gy + 12);
+
+  // Full curve (faded reference)
+  ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const ei = (i / 100) * (mat.epsF - 0.002);
+    const si = stressAt(mat, ei);
+    const px = gx + ei * gw;
+    const py = gy + gh - (si / maxSig) * gh;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Traced active curve
+  ctx.strokeStyle = mat.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const limitE = Math.min(maxEpsReached, mat.epsF - 0.002);
+  for (let i = 0; i <= 80; i++) {
+    const ei = (i / 80) * limitE;
+    const si = stressAt(mat, ei);
+    const px = gx + ei * gw;
+    const py = gy + gh - (si / maxSig) * gh;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Unloading line if unloaded past yield
+  if (unloaded && !fractured && perm > 0.002) {
+    const sMax = stressAt(mat, maxEpsReached);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(gx + maxEpsReached * gw, gy + gh - (sMax / maxSig) * gh);
+    ctx.lineTo(gx + perm * gw, gy + gh);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Fracture X marker
+  const fx = gx + mat.epsF * gw;
+  const fy = gy + gh - (mat.sigF / maxSig) * gh;
+  ctx.fillStyle = '#f87171';
+  ctx.font = '800 11px system-ui';
+  ctx.fillText('✕ Kopma', fx - 22, fy - 7);
+
+  // Current dot
+  const dotX = gx + Math.min(mat.epsF, dispEps) * gw;
+  const dotY = gy + gh - (sig / maxSig) * gh;
+  ctx.fillStyle = fractured ? '#ef4444' : '#ffffff';
+  ctx.beginPath();
+  ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = mat.color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function step(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min(0.05, (ts - lastTime) / 1000);
+  lastTime = ts;
+  if (running) {
+    unloaded = false;
+    const mat = MATS[matSel.value];
+    let cur = parseFloat(sEps.value) + dt * 22;
+    if (cur >= mat.epsF * 100 + 2) {
+      cur = Math.min(100, mat.epsF * 100 + 2);
+      running = false;
+      playBtn.textContent = 'Çek';
+    }
+    sEps.value = cur;
+    draw();
+  }
+  requestAnimationFrame(step);
+}
+
+matSel.addEventListener('change', () => {
+  running = false; playBtn.textContent = 'Çek';
+  unloaded = false;
+  sEps.value = 15; maxEpsReached = 0.15;
+  draw();
+});
+
+sEps.addEventListener('input', () => {
+  unloaded = false;
+  maxEpsReached = Math.max(maxEpsReached, parseFloat(sEps.value) / 100);
+  draw();
+});
+
+playBtn.addEventListener('click', () => {
+  unloaded = false;
+  running = !running;
+  playBtn.textContent = running ? 'Duraklat' : 'Çek';
+});
+
+unloadBtn.addEventListener('click', () => {
+  running = false; playBtn.textContent = 'Çek';
+  unloaded = true;
+  draw();
+});
+
+resetBtn.addEventListener('click', () => {
+  running = false; playBtn.textContent = 'Çek';
+  unloaded = false;
+  sEps.value = 15; maxEpsReached = 0.15;
+  draw();
+});
+
+resize();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

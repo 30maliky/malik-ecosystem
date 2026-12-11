@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420">
+  <defs>
+    <linearGradient id="bg73" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="100%" stop-color="#0e1017"/>
+    </linearGradient>
+    <marker id="arrGrn7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrBlu7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrRed7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#ef4444"/>
+    </marker>
+    <marker id="arrAmb7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="420" rx="16" fill="url(#bg73)" stroke="#232938" stroke-width="1.5"/>
+  <text x="490" y="36" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="18.5" font-weight="800">7.3 KORUNUMLU vs. KORUNUMSUZ KUVVET — YOL BAĞIMSIZLIĞI TESTİ</text>
+
+  <!-- LEFT CARD: KORUNUMLU (YERÇEKİMİ) -->
+  <g transform="translate(24, 56)">
+    <rect width="454" height="340" rx="14" fill="#171b25" stroke="#1f3b2c" stroke-width="1.5"/>
+    <rect x="16" y="14" width="422" height="32" rx="8" fill="#12271e"/>
+    <text x="227" y="35" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">KORUNUMLU KUVVET (YERÇEKİMİ, YAY)</text>
+
+    <!-- Points A and B -->
+    <circle cx="88" cy="194" r="8" fill="#4ade80"/>
+    <text x="64" y="200" fill="#eef1f7" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">A</text>
+    <circle cx="366" cy="96" r="8" fill="#60a5fa"/>
+    <text x="384" y="101" fill="#eef1f7" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">B</text>
+
+    <!-- Height difference h -->
+    <line x1="88" y1="194" x2="366" y2="194" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <line x1="366" y1="194" x2="366" y2="106" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <text x="380" y="154" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">Δy = h</text>
+
+    <!-- Path 1 (straight) -->
+    <path d="M 96 190 L 356 100" fill="none" stroke="#22c55e" stroke-width="3.5" marker-end="url(#arrGrn7)"/>
+    <text x="206" y="138" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">Yol 1 (Kısa)</text>
+
+    <!-- Path 2 (curvy long) -->
+    <path d="M 94 198 C 160 245, 250 185, 275 155 C 300 125, 310 72, 358 92" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#arrBlu7)"/>
+    <text x="242" y="218" fill="#60a5fa" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">Yol 2 (Uzun, dolambaçlı)</text>
+
+    <rect x="16" y="240" width="422" height="86" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="227" y="264" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="14.5" font-weight="800">W₁ = W₂ = −mgh   (Yoldan Bağımsız!)</text>
+    <text x="227" y="288" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Kapalı yolda (A → B → A) net iş daima sıfırdır: ∮ F·dl = 0</text>
+    <text x="227" y="310" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Potansiyel enerji U tanımlanabilir: W = −ΔU</text>
+  </g>
+
+  <!-- RIGHT CARD: KORUNUMSUZ (SÜRTÜNME) -->
+  <g transform="translate(502, 56)">
+    <rect width="454" height="340" rx="14" fill="#171b25" stroke="#3b2025" stroke-width="1.5"/>
+    <rect x="16" y="14" width="422" height="32" rx="8" fill="#2a1519"/>
+    <text x="227" y="35" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">KORUNUMSUZ KUVVET (SÜRTÜNME, HAVA DİRENCİ)</text>
+
+    <!-- Points A and B on flat rough floor -->
+    <rect x="46" y="70" width="362" height="156" rx="10" fill="#1d2230" stroke="#2e364a" stroke-dasharray="3 3"/>
+    <text x="227" y="88" text-anchor="middle" fill="#64748b" font-family="Segoe UI, system-ui, sans-serif" font-size="11">Pürüzlü Yatay Zemin (Üstten Görünüm)</text>
+
+    <circle cx="96" cy="148" r="8" fill="#f59e0b"/>
+    <text x="72" y="153" fill="#eef1f7" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">A</text>
+    <circle cx="358" cy="148" r="8" fill="#ef4444"/>
+    <text x="374" y="153" fill="#eef1f7" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">B</text>
+
+    <!-- Path 1 straight -->
+    <line x1="106" y1="148" x2="346" y2="148" stroke="#f59e0b" stroke-width="3.5" marker-end="url(#arrAmb7)"/>
+    <text x="227" y="138" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">Yol 1 (d₁): W₁ = −fₖ·d₁</text>
+
+    <!-- Path 2 curvy long -->
+    <path d="M 102 156 C 145 220, 305 220, 352 158" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#arrRed7)"/>
+    <text x="227" y="216" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">Yol 2 (d₂ &gt; d₁): |W₂| &gt; |W₁| (Daha çok ısı!)</text>
+
+    <rect x="16" y="240" width="422" height="86" rx="10" fill="#10131b" stroke="#2a3142"/>
+    <text x="227" y="264" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="14.5" font-weight="800">W₁ ≠ W₂   (Yola Bağımlı!)</text>
+    <text x="227" y="288" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Kapalı yolda net iş sıfır değildir (∮ F·dl &lt; 0): mekanik enerji ısıya gider</text>
+    <text x="227" y="310" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Potansiyel enerji U tanımlanamaz; ΔU_int = −W_f = +fₖ·d</text>
+  </g>
+</svg>

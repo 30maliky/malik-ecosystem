@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440">
+  <defs>
+    <linearGradient id="bg94" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141720"/>
+      <stop offset="100%" stop-color="#0e1017"/>
+    </linearGradient>
+    <radialGradient id="sphGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="980" height="440" rx="16" fill="url(#bg94)" stroke="#232938" stroke-width="1.5"/>
+  <text x="490" y="34" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="800">9.4 EYLEMSİZLİK MOMENTİ (I) — SINAVDA EN ÇOK ÇIKAN 6 ŞEKİL</text>
+  <text x="490" y="54" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5">Kural çok basit: Kütle dönme ekseninden ne kadar UZAKTAYSA, I o kadar BÜYÜR (döndürmesi zorlaşır)!</text>
+
+  <!-- ROW 1: 3 CARDS -->
+  <!-- 1. DOLU KURE -->
+  <g transform="translate(24, 72)">
+    <rect width="300" height="168" rx="12" fill="#171b25" stroke="#1e3a2f" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">1. DOLU KÜRE</text>
+    <!-- Axis + sphere -->
+    <line x1="76" y1="38" x2="76" y2="148" stroke="#4ade80" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle cx="76" cy="94" r="38" fill="url(#sphGrad)" stroke="#4ade80" stroke-width="2.2"/>
+    <ellipse cx="76" cy="94" rx="38" ry="11" fill="none" stroke="#4ade80" stroke-width="1.2" opacity="0.5"/>
+    <!-- Formula + note -->
+    <text x="206" y="78" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="20" font-weight="800">I = 2/5 MR²</text>
+    <rect x="136" y="94" width="140" height="24" rx="6" fill="#11271d"/>
+    <text x="206" y="110" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">c = 0.40 (En kolay!)</text>
+    <text x="206" y="138" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Kütle merkeze en yakın</text>
+  </g>
+
+  <!-- 2. DOLU SILINDIR / DISK -->
+  <g transform="translate(340, 72)">
+    <rect width="300" height="168" rx="12" fill="#171b25" stroke="#1e3a4c" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">2. DOLU SİLİNDİR / DİSK</text>
+    <line x1="76" y1="38" x2="76" y2="148" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+    <rect x="42" y="64" width="68" height="60" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+    <ellipse cx="76" cy="64" rx="34" ry="10" fill="#26354d" stroke="#38bdf8" stroke-width="2"/>
+    <ellipse cx="76" cy="124" rx="34" ry="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+    <text x="206" y="78" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="20" font-weight="800">I = 1/2 MR²</text>
+    <rect x="136" y="94" width="140" height="24" rx="6" fill="#102130"/>
+    <text x="206" y="110" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">c = 0.50 (Makara!)</text>
+    <text x="206" y="138" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Uzunluk L'den bağımsız</text>
+  </g>
+
+  <!-- 3. ICI BOS KURE -->
+  <g transform="translate(656, 72)">
+    <rect width="300" height="168" rx="12" fill="#171b25" stroke="#3b2c5c" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">3. İNCE BOŞ KÜRE</text>
+    <line x1="76" y1="38" x2="76" y2="148" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle cx="76" cy="94" r="38" fill="none" stroke="#a78bfa" stroke-width="4.5"/>
+    <circle cx="76" cy="94" r="32" fill="#11151f" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+    <text x="206" y="78" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="20" font-weight="800">I = 2/3 MR²</text>
+    <rect x="136" y="94" width="140" height="24" rx="6" fill="#211836"/>
+    <text x="206" y="110" text-anchor="middle" fill="#c4b5fd" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">c = 0.67 (Futbol topu)</text>
+    <text x="206" y="138" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">İçi boş, kabuk dışarıda</text>
+  </g>
+
+  <!-- ROW 2: 3 CARDS -->
+  <!-- 4. HALKA / CEMBER -->
+  <g transform="translate(24, 254)">
+    <rect width="300" height="164" rx="12" fill="#171b25" stroke="#3c2f18" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">4. HALKA / BOŞ SİLİNDİR</text>
+    <line x1="76" y1="38" x2="76" y2="146" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/>
+    <ellipse cx="76" cy="92" rx="38" ry="26" fill="none" stroke="#f59e0b" stroke-width="7"/>
+    <text x="206" y="76" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="20" font-weight="800">I = M R²</text>
+    <rect x="136" y="92" width="140" height="24" rx="6" fill="#2a2010"/>
+    <text x="206" y="108" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">c = 1.00 (En zor!)</text>
+    <text x="206" y="136" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Tüm kütle en dışta (R)</text>
+  </g>
+
+  <!-- 5. INCE CUBUK MERKEZ -->
+  <g transform="translate(340, 254)">
+    <rect width="300" height="164" rx="12" fill="#171b25" stroke="#253549" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">5. İNCE ÇUBUK (MERKEZ)</text>
+    <line x1="76" y1="42" x2="76" y2="142" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3"/>
+    <rect x="24" y="85" width="104" height="14" rx="7" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+    <circle cx="76" cy="92" r="4.5" fill="#38bdf8"/>
+    <text x="208" y="76" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="800">I = 1/12 ML²</text>
+    <rect x="142" y="92" width="134" height="24" rx="6" fill="#102130"/>
+    <text x="209" y="108" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Ortasından kolay</text>
+    <text x="209" y="136" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Kütle merkezi ekseni</text>
+  </g>
+
+  <!-- 6. INCE CUBUK UC -->
+  <g transform="translate(656, 254)">
+    <rect width="300" height="164" rx="12" fill="#171b25" stroke="#3b2025" stroke-width="1.5"/>
+    <text x="150" y="26" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="800">6. İNCE ÇUBUK (UÇTAN)</text>
+    <line x1="34" y1="42" x2="34" y2="142" stroke="#f87171" stroke-width="2.5" stroke-dasharray="4 3"/>
+    <rect x="28" y="85" width="102" height="14" rx="7" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+    <circle cx="34" cy="92" r="4.5" fill="#f87171"/>
+    <text x="210" y="76" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI, system-ui, sans-serif" font-size="19" font-weight="800">I = 1/3 ML²</text>
+    <rect x="144" y="92" width="134" height="24" rx="6" fill="#2a1519"/>
+    <text x="211" y="108" text-anchor="middle" fill="#f87171" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">4 kat daha zor!</text>
+    <text x="211" y="136" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Kapı &amp; sarkaç modeli</text>
+  </g>
+</svg>

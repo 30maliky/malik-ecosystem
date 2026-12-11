@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tork ve Kuvvet Kolu Laboratuvarı</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c26;
+    --border: #2a3040;
+    --text: #eef1f7;
+    --text-muted: #9aa4b8;
+    --accent: #6c8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-size: 12.5px;
+    padding: 6px;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 8px;
+    height: 100%;
+  }
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ctrl { margin-bottom: 8px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .ctrl label b { color: var(--text); font-weight: 600; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .readout {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .readout .row { display: flex; justify-content: space-between; }
+  .readout .val { font-weight: 700; color: var(--accent); }
+  .btns { display: flex; gap: 6px; margin-top: 8px; }
+  button {
+    flex: 1;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div class="panel">
+    <div>
+      <div class="ctrl">
+        <label><span>Kuvvet F</span><b id="vF">40 N</b></label>
+        <input id="sF" type="range" min="10" max="80" value="40" />
+      </div>
+      <div class="ctrl">
+        <label><span>Uzaklık r</span><b id="vr">0.75 m</b></label>
+        <input id="sr" type="range" min="20" max="100" value="75" />
+      </div>
+      <div class="ctrl">
+        <label><span>Açı φ</span><b id="vphi">60°</b></label>
+        <input id="sphi" type="range" min="0" max="180" value="60" />
+      </div>
+      <div class="readout">
+        <div class="row"><span>Kuvvet kolu l = r sin φ</span><span class="val" id="vl">0.65 m</span></div>
+        <div class="row"><span>Tork τ = r F sin φ</span><span class="val" id="vtau">26.0 N·m</span></div>
+        <div class="row"><span>Açısal ivme α = τ / I</span><span class="val" id="valpha">5.2 rad/s²</span></div>
+        <div class="row"><span>Açısal hız ω</span><span class="val" id="vomega">0.0 rad/s</span></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="playBtn" class="primary">Oynat</button>
+      <button id="resetBtn">Sıfırla</button>
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const sF = document.getElementById('sF');
+const sr = document.getElementById('sr');
+const sphi = document.getElementById('sphi');
+const playBtn = document.getElementById('playBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+// Clean up dollar signs in static labels
+document.querySelectorAll('.ctrl label span').forEach(el => {
+  el.textContent = el.textContent.replace('$F$', 'F').replace('$r$', 'r').replace('$\\phi$', 'φ');
+});
+
+const I = 5.0; // kg*m^2
+let running = false;
+let theta = 0; // rad (CCW positive)
+let omega = 0; // rad/s
+let lastTime = null;
+
+function css(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (typeof draw === 'function') draw();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function getParams() {
+  const F = parseFloat(sF.value);
+  const r = parseFloat(sr.value) / 100;
+  const phiDeg = parseFloat(sphi.value);
+  const phi = phiDeg * Math.PI / 180;
+  const l = r * Math.sin(phi);
+  const tau = r * F * Math.sin(phi);
+  const alpha = tau / I;
+  return { F, r, phiDeg, phi, l, tau, alpha };
+}
+
+function updateUI(p) {
+  document.getElementById('vF').textContent = `${p.F.toFixed(0)} N`;
+  document.getElementById('vr').textContent = `${p.r.toFixed(2)} m`;
+  document.getElementById('vphi').textContent = `${p.phiDeg.toFixed(0)}°`;
+  document.getElementById('vl').textContent = `${p.l.toFixed(2)} m`;
+  document.getElementById('vtau').textContent = `${p.tau.toFixed(1)} N·m`;
+  document.getElementById('valpha').textContent = `${p.alpha.toFixed(2)} rad/s²`;
+  document.getElementById('vomega').textContent = `${omega.toFixed(1)} rad/s`;
+}
+
+function drawArrow(x1, y1, x2, y2, color, width = 2.5) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const head = 8;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.4), y2 - head * Math.sin(ang - 0.4));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.4), y2 - head * Math.sin(ang + 0.4));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const p = getParams();
+  updateUI(p);
+
+  const ox = w * 0.42, oy = h * 0.56;
+  const rodPx = Math.min(w, h) * 0.42;
+  const rPx = rodPx * p.r;
+
+  // Direction of rod (CCW positive -> canvas y is down, so angle = -theta)
+  const ux = Math.cos(-theta), uy = Math.sin(-theta);
+  // Perpendicular CCW unit vector
+  const tx = Math.cos(-theta - Math.PI / 2), ty = Math.sin(-theta - Math.PI / 2);
+
+  // Subtle grid circle
+  ctx.save();
+  ctx.strokeStyle = css('--border', '#2a3040');
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(ox, oy, rodPx, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Wrench / Rod
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.rotate(-theta);
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-14, -9, rodPx + 24, 18, 9);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Application point P
+  const px = ox + ux * rPx;
+  const py = oy + uy * rPx;
+
+  // Force vector direction: angle phi from radial outward vector (CCW)
+  const fAng = -theta - p.phi;
+  const fScale = 1.1;
+  const fx = Math.cos(fAng) * p.F * fScale;
+  const fy = Math.sin(fAng) * p.F * fScale;
+
+  // Line of action of F (dashed)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(249, 115, 22, 0.35)';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.3;
+  const fux = Math.cos(fAng), fuy = Math.sin(fAng);
+  ctx.beginPath();
+  ctx.moveTo(px - fux * 180, py - fuy * 180);
+  ctx.lineTo(px + fux * 180, py + fuy * 180);
+  ctx.stroke();
+  ctx.restore();
+
+  // Lever arm l (perpendicular from O to line of action)
+  const proj = (ox - px) * fux + (oy - py) * fuy;
+  const qx = px + proj * fux;
+  const qy = py + proj * fuy;
+  if (p.l > 0.02) {
+    ctx.save();
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(qx, qy);
+    ctx.stroke();
+    ctx.fillStyle = '#22c55e';
+    ctx.font = '600 11px system-ui';
+    ctx.fillText('l = r sin φ', (ox + qx) / 2 + 6, (oy + qy) / 2 + 12);
+    ctx.restore();
+  }
+
+  // F_tan component
+  const fTanMag = p.F * Math.sin(p.phi) * fScale;
+  if (Math.abs(fTanMag) > 2) {
+    drawArrow(px, py, px + tx * fTanMag, py + ty * fTanMag, '#38bdf8', 1.8);
+  }
+
+  // Main Force vector F
+  drawArrow(px, py, px + fx, py + fy, '#f97316', 2.8);
+
+  // Position vector r
+  drawArrow(ox, oy, px, py, css('--accent', '#6c8cff'), 2);
+
+  // Pivot O
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = css('--bg', '#0f1117');
+  ctx.beginPath();
+  ctx.arc(ox, oy, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Labels
+  ctx.font = '600 12px system-ui';
+  ctx.fillStyle = '#f97316';
+  ctx.fillText('F', px + fx + 6, py + fy - 4);
+  ctx.fillStyle = '#38bdf8';
+  if (Math.abs(fTanMag) > 10) ctx.fillText('F_tan', px + tx * fTanMag + 6, py + ty * fTanMag);
+  ctx.fillStyle = css('--text-muted', '#9aa4b8');
+  ctx.fillText('O (eksen)', ox - 28, oy + 22);
+
+  // Legend
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = css('--text-muted', '#9aa4b8');
+  ctx.fillText('Turuncu: F   |   Mavi: F_tan   |   Yeşil: Kuvvet kolu (l)', 10, 18);
+}
+
+function step(ts) {
+  if (lastTime === null) lastTime = ts;
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  if (running) {
+    const p = getParams();
+    omega = Math.min(omega + p.alpha * dt, 18);
+    theta += omega * dt;
+  }
+  draw();
+  requestAnimationFrame(step);
+}
+
+playBtn.addEventListener('click', () => {
+  running = !running;
+  playBtn.textContent = running ? 'Duraklat' : 'Oynat';
+});
+resetBtn.addEventListener('click', () => {
+  running = false;
+  playBtn.textContent = 'Oynat';
+  theta = 0;
+  omega = 0;
+  draw();
+});
+[sF, sr, sphi].forEach(el => el.addEventListener('input', draw));
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

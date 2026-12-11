@@ -33,6 +33,10 @@ function copyDirFlat(srcDir, dstDir, allowedExt) {
   return count;
 }
 
+function readJsonStripBom(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
+}
+
 const hubsRoot = resolveHubsRoot();
 if (!hubsRoot) {
   console.log("[offline-hubs] Canlı MalikEcosystem/hubs klasörü bulunamadı; mevcut offline-hubs korunuyor.");
@@ -46,9 +50,7 @@ if (fs.existsSync(fizikSrc)) {
   fs.mkdirSync(fizikOut, { recursive: true });
 
   const indexPath = path.join(fizikSrc, "index.json");
-  const index = fs.existsSync(indexPath)
-    ? JSON.parse(fs.readFileSync(indexPath, "utf8"))
-    : null;
+  const index = fs.existsSync(indexPath) ? readJsonStripBom(indexPath) : null;
 
   const topics = {};
   const topicsDir = path.join(fizikSrc, "topics");
@@ -56,7 +58,7 @@ if (fs.existsSync(fizikSrc)) {
     for (const file of fs.readdirSync(topicsDir)) {
       if (!file.endsWith(".json")) continue;
       try {
-        const parsed = JSON.parse(fs.readFileSync(path.join(topicsDir, file), "utf8"));
+        const parsed = readJsonStripBom(path.join(topicsDir, file));
         const id = parsed?.id || path.basename(file, ".json");
         topics[id] = parsed;
       } catch (err) {
