@@ -174,15 +174,21 @@ export function App() {
   }, []);
 
   const openHub = useCallback(() => {
+    if (window.innerWidth <= 860) {
+      handleSidebarOpenChange(false);
+    }
     if (location.appId !== null) {
       triggerTransitionLoader();
     }
     navigateTo(null);
     setLocation({ appId: null, routeId: null });
-  }, [location.appId, triggerTransitionLoader]);
+  }, [handleSidebarOpenChange, location.appId, triggerTransitionLoader]);
 
   const openApp = useCallback(
     (appId: string, routeId?: string | null) => {
+      if (window.innerWidth <= 860) {
+        handleSidebarOpenChange(false);
+      }
       const target = getAppById(appId);
       if (!target) {
         if (location.appId !== null) {
@@ -210,7 +216,7 @@ export function App() {
         void ecosystemServices.db.setPref("last-app-id", target.id);
       }
     },
-    [location.appId, triggerTransitionLoader]
+    [handleSidebarOpenChange, location.appId, triggerTransitionLoader]
   );
 
   const handleLoaderCycleComplete = useCallback(() => {
