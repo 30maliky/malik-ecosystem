@@ -648,6 +648,16 @@ export const cloudSync = {
         return { ok: true };
       }
 
+      if (window.malikDesktop?.auth?.signInWithGoogleExternal) {
+        const res = await window.malikDesktop.auth.signInWithGoogleExternal();
+        if (!res.ok || !res.idToken) {
+          throw new Error(res.error || "Tarayıcı üzerinden Google girişi tamamlanamadı.");
+        }
+        const credential = GoogleAuthProvider.credential(res.idToken);
+        await signInWithCredential(firebaseAuth, credential);
+        return { ok: true };
+      }
+
       if (window.location.protocol === "file:") {
         const msg =
           "Google pop-up girişi yerel dosya (file://) modunda tarayıcı tarafından engelleniyor. Masaüstünde geliştirme sunucusundan (localhost) veya E-posta/Şifre ile giriş yapabilirsin.";
@@ -663,6 +673,41 @@ export const cloudSync = {
       const msg = err instanceof Error ? err.message : "Google ile giriş başarısız.";
       setState({ status: "signed_out", error: msg });
       return { ok: false, error: msg };
+    }
+  },
+
+  async completeDesktopExternalAuth(
+    port: string,
+    authState: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    await initCloudSync();
+    if (!firebaseAuth) {
+      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
+    }
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(firebaseAuth, provider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = cred?.idToken;
+      if (!idToken) {
+        throw new Error("Google kimlik belirteci (idToken) alınamadı.");
+      }
+      const numericPort = Number(port);
+      if (!Number.isInteger(numericPort) || numericPort < 1024 || numericPort > 65535) {
+        throw new Error("Geçersiz yerel port.");
+      }
+      const resp = await fetch(`http://localhost:${numericPort}/__desktop_auth_callback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: authState, idToken })
+      });
+      if (!resp.ok) {
+        throw new Error("Masaüstü uygulamasına kimlik bilgisi iletilemedi.");
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Google girişi başarısız." };
     }
   },
 

@@ -23,7 +23,7 @@ import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
-import { initCloudSync } from "./core/cloudSync";
+import { cloudSync, initCloudSync } from "./core/cloudSync";
 import { getAllApps, getAppById } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -47,7 +47,100 @@ function getInitialTheme(): ThemeMode {
   return window.malikDesktop?.initialTheme === "dark" ? "dark" : "light";
 }
 
+function DesktopExternalAuthBridge({ port, authState }: { port: string; authState: string }) {
+  const [phase, setPhase] = useState<"idle" | "working" | "done" | "error">("idle");
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  async function handleContinue() {
+    setPhase("working");
+    setErrorText(null);
+    const res = await cloudSync.completeDesktopExternalAuth(port, authState);
+    if (res.ok) {
+      setPhase("done");
+      setTimeout(() => {
+        try {
+          window.close();
+        } catch {
+          // Browser may block programmatic close
+        }
+      }, 900);
+    } else {
+      setPhase("error");
+      setErrorText(res.error ?? "Giriş tamamlanamadı.");
+    }
+  }
+
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        padding: 24,
+        background: "var(--canvas)",
+        color: "var(--text)"
+      }}
+    >
+      <div
+        className="panel"
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          padding: 24,
+          display: "grid",
+          gap: 14,
+          border: "1px solid var(--border)",
+          background: "var(--surface)"
+        }}
+      >
+        <div style={{ fontSize: "0.75rem", letterSpacing: "0.08em", color: "var(--accent)", fontWeight: 600 }}>
+          MALIK ECOSYSTEM · MASAÜSTÜ GİRİŞİ
+        </div>
+        <h1 style={{ margin: 0, fontSize: "1.2rem" }}>Google Hesabınla Bağlan</h1>
+        <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-muted)", lineHeight: 1.5 }}>
+          {phase === "done"
+            ? "Giriş tamamlandı ve masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
+            : "Tarayıcındaki Google hesabını seçtiğinde Malik Ecosystem masaüstü uygulaması otomatik olarak senkronizasyona başlayacak."}
+        </p>
+        {errorText && (
+          <div style={{ fontSize: "0.85rem", color: "var(--danger)" }}>{errorText}</div>
+        )}
+        {phase !== "done" && (
+          <Button
+            variant="primary"
+            size="md"
+            loading={phase === "working"}
+            onClick={() => void handleContinue()}
+          >
+            Google ile Devam Et
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
+  const desktopAuthParams = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const port = params.get("desktop_auth_port");
+    const authState = params.get("desktop_auth_state");
+    return port && authState ? { port, authState } : null;
+  }, []);
+
+  if (desktopAuthParams) {
+    return (
+      <DesktopExternalAuthBridge
+        port={desktopAuthParams.port}
+        authState={desktopAuthParams.authState}
+      />
+    );
+  }
+
+  return <EcosystemAppInner />;
+}
+
+function EcosystemAppInner() {
   const apps = useMemo(() => getAllApps(), []);
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const runtime = useMemo(() => getClientRuntime(), []);

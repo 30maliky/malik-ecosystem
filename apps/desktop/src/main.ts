@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -15,8 +16,15 @@ import { loadWindowState, trackWindowState } from "./windowState";
 
 const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
 const LOCAL_UI_PORT = 41731;
+const DESKTOP_AUTH_HOST = "https://malik-ecosystem.web.app";
 let localUiServer: http.Server | null = null;
+let localUiPort: number = LOCAL_UI_PORT;
 let localUiUrlPromise: Promise<string> | null = null;
+let pendingDesktopAuth: {
+  state: string;
+  resolve: (res: { ok: boolean; idToken?: string; error?: string }) => void;
+  timer: NodeJS.Timeout;
+} | null = null;
 
 const STATIC_MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -43,6 +51,65 @@ function startLocalStaticServer(distDir: string): Promise<string> {
 
   localUiUrlPromise = new Promise<string>((resolve) => {
     const server = http.createServer((req, res) => {
+      const reqUrl = (req.url ?? "/").split("?")[0] ?? "/";
+
+      if (reqUrl === "/__desktop_auth_callback") {
+        const origin = req.headers.origin ?? "";
+        const allowed =
+          origin === "https://malik-ecosystem.web.app" ||
+          origin === "https://malik-ecosystem.firebaseapp.com";
+        if (allowed) {
+          res.setHeader("Access-Control-Allow-Origin", origin);
+          res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+          res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        }
+        if (req.method === "OPTIONS") {
+          res.statusCode = allowed ? 204 : 403;
+          res.end();
+          return;
+        }
+        if (req.method !== "POST" || !allowed) {
+          res.statusCode = 403;
+          res.end("Forbidden");
+          return;
+        }
+        let body = "";
+        req.on("data", (chunk) => {
+          body += String(chunk);
+          if (body.length > 65536) req.destroy();
+        });
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body) as { state?: string; idToken?: string; error?: string };
+            if (!pendingDesktopAuth || !payload.state || payload.state !== pendingDesktopAuth.state) {
+              res.statusCode = 400;
+              res.end("Invalid state");
+              return;
+            }
+            const current = pendingDesktopAuth;
+            pendingDesktopAuth = null;
+            clearTimeout(current.timer);
+            if (payload.idToken) {
+              current.resolve({ ok: true, idToken: payload.idToken });
+            } else {
+              current.resolve({ ok: false, error: payload.error || "Google kimlik belirteci alınamadı." });
+            }
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              if (mainWindow.isMinimized()) mainWindow.restore();
+              mainWindow.show();
+              mainWindow.focus();
+            }
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ ok: true }));
+          } catch {
+            res.statusCode = 400;
+            res.end("Bad JSON");
+          }
+        });
+        return;
+      }
+
       let rawPath = "/";
       try {
         rawPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
@@ -83,12 +150,14 @@ function startLocalStaticServer(distDir: string): Promise<string> {
       server.listen(0, "127.0.0.1", () => {
         const addr = server.address();
         const port = typeof addr === "object" && addr ? addr.port : LOCAL_UI_PORT;
+        localUiPort = port;
         localUiServer = server;
         resolve(`http://localhost:${port}`);
       });
     });
 
     server.listen(LOCAL_UI_PORT, "127.0.0.1", () => {
+      localUiPort = LOCAL_UI_PORT;
       localUiServer = server;
       resolve(`http://localhost:${LOCAL_UI_PORT}`);
     });
@@ -248,6 +317,34 @@ function setupEcosystemIpc() {
   registerFizikIpc(getWindow);
   registerMacroIpc(getWindow);
   registerDownloaderIpc(getWindow);
+
+  ipcMain.handle("auth:googleExternal", async () => {
+    const distDir = app.isPackaged
+      ? path.join(__dirname, "..", "web-dist")
+      : path.resolve(__dirname, "..", "..", "ecosystem", "dist");
+    await startLocalStaticServer(distDir);
+
+    if (pendingDesktopAuth) {
+      clearTimeout(pendingDesktopAuth.timer);
+      pendingDesktopAuth.resolve({ ok: false, error: "Yeni giriş isteği başlatıldı." });
+      pendingDesktopAuth = null;
+    }
+
+    const nonce = crypto.randomBytes(24).toString("hex");
+    const authUrl = `${DESKTOP_AUTH_HOST}/?desktop_auth_port=${encodeURIComponent(String(localUiPort))}&desktop_auth_state=${encodeURIComponent(nonce)}`;
+
+    return new Promise<{ ok: boolean; idToken?: string; error?: string }>((resolve) => {
+      const timer = setTimeout(() => {
+        if (pendingDesktopAuth?.state === nonce) {
+          pendingDesktopAuth = null;
+          resolve({ ok: false, error: "Tarayıcı girişi zaman aşımına uğradı." });
+        }
+      }, 180_000);
+
+      pendingDesktopAuth = { state: nonce, resolve, timer };
+      void shell.openExternal(authUrl);
+    });
+  });
 
   ipcMain.handle("window:setThemeOverlay", (_event, theme: "light" | "dark") => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
