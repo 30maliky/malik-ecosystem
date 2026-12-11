@@ -1,0 +1,515 @@
+{
+  "version": 4,
+  "settings": {
+    "theme": "dark",
+    "defaultRegister": "formal",
+    "voice": "fa-IR-FaridNeural",
+    "speechRate": 1,
+    "autoAudioSrs": true,
+    "persianFontScale": "xlarge",
+    "readerShowTrDefault": true,
+    "updatedAt": 1796407726465
+  },
+  "cards": {
+    "letter:te": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472660416,
+      "lastReviewedAt": 1796213460416
+    },
+    "letter:pe": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472670892,
+      "lastReviewedAt": 1796213470892
+    },
+    "word:in": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472676134,
+      "lastReviewedAt": 1796213476134
+    },
+    "word:hava": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472684590,
+      "lastReviewedAt": 1796213484590
+    },
+    "letter:lam": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472693108,
+      "lastReviewedAt": 1796213493108
+    },
+    "letter:fe": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472694515,
+      "lastReviewedAt": 1796213494515
+    },
+    "letter:je": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472696032,
+      "lastReviewedAt": 1796213496032
+    },
+    "word:do": {
+      "reps": 2,
+      "intervalDays": 2,
+      "ease": 2.2,
+      "lapses": 0,
+      "dueAt": 1796577830440,
+      "lastReviewedAt": 1796405030440
+    },
+    "word:japon": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796299909583,
+      "lastReviewedAt": 1796213509583
+    },
+    "word:man": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472711939,
+      "lastReviewedAt": 1796213511939
+    },
+    "letter:ze": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796472715339,
+      "lastReviewedAt": 1796213515339
+    },
+    "word:to": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796473049254,
+      "lastReviewedAt": 1796213849254
+    },
+    "letter:cim": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796473055023,
+      "lastReviewedAt": 1796213855023
+    },
+    "word:mive": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796300257921,
+      "lastReviewedAt": 1796213857921
+    },
+    "letter:he": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796473062572,
+      "lastReviewedAt": 1796213862572
+    },
+    "word:pedar": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664132984,
+      "lastReviewedAt": 1796404932984
+    },
+    "word:anar": {
+      "reps": 1,
+      "intervalDays": 0.5,
+      "ease": 2.35,
+      "lapses": 0,
+      "dueAt": 1796448139848,
+      "lastReviewedAt": 1796404939848
+    },
+    "word:ast": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796491345916,
+      "lastReviewedAt": 1796404945916
+    },
+    "word:pasta": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796491359253,
+      "lastReviewedAt": 1796404959253
+    },
+    "letter:gaf": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664164183,
+      "lastReviewedAt": 1796404964183
+    },
+    "word:gorg": {
+      "reps": 1,
+      "intervalDays": 0.5,
+      "ease": 2.15,
+      "lapses": 1,
+      "dueAt": 1796448191097,
+      "lastReviewedAt": 1796404991097
+    },
+    "word:sir": {
+      "reps": 1,
+      "intervalDays": 0.5,
+      "ease": 2.15,
+      "lapses": 1,
+      "dueAt": 1796448195695,
+      "lastReviewedAt": 1796404995695
+    },
+    "letter:ye": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664186442,
+      "lastReviewedAt": 1796404986442
+    },
+    "letter:re": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664198283,
+      "lastReviewedAt": 1796404998283
+    },
+    "word:soma": {
+      "reps": 0,
+      "intervalDays": 0,
+      "ease": 2.3,
+      "lapses": 1,
+      "dueAt": 1796405607654,
+      "lastReviewedAt": 1796405007654
+    },
+    "word:zaban": {
+      "reps": 0,
+      "intervalDays": 0,
+      "ease": 2.3,
+      "lapses": 1,
+      "dueAt": 1796405623671,
+      "lastReviewedAt": 1796405023671
+    },
+    "letter:qaf": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664596296,
+      "lastReviewedAt": 1796405396296
+    },
+    "word:xoda": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664599254,
+      "lastReviewedAt": 1796405399254
+    },
+    "letter:xe": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664602663,
+      "lastReviewedAt": 1796405402663
+    },
+    "word:qahve": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664605039,
+      "lastReviewedAt": 1796405405039
+    },
+    "word:qalam": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664606576,
+      "lastReviewedAt": 1796405406576
+    },
+    "word:xane": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664609002,
+      "lastReviewedAt": 1796405409002
+    },
+    "letter:he_hotti": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796664613501,
+      "lastReviewedAt": 1796405413501
+    },
+    "word:hal": {
+      "reps": 3,
+      "intervalDays": 7,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1797010239522,
+      "lastReviewedAt": 1796405439522
+    },
+    "word:qasang": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796491848278,
+      "lastReviewedAt": 1796405448278
+    },
+    "word:xub": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796491852584,
+      "lastReviewedAt": 1796405452584
+    },
+    "word:harf": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796491855940,
+      "lastReviewedAt": 1796405455940
+    },
+    "letter:zad": {
+      "reps": 2,
+      "intervalDays": 6,
+      "ease": 2.8,
+      "lapses": 0,
+      "dueAt": 1796924978522,
+      "lastReviewedAt": 1796406578522
+    },
+    "word:seda": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665699625,
+      "lastReviewedAt": 1796406499625
+    },
+    "letter:sad": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665701150,
+      "lastReviewedAt": 1796406501150
+    },
+    "word:sobh": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796492905870,
+      "lastReviewedAt": 1796406505870
+    },
+    "word:bag": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665711917,
+      "lastReviewedAt": 1796406511917
+    },
+    "word:sogl": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796492927115,
+      "lastReviewedAt": 1796406527115
+    },
+    "word:ali": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665733281,
+      "lastReviewedAt": 1796406533281
+    },
+    "letter:ayn": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796492945797,
+      "lastReviewedAt": 1796406545797
+    },
+    "word:mariz": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 1.9,
+      "lapses": 3,
+      "dueAt": 1796492988019,
+      "lastReviewedAt": 1796406588019
+    },
+    "word:esq": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796492956189,
+      "lastReviewedAt": 1796406556189
+    },
+    "letter:gayn": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665760167,
+      "lastReviewedAt": 1796406560167
+    },
+    "word:bagce": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796665772687,
+      "lastReviewedAt": 1796406572687
+    },
+    "letter:za": {
+      "reps": 2,
+      "intervalDays": 6,
+      "ease": 2.8,
+      "lapses": 0,
+      "dueAt": 1796930154346,
+      "lastReviewedAt": 1796411754346
+    },
+    "word:vatan": {
+      "reps": 2,
+      "intervalDays": 6,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796930159620,
+      "lastReviewedAt": 1796411759620
+    },
+    "word:zohr": {
+      "reps": 2,
+      "intervalDays": 2,
+      "ease": 2.35,
+      "lapses": 0,
+      "dueAt": 1796584552571,
+      "lastReviewedAt": 1796411752571
+    },
+    "word:laziz": {
+      "reps": 2,
+      "intervalDays": 6,
+      "ease": 2.8,
+      "lapses": 0,
+      "dueAt": 1796930142146,
+      "lastReviewedAt": 1796411742146
+    },
+    "word:mesl": {
+      "reps": 2,
+      "intervalDays": 4,
+      "ease": 2.5,
+      "lapses": 0,
+      "dueAt": 1796757364332,
+      "lastReviewedAt": 1796411764332
+    },
+    "word:gaza": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 1.75,
+      "lapses": 3,
+      "dueAt": 1796498199559,
+      "lastReviewedAt": 1796411799559
+    },
+    "letter:ta": {
+      "reps": 2,
+      "intervalDays": 6,
+      "ease": 2.8,
+      "lapses": 0,
+      "dueAt": 1796930168708,
+      "lastReviewedAt": 1796411768708
+    },
+    "word:zarf": {
+      "reps": 2,
+      "intervalDays": 4,
+      "ease": 2.35,
+      "lapses": 0,
+      "dueAt": 1796757383327,
+      "lastReviewedAt": 1796411783327
+    },
+    "word:tala": {
+      "reps": 1,
+      "intervalDays": 0.5,
+      "ease": 1.95,
+      "lapses": 2,
+      "dueAt": 1796454966764,
+      "lastReviewedAt": 1796411766764
+    },
+    "letter:se": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796670970928,
+      "lastReviewedAt": 1796411770928
+    },
+    "word:xat": {
+      "reps": 1,
+      "intervalDays": 1,
+      "ease": 2.3,
+      "lapses": 1,
+      "dueAt": 1796498187793,
+      "lastReviewedAt": 1796411787793
+    },
+    "letter:zal": {
+      "reps": 1,
+      "intervalDays": 3,
+      "ease": 2.65,
+      "lapses": 0,
+      "dueAt": 1796670985263,
+      "lastReviewedAt": 1796411785263
+    }
+  },
+  "mistakes": {
+    "word:mariz": 2,
+    "word:tala": 1,
+    "word:gaza": 2,
+    "word:gus": 1
+  },
+  "stats": {
+    "totalReviews": 84,
+    "correctReviews": 71,
+    "quizzesCompleted": 4,
+    "speakingSessions": 5
+  }
+}

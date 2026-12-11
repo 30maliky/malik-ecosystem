@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ScrollArea } from "./ScrollArea.js";
+import { CloseIcon } from "./icons.js";
+import { useBodyScrollLock } from "./useBodyScrollLock.js";
+
+export type ModalVariant = "default" | "danger" | "info";
+type ModalPhase = "closed" | "entering" | "idle" | "closing";
+
+export interface ModalProps {
+  open: boolean;
+  title: string;
+  /** Optional custom icon displayed to the left of the title in the Top bar. */
+  icon?: ReactNode;
+  variant?: ModalVariant;
+  /** Optional main content rendered in the Middle section. */
+  children?: ReactNode;
+  /** Optional Bottom bar (e.g. action buttons). Omitted completely if not provided. */
+  footer?: ReactNode;
+  /** Optional custom max width in pixels. Default: 460. */
+  maxWidth?: number;
+  /** Whether clicking outside the modal (or pressing Escape) closes it. Default: true. */
+  closeOnBackdropClick?: boolean;
+  onClose: () => void;
+}
+
+const ENTER_DURATION_MS = 210;
+const EXIT_DURATION_MS = 180;
+const SHAKE_DURATION_MS = 380;
+
+function DefaultModalIcon({ variant }: { variant: ModalVariant }) {
+  if (variant === "danger") {
+    return (
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" width="17" height="17">
+        <path d="M10 3.2L17.2 16H2.8L10 3.2z" strokeLinejoin="round" />
+        <path d="M10 8v3.6M10 14h.01" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" width="17" height="17">
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 9v4.2M10 6.6h.01" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Reusable 3-section Box Modal (Top / Middle / Optional Bottom) with explicit
+ * entering -> idle -> closing animation phases so shake feedback never replays entrance.
+ */
+export function Modal({
+  open,
+  title,
+  icon,
+  variant = "default",
+  children,
+  footer,
+  maxWidth,
+  closeOnBackdropClick = true,
+  onClose
+}: ModalProps) {
+  const titleId = useId();
+  const [phase, setPhase] = useState<ModalPhase>(open ? "entering" : "closed");
+  const [shaking, setShaking] = useState(false);
+
+  useBodyScrollLock(phase !== "closed");
+
+  const boxRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(open);
+  const phaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (phaseTimerRef.current) {
+      clearTimeout(phaseTimerRef.current);
+      phaseTimerRef.current = null;
+    }
+
+    if (open) {
+      wasOpenRef.current = true;
+      setPhase("entering");
+      phaseTimerRef.current = setTimeout(() => {
+        setPhase("idle");
+      }, ENTER_DURATION_MS);
+      return;
+    }
+
+    if (!wasOpenRef.current) {
+      setPhase("closed");
+      return;
+    }
+
+    wasOpenRef.current = false;
+    setPhase("closing");
+    phaseTimerRef.current = setTimeout(() => {
+      setPhase("closed");
+    }, EXIT_DURATION_MS);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    requestAnimationFrame(() => {
+      const box = boxRef.current;
+      if (!box) return;
+      const focusable = box.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (focusable ?? box).focus();
+    });
+
+    return () => {
+      const prev = previousFocusRef.current;
+      if (prev && typeof prev.focus === "function" && document.contains(prev)) {
+        prev.focus();
+      }
+      previousFocusRef.current = null;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (phaseTimerRef.current) clearTimeout(phaseTimerRef.current);
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
+
+  const triggerShake = useCallback(() => {
+    if (shakeTimerRef.current) {
+      clearTimeout(shakeTimerRef.current);
+    }
+    setShaking(false);
+    requestAnimationFrame(() => {
+      setShaking(true);
+      shakeTimerRef.current = setTimeout(() => {
+        setShaking(false);
+      }, SHAKE_DURATION_MS);
+    });
+  }, []);
+
+  const handleBlockedDismiss = useCallback(() => {
+    if (closeOnBackdropClick) {
+      onClose();
+    } else {
+      triggerShake();
+    }
+  }, [closeOnBackdropClick, onClose, triggerShake]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        handleBlockedDismiss();
+        return;
+      }
+
+      if (event.key === "Tab" && boxRef.current) {
+        const focusables = Array.from(
+          boxRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, handleBlockedDismiss]);
+
+  if (phase === "closed") return null;
+
+  const backdropClass =
+    phase === "entering"
+      ? "ui-modal-backdrop is-entering"
+      : phase === "closing"
+        ? "ui-modal-backdrop is-closing"
+        : "ui-modal-backdrop";
+
+  const boxClass = [
+    "panel ui-modal-box",
+    phase === "entering" ? "is-entering" : "",
+    phase === "closing" ? "is-closing" : "",
+    shaking ? "is-shaking" : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      className={backdropClass}
+      onClick={handleBlockedDismiss}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+    >
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className={boxClass}
+        style={maxWidth ? { maxWidth: `${maxWidth}px` } : undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* TOP: Icon + Title on left, Close (X) always on far right */}
+        <div className="ui-modal-top">
+          <div className="ui-modal-top-left">
+            <div className={`ui-modal-icon ui-modal-icon-${variant}`} aria-hidden="true">
+              {icon ?? <DefaultModalIcon variant={variant} />}
+            </div>
+            <h3 id={titleId} className="ui-modal-title">
+              {title}
+            </h3>
+          </div>
+
+          <button
+            type="button"
+            className="icon-btn ui-modal-close"
+            onClick={onClose}
+            aria-label="Kapat"
+          >
+            <CloseIcon size={14} />
+          </button>
+        </div>
+
+        {/* MIDDLE: Main content with custom overlay ScrollArea */}
+        {children && (
+          <ScrollArea className="ui-modal-scroll">
+            <div className="ui-modal-middle">{children}</div>
+          </ScrollArea>
+        )}
+
+        {/* BOTTOM: Optional footer */}
+        {footer && <div className="ui-modal-bottom">{footer}</div>}
+      </div>
+    </div>
+  );
+}

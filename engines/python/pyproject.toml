@@ -1,0 +1,6 @@
+[project]
+name = "malik-ecosystem-python-engines"
+version = "0.1.0"
+description = "Polyglot Python backend engines (PDF tools, scientific tools, etc.) for Malik Ecosystem."
+requires-python = ">=3.10"
+dependencies = []

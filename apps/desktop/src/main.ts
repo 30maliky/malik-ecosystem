@@ -1,0 +1,516 @@
+import fs from "node:fs";
+import path from "node:path";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from "electron";
+import { autoUpdater } from "electron-updater";
+import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
+import { registerDialogIpc } from "./dialogs";
+import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
+import { registerEngineIpc } from "./engineRunner";
+import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
+import { registerFizikIpc, stopFizikWatcher } from "./fizik";
+import { registerMacroIpc, stopMacroEngine } from "./macro";
+import { registerTtsIpc } from "./tts";
+import { loadWindowState, trackWindowState } from "./windowState";
+
+const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
+
+export interface DesktopUpdateStatus {
+  state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
+  version?: string;
+  percent?: number;
+  message?: string;
+}
+
+let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
+let updaterWired = false;
+let ecosystemIpcWired = false;
+
+function getBrandIconPath(): string {
+  return app.isPackaged
+    ? path.join(__dirname, "..", "brand", "logo-circle.png")
+    : path.resolve(__dirname, "..", "..", "..", "assets", "brand", "logo-circle.png");
+}
+
+function getCloseToTrayEnabled(): boolean {
+  return Boolean(getPreference<boolean>("close-to-tray"));
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function destroyTray(): void {
+  if (tray) {
+    try {
+      tray.destroy();
+    } catch {
+      // ignore
+    }
+    tray = null;
+  }
+}
+
+function ensureTray(): void {
+  if (tray) return;
+  const iconPath = getBrandIconPath();
+  const icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  tray = new Tray(icon);
+  tray.setToolTip("Malik Ecosystem — Arka planda çalışıyor");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: "Malik Ecosystem'i Aç",
+        click: () => showMainWindow()
+      },
+      {
+        label: "Fare Makrosunu Durdur",
+        click: () => {
+          stopMacroEngine();
+        }
+      },
+      { type: "separator" },
+      {
+        label: "Tamamen Çıkış Yap",
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        }
+      }
+    ])
+  );
+  tray.on("click", () => showMainWindow());
+  tray.on("double-click", () => showMainWindow());
+}
+
+function broadcastUpdateStatus(status: DesktopUpdateStatus) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send("updater:status", status);
+}
+
+function setupAutoUpdater() {
+  if (updaterWired) return;
+  updaterWired = true;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("checking-for-update", () => {
+    broadcastUpdateStatus({ state: "checking" });
+  });
+
+  autoUpdater.on("update-available", (info) => {
+    broadcastUpdateStatus({ state: "available", version: info.version });
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    broadcastUpdateStatus({
+      state: "downloading",
+      percent: Math.round(progress.percent)
+    });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    broadcastUpdateStatus({ state: "downloaded", version: info.version });
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    broadcastUpdateStatus({ state: "not-available", version: app.getVersion() });
+  });
+
+  autoUpdater.on("error", (err) => {
+    broadcastUpdateStatus({
+      state: "error",
+      message: err instanceof Error ? err.message : "Güncelleme kontrol edilemedi."
+    });
+  });
+
+  ipcMain.handle("updater:check", async () => {
+    if (!app.isPackaged) {
+      broadcastUpdateStatus({ state: "not-available", version: app.getVersion() });
+      return { ok: true, packaged: false };
+    }
+    try {
+      await autoUpdater.checkForUpdates();
+      return { ok: true, packaged: true };
+    } catch {
+      return { ok: false, packaged: true };
+    }
+  });
+
+  ipcMain.handle("updater:install", () => {
+    if (app.isPackaged) {
+      autoUpdater.quitAndInstall();
+    }
+  });
+}
+
+function setupEcosystemIpc() {
+  if (ecosystemIpcWired) return;
+  ecosystemIpcWired = true;
+
+  const getWindow = () => mainWindow;
+  registerDatabaseIpc(getWindow);
+  registerDialogIpc(getWindow);
+  registerEngineIpc();
+  registerTtsIpc();
+  registerFarscaCurriculumIpc(getWindow);
+  registerFizikIpc(getWindow);
+  registerMacroIpc(getWindow);
+  registerDownloaderIpc(getWindow);
+
+  ipcMain.handle("window:setThemeOverlay", (_event, theme: "light" | "dark") => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const isDark = theme === "dark";
+    mainWindow.setBackgroundColor(isDark ? "#141413" : "#e9e9e6");
+  });
+
+  ipcMain.handle("window:minimize", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+  });
+
+  ipcMain.handle("window:toggleMaximize", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+      return false;
+    }
+    mainWindow.maximize();
+    return true;
+  });
+
+  ipcMain.handle("window:close", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+  });
+
+  ipcMain.handle("window:isMaximized", () => {
+    return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized());
+  });
+
+  ipcMain.handle("system:getAutoLaunch", () => {
+    try {
+      if (!app.isPackaged && process.platform === "win32") {
+        const startupLnk = path.join(
+          app.getPath("appData"),
+          "Microsoft",
+          "Windows",
+          "Start Menu",
+          "Programs",
+          "Startup",
+          "Malik Ecosystem.lnk"
+        );
+        return { enabled: fs.existsSync(startupLnk), packaged: false };
+      }
+      const login = app.getLoginItemSettings();
+      return { enabled: Boolean(login.openAtLogin), packaged: app.isPackaged };
+    } catch {
+      return { enabled: Boolean(getPreference<boolean>("open-at-login")), packaged: app.isPackaged };
+    }
+  });
+
+  ipcMain.handle("system:setAutoLaunch", (_event, enabled: boolean) => {
+    const next = Boolean(enabled);
+    setPreference("open-at-login", next);
+    try {
+      if (!app.isPackaged && process.platform === "win32") {
+        // Clear any legacy unpacked electron.exe registry entry
+        try {
+          app.setLoginItemSettings({ openAtLogin: false });
+        } catch {
+          // ignore
+        }
+        const startupLnk = path.join(
+          app.getPath("appData"),
+          "Microsoft",
+          "Windows",
+          "Start Menu",
+          "Programs",
+          "Startup",
+          "Malik Ecosystem.lnk"
+        );
+        if (next) {
+          const desktopRoot = path.resolve(__dirname, "..");
+          const launcherExe = path.join(desktopRoot, "bin", "Malik Ecosystem.exe");
+          const icoPath = path.resolve(__dirname, "..", "..", "..", "assets", "brand", "malik-ecosystem.ico");
+          const useLauncher = fs.existsSync(launcherExe);
+          fs.mkdirSync(path.dirname(startupLnk), { recursive: true });
+          if (fs.existsSync(startupLnk)) {
+            fs.unlinkSync(startupLnk);
+          }
+          const ok = shell.writeShortcutLink(startupLnk, "create", {
+            target: useLauncher ? launcherExe : process.execPath,
+            args: useLauncher ? "" : `"${desktopRoot}"`,
+            cwd: desktopRoot,
+            icon: icoPath,
+            iconIndex: 0,
+            description: "Malik Ecosystem"
+          });
+          if (!ok) {
+            return { ok: false, enabled: false, error: "Başlangıç kısayolu oluşturulamadı." };
+          }
+        } else if (fs.existsSync(startupLnk)) {
+          fs.unlinkSync(startupLnk);
+        }
+        return { ok: true, enabled: next };
+      }
+
+      app.setLoginItemSettings({ openAtLogin: next });
+      return { ok: true, enabled: next };
+    } catch (err) {
+      return {
+        ok: false,
+        enabled: next,
+        error: err instanceof Error ? err.message : "Başlangıç ayarı güncellenemedi."
+      };
+    }
+  });
+
+  ipcMain.handle("system:getCloseToTray", () => {
+    return { enabled: getCloseToTrayEnabled() };
+  });
+
+  ipcMain.handle("system:setCloseToTray", (_event, enabled: boolean) => {
+    const next = Boolean(enabled);
+    setPreference("close-to-tray", next);
+    if (next) {
+      ensureTray();
+    } else if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+      destroyTray();
+    }
+    return { ok: true, enabled: next };
+  });
+}
+
+const ZOOM_MIN = -3;
+const ZOOM_MAX = 4;
+const ZOOM_STEP = 0.5;
+
+/**
+ * Browser-like zoom for the frameless window: Ctrl + mouse wheel, Ctrl + / Ctrl - / Ctrl 0.
+ * Guards against ghost zoom-changed events when switching apps (Alt+Tab / unfocused wheel)
+ * and restores the persisted zoom level cleanly on load/show/focus.
+ */
+function setupZoom(window: BrowserWindow) {
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastFocusedAt = Date.now();
+
+  const clamp = (level: number) =>
+    Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(level / ZOOM_STEP) * ZOOM_STEP));
+
+  const savedInit = getPreference<number>("zoom-level");
+  let currentZoom = typeof savedInit === "number" ? clamp(savedInit) : 0;
+
+  const applyZoom = (level: number, persist: boolean) => {
+    if (window.isDestroyed()) return;
+    const next = clamp(level);
+    currentZoom = next;
+    window.webContents.setZoomLevel(next);
+    if (!persist) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => setPreference("zoom-level", next), 400);
+  };
+
+  const changeZoom = (delta: number) => {
+    applyZoom(currentZoom + delta, true);
+  };
+
+  const canAcceptZoomInput = () =>
+    !window.isDestroyed() &&
+    window.isVisible() &&
+    window.isFocused() &&
+    Date.now() - lastFocusedAt >= 250;
+
+  window.on("focus", () => {
+    lastFocusedAt = Date.now();
+    if (!window.isDestroyed() && Math.abs(window.webContents.getZoomLevel() - currentZoom) > 0.01) {
+      window.webContents.setZoomLevel(currentZoom);
+    }
+  });
+
+  window.on("show", () => {
+    lastFocusedAt = Date.now();
+    if (!window.isDestroyed()) {
+      window.webContents.setZoomLevel(currentZoom);
+    }
+  });
+
+  window.webContents.on("did-finish-load", () => {
+    void window.webContents.setVisualZoomLevelLimits(1, 1);
+    const saved = getPreference<number>("zoom-level");
+    applyZoom(typeof saved === "number" ? saved : currentZoom, false);
+  });
+
+  window.webContents.on("zoom-changed", (_event, direction) => {
+    if (!canAcceptZoomInput()) {
+      if (!window.isDestroyed()) window.webContents.setZoomLevel(currentZoom);
+      return;
+    }
+    changeZoom(direction === "in" ? ZOOM_STEP : -ZOOM_STEP);
+  });
+
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.alt) return;
+    if (!input.control && !input.meta) return;
+    if (!canAcceptZoomInput()) return;
+
+    if (input.key === "+" || input.key === "=") {
+      event.preventDefault();
+      changeZoom(ZOOM_STEP);
+    } else if (input.key === "-" || input.key === "_") {
+      event.preventDefault();
+      changeZoom(-ZOOM_STEP);
+    } else if (input.key === "0") {
+      event.preventDefault();
+      applyZoom(0, true);
+    }
+  });
+}
+
+function createMainWindow(): BrowserWindow {
+  const iconPath = getBrandIconPath();
+
+  const savedBounds = loadWindowState();
+  const savedTheme = getPreference<string>("theme") === "dark" ? "dark" : "light";
+
+  const window = new BrowserWindow({
+    width: savedBounds.width,
+    height: savedBounds.height,
+    x: savedBounds.x,
+    y: savedBounds.y,
+    minWidth: 760,
+    minHeight: 540,
+    title: "Malik Ecosystem",
+    icon: iconPath,
+    backgroundColor: savedTheme === "dark" ? "#141413" : "#e9e9e6",
+    titleBarStyle: "hidden",
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      additionalArguments: [`--malik-theme=${savedTheme}`],
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  mainWindow = window;
+  trackWindowState(window);
+  setupZoom(window);
+
+  window.once("ready-to-show", () => {
+    if (savedBounds.isMaximized) {
+      window.maximize();
+    }
+    window.show();
+    window.focus();
+  });
+
+  window.on("maximize", () => {
+    if (!window.isDestroyed()) window.webContents.send("window:maximized", true);
+  });
+
+  window.on("unmaximize", () => {
+    if (!window.isDestroyed()) window.webContents.send("window:maximized", false);
+  });
+
+  window.on("close", (event) => {
+    if (!isQuitting && getCloseToTrayEnabled()) {
+      event.preventDefault();
+      ensureTray();
+      window.hide();
+    }
+  });
+
+  window.on("closed", () => {
+    if (mainWindow === window) mainWindow = null;
+  });
+
+  window.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
+    console.error(`[desktop] Failed to load UI (${errorCode}): ${errorDescription}`);
+    window.show();
+  });
+
+  // Open external HTTP(S) links in the OS default browser instead of spawning new Electron windows.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        void shell.openExternal(url);
+      }
+    } catch {
+      // Ignore malformed URLs
+    }
+    return { action: "deny" };
+  });
+
+  if (app.isPackaged) {
+    const indexHtml = path.join(__dirname, "..", "web-dist", "index.html");
+    void window.loadFile(indexHtml);
+    setTimeout(() => {
+      void autoUpdater.checkForUpdates().catch(() => undefined);
+    }, 3000);
+  } else if (DEV_SERVER_URL) {
+    void window.loadURL(DEV_SERVER_URL);
+  } else {
+    const builtHtml = path.resolve(__dirname, "..", "..", "ecosystem", "dist", "index.html");
+    void window.loadFile(builtHtml);
+  }
+
+  return window;
+}
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createMainWindow();
+      return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    await initDatabase();
+    setupAutoUpdater();
+    setupEcosystemIpc();
+    if (getCloseToTrayEnabled()) {
+      ensureTray();
+    }
+    createMainWindow();
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createMainWindow();
+      }
+    });
+  });
+
+  app.on("before-quit", () => {
+    isQuitting = true;
+    destroyTray();
+    stopAllDownloads();
+    stopMacroEngine();
+    stopFarscaCurriculumWatcher();
+    stopFizikWatcher();
+    closeDatabase();
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin" && !getCloseToTrayEnabled()) {
+      app.quit();
+    }
+  });
+}

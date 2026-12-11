@@ -1,0 +1,3119 @@
+{
+  "meta": {
+    "title": "Farsça Stüdyosu",
+    "subtitle": "Sıfırdan 6 Ayda Akıcı Farsça — Kişisel Öğrenme Merkezi",
+    "version": "2.0.0",
+    "lastUpdated": "2026-12-05",
+    "totalAlphabetCount": 32
+  },
+  "lessons": [
+    {
+      "id": "ders-1",
+      "number": 1,
+      "title": "Farsçanın Mantığı ve İlk 4 Harf",
+      "date": "2026-12-02",
+      "relatedLessons": [],
+      "summary": "Sağdan sola yazım, uzun ve kısa ünlülerin farkı, ilk 4 harf (آ/ا, ب, م, ن) ve ilk temel kelimeler.",
+      "grammarNotes": [
+        {
+          "title": "Sağdan Sola Yazım ve Harf Birleşimi",
+          "body": "Farsça sağdan sola yazılır ve harfler el yazısı gibi birbirine bağlanır. Sadece 7 harf (ا، د، ذ، ر، ز، ژ، و) kendisinden sonraki harfe birleşmez."
+        },
+        {
+          "title": "Uzun ve Kısa Ünlüler",
+          "body": "3 uzun ünlü (ā, i, u) her zaman harf olarak yazılır. 3 kısa ünlü (a/e, e, o) ise kelime ortasında yazılmaz; kelimeyi tanıdıkça ve okunuşuyla öğrendikçe okunur."
+        }
+      ],
+      "letterIds": [
+        "elif",
+        "be",
+        "mim",
+        "nun"
+      ],
+      "wordIds": [
+        "ab",
+        "baba",
+        "maman",
+        "nan",
+        "man",
+        "bam"
+      ]
+    },
+    {
+      "id": "ders-2",
+      "number": 2,
+      "title": "Merhaba Diyelim ve Birleşmeyen Harfler",
+      "date": "2026-12-02",
+      "relatedLessons": [
+        "ders-1"
+      ],
+      "summary": "د، ر، س، ل harfleri, لا (lā) özel birleşimi ve kelime başında taşıyıcı elif (ا) kuralı.",
+      "grammarNotes": [
+        {
+          "title": "Kelime Başında Taşıyıcı Elif (ا)",
+          "body": "Kelime ortasında kısa ünlüler yazılmaz; ama bir kelime sesli harfle başlıyorsa onu taşıyan şapkasız bir ا gerekir (انار = anār). Uzun ā sesiyle başlıyorsa şapkalı آ kullanılır (آب = āb)."
+        },
+        {
+          "title": "Lam-Elif (لا) Birleşimi",
+          "body": "ل (l) harfinden hemen sonra ا (ā) gelirse iki harf birleşerek لا (lā) şeklini alır. Örnek: سلام (salām)."
+        }
+      ],
+      "letterIds": [
+        "dal",
+        "re",
+        "sin",
+        "lam"
+      ],
+      "wordIds": [
+        "salam",
+        "bad",
+        "mar",
+        "anar",
+        "dar"
+      ]
+    },
+    {
+      "id": "ders-3",
+      "number": 3,
+      "title": "Uzun Ünlüler Tamam: و (u/v) ve ی (i/y)",
+      "date": "2026-12-02",
+      "relatedLessons": [
+        "ders-1",
+        "ders-2"
+      ],
+      "summary": "Farsçadaki tüm uzun ünlü sistemini tamamlama (آ/ا، و، ی) ve günlük kelimeler.",
+      "grammarNotes": [
+        {
+          "title": "و (Vāv) Harfinin 3 Görevi",
+          "body": "و harfi sessiz olarak 'v', uzun ünlü olarak 'u' (دود = dud), bazı kısa kelimelerde ise kısa 'o' sesi (دو = do, تو = to) verir. Kendisinden sonraki harfe birleşmez."
+        },
+        {
+          "title": "ی (Ye) Harfinin Yazılışı",
+          "body": "Sessiz olarak 'y', uzun ünlü olarak 'i' sesi verir. Başta ve ortada altında iki nokta bulunur; Farsçada kelime sonunda noktasız ی olarak yazılır."
+        }
+      ],
+      "letterIds": [
+        "vav",
+        "ye"
+      ],
+      "wordIds": [
+        "sib",
+        "sir",
+        "dud",
+        "do",
+        "iran",
+        "dur"
+      ]
+    },
+    {
+      "id": "ders-4",
+      "number": 4,
+      "title": "İlk Gerçek Cümlemiz ve Zamirler",
+      "date": "2026-12-02",
+      "relatedLessons": [
+        "ders-1",
+        "ders-3"
+      ],
+      "summary": "ت، ش، ک harfleri, kişi zamirleri (من، تو، ما، شما) ve 'این ... است' cümle kalıbı.",
+      "grammarNotes": [
+        {
+          "title": "Temel Cümle Kalıbı: این ... است",
+          "body": "Farsça da Türkçe gibi yüklemi sonda olan (SOV) bir dildir. Resmî/kitap dilinde 'این کتاب است' (In ketāb ast), günlük konuşmada ise 'این کتابه' (In ketāb-e) şeklinde söylenir."
+        }
+      ],
+      "letterIds": [
+        "te",
+        "sin_noktali",
+        "kaf"
+      ],
+      "wordIds": [
+        "to",
+        "ma",
+        "soma",
+        "in",
+        "ast",
+        "ketab",
+        "dust",
+        "sab",
+        "sir_lion"
+      ]
+    },
+    {
+      "id": "ders-5",
+      "number": 5,
+      "title": "Farsçanın 4 Özel Harfi (پ، چ، ژ، گ)",
+      "date": "2026-12-02",
+      "relatedLessons": [
+        "ders-1",
+        "ders-2",
+        "ders-4"
+      ],
+      "summary": "Arapçada olmayıp sadece Farsçada yer alan 4 tanıdık ses ve günlük kelimeler.",
+      "grammarNotes": [
+        {
+          "title": "Nokta ve Çizgi Farkıyla Yeni Sesler",
+          "body": "ب (1 nokta = b) → پ (3 nokta = p). ک (1 çizgi = k) → گ (2 çizgi = g). ر (noktasız = r) → ژ (3 nokta = j)."
+        }
+      ],
+      "letterIds": [
+        "pe",
+        "gaf",
+        "ce",
+        "je"
+      ],
+      "wordIds": [
+        "pedar",
+        "tup",
+        "gorg",
+        "gus",
+        "cay",
+        "casm",
+        "japon",
+        "pasta"
+      ]
+    },
+    {
+      "id": "ders-6",
+      "number": 6,
+      "title": "'Farsça' Kelimesi ve Sondaki ه (-e) Kuralı",
+      "date": "2026-12-02",
+      "relatedLessons": [
+        "ders-2",
+        "ders-3",
+        "ders-5"
+      ],
+      "summary": "ف، ز، ج، ه harfleri, kelime sonundaki ه harfinin -e okunması ve Türkçe ile ortak kelimeler.",
+      "grammarNotes": [
+        {
+          "title": "ه (He) Harfinin Konuma Göre Sesi",
+          "body": "ه harfi kelime başında ve ortasında normal 'h' sesi verir (هوا = havā). Kelime sonunda ise çoğu zaman sessiz 'h' değil, kısa '-e' sesi olarak okunur (نامه = nāme, میوه = mive, بچه = baççe)."
+        }
+      ],
+      "letterIds": [
+        "fe",
+        "ze",
+        "cim",
+        "he"
+      ],
+      "wordIds": [
+        "farsi",
+        "zaban",
+        "can",
+        "barf",
+        "hava",
+        "name",
+        "bacce",
+        "mive"
+      ]
+    },
+    {
+      "id": "ders-7",
+      "number": 7,
+      "title": "Aile Tamamlanıyor: خ (x), ح (h) ve ق (q)",
+      "date": "2026-12-04",
+      "relatedLessons": [
+        "ders-5",
+        "ders-6"
+      ],
+      "summary": "ج ve چ ailesinin diğer iki kardeşi (خ ve ح) ile ف harfinin iki noktalı kardeşi ق; günlük hayattan ev, kahve, iyi, kalem ve güzel kelimeleri.",
+      "grammarNotes": [
+        {
+          "title": "Aynı Gövde, Farklı Nokta (ج، چ، ح، خ)",
+          "body": "Ders 5 ve 6'da öğrendiğimiz ج (içinde 1 nokta = c) ve چ (içinde 3 nokta = ç) harflerinin iki kardeşi daha vardır: ح (noktasız = h) ve خ (üstünde 1 nokta = boğazdan hırıltılı h/x)."
+        },
+        {
+          "title": "Konuşma Dilinde ān → un Dönüşümü Pekiştirme",
+          "body": "Ders 1 (نان → نون) ve Ders 6 (زبان → زبون) kuralı bugün de geçerli: خانه (xāne = ev) günlük İran konuşmasında خونه (xune) olarak söylenir."
+        }
+      ],
+      "letterIds": [
+        "xe",
+        "he_hotti",
+        "qaf"
+      ],
+      "wordIds": [
+        "xane",
+        "xub",
+        "xoda",
+        "hal",
+        "harf",
+        "qalam",
+        "qahve",
+        "qasang"
+      ]
+    },
+    {
+      "id": "ders-8",
+      "number": 8,
+      "title": "İki Kardeş Çift: ع / غ ve ص / ض (Yeni Ses Yok!)",
+      "date": "2026-12-04",
+      "relatedLessons": [
+        "ders-2",
+        "ders-6",
+        "ders-7"
+      ],
+      "summary": "ع، غ، ص، ض harfleri — hepsi zaten bildiğin sesleri verir! Günaydın (صبح بخیر), bahçe, aşk, harika ve ses kelimeleri.",
+      "grammarNotes": [
+        {
+          "title": "Farsçada Aynı Sesi Veren Harfler",
+          "body": "Farsçada Arapçadan geçen bazı harflerin telaffuzu aynıdır: ص (sād) tıpkı Ders 2'deki س gibi normal 's' okunur; ض (zād) tıpkı Ders 6'daki ز gibi normal 'z' okunur; غ (ğayn) ise Ders 7'deki ق ile aynı telaffuz edilir."
+        },
+        {
+          "title": "ع (Ayn) Harfinin Farsçadaki Rahatlığı",
+          "body": "Arapçanın aksine Farsçada ع gırtlaktan zorlanarak okunmaz. Kelime başında tıpkı ا gibi sadece ünlü taşıyıcıdır (عشق = eşq, عالی = āli); ortada ise çok hafif bir duraklama verir."
+        }
+      ],
+      "letterIds": [
+        "ayn",
+        "gayn",
+        "sad",
+        "zad"
+      ],
+      "wordIds": [
+        "esq",
+        "ali",
+        "bag",
+        "bagce",
+        "sogl",
+        "sobh",
+        "seda",
+        "mariz",
+        "bexeyr"
+      ]
+    },
+    {
+      "id": "ders-9",
+      "number": 9,
+      "title": "Alfabe Tamamlanıyor! Son 4 Harf: ط، ظ، ث، ذ",
+      "date": "2026-12-04",
+      "relatedLessons": [
+        "ders-2",
+        "ders-4",
+        "ders-6",
+        "ders-8"
+      ],
+      "summary": "32 harflik Fars alfabesinin son 4 harfi (ط=t, ظ=z, ث=s, ذ=z), birleşmeyen 7 harfin tamamlanması ve yemek, öğle, altın, vatan kelimeleri.",
+      "grammarNotes": [
+        {
+          "title": "Tebrikler: 32 / 32 Harf ve Birleşmeyen 7 Harf Tamamlandı!",
+          "body": "Bugün öğrendiğimiz ذ (zāl) harfiyle Farsçadaki kendisinden sonraya birleşmeyen 7 harfin tamamını bitirdin: ا، د، ذ، ر، ز، ژ، و. Artık alfabedeki bütün harfleri tanıyorsun!"
+        },
+        {
+          "title": "Yeni Ses Yok — Eş Sesli Harfler Özeti",
+          "body": "Farsçada telaffuzu aynı olan harf grupları artık kafanda net: t = ت / ط • s = س / ص / ث • z = ز / ذ / ض / ظ • h = ه / ح."
+        }
+      ],
+      "letterIds": [
+        "ta",
+        "za",
+        "se",
+        "zal"
+      ],
+      "wordIds": [
+        "gaza",
+        "laziz",
+        "tala",
+        "vatan",
+        "xat",
+        "zohr",
+        "zarf",
+        "mesl"
+      ]
+    },
+    {
+      "id": "ders-10",
+      "number": 10,
+      "title": "Kelimeleri Bağlama: İzafet (-e / -ye)",
+      "date": "2026-12-05",
+      "relatedLessons": [
+        "ders-4",
+        "ders-6",
+        "ders-7",
+        "ders-9"
+      ],
+      "summary": "32 harf sonrası ilk gramer adımı: İzafet (-e / -ye) ile isim ve sıfat tamlamaları kurma ve 8 günlük kelime.",
+      "grammarNotes": [
+        {
+          "title": "İzafet Kuralı: Sessizle Biterse -e, Sesliyle Biterse -ye",
+          "body": "Farsçada önce asıl isim, sonra sıfat veya sahip gelir ve araya -e/-ye bağlacı girer. Kelime sessiz harfle bitiyorsa -e (کتابِ من = ketāb-e man), sesli harfle (ا، و، ه، ی) bitiyorsa kaynaştırma -ye eklenir (خانهٔ بزرگ = xāne-ye bozorg)."
+        },
+        {
+          "title": "Günlük Konuşmada İzafet ve küçük/ev Dönüşümleri",
+          "body": "Günlük konuşmada İzafet aynen korunur: خانهٔ ما بزرگ است → خونهٔ ما بزرگه (xune-ye mā bozorg-e). کوچک (kuçak) kelimesi konuşma dilinde genellikle kuçik olarak söylenir."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "bozorg",
+        "kucak",
+        "garm",
+        "sard",
+        "taze",
+        "sahr",
+        "otaq",
+        "pancare"
+      ]
+    }
+  ],
+  "letters": [
+    {
+      "id": "elif",
+      "lessonId": "ders-1",
+      "char": "ا",
+      "altChar": "آ",
+      "name": "Elif",
+      "sound": "ā (uzun a) / başta taşıyıcı",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "ا / آ",
+        "initial": "آ / ا",
+        "medial": "ـا",
+        "final": "ـا"
+      },
+      "tip": "Başta şapkalı آ görürsen kesin uzun 'ā'. Şapkasız ا başta ise kısa ünlü taşıyıcısıdır; ortada/sonda hep uzun 'ā' okunur.",
+      "examples": [
+        "آب",
+        "بابا",
+        "انار"
+      ]
+    },
+    {
+      "id": "be",
+      "lessonId": "ders-1",
+      "char": "ب",
+      "name": "Be",
+      "sound": "b",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ب",
+        "initial": "بـ",
+        "medial": "ـبـ",
+        "final": "ـب"
+      },
+      "tip": "Altında 1 nokta vardır ('b' harfinin göbeği aşağıda gibi düşün).",
+      "examples": [
+        "آب",
+        "بابا",
+        "بام"
+      ]
+    },
+    {
+      "id": "mim",
+      "lessonId": "ders-1",
+      "char": "م",
+      "name": "Mim",
+      "sound": "m",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "م",
+        "initial": "مـ",
+        "medial": "ـمـ",
+        "final": "ـم"
+      },
+      "tip": "Küçük bir halka ve aşağı inen kuyruk; Türkçedeki 'm' sesi.",
+      "examples": [
+        "مامان",
+        "من",
+        "سلام"
+      ]
+    },
+    {
+      "id": "nun",
+      "lessonId": "ders-1",
+      "char": "ن",
+      "name": "Nun",
+      "sound": "n",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ن",
+        "initial": "نـ",
+        "medial": "ـنـ",
+        "final": "ـن"
+      },
+      "tip": "Üstünde 1 nokta vardır. Başta ve ortada küçük bir diş + üstte 1 nokta olarak görünür.",
+      "examples": [
+        "نان",
+        "من",
+        "انار"
+      ]
+    },
+    {
+      "id": "dal",
+      "lessonId": "ders-2",
+      "char": "د",
+      "name": "Dāl",
+      "sound": "d",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "د",
+        "initial": "د",
+        "medial": "ـد",
+        "final": "ـد"
+      },
+      "tip": "Kıvrık bir kanca gibidir. Kendisinden sonraki harfe kesinlikle birleşmez.",
+      "examples": [
+        "باد",
+        "دار",
+        "دوست"
+      ]
+    },
+    {
+      "id": "re",
+      "lessonId": "ders-2",
+      "char": "ر",
+      "name": "Re",
+      "sound": "r",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "ر",
+        "initial": "ر",
+        "medial": "ـر",
+        "final": "ـر"
+      },
+      "tip": "Aşağı doğru kayan ince çizgi. Kendisinden sonraki harfe birleşmez.",
+      "examples": [
+        "مار",
+        "انار",
+        "دور"
+      ]
+    },
+    {
+      "id": "sin",
+      "lessonId": "ders-2",
+      "char": "س",
+      "name": "Sin",
+      "sound": "s",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "س",
+        "initial": "سـ",
+        "medial": "ـسـ",
+        "final": "ـس"
+      },
+      "tip": "3 küçük dişi vardır ve noktasızdır. Noktalı kardeşi ش (ş) harfidir.",
+      "examples": [
+        "سلام",
+        "سیب",
+        "دوست"
+      ]
+    },
+    {
+      "id": "lam",
+      "lessonId": "ders-2",
+      "char": "ل",
+      "name": "Lām",
+      "sound": "l",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ل",
+        "initial": "لـ",
+        "medial": "ـلـ",
+        "final": "ـل"
+      },
+      "tip": "Uzun dik çizgidir. Sonrasında ا gelince birleşip لا (lā) olur.",
+      "examples": [
+        "سلام"
+      ]
+    },
+    {
+      "id": "vav",
+      "lessonId": "ders-3",
+      "char": "و",
+      "name": "Vāv",
+      "sound": "u / o / v",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "و",
+        "initial": "و",
+        "medial": "ـو",
+        "final": "ـو"
+      },
+      "tip": "Yuvarlak baş ve aşağı kıvrılan kuyruk. Kendisinden sonraki harfe birleşmez.",
+      "examples": [
+        "دود",
+        "دو",
+        "هوا"
+      ]
+    },
+    {
+      "id": "ye",
+      "lessonId": "ders-3",
+      "char": "ی",
+      "name": "Ye",
+      "sound": "i / y",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ی",
+        "initial": "یـ",
+        "medial": "ـیـ",
+        "final": "ـی"
+      },
+      "tip": "Başta ve ortada altında 2 nokta bulunur; sonda Farsçada noktasız ی olarak kıvrılır.",
+      "examples": [
+        "سیب",
+        "ایران",
+        "فارسی"
+      ]
+    },
+    {
+      "id": "te",
+      "lessonId": "ders-4",
+      "char": "ت",
+      "name": "Te",
+      "sound": "t",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ت",
+        "initial": "تـ",
+        "medial": "ـتـ",
+        "final": "ـت"
+      },
+      "tip": "ب ile aynı gövde, ama üstünde 2 nokta vardır.",
+      "examples": [
+        "تو",
+        "کتاب",
+        "است"
+      ]
+    },
+    {
+      "id": "sin_noktali",
+      "lessonId": "ders-4",
+      "char": "ش",
+      "name": "Şin",
+      "sound": "ş",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ش",
+        "initial": "شـ",
+        "medial": "ـشـ",
+        "final": "ـش"
+      },
+      "tip": "س (s) harfinin üstüne 3 nokta konmuş halidir.",
+      "examples": [
+        "شما",
+        "شب",
+        "شیر"
+      ]
+    },
+    {
+      "id": "kaf",
+      "lessonId": "ders-4",
+      "char": "ک",
+      "name": "Kāf",
+      "sound": "k",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ک",
+        "initial": "کـ",
+        "medial": "ـکـ",
+        "final": "ـک"
+      },
+      "tip": "Üstünde tek eğik çizgi vardır. Çift çizgi olursa گ (g) olur.",
+      "examples": [
+        "کتاب"
+      ]
+    },
+    {
+      "id": "pe",
+      "lessonId": "ders-5",
+      "char": "پ",
+      "name": "Pe",
+      "sound": "p",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "پ",
+        "initial": "پـ",
+        "medial": "ـپـ",
+        "final": "ـپ"
+      },
+      "tip": "Farsçaya özel harf! ب'nin altında 1 nokta vardı, پ'nin altında 3 nokta vardır.",
+      "examples": [
+        "پدر",
+        "توپ",
+        "پاستا"
+      ]
+    },
+    {
+      "id": "gaf",
+      "lessonId": "ders-5",
+      "char": "گ",
+      "name": "Gāf",
+      "sound": "g",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "گ",
+        "initial": "گـ",
+        "medial": "ـگـ",
+        "final": "ـگ"
+      },
+      "tip": "Farsçaya özel harf! ک (k) harfinin üstünde 1 çizgi daha vardır.",
+      "examples": [
+        "گرگ",
+        "گوش"
+      ]
+    },
+    {
+      "id": "ce",
+      "lessonId": "ders-5",
+      "char": "چ",
+      "name": "Çe",
+      "sound": "ç",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "چ",
+        "initial": "چـ",
+        "medial": "ـچـ",
+        "final": "ـچ"
+      },
+      "tip": "Farsçaya özel harf! Karnında 3 nokta bulunur.",
+      "examples": [
+        "چای",
+        "چشم",
+        "بچه"
+      ]
+    },
+    {
+      "id": "je",
+      "lessonId": "ders-5",
+      "char": "ژ",
+      "name": "Je",
+      "sound": "j",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "ژ",
+        "initial": "ژ",
+        "medial": "ـژ",
+        "final": "ـژ"
+      },
+      "tip": "Farsçaya özel harf! ر (r) üstünde 3 nokta vardır. Kendisinden sonraya birleşmez.",
+      "examples": [
+        "ژاپن"
+      ]
+    },
+    {
+      "id": "fe",
+      "lessonId": "ders-6",
+      "char": "ف",
+      "name": "Fe",
+      "sound": "f",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ف",
+        "initial": "فـ",
+        "medial": "ـفـ",
+        "final": "ـف"
+      },
+      "tip": "Yuvarlak başlı ve üstünde 1 nokta olan harf.",
+      "examples": [
+        "فارسی",
+        "برف"
+      ]
+    },
+    {
+      "id": "ze",
+      "lessonId": "ders-6",
+      "char": "ز",
+      "name": "Ze",
+      "sound": "z",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "ز",
+        "initial": "ز",
+        "medial": "ـز",
+        "final": "ـز"
+      },
+      "tip": "ر (r) üstünde 1 nokta vardır. Kendisinden sonraya birleşmez.",
+      "examples": [
+        "زبان"
+      ]
+    },
+    {
+      "id": "cim",
+      "lessonId": "ders-6",
+      "char": "ج",
+      "name": "Cim",
+      "sound": "c",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ج",
+        "initial": "جـ",
+        "medial": "ـجـ",
+        "final": "ـج"
+      },
+      "tip": "چ (ç) harfinin içinde 3 nokta vardı; 1 nokta olursa ج (c) olur.",
+      "examples": [
+        "جان"
+      ]
+    },
+    {
+      "id": "he",
+      "lessonId": "ders-6",
+      "char": "ه",
+      "name": "He",
+      "sound": "h / sonda -e",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ه",
+        "initial": "هـ",
+        "medial": "ـهـ",
+        "final": "ـه"
+      },
+      "tip": "Başta ve ortada 'h', kelime sonunda ise çoğu zaman '-e' sesi verir.",
+      "examples": [
+        "هوا",
+        "نامه",
+        "میوه"
+      ]
+    },
+    {
+      "id": "xe",
+      "lessonId": "ders-7",
+      "char": "خ",
+      "name": "Xe",
+      "sound": "x (hırıltılı h)",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "خ",
+        "initial": "خـ",
+        "medial": "ـخـ",
+        "final": "ـخ"
+      },
+      "tip": "ج (c) ve چ (ç) ile aynı gövde, ama nokta içinde değil ÜSTÜNDE 1 nokta vardır. Boğazdan hafif hırıltılı h sesi verir.",
+      "examples": [
+        "خانه",
+        "خوب",
+        "خدا"
+      ]
+    },
+    {
+      "id": "he_hotti",
+      "lessonId": "ders-7",
+      "char": "ح",
+      "name": "He (Noktasız)",
+      "sound": "h",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ح",
+        "initial": "حـ",
+        "medial": "ـحـ",
+        "final": "ـح"
+      },
+      "tip": "ج، چ، خ ailesinin tamamen NOKTASIZ kardeşidir. Farsçada telaffuzu normal h (ه) ile aynıdır.",
+      "examples": [
+        "حال",
+        "حرف"
+      ]
+    },
+    {
+      "id": "qaf",
+      "lessonId": "ders-7",
+      "char": "ق",
+      "name": "Qāf",
+      "sound": "q (kalın k/ğ)",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ق",
+        "initial": "قـ",
+        "medial": "ـقـ",
+        "final": "ـق"
+      },
+      "tip": "Ders 6'daki ف (f) harfinin üstünde 1 nokta vardı; ق harfinin üstünde 2 nokta vardır.",
+      "examples": [
+        "قلم",
+        "قهوه",
+        "قشنگ"
+      ]
+    },
+    {
+      "id": "ayn",
+      "lessonId": "ders-8",
+      "char": "ع",
+      "name": "Ayn",
+      "sound": "ünlü taşıyıcı / hafif durak",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ع",
+        "initial": "عـ",
+        "medial": "ـعـ",
+        "final": "ـع"
+      },
+      "tip": "Başta tıpkı ا gibi sadece sesli harfi başlatır (عالی = āli, عشق = eşq). Ortada küçük ters üçgen gibi görünür.",
+      "examples": [
+        "عشق",
+        "عالی"
+      ]
+    },
+    {
+      "id": "gayn",
+      "lessonId": "ders-8",
+      "char": "غ",
+      "name": "Ğayn",
+      "sound": "ğ / q",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "غ",
+        "initial": "غـ",
+        "medial": "ـغـ",
+        "final": "ـغ"
+      },
+      "tip": "ع harfinin üstünde 1 nokta olan kardeşidir. Farsçada Ders 7'deki ق harfiyle aynı telaffuz edilir.",
+      "examples": [
+        "باغ",
+        "باغچه",
+        "شغل"
+      ]
+    },
+    {
+      "id": "sad",
+      "lessonId": "ders-8",
+      "char": "ص",
+      "name": "Sād",
+      "sound": "s",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ص",
+        "initial": "صـ",
+        "medial": "ـصـ",
+        "final": "ـص"
+      },
+      "tip": "Kapalı bir halka + küçük çanak. Farsçada telaffuzu Ders 2'deki س (s) ile birebir aynıdır.",
+      "examples": [
+        "صبح",
+        "صدا"
+      ]
+    },
+    {
+      "id": "zad",
+      "lessonId": "ders-8",
+      "char": "ض",
+      "name": "Zād",
+      "sound": "z",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ض",
+        "initial": "ضـ",
+        "medial": "ـضـ",
+        "final": "ـض"
+      },
+      "tip": "ص harfinin üstünde 1 nokta olan kardeşidir. Farsçada telaffuzu Ders 6'daki ز (z) ile birebir aynıdır.",
+      "examples": [
+        "مریض"
+      ]
+    },
+    {
+      "id": "ta",
+      "lessonId": "ders-9",
+      "char": "ط",
+      "name": "Tā",
+      "sound": "t",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ط",
+        "initial": "طـ",
+        "medial": "ـطـ",
+        "final": "ـط"
+      },
+      "tip": "Halka + yukarıdan inen dik çizgi. Farsçada telaffuzu Ders 4'teki ت (t) ile birebir aynıdır.",
+      "examples": [
+        "طلا",
+        "وطن",
+        "خط"
+      ]
+    },
+    {
+      "id": "za",
+      "lessonId": "ders-9",
+      "char": "ظ",
+      "name": "Zā",
+      "sound": "z",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ظ",
+        "initial": "ظـ",
+        "medial": "ـظـ",
+        "final": "ـظ"
+      },
+      "tip": "ط harfinin üstünde 1 nokta olan kardeşidir. Farsçada normal z sesi verir.",
+      "examples": [
+        "ظهر",
+        "ظرف"
+      ]
+    },
+    {
+      "id": "se",
+      "lessonId": "ders-9",
+      "char": "ث",
+      "name": "Se",
+      "sound": "s",
+      "nonConnecting": false,
+      "forms": {
+        "isolated": "ث",
+        "initial": "ثـ",
+        "medial": "ـثـ",
+        "final": "ـث"
+      },
+      "tip": "ت (üstte 2 nokta) harfinin üstte 3 noktalı halidir. Farsçada normal s sesi verir.",
+      "examples": [
+        "مثل"
+      ]
+    },
+    {
+      "id": "zal",
+      "lessonId": "ders-9",
+      "char": "ذ",
+      "name": "Zāl",
+      "sound": "z",
+      "nonConnecting": true,
+      "forms": {
+        "isolated": "ذ",
+        "initial": "ذ",
+        "medial": "ـذ",
+        "final": "ـذ"
+      },
+      "tip": "Ders 2'deki د (d) harfinin üstünde 1 nokta olan kardeşidir. Tıpkı د gibi kendisinden sonraki harfe BİRLEŞMEZ!",
+      "examples": [
+        "غذا",
+        "لذیذ"
+      ]
+    }
+  ],
+  "upcomingLetters": [],
+  "words": [
+    {
+      "id": "ab",
+      "lessonId": "ders-1",
+      "fa": "آب",
+      "translit": "āb",
+      "spokenFa": "آب",
+      "spokenTranslit": "āb",
+      "tr": "Su",
+      "letters": [
+        "آ",
+        "ب"
+      ],
+      "category": "Temel",
+      "note": "Başta şapkalı آ olduğu için uzun 'aa' okunur."
+    },
+    {
+      "id": "baba",
+      "lessonId": "ders-1",
+      "fa": "بابا",
+      "translit": "bābā",
+      "spokenFa": "بابا",
+      "spokenTranslit": "bābā",
+      "tr": "Baba",
+      "letters": [
+        "ب",
+        "ا",
+        "ب",
+        "ا"
+      ],
+      "category": "Aile",
+      "note": "İki 'a' da uzun ا ile yazılır."
+    },
+    {
+      "id": "maman",
+      "lessonId": "ders-1",
+      "fa": "مامان",
+      "translit": "māmān",
+      "spokenFa": "مامان",
+      "spokenTranslit": "māmān",
+      "tr": "Anne",
+      "letters": [
+        "م",
+        "ا",
+        "م",
+        "ا",
+        "ن"
+      ],
+      "category": "Aile",
+      "note": "Günlük konuşmada 'anne' demenin en yaygın yolu."
+    },
+    {
+      "id": "nan",
+      "lessonId": "ders-1",
+      "fa": "نان",
+      "translit": "nān",
+      "spokenFa": "نون",
+      "spokenTranslit": "nun",
+      "tr": "Ekmek",
+      "letters": [
+        "ن",
+        "ا",
+        "ن"
+      ],
+      "category": "Yiyecek",
+      "note": "Kitap dilinde 'nān', sokakta İranlılar neredeyse hep 'nun' der."
+    },
+    {
+      "id": "man",
+      "lessonId": "ders-1",
+      "fa": "من",
+      "translit": "man",
+      "spokenFa": "من",
+      "spokenTranslit": "man",
+      "tr": "Ben",
+      "letters": [
+        "م",
+        "ن"
+      ],
+      "category": "Zamir",
+      "note": "Aradaki kısa 'a' sesi yazıda görünmez."
+    },
+    {
+      "id": "bam",
+      "lessonId": "ders-1",
+      "fa": "بام",
+      "translit": "bām",
+      "spokenFa": "بام",
+      "spokenTranslit": "bām",
+      "tr": "Çatı / Dam",
+      "letters": [
+        "ب",
+        "ا",
+        "م"
+      ],
+      "category": "Temel",
+      "note": "Türkçedeki 'dam' kelimesine çok benzer."
+    },
+    {
+      "id": "salam",
+      "lessonId": "ders-2",
+      "fa": "سلام",
+      "translit": "salām",
+      "spokenFa": "سلام",
+      "spokenTranslit": "salām",
+      "tr": "Merhaba / Selam",
+      "letters": [
+        "س",
+        "ل",
+        "ا",
+        "م"
+      ],
+      "category": "Selamlaşma",
+      "note": "Ortadaki ل + ا birleşerek لا (lā) şeklini alır."
+    },
+    {
+      "id": "bad",
+      "lessonId": "ders-2",
+      "fa": "باد",
+      "translit": "bād",
+      "spokenFa": "باد",
+      "spokenTranslit": "bād",
+      "tr": "Rüzgâr",
+      "letters": [
+        "ب",
+        "ا",
+        "د"
+      ],
+      "category": "Doğa",
+      "note": "Şiirlerde 'sabah bādı' şeklinde geçer."
+    },
+    {
+      "id": "mar",
+      "lessonId": "ders-2",
+      "fa": "مار",
+      "translit": "mār",
+      "spokenFa": "مار",
+      "spokenTranslit": "mār",
+      "tr": "Yılan",
+      "letters": [
+        "م",
+        "ا",
+        "ر"
+      ],
+      "category": "Hayvan",
+      "note": "ر harfi kendisinden sonraya birleşmez."
+    },
+    {
+      "id": "anar",
+      "lessonId": "ders-2",
+      "fa": "انار",
+      "translit": "anār",
+      "spokenFa": "انار",
+      "spokenTranslit": "anār",
+      "tr": "Nar",
+      "letters": [
+        "ا",
+        "ن",
+        "ا",
+        "ر"
+      ],
+      "category": "Yiyecek",
+      "note": "Baştaki şapkasız ا kısa 'a' sesini taşır."
+    },
+    {
+      "id": "dar",
+      "lessonId": "ders-2",
+      "fa": "دار",
+      "translit": "dār",
+      "spokenFa": "دار",
+      "spokenTranslit": "dār",
+      "tr": "Ağaç / Direk",
+      "letters": [
+        "د",
+        "ا",
+        "ر"
+      ],
+      "category": "Doğa",
+      "note": "د ve ا birbirine birleşmediği için ayrı durur."
+    },
+    {
+      "id": "sib",
+      "lessonId": "ders-3",
+      "fa": "سیب",
+      "translit": "sib",
+      "spokenFa": "سیب",
+      "spokenTranslit": "sib",
+      "tr": "Elma",
+      "letters": [
+        "س",
+        "ی",
+        "ب"
+      ],
+      "category": "Yiyecek",
+      "note": "Ortadaki ی harfi uzun 'i' sesi verir."
+    },
+    {
+      "id": "sir",
+      "lessonId": "ders-3",
+      "fa": "سیر",
+      "translit": "sir",
+      "spokenFa": "سیر",
+      "spokenTranslit": "sir",
+      "tr": "Sarımsak / Tok",
+      "letters": [
+        "س",
+        "ی",
+        "ر"
+      ],
+      "category": "Yiyecek",
+      "note": "Hem 'sarımsak' hem de 'tok (karnı doymuş)' anlamına gelir."
+    },
+    {
+      "id": "dud",
+      "lessonId": "ders-3",
+      "fa": "دود",
+      "translit": "dud",
+      "spokenFa": "دود",
+      "spokenTranslit": "dud",
+      "tr": "Duman",
+      "letters": [
+        "د",
+        "و",
+        "د"
+      ],
+      "category": "Doğa",
+      "note": "Üç harf de birleşmeyen harf olduğu için ayrı yazılır."
+    },
+    {
+      "id": "do",
+      "lessonId": "ders-3",
+      "fa": "دو",
+      "translit": "do",
+      "spokenFa": "دو",
+      "spokenTranslit": "do",
+      "tr": "İki (2)",
+      "letters": [
+        "د",
+        "و"
+      ],
+      "category": "Sayı",
+      "note": "Buradaki و kısa 'o' sesi verir."
+    },
+    {
+      "id": "iran",
+      "lessonId": "ders-3",
+      "fa": "ایران",
+      "translit": "irān",
+      "spokenFa": "ایران",
+      "spokenTranslit": "irān",
+      "tr": "İran",
+      "letters": [
+        "ا",
+        "ی",
+        "ر",
+        "ا",
+        "ن"
+      ],
+      "category": "Ülke",
+      "note": "Baştaki ا + ی birleşimi kelime başında 'i' sesi verir."
+    },
+    {
+      "id": "dur",
+      "lessonId": "ders-3",
+      "fa": "دور",
+      "translit": "dur",
+      "spokenFa": "دور",
+      "spokenTranslit": "dur",
+      "tr": "Uzak",
+      "letters": [
+        "د",
+        "و",
+        "ر"
+      ],
+      "category": "Sıfat",
+      "note": "Türkçedeki 'dûr olmak' deyimi buradan gelir."
+    },
+    {
+      "id": "to",
+      "lessonId": "ders-4",
+      "fa": "تو",
+      "translit": "to",
+      "spokenFa": "تو",
+      "spokenTranslit": "to",
+      "tr": "Sen",
+      "letters": [
+        "ت",
+        "و"
+      ],
+      "category": "Zamir",
+      "note": "دو (do) gibi burada da و kısa 'o' sesi verir."
+    },
+    {
+      "id": "ma",
+      "lessonId": "ders-4",
+      "fa": "ما",
+      "translit": "mā",
+      "spokenFa": "ما",
+      "spokenTranslit": "mā",
+      "tr": "Biz",
+      "letters": [
+        "م",
+        "ا"
+      ],
+      "category": "Zamir",
+      "note": "Uzun 'mā' şeklinde okunur."
+    },
+    {
+      "id": "soma",
+      "lessonId": "ders-4",
+      "fa": "شما",
+      "translit": "şomā",
+      "spokenFa": "شما",
+      "spokenTranslit": "şomā",
+      "tr": "Siz",
+      "letters": [
+        "ش",
+        "م",
+        "ا"
+      ],
+      "category": "Zamir",
+      "note": "Hem çoğul 'siz' hem de kibar hitap olarak kullanılır."
+    },
+    {
+      "id": "in",
+      "lessonId": "ders-4",
+      "fa": "این",
+      "translit": "in",
+      "spokenFa": "این",
+      "spokenTranslit": "in",
+      "tr": "Bu",
+      "letters": [
+        "ا",
+        "ی",
+        "ن"
+      ],
+      "category": "Zamir",
+      "note": "İşaret zamiri: این کتاب است (Bu kitaptır)."
+    },
+    {
+      "id": "ast",
+      "lessonId": "ders-4",
+      "fa": "است",
+      "translit": "ast",
+      "spokenFa": "ـه",
+      "spokenTranslit": "-e",
+      "tr": "-dir / -dır",
+      "letters": [
+        "ا",
+        "س",
+        "ت"
+      ],
+      "category": "Dilbilgisi",
+      "note": "Kitapta 'ast', konuşmada önceki kelimenin sonuna '-e' diye yapışır (ketāb-e)."
+    },
+    {
+      "id": "ketab",
+      "lessonId": "ders-4",
+      "fa": "کتاب",
+      "translit": "ketāb",
+      "spokenFa": "کتاب",
+      "spokenTranslit": "ketāb",
+      "tr": "Kitap",
+      "letters": [
+        "ک",
+        "ت",
+        "ا",
+        "ب"
+      ],
+      "category": "Eşya",
+      "note": "ک + ت arasındaki kısa 'e' yazılmaz."
+    },
+    {
+      "id": "dust",
+      "lessonId": "ders-4",
+      "fa": "دوست",
+      "translit": "dust",
+      "spokenFa": "دوست",
+      "spokenTranslit": "dust",
+      "tr": "Dost / Arkadaş",
+      "letters": [
+        "د",
+        "و",
+        "س",
+        "ت"
+      ],
+      "category": "İnsan",
+      "note": "Türkçeye doğrudan geçmiş çok temel bir kelime."
+    },
+    {
+      "id": "sab",
+      "lessonId": "ders-4",
+      "fa": "شب",
+      "translit": "şab",
+      "spokenFa": "شب",
+      "spokenTranslit": "şab",
+      "tr": "Gece",
+      "letters": [
+        "ش",
+        "ب"
+      ],
+      "category": "Zaman",
+      "note": "'Şeb-i Arûs'taki 'şeb' kelimesidir."
+    },
+    {
+      "id": "sir_lion",
+      "lessonId": "ders-4",
+      "fa": "شیر",
+      "translit": "şir",
+      "spokenFa": "شیر",
+      "spokenTranslit": "şir",
+      "tr": "Süt / Aslan",
+      "letters": [
+        "ش",
+        "ی",
+        "ر"
+      ],
+      "category": "Çift Anlamlı",
+      "note": "Bağlama göre hem 'süt' hem 'aslan' (ve musluk) anlamındadır."
+    },
+    {
+      "id": "pedar",
+      "lessonId": "ders-5",
+      "fa": "پدر",
+      "translit": "pedar",
+      "spokenFa": "بابا / پدر",
+      "spokenTranslit": "bābā / pedar",
+      "tr": "Baba (Resmî)",
+      "letters": [
+        "پ",
+        "د",
+        "ر"
+      ],
+      "category": "Aile",
+      "note": "Türkçedeki 'peder' kelimesinin kökenidir."
+    },
+    {
+      "id": "tup",
+      "lessonId": "ders-5",
+      "fa": "توپ",
+      "translit": "tup",
+      "spokenFa": "توپ",
+      "spokenTranslit": "tup",
+      "tr": "Top",
+      "letters": [
+        "ت",
+        "و",
+        "پ"
+      ],
+      "category": "Eşya",
+      "note": "Sondaki پ harfinin altında 3 nokta vardır."
+    },
+    {
+      "id": "gorg",
+      "lessonId": "ders-5",
+      "fa": "گرگ",
+      "translit": "gorg",
+      "spokenFa": "گرگ",
+      "spokenTranslit": "gorg",
+      "tr": "Kurt",
+      "letters": [
+        "گ",
+        "ر",
+        "گ"
+      ],
+      "category": "Hayvan",
+      "note": "İki گ harfi de çift çizgilidir."
+    },
+    {
+      "id": "gus",
+      "lessonId": "ders-5",
+      "fa": "گوش",
+      "translit": "guş",
+      "spokenFa": "گوش",
+      "spokenTranslit": "guş",
+      "tr": "Kulak",
+      "letters": [
+        "گ",
+        "و",
+        "ش"
+      ],
+      "category": "Vücut",
+      "note": "و burada uzun 'u' sesi verir."
+    },
+    {
+      "id": "cay",
+      "lessonId": "ders-5",
+      "fa": "چای",
+      "translit": "çāy",
+      "spokenFa": "چایی",
+      "spokenTranslit": "çāyi",
+      "tr": "Çay",
+      "letters": [
+        "چ",
+        "ا",
+        "ی"
+      ],
+      "category": "Yiyecek",
+      "note": "Kitapta 'çāy', İranlılar günlük konuşmada tatlı bir şekilde 'çāyi' der."
+    },
+    {
+      "id": "casm",
+      "lessonId": "ders-5",
+      "fa": "چشم",
+      "translit": "çaşm",
+      "spokenFa": "چشم",
+      "spokenTranslit": "çeşm",
+      "tr": "Göz / Baş üstüne",
+      "letters": [
+        "چ",
+        "ش",
+        "م"
+      ],
+      "category": "Vücut",
+      "note": "Günlük dilde 'tabii, baş üstüne' anlamında çok sık kullanılır."
+    },
+    {
+      "id": "japon",
+      "lessonId": "ders-5",
+      "fa": "ژاپن",
+      "translit": "jāpon",
+      "spokenFa": "ژاپن",
+      "spokenTranslit": "jāpon",
+      "tr": "Japonya",
+      "letters": [
+        "ژ",
+        "ا",
+        "پ",
+        "ن"
+      ],
+      "category": "Ülke",
+      "note": "ژ (j) ve پ (p) harflerinin ikisini de içerir."
+    },
+    {
+      "id": "pasta",
+      "lessonId": "ders-5",
+      "fa": "پاستا",
+      "translit": "pāstā",
+      "spokenFa": "پاستا",
+      "spokenTranslit": "pāstā",
+      "tr": "Makarna / Pasta",
+      "letters": [
+        "پ",
+        "ا",
+        "س",
+        "ت",
+        "ا"
+      ],
+      "category": "Yiyecek",
+      "note": "İki ا harfi de uzun okunur."
+    },
+    {
+      "id": "farsi",
+      "lessonId": "ders-6",
+      "fa": "فارسی",
+      "translit": "fārsi",
+      "spokenFa": "فارسی",
+      "spokenTranslit": "fārsi",
+      "tr": "Farsça",
+      "letters": [
+        "ف",
+        "ا",
+        "ر",
+        "س",
+        "ی"
+      ],
+      "category": "Dil",
+      "note": "Öğrendiğimiz dilin kendi adı."
+    },
+    {
+      "id": "zaban",
+      "lessonId": "ders-6",
+      "fa": "زبان",
+      "translit": "zabān",
+      "spokenFa": "زبون",
+      "spokenTranslit": "zabun",
+      "tr": "Dil",
+      "letters": [
+        "ز",
+        "ب",
+        "ا",
+        "ن"
+      ],
+      "category": "Dil",
+      "note": "Yazıda 'zabān', günlük konuşmada 'ān → un' kuralıyla 'zabun' olur!"
+    },
+    {
+      "id": "can",
+      "lessonId": "ders-6",
+      "fa": "جان",
+      "translit": "cān",
+      "spokenFa": "جون",
+      "spokenTranslit": "cun",
+      "tr": "Can",
+      "letters": [
+        "ج",
+        "ا",
+        "ن"
+      ],
+      "category": "İnsan",
+      "note": "Yazıda 'cān', konuşmada 'cun' (ör. bābā cun = canım babam)."
+    },
+    {
+      "id": "barf",
+      "lessonId": "ders-6",
+      "fa": "برف",
+      "translit": "barf",
+      "spokenFa": "برف",
+      "spokenTranslit": "barf",
+      "tr": "Kar",
+      "letters": [
+        "ب",
+        "ر",
+        "ف"
+      ],
+      "category": "Doğa",
+      "note": "Kısa 'a' yazılmaz; ب + ر + ف."
+    },
+    {
+      "id": "hava",
+      "lessonId": "ders-6",
+      "fa": "هوا",
+      "translit": "havā",
+      "spokenFa": "هوا",
+      "spokenTranslit": "havā",
+      "tr": "Hava",
+      "letters": [
+        "ه",
+        "و",
+        "ا"
+      ],
+      "category": "Doğa",
+      "note": "Baştaki ه harfi normal 'h' sesi verir."
+    },
+    {
+      "id": "name",
+      "lessonId": "ders-6",
+      "fa": "نامه",
+      "translit": "nāme",
+      "spokenFa": "نامه",
+      "spokenTranslit": "nāme",
+      "tr": "Mektup",
+      "letters": [
+        "ن",
+        "ا",
+        "م",
+        "ه"
+      ],
+      "category": "Eşya",
+      "note": "Sondaki ه harfi '-e' diye okunur (Şehname gibi)."
+    },
+    {
+      "id": "bacce",
+      "lessonId": "ders-6",
+      "fa": "بچه",
+      "translit": "baççe",
+      "spokenFa": "بچه",
+      "spokenTranslit": "baççe",
+      "tr": "Çocuk",
+      "letters": [
+        "ب",
+        "چ",
+        "ه"
+      ],
+      "category": "İnsan",
+      "note": "Sondaki ه yine '-e' okunur; ortadaki چ vurgulu söylenir."
+    },
+    {
+      "id": "mive",
+      "lessonId": "ders-6",
+      "fa": "میوه",
+      "translit": "mive",
+      "spokenFa": "میوه",
+      "spokenTranslit": "mive",
+      "tr": "Meyve",
+      "letters": [
+        "م",
+        "ی",
+        "و",
+        "ه"
+      ],
+      "category": "Yiyecek",
+      "note": "Sondaki ه '-e' okunur: miv + e = mive."
+    },
+    {
+      "id": "xane",
+      "lessonId": "ders-7",
+      "fa": "خانه",
+      "translit": "xāne",
+      "spokenFa": "خونه",
+      "spokenTranslit": "xune",
+      "tr": "Ev",
+      "letters": [
+        "خ",
+        "ا",
+        "ن",
+        "ه"
+      ],
+      "category": "Temel",
+      "note": "Sondaki ه yine -e okunur (Ders 6). Konuşmada xune denir."
+    },
+    {
+      "id": "xub",
+      "lessonId": "ders-7",
+      "fa": "خوب",
+      "translit": "xub",
+      "spokenFa": "خوب",
+      "spokenTranslit": "xub",
+      "tr": "İyi / Güzel",
+      "letters": [
+        "خ",
+        "و",
+        "ب"
+      ],
+      "category": "Sıfat",
+      "note": "Günlük hayatta en sık duyacağın kelimelerden biri: Xub-e! (İyidir!)."
+    },
+    {
+      "id": "xoda",
+      "lessonId": "ders-7",
+      "fa": "خدا",
+      "translit": "xodā",
+      "spokenFa": "خدا",
+      "spokenTranslit": "xodā",
+      "tr": "Tanrı / Allah",
+      "letters": [
+        "خ",
+        "د",
+        "ا"
+      ],
+      "category": "Temel",
+      "note": "Türkçedeki Hüda kelimesinin kökenidir (Xodāhāfez = Hoşça kal!)."
+    },
+    {
+      "id": "hal",
+      "lessonId": "ders-7",
+      "fa": "حال",
+      "translit": "hāl",
+      "spokenFa": "حال",
+      "spokenTranslit": "hāl",
+      "tr": "Hal / Durum",
+      "letters": [
+        "ح",
+        "ا",
+        "ل"
+      ],
+      "category": "Temel",
+      "note": "Türkçedeki hal kelimesiyle birebir aynı (Hāl-e şomā = Sizin haliniz)."
+    },
+    {
+      "id": "harf",
+      "lessonId": "ders-7",
+      "fa": "حرف",
+      "translit": "harf",
+      "spokenFa": "حرف",
+      "spokenTranslit": "harf",
+      "tr": "Harf / Söz",
+      "letters": [
+        "ح",
+        "ر",
+        "ف"
+      ],
+      "category": "Dil",
+      "note": "Hem alfabe harfi hem de konuşulan söz anlamında kullanılır."
+    },
+    {
+      "id": "qalam",
+      "lessonId": "ders-7",
+      "fa": "قلم",
+      "translit": "qalam",
+      "spokenFa": "قلم",
+      "spokenTranslit": "qalam",
+      "tr": "Kalem",
+      "letters": [
+        "ق",
+        "ل",
+        "م"
+      ],
+      "category": "Eşya",
+      "note": "Türkçedeki kalem kelimesi! Kısa a sesleri yazılmaz."
+    },
+    {
+      "id": "qahve",
+      "lessonId": "ders-7",
+      "fa": "قهوه",
+      "translit": "qahve",
+      "spokenFa": "قهوه",
+      "spokenTranslit": "qahve",
+      "tr": "Kahve",
+      "letters": [
+        "ق",
+        "ه",
+        "و",
+        "ه"
+      ],
+      "category": "Yiyecek",
+      "note": "Harika bir kural örneği: ortadaki ه = h, sondaki ه = -e okunur!"
+    },
+    {
+      "id": "qasang",
+      "lessonId": "ders-7",
+      "fa": "قشنگ",
+      "translit": "qaşang",
+      "spokenFa": "قشنگ",
+      "spokenTranslit": "qaşang",
+      "tr": "Güzel / Şirin",
+      "letters": [
+        "ق",
+        "ش",
+        "ن",
+        "گ"
+      ],
+      "category": "Sıfat",
+      "note": "Günlük Farsçada bir şeyi beğenirken çok sık kullanılır."
+    },
+    {
+      "id": "esq",
+      "lessonId": "ders-8",
+      "fa": "عشق",
+      "translit": "eşq",
+      "spokenFa": "عشق",
+      "spokenTranslit": "eşq",
+      "tr": "Aşk",
+      "letters": [
+        "ع",
+        "ش",
+        "ق"
+      ],
+      "category": "Duygu",
+      "note": "Türkçedeki aşk kelimesi! Baştaki ع kısa e sesini taşır."
+    },
+    {
+      "id": "ali",
+      "lessonId": "ders-8",
+      "fa": "عالی",
+      "translit": "āli",
+      "spokenFa": "عالی",
+      "spokenTranslit": "āli",
+      "tr": "Harika / Mükemmel",
+      "letters": [
+        "ع",
+        "ا",
+        "ل",
+        "ی"
+      ],
+      "category": "Sıfat",
+      "note": "Günlük hayatta en çok kullanılan övgü kelimesi: Āli-ye! (Harika!)."
+    },
+    {
+      "id": "bag",
+      "lessonId": "ders-8",
+      "fa": "باغ",
+      "translit": "bāğ",
+      "spokenFa": "باغ",
+      "spokenTranslit": "bāğ",
+      "tr": "Bağ / Büyük Bahçe",
+      "letters": [
+        "ب",
+        "ا",
+        "غ"
+      ],
+      "category": "Doğa",
+      "note": "Türkçedeki bağ kelimesi."
+    },
+    {
+      "id": "bagce",
+      "lessonId": "ders-8",
+      "fa": "باغچه",
+      "translit": "bāğçe",
+      "spokenFa": "باغچه",
+      "spokenTranslit": "bāğçe",
+      "tr": "Bahçe",
+      "letters": [
+        "ب",
+        "ا",
+        "غ",
+        "چ",
+        "ه"
+      ],
+      "category": "Doğa",
+      "note": "باغ (bağ) + چه (küçültme eki) = bahçe! Sondaki ه yine -e okunur."
+    },
+    {
+      "id": "sogl",
+      "lessonId": "ders-8",
+      "fa": "شغل",
+      "translit": "şoğl",
+      "spokenFa": "شغل",
+      "spokenTranslit": "şoğl",
+      "tr": "İş / Meslek",
+      "letters": [
+        "ش",
+        "غ",
+        "ل"
+      ],
+      "category": "Temel",
+      "note": "Ortadaki غ kapalı ters üçgen + üstte 1 nokta olarak görünür."
+    },
+    {
+      "id": "sobh",
+      "lessonId": "ders-8",
+      "fa": "صبح",
+      "translit": "sobh",
+      "spokenFa": "صبح",
+      "spokenTranslit": "sobh",
+      "tr": "Sabah",
+      "letters": [
+        "ص",
+        "ب",
+        "ح"
+      ],
+      "category": "Zaman",
+      "note": "Ders 7'deki ح ile bitiyor! صبح بخیر (Sobh be-xeyr) = Günaydın!"
+    },
+    {
+      "id": "seda",
+      "lessonId": "ders-8",
+      "fa": "صدا",
+      "translit": "sedā",
+      "spokenFa": "صدا",
+      "spokenTranslit": "sedā",
+      "tr": "Ses",
+      "letters": [
+        "ص",
+        "د",
+        "ا"
+      ],
+      "category": "Temel",
+      "note": "Türkçedeki seda kelimesi."
+    },
+    {
+      "id": "mariz",
+      "lessonId": "ders-8",
+      "fa": "مریض",
+      "translit": "mariz",
+      "spokenFa": "مریض",
+      "spokenTranslit": "mariz",
+      "tr": "Hasta",
+      "letters": [
+        "م",
+        "ر",
+        "ی",
+        "ض"
+      ],
+      "category": "Sağlık",
+      "note": "Sondaki ض normal z sesi verir."
+    },
+    {
+      "id": "gaza",
+      "lessonId": "ders-9",
+      "fa": "غذا",
+      "translit": "ğazā",
+      "spokenFa": "غذا",
+      "spokenTranslit": "ğazā",
+      "tr": "Yemek",
+      "letters": [
+        "غ",
+        "ذ",
+        "ا"
+      ],
+      "category": "Yiyecek",
+      "note": "ذ kendisinden sonraki ا harfine birleşmez."
+    },
+    {
+      "id": "laziz",
+      "lessonId": "ders-9",
+      "fa": "لذیذ",
+      "translit": "laziz",
+      "spokenFa": "لذیذ",
+      "spokenTranslit": "laziz",
+      "tr": "Lezzetli",
+      "letters": [
+        "ل",
+        "ذ",
+        "ی",
+        "ذ"
+      ],
+      "category": "Sıfat",
+      "note": "Türkçedeki leziz kelimesi! İki tane ذ harfi içerir."
+    },
+    {
+      "id": "tala",
+      "lessonId": "ders-9",
+      "fa": "طلا",
+      "translit": "talā",
+      "spokenFa": "طلا",
+      "spokenTranslit": "talā",
+      "tr": "Altın",
+      "letters": [
+        "ط",
+        "ل",
+        "ا"
+      ],
+      "category": "Temel",
+      "note": "Sondaki ل + ا birleşimi yine لا (lā) şeklini alır (Ders 2)."
+    },
+    {
+      "id": "vatan",
+      "lessonId": "ders-9",
+      "fa": "وطن",
+      "translit": "vatan",
+      "spokenFa": "وطن",
+      "spokenTranslit": "vatan",
+      "tr": "Vatan",
+      "letters": [
+        "و",
+        "ط",
+        "ن"
+      ],
+      "category": "Temel",
+      "note": "Türkçeyle birebir aynı! Baştaki و burada v sesi veriyor."
+    },
+    {
+      "id": "xat",
+      "lessonId": "ders-9",
+      "fa": "خط",
+      "translit": "xat",
+      "spokenFa": "خط",
+      "spokenTranslit": "xat",
+      "tr": "Çizgi / Hat / Yazı",
+      "letters": [
+        "خ",
+        "ط"
+      ],
+      "category": "Dil",
+      "note": "Türkçedeki hat sanatı kelimesinin kökeni."
+    },
+    {
+      "id": "zohr",
+      "lessonId": "ders-9",
+      "fa": "ظهر",
+      "translit": "zohr",
+      "spokenFa": "ظهر",
+      "spokenTranslit": "zohr",
+      "tr": "Öğle",
+      "letters": [
+        "ظ",
+        "ه",
+        "ر"
+      ],
+      "category": "Zaman",
+      "note": "صبح (sabah), ظهر (öğle), شب (gece) üçlüsü tamamlandı!"
+    },
+    {
+      "id": "zarf",
+      "lessonId": "ders-9",
+      "fa": "ظرف",
+      "translit": "zarf",
+      "spokenFa": "ظرف",
+      "spokenTranslit": "zarf",
+      "tr": "Tabak / Kap",
+      "letters": [
+        "ظ",
+        "ر",
+        "ف"
+      ],
+      "category": "Eşya",
+      "note": "Farsçada yemek kabı / tabak / bulaşık anlamında çok sık kullanılır."
+    },
+    {
+      "id": "mesl",
+      "lessonId": "ders-9",
+      "fa": "مثل",
+      "translit": "mesl",
+      "spokenFa": "مثل",
+      "spokenTranslit": "mesl",
+      "tr": "Gibi / Benzer",
+      "letters": [
+        "م",
+        "ث",
+        "ل"
+      ],
+      "category": "Dilbilgisi",
+      "note": "Türkçedeki misal / mesela kelimelerinin kökü."
+    },
+    {
+      "id": "bexeyr",
+      "lessonId": "ders-8",
+      "fa": "بخیر",
+      "translit": "be-xeyr",
+      "spokenFa": "بخیر",
+      "spokenTranslit": "be-xeyr",
+      "tr": "Hayırlı / İyi (Selamlaşma)",
+      "letters": [
+        "ب",
+        "خ",
+        "ی",
+        "ر"
+      ],
+      "category": "Selamlaşma",
+      "note": "صبح بخیر (Günaydın) ve ظهر بخیر (Tünaydın) kalıplarında hayırlı/iyi anlamı katar."
+    },
+    {
+      "id": "bozorg",
+      "lessonId": "ders-10",
+      "fa": "بزرگ",
+      "translit": "bozorg",
+      "spokenFa": "بزرگ",
+      "spokenTranslit": "bozorg",
+      "tr": "Büyük",
+      "letters": [
+        "ب",
+        "ز",
+        "ر",
+        "گ"
+      ],
+      "category": "Sıfat",
+      "note": "Yazılışı b-z-r-g olsa da bozorg diye okunur (kısa ünlülerin yazılmaması kuralı)."
+    },
+    {
+      "id": "kucak",
+      "lessonId": "ders-10",
+      "fa": "کوچک",
+      "translit": "kuçak",
+      "spokenFa": "کوچیک",
+      "spokenTranslit": "kuçik",
+      "tr": "Küçük",
+      "letters": [
+        "ک",
+        "و",
+        "چ",
+        "ک"
+      ],
+      "category": "Sıfat",
+      "note": "Türkçedeki küçük kelimesiyle akrabadır; günlük konuşmada kuçik denir."
+    },
+    {
+      "id": "garm",
+      "lessonId": "ders-10",
+      "fa": "گرم",
+      "translit": "garm",
+      "spokenFa": "گرم",
+      "spokenTranslit": "garm",
+      "tr": "Sıcak / Ilık",
+      "letters": [
+        "گ",
+        "ر",
+        "م"
+      ],
+      "category": "Sıfat",
+      "note": "Hava, çay veya kahve için sıcak anlamında kullanılır (چایِ گرم)."
+    },
+    {
+      "id": "sard",
+      "lessonId": "ders-10",
+      "fa": "سرد",
+      "translit": "sard",
+      "spokenFa": "سرد",
+      "spokenTranslit": "sard",
+      "tr": "Soğuk",
+      "letters": [
+        "س",
+        "ر",
+        "د"
+      ],
+      "category": "Sıfat",
+      "note": "گرم (sıcak) kelimesinin zıttıdır (آبِ سرد = soğuk su)."
+    },
+    {
+      "id": "taze",
+      "lessonId": "ders-10",
+      "fa": "تازه",
+      "translit": "tāze",
+      "spokenFa": "تازه",
+      "spokenTranslit": "tāze",
+      "tr": "Taze / Yeni",
+      "letters": [
+        "ت",
+        "ا",
+        "ز",
+        "ه"
+      ],
+      "category": "Sıfat",
+      "note": "Türkçeyle birebir aynı! Sondaki ه harfi -e okunur."
+    },
+    {
+      "id": "sahr",
+      "lessonId": "ders-10",
+      "fa": "شهر",
+      "translit": "şahr",
+      "spokenFa": "شهر",
+      "spokenTranslit": "şahr",
+      "tr": "Şehir",
+      "letters": [
+        "ش",
+        "ه",
+        "ر"
+      ],
+      "category": "Temel",
+      "note": "Türkçedeki şehir kelimesinin kökenidir; ortadaki ه net h olarak okunur."
+    },
+    {
+      "id": "otaq",
+      "lessonId": "ders-10",
+      "fa": "اتاق",
+      "translit": "otāq",
+      "spokenFa": "اتاق",
+      "spokenTranslit": "otāq",
+      "tr": "Oda",
+      "letters": [
+        "ا",
+        "ت",
+        "ا",
+        "ق"
+      ],
+      "category": "Eşya",
+      "note": "Başta taşıyıcı elif kısa o sesi verir (otāq)."
+    },
+    {
+      "id": "pancare",
+      "lessonId": "ders-10",
+      "fa": "پنجره",
+      "translit": "pancare",
+      "spokenFa": "پنجره",
+      "spokenTranslit": "pancere",
+      "tr": "Pencere",
+      "letters": [
+        "پ",
+        "ن",
+        "ج",
+        "ر",
+        "ه"
+      ],
+      "category": "Eşya",
+      "note": "Türkçedeki pencere kelimesiyle aynıdır; Farsçada پ (p) ve ج (c) ile yazılır."
+    }
+  ],
+  "sentences": [
+    {
+      "id": "s1",
+      "lessonId": "ders-4",
+      "fa": "این کتاب است.",
+      "translit": "In ketāb ast.",
+      "spokenFa": "این کتابه.",
+      "spokenTranslit": "In ketāb-e.",
+      "tr": "Bu kitaptır.",
+      "tokens": [
+        "این",
+        "کتاب",
+        "است"
+      ]
+    },
+    {
+      "id": "s2",
+      "lessonId": "ders-5",
+      "fa": "این چای است.",
+      "translit": "In çāy ast.",
+      "spokenFa": "این چاییه.",
+      "spokenTranslit": "In çāyi-ye.",
+      "tr": "Bu çaydır.",
+      "tokens": [
+        "این",
+        "چای",
+        "است"
+      ]
+    },
+    {
+      "id": "s3",
+      "lessonId": "ders-4",
+      "fa": "این سیب است.",
+      "translit": "In sib ast.",
+      "spokenFa": "این سیبه.",
+      "spokenTranslit": "In sib-e.",
+      "tr": "Bu elmadır.",
+      "tokens": [
+        "این",
+        "سیب",
+        "است"
+      ]
+    },
+    {
+      "id": "s4",
+      "lessonId": "ders-6",
+      "fa": "این میوه است.",
+      "translit": "In mive ast.",
+      "spokenFa": "این میوه‌ست.",
+      "spokenTranslit": "In mive-st.",
+      "tr": "Bu meyvedir.",
+      "tokens": [
+        "این",
+        "میوه",
+        "است"
+      ]
+    },
+    {
+      "id": "s5",
+      "lessonId": "ders-6",
+      "fa": "این نامه است.",
+      "translit": "In nāme ast.",
+      "spokenFa": "این نامه‌ست.",
+      "spokenTranslit": "In nāme-st.",
+      "tr": "Bu mektuptur.",
+      "tokens": [
+        "این",
+        "نامه",
+        "است"
+      ]
+    },
+    {
+      "id": "s6",
+      "lessonId": "ders-6",
+      "fa": "سلام! این آب است.",
+      "translit": "Salām! In āb ast.",
+      "spokenFa": "سلام! این آبه.",
+      "spokenTranslit": "Salām! In āb-e.",
+      "tr": "Merhaba! Bu sudur.",
+      "tokens": [
+        "سلام!",
+        "این",
+        "آب",
+        "است"
+      ]
+    },
+    {
+      "id": "s7",
+      "lessonId": "ders-7",
+      "fa": "این خانه است.",
+      "translit": "In xāne ast.",
+      "spokenFa": "این خونه‌ست.",
+      "spokenTranslit": "In xune-st.",
+      "tr": "Bu evdir.",
+      "tokens": [
+        "این",
+        "خانه",
+        "است"
+      ]
+    },
+    {
+      "id": "s8",
+      "lessonId": "ders-7",
+      "fa": "این قهوه خوب است.",
+      "translit": "In qahve xub ast.",
+      "spokenFa": "این قهوه خوبه.",
+      "spokenTranslit": "In qahve xub-e.",
+      "tr": "Bu kahve iyidir.",
+      "tokens": [
+        "این",
+        "قهوه",
+        "خوب",
+        "است"
+      ]
+    },
+    {
+      "id": "s9",
+      "lessonId": "ders-7",
+      "fa": "این قلم قشنگ است.",
+      "translit": "In qalam qaşang ast.",
+      "spokenFa": "این قلم قشنگه.",
+      "spokenTranslit": "In qalam qaşang-e.",
+      "tr": "Bu kalem güzeldir.",
+      "tokens": [
+        "این",
+        "قلم",
+        "قشنگ",
+        "است"
+      ]
+    },
+    {
+      "id": "s10",
+      "lessonId": "ders-8",
+      "fa": "صبح بخیر!",
+      "translit": "Sobh be-xeyr!",
+      "spokenFa": "صبح بخیر!",
+      "spokenTranslit": "Sobh be-xeyr!",
+      "tr": "Günaydın!",
+      "tokens": [
+        "صبح",
+        "بخیر!"
+      ]
+    },
+    {
+      "id": "s11",
+      "lessonId": "ders-8",
+      "fa": "این باغچه عالی است.",
+      "translit": "In bāğçe āli ast.",
+      "spokenFa": "این باغچه عالیه.",
+      "spokenTranslit": "In bāğçe āli-ye.",
+      "tr": "Bu bahçe harikadır.",
+      "tokens": [
+        "این",
+        "باغچه",
+        "عالی",
+        "است"
+      ]
+    },
+    {
+      "id": "s12",
+      "lessonId": "ders-8",
+      "fa": "این صدا قشنگ است.",
+      "translit": "In sedā qaşang ast.",
+      "spokenFa": "این صدا قشنگه.",
+      "spokenTranslit": "In sedā qaşang-e.",
+      "tr": "Bu ses güzeldir.",
+      "tokens": [
+        "این",
+        "صدا",
+        "قشنگ",
+        "است"
+      ]
+    },
+    {
+      "id": "s13",
+      "lessonId": "ders-9",
+      "fa": "این غذا لذیذ است.",
+      "translit": "In ğazā laziz ast.",
+      "spokenFa": "این غذا لذیذه.",
+      "spokenTranslit": "In ğazā laziz-e.",
+      "tr": "Bu yemek lezzetlidir.",
+      "tokens": [
+        "این",
+        "غذا",
+        "لذیذ",
+        "است"
+      ]
+    },
+    {
+      "id": "s14",
+      "lessonId": "ders-9",
+      "fa": "ظهر بخیر!",
+      "translit": "Zohr be-xeyr!",
+      "spokenFa": "ظهر بخیر!",
+      "spokenTranslit": "Zohr be-xeyr!",
+      "tr": "İyi öğlenler / Tünaydın!",
+      "tokens": [
+        "ظهر",
+        "بخیر!"
+      ]
+    },
+    {
+      "id": "s15",
+      "lessonId": "ders-9",
+      "fa": "این ظرف قشنگ است.",
+      "translit": "In zarf qaşang ast.",
+      "spokenFa": "این ظرف قشنگه.",
+      "spokenTranslit": "In zarf qaşang-e.",
+      "tr": "Bu tabak güzeldir.",
+      "tokens": [
+        "این",
+        "ظرف",
+        "قشنگ",
+        "است"
+      ]
+    },
+    {
+      "id": "s16",
+      "lessonId": "ders-10",
+      "fa": "این اتاقِ من است.",
+      "translit": "In otāq-e man ast.",
+      "spokenFa": "این اتاقِ منه.",
+      "spokenTranslit": "In otāq-e man-e.",
+      "tr": "Bu benim odamdır.",
+      "tokens": [
+        "این",
+        "اتاقِ",
+        "من",
+        "است"
+      ]
+    },
+    {
+      "id": "s17",
+      "lessonId": "ders-10",
+      "fa": "خانهٔ ما بزرگ است.",
+      "translit": "Xāne-ye mā bozorg ast.",
+      "spokenFa": "خونهٔ ما بزرگه.",
+      "spokenTranslit": "Xune-ye mā bozorg-e.",
+      "tr": "Bizim evimiz büyüktür.",
+      "tokens": [
+        "خانهٔ",
+        "ما",
+        "بزرگ",
+        "است"
+      ]
+    },
+    {
+      "id": "s18",
+      "lessonId": "ders-10",
+      "fa": "چایِ گرم خوب است.",
+      "translit": "Çāy-e garm xub ast.",
+      "spokenFa": "چایِ گرم خوبه.",
+      "spokenTranslit": "Çāy-e garm xub-e.",
+      "tr": "Sıcak çay iyidir.",
+      "tokens": [
+        "چایِ",
+        "گرم",
+        "خوب",
+        "است"
+      ]
+    },
+    {
+      "id": "s19",
+      "lessonId": "ders-10",
+      "fa": "پنجرهٔ اتاق کوچک است.",
+      "translit": "Pancare-ye otāq kuçak ast.",
+      "spokenFa": "پنجرهٔ اتاق کوچیکه.",
+      "spokenTranslit": "Pancere-ye otāq kuçik-e.",
+      "tr": "Odanın penceresi küçüktür.",
+      "tokens": [
+        "پنجرهٔ",
+        "اتاق",
+        "کوچک",
+        "است"
+      ]
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "dlg-1",
+      "lessonId": "ders-6",
+      "title": "İlk Karşılaşma ve İkram",
+      "level": "Ders 1–6 Kelimeleri",
+      "description": "Şimdiye kadar öğrendiğin harf ve kelimelerle kurulmuş ilk mini diyalog. Herhangi bir kelimeye tıklayarak anında çözümle!",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام!",
+          "spokenFa": "سلام!",
+          "translit": "Salām!",
+          "tr": "Merhaba!",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "سلام! این چای است.",
+          "spokenFa": "سلام! این چاییه.",
+          "translit": "Salām! In çāy ast.",
+          "tr": "Merhaba! Bu çaydır.",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "چای",
+              "wordId": "cay"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "A",
+          "fa": "این سیب است. این میوه است.",
+          "spokenFa": "این سیبه. این میوه‌ست.",
+          "translit": "In sib ast. In mive ast.",
+          "tr": "Bu elmadır. Bu meyvedir.",
+          "wordRefs": [
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "سیب",
+              "wordId": "sib"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "میوه",
+              "wordId": "mive"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "این کتاب فارسی است.",
+          "spokenFa": "این کتاب فارسیه.",
+          "translit": "In ketāb-e fārsi ast.",
+          "tr": "Bu Farsça kitaptır.",
+          "wordRefs": [
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "کتاب",
+              "wordId": "ketab"
+            },
+            {
+              "surface": "فارسی",
+              "wordId": "farsi"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-2",
+      "lessonId": "ders-6",
+      "title": "Aile ve Mektup",
+      "level": "Ders 1–6 Kelimeleri",
+      "description": "Aile kelimeleri ve sondaki ه (-e) kuralını pekiştiren kısa okuma parçası.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "بابا، این نامه است.",
+          "spokenFa": "بابا، این نامه‌ست.",
+          "translit": "Bābā, in nāme ast.",
+          "tr": "Baba, bu mektuptur.",
+          "wordRefs": [
+            {
+              "surface": "بابا",
+              "wordId": "baba"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "نامه",
+              "wordId": "name"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "مامان، این نان و آب است.",
+          "spokenFa": "مامان، این نون و آبه.",
+          "translit": "Māmān, in nān o āb ast.",
+          "tr": "Anne, bu ekmek ve sudur.",
+          "wordRefs": [
+            {
+              "surface": "مامان",
+              "wordId": "maman"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "نان",
+              "wordId": "nan"
+            },
+            {
+              "surface": "آب",
+              "wordId": "ab"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-3",
+      "lessonId": "ders-7",
+      "title": "Evde Kahve Keyfi",
+      "level": "Ders 1–7 Kelimeleri",
+      "description": "Ders 7 kelimeleri (خانه، قهوه، خوب، قشنگ) ile kurulmuş günlük mini diyalog.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام! این خانه قشنگ است.",
+          "spokenFa": "سلام! این خونه قشنگه.",
+          "translit": "Salām! In xāne qaşang ast.",
+          "tr": "Merhaba! Bu ev güzeldir.",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "خانه",
+              "wordId": "xane"
+            },
+            {
+              "surface": "قشنگ",
+              "wordId": "qasang"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "این قهوه خوب است. این چای است.",
+          "spokenFa": "این قهوه خوبه. این چاییه.",
+          "translit": "In qahve xub ast. In çāy ast.",
+          "tr": "Bu kahve iyidir. Bu çaydır.",
+          "wordRefs": [
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "قهوه",
+              "wordId": "qahve"
+            },
+            {
+              "surface": "خوب",
+              "wordId": "xub"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "چای",
+              "wordId": "cay"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-4",
+      "lessonId": "ders-8",
+      "title": "Bahçede Günaydın",
+      "level": "Ders 1–8 Kelimeleri",
+      "description": "Günaydın kalıbı ve Ders 8 kelimeleriyle (صبح، باغچه، عالی، صدا) kısa sabah diyaloğu.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "صبح بخیر! هوا عالی است.",
+          "spokenFa": "صبح بخیر! هوا عالیه.",
+          "translit": "Sobh be-xeyr! Havā āli ast.",
+          "tr": "Günaydın! Hava harikadır.",
+          "wordRefs": [
+            {
+              "surface": "صبح",
+              "wordId": "sobh"
+            },
+            {
+              "surface": "بخیر!",
+              "wordId": "bexeyr"
+            },
+            {
+              "surface": "هوا",
+              "wordId": "hava"
+            },
+            {
+              "surface": "عالی",
+              "wordId": "ali"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "سلام! این باغچه قشنگ است. این چای خوب است.",
+          "spokenFa": "سلام! این باغچه قشنگه. این چایی خوبه.",
+          "translit": "Salām! In bāğçe qaşang ast. In çāy xub ast.",
+          "tr": "Merhaba! Bu bahçe güzeldir. Bu çay iyidir.",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "باغچه",
+              "wordId": "bagce"
+            },
+            {
+              "surface": "قشنگ",
+              "wordId": "qasang"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "چای",
+              "wordId": "cay"
+            },
+            {
+              "surface": "خوب",
+              "wordId": "xub"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-5",
+      "lessonId": "ders-9",
+      "title": "Öğle Yemeği",
+      "level": "Ders 1–9 Kelimeleri (Tam Alfabe)",
+      "description": "32 harfin tamamını bitirdikten sonraki ilk diyalog: yemek, lezzetli, öğle ve tabak.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "ظهر بخیر! این غذا عالی است.",
+          "spokenFa": "ظهر بخیر! این غذا عالیه.",
+          "translit": "Zohr be-xeyr! In ğazā āli ast.",
+          "tr": "Tünaydın! Bu yemek harikadır.",
+          "wordRefs": [
+            {
+              "surface": "ظهر",
+              "wordId": "zohr"
+            },
+            {
+              "surface": "بخیر!",
+              "wordId": "bexeyr"
+            },
+            {
+              "surface": "غذا",
+              "wordId": "gaza"
+            },
+            {
+              "surface": "عالی",
+              "wordId": "ali"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "این غذا لذیذ است. این ظرف قشنگ است.",
+          "spokenFa": "این غذا لذیذه. این ظرف قشنگه.",
+          "translit": "In ğazā laziz ast. In zarf qaşang ast.",
+          "tr": "Bu yemek lezzetlidir. Bu tabak güzeldir.",
+          "wordRefs": [
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "غذا",
+              "wordId": "gaza"
+            },
+            {
+              "surface": "لذیذ",
+              "wordId": "laziz"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "ظرف",
+              "wordId": "zarf"
+            },
+            {
+              "surface": "قشنگ",
+              "wordId": "qasang"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-6",
+      "lessonId": "ders-10",
+      "title": "Büyük Ev ve Sıcak Çay",
+      "level": "Ders 1–10 Kelimeleri (İzafet)",
+      "description": "İzafet (-e / -ye) yapısıyla ev, oda, sıcak çay ve yeni sıfatları birleştiren mini diyalog.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام! خانهٔ ما بزرگ است.",
+          "spokenFa": "سلام! خونهٔ ما بزرگه.",
+          "translit": "Salām! Xāne-ye mā bozorg ast.",
+          "tr": "Merhaba! Bizim evimiz büyüktür.",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "خانهٔ",
+              "wordId": "xane"
+            },
+            {
+              "surface": "ما",
+              "wordId": "ma"
+            },
+            {
+              "surface": "بزرگ",
+              "wordId": "bozorg"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "این اتاق قشنگ است! این چایِ گرم عالی است.",
+          "spokenFa": "این اتاق قشنگه! این چایِ گرم عالیه.",
+          "translit": "In otāq qaşang ast! In çāy-e garm āli ast.",
+          "tr": "Bu oda güzeldir! Bu sıcak çay harikadır.",
+          "wordRefs": [
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "اتاق",
+              "wordId": "otaq"
+            },
+            {
+              "surface": "قشنگ",
+              "wordId": "qasang"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "این",
+              "wordId": "in"
+            },
+            {
+              "surface": "چایِ",
+              "wordId": "cay"
+            },
+            {
+              "surface": "گرم",
+              "wordId": "garm"
+            },
+            {
+              "surface": "عالی",
+              "wordId": "ali"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "verbs": [
+    {
+      "id": "budan",
+      "lessonId": "ders-4",
+      "infinitiveFa": "بودن",
+      "infinitiveTranslit": "budan",
+      "meaning": "Olmak (Temel Ek Fiil)",
+      "presentStem": "هست (hast)",
+      "pastStem": "بود (bud)",
+      "note": "Farsçanın en temel fiilidir. Ders 4'te öğrendiğimiz 'است' (ast) bu fiilin 'o (-dir)' çekimidir. İlerleyen derslerde diğer fiilleri de bu makineye ekleyeceğiz.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Olmak)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "هستم",
+              "translit": "hastam",
+              "spokenFa": "هستم",
+              "spokenTranslit": "hastam",
+              "exampleFa": "من دوست تو هستم.",
+              "exampleTr": "Ben senin dostunum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "هستی",
+              "translit": "hasti",
+              "spokenFa": "هستی",
+              "spokenTranslit": "hasti",
+              "exampleFa": "تو دوست من هستی.",
+              "exampleTr": "Sen benim dostumsun."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "است",
+              "translit": "ast",
+              "spokenFa": "ـه",
+              "spokenTranslit": "-e",
+              "exampleFa": "این کتاب است.",
+              "exampleTr": "Bu kitaptır."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "هستیم",
+              "translit": "hastim",
+              "spokenFa": "هستیم",
+              "spokenTranslit": "hastim",
+              "exampleFa": "ما دوست هستیم.",
+              "exampleTr": "Biz dostuz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "هستید",
+              "translit": "hastid",
+              "spokenFa": "هستین",
+              "spokenTranslit": "hastin",
+              "exampleFa": "شما دوست ما هستید.",
+              "exampleTr": "Siz bizim dostumuzsunuz."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "هستند",
+              "translit": "hastand",
+              "spokenFa": "هستن",
+              "spokenTranslit": "hastan",
+              "exampleFa": "آن‌ها دوست هستند.",
+              "exampleTr": "Onlar dosttur."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Önizleme)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "بودم",
+              "translit": "budam",
+              "spokenFa": "بودم",
+              "spokenTranslit": "budam",
+              "exampleFa": "من در ایران بودم.",
+              "exampleTr": "Ben İran'daydım."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "بودی",
+              "translit": "budi",
+              "spokenFa": "بودی",
+              "spokenTranslit": "budi",
+              "exampleFa": "تو دور بودی.",
+              "exampleTr": "Sen uzaktaydın."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "بود",
+              "translit": "bud",
+              "spokenFa": "بود",
+              "spokenTranslit": "bud",
+              "exampleFa": "هوا برف بود.",
+              "exampleTr": "Hava karlıydı."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "بودیم",
+              "translit": "budim",
+              "spokenFa": "بودیم",
+              "spokenTranslit": "budim",
+              "exampleFa": "ما دوست بودیم.",
+              "exampleTr": "Biz dosttuk."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "بودید",
+              "translit": "budid",
+              "spokenFa": "بودین",
+              "spokenTranslit": "budin",
+              "exampleFa": "شما در ایران بودید.",
+              "exampleTr": "Siz İran'daydınız."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "بودند",
+              "translit": "budand",
+              "spokenFa": "بودن",
+              "spokenTranslit": "budan",
+              "exampleFa": "آن‌ها دور بودند.",
+              "exampleTr": "Onlar uzaktaydı."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

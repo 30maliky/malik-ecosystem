@@ -1,0 +1,220 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ScrollArea } from "./ScrollArea.js";
+import { SearchIcon } from "./icons.js";
+import { useBodyScrollLock } from "./useBodyScrollLock.js";
+
+export interface CommandItem {
+  id: string;
+  label: string;
+  description?: string;
+  group: string;
+  keywords?: string[];
+  icon?: ReactNode;
+  shortcut?: string;
+  onSelect: () => void;
+}
+
+export interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  items: CommandItem[];
+  placeholder?: string;
+  emptyText?: string;
+}
+
+/**
+ * Keyboard-first Command Palette (Ctrl+K) with instant Turkish-aware filtering,
+ * grouped results, ArrowUp/ArrowDown/Enter/Escape navigation, and blurred backdrop.
+ */
+export function CommandPalette({
+  open,
+  onClose,
+  items,
+  placeholder = "Uygulama, sayfa veya komut ara...",
+  emptyText = "Eşleşen komut bulunamadı."
+}: CommandPaletteProps) {
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useBodyScrollLock(open);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("tr-TR");
+    if (!q) return items;
+    return items.filter((item) => {
+      const haystack = [
+        item.label,
+        item.description ?? "",
+        item.group,
+        ...(item.keywords ?? [])
+      ]
+        .join(" ")
+        .toLocaleLowerCase("tr-TR");
+      return haystack.includes(q);
+    });
+  }, [items, query]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, CommandItem[]>();
+    for (const item of filtered) {
+      const list = map.get(item.group) ?? [];
+      list.push(item);
+      map.set(item.group, list);
+    }
+    return Array.from(map.entries());
+  }, [filtered]);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setActiveIndex(0);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = itemRefs.current[activeIndex];
+    el?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setActiveIndex((prev) =>
+          filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
+        );
+        return;
+      }
+      if (event.key === "Enter") {
+        const selected = filtered[activeIndex];
+        if (selected) {
+          event.preventDefault();
+          onClose();
+          selected.onSelect();
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, filtered, activeIndex, onClose]);
+
+  if (!open) return null;
+
+  let flatCursor = 0;
+
+  return (
+    <div
+      className="ui-cmd-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Komut Paleti"
+      onClick={onClose}
+    >
+      <div className="panel ui-cmd-box" onClick={(e) => e.stopPropagation()}>
+        <div className="ui-cmd-search">
+          <span className="ui-cmd-search-icon" aria-hidden="true">
+            <SearchIcon size={16} />
+          </span>
+          <input
+            ref={inputRef}
+            type="text"
+            className="ui-cmd-input"
+            value={query}
+            placeholder={placeholder}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <kbd className="ui-tooltip-kbd">ESC</kbd>
+        </div>
+
+        <ScrollArea className="ui-cmd-scroll">
+          {grouped.length === 0 ? (
+            <div className="ui-cmd-empty">{emptyText}</div>
+          ) : (
+            <div className="ui-cmd-results" role="listbox">
+              {grouped.map(([groupName, groupItems], groupIdx) => (
+                <div key={groupName} className="ui-cmd-group">
+                  {groupIdx > 0 && <div className="ui-cmd-divider" role="separator" />}
+                  <div className="ui-cmd-group-title">{groupName}</div>
+                  <div className="ui-cmd-list">
+                    {groupItems.map((item) => {
+                      const idx = flatCursor++;
+                      const isActive = idx === activeIndex;
+                      return (
+                        <button
+                          key={item.id}
+                          ref={(node) => {
+                            itemRefs.current[idx] = node;
+                          }}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`ui-cmd-item ${isActive ? "is-active" : ""}`}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => {
+                            onClose();
+                            item.onSelect();
+                          }}
+                        >
+                          <span className="ui-cmd-item-left">
+                            {item.icon && (
+                              <span className="ui-cmd-item-icon" aria-hidden="true">
+                                {item.icon}
+                              </span>
+                            )}
+                            <span className="ui-cmd-item-copy">
+                              <span className="ui-cmd-item-label">{item.label}</span>
+                              {item.description && (
+                                <span className="ui-cmd-item-desc">{item.description}</span>
+                              )}
+                            </span>
+                          </span>
+                          {item.shortcut && (
+                            <kbd className="ui-tooltip-kbd">{item.shortcut}</kbd>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+
+        <div className="ui-cmd-footer">
+          <span>
+            <kbd className="ui-tooltip-kbd">↑↓</kbd> Gezin
+          </span>
+          <span>
+            <kbd className="ui-tooltip-kbd">Enter</kbd> Çalıştır
+          </span>
+          <span>
+            <kbd className="ui-tooltip-kbd">Esc</kbd> Kapat
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

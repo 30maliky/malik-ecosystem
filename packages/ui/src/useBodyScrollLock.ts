@@ -1,0 +1,82 @@
+import { useEffect } from "react";
+
+let activeLockCount = 0;
+let lockedScrollY = 0;
+let lockedScrollX = 0;
+
+function handleWheel(event: WheelEvent) {
+  const target = event.target as HTMLElement | null;
+  const scrollable = target?.closest(
+    '[role="dialog"] .ui-scroll-viewport, [role="menu"] .ui-scroll-viewport'
+  ) as HTMLElement | null;
+
+  if (!scrollable) {
+    event.preventDefault();
+    return;
+  }
+
+  // If the inner viewport doesn't actually overflow, block wheel completely
+  if (scrollable.scrollHeight <= scrollable.clientHeight + 1) {
+    event.preventDefault();
+    return;
+  }
+
+  // Prevent scroll chaining to the background document at inner scroll boundaries
+  const atTop = scrollable.scrollTop <= 0 && event.deltaY < 0;
+  const atBottom =
+    scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 &&
+    event.deltaY > 0;
+  if (atTop || atBottom) {
+    event.preventDefault();
+  }
+}
+
+function handleTouchMove(event: TouchEvent) {
+  const target = event.target as HTMLElement | null;
+  const scrollable = target?.closest(
+    '[role="dialog"] .ui-scroll-viewport, [role="menu"] .ui-scroll-viewport'
+  );
+  if (!scrollable) {
+    event.preventDefault();
+  }
+}
+
+/**
+ * Fallback scroll guard: even if an embedded <iframe> chains wheel scroll to the parent
+ * window (where parent `wheel` listeners never fire), pin the window scroll position.
+ */
+function handleWindowScroll() {
+  if (window.scrollY !== lockedScrollY || window.scrollX !== lockedScrollX) {
+    window.scrollTo(lockedScrollX, lockedScrollY);
+  }
+}
+
+/**
+ * Ref-counted background scroll & shortcut lock for Modal, CommandPalette, and backdrop DropdownMenu.
+ * Never mutates html/body `overflow` so `position: sticky` Sidebar & Topbar never jump.
+ */
+export function useBodyScrollLock(locked: boolean) {
+  useEffect(() => {
+    if (!locked) return;
+
+    if (activeLockCount === 0) {
+      lockedScrollY = window.scrollY;
+      lockedScrollX = window.scrollX;
+      document.documentElement.dataset.overlayLock = "true";
+      window.addEventListener("wheel", handleWheel, { passive: false });
+      window.addEventListener("touchmove", handleTouchMove, { passive: false });
+      window.addEventListener("scroll", handleWindowScroll, { passive: true });
+    }
+    activeLockCount += 1;
+
+    return () => {
+      activeLockCount = Math.max(0, activeLockCount - 1);
+      if (activeLockCount === 0) {
+        delete document.documentElement.dataset.overlayLock;
+        window.removeEventListener("wheel", handleWheel);
+        window.removeEventListener("touchmove", handleTouchMove);
+        window.removeEventListener("scroll", handleWindowScroll);
+      }
+    };
+  }, [locked]);
+}

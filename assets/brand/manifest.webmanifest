@@ -1,0 +1,22 @@
+{
+  "name": "Malik Design System",
+  "short_name": "Malik",
+  "description": "Kişisel araçlar ekosistemi — Web, Masaüstü ve Mobil",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e9e9e6",
+  "theme_color": "#FF9000",
+  "icons": [
+    {
+      "src": "./logo-circle.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo-mark.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
