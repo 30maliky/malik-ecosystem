@@ -252,6 +252,20 @@ export async function ensureFarscaInitialized(): Promise<void> {
     ecosystemServices.farsca.onCurriculumChanged(() => {
       void hydrateExternalCurriculum();
     });
+    window.addEventListener("malik:cloud-data-updated", (event) => {
+      const detail = (event as CustomEvent<{ appId?: string; key?: string }>).detail;
+      if (detail?.appId !== STORAGE_APP_ID || detail?.key !== STORAGE_PROGRESS_KEY) return;
+      void ecosystemServices.storage
+        .read<ProgressData>(STORAGE_APP_ID, STORAGE_PROGRESS_KEY)
+        .then((saved) => {
+          if (!saved) return;
+          const normalized = normalizeProgress(saved);
+          setState({
+            progress: normalized,
+            register: normalized.settings.defaultRegister
+          });
+        });
+    });
   }
   if (initStarted) return;
   initStarted = true;

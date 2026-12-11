@@ -23,6 +23,7 @@ import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
+import { initCloudSync } from "./core/cloudSync";
 import { getAllApps, getAppById } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -154,6 +155,23 @@ export function App() {
           }
         });
     }
+
+    void initCloudSync();
+
+    function handleCloudPrefUpdated(event: Event) {
+      const detail = (event as CustomEvent<{ key?: string; value?: unknown }>).detail;
+      if (!detail?.key) return;
+      if (detail.key === "theme" && (detail.value === "light" || detail.value === "dark")) {
+        setTheme(detail.value);
+      } else if (detail.key === "transitions-enabled" && typeof detail.value === "boolean") {
+        setTransitionsEnabled(detail.value);
+      } else if (detail.key === "custom-shortcuts" && detail.value && typeof detail.value === "object") {
+        setShortcutsSnapshot(detail.value as Partial<ShortcutMap>);
+      }
+    }
+
+    window.addEventListener("malik:cloud-pref-updated", handleCloudPrefUpdated);
+    return () => window.removeEventListener("malik:cloud-pref-updated", handleCloudPrefUpdated);
   }, [apps]);
 
   const handleSidebarOpenChange = useCallback((next: boolean) => {

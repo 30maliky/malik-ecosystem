@@ -146,6 +146,17 @@ export async function ensureFizikInitialized(): Promise<void> {
     ecosystemServices.fizik.onChanged((payload) => {
       void loadFromDisk(true, payload.file);
     });
+    window.addEventListener("malik:cloud-data-updated", (event) => {
+      const detail = (event as CustomEvent<{ appId?: string; key?: string }>).detail;
+      if (detail?.appId !== STORAGE_APP_ID || detail?.key !== STORAGE_KEY) return;
+      void ecosystemServices.storage
+        .read<FizikProgress>(STORAGE_APP_ID, STORAGE_KEY)
+        .then((saved) => {
+          setState({
+            progress: normalizeProgress(saved)
+          });
+        });
+    });
   }
   if (initStarted) return;
   initStarted = true;

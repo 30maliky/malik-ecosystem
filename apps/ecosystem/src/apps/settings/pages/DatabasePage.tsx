@@ -4,14 +4,17 @@ import {
   Badge,
   Button,
   DataTable,
+  Input,
   SettingsList,
   Switch,
+  Textarea,
   Tooltip,
   useConfirm,
   useToast,
   type DataTableColumn
 } from "@malik/ui";
-import { FolderOpen, RotateCw } from "lucide-react";
+import { Cloud, CloudOff, FolderOpen, LogOut, RefreshCw, RotateCw } from "lucide-react";
+import { cloudSync, useCloudSyncState } from "../../../core/cloudSync";
 import { curriculum as farscaCurriculum, farscaActions, useFarscaStore } from "../../farsca/store";
 import { fizikActions, useFizikStore } from "../../fizik/store";
 import { getAllApps } from "../../../core/registry";
@@ -53,6 +56,12 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
   const [restoring, setRestoring] = useState(false);
   const fizikState = useFizikStore();
   const farscaState = useFarscaStore();
+  const cloudState = useCloudSyncState();
+  const [firebaseConfigInput, setFirebaseConfigInput] = useState("");
+  const [cloudEmail, setCloudEmail] = useState("");
+  const [cloudPassword, setCloudPassword] = useState("");
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [showConfigEditor, setShowConfigEditor] = useState(false);
 
   const loadAll = useCallback(async () => {
     const [info, drive, autoClose] = await Promise.all([
@@ -86,6 +95,9 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
 
   useEffect(() => {
     void loadAll();
+    const onCloudUpdate = () => void loadAll();
+    window.addEventListener("malik:cloud-data-updated", onCloudUpdate);
+    return () => window.removeEventListener("malik:cloud-data-updated", onCloudUpdate);
   }, [loadAll]);
 
   const liveWorkspaces = useMemo(() => {
@@ -232,6 +244,56 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     });
   }
 
+  async function handleSaveFirebaseConfig() {
+    setCloudBusy(true);
+    const res = await cloudSync.saveConfig(firebaseConfigInput);
+    setCloudBusy(false);
+    if (res.ok) {
+      setFirebaseConfigInput("");
+      setShowConfigEditor(false);
+      toast({ title: "Firebase yapılandırması kaydedildi", variant: "success" });
+    } else {
+      toast({
+        title: "Geçersiz Firebase yapılandırması",
+        description: res.error,
+        variant: "danger"
+      });
+    }
+  }
+
+  async function handleCloudSignIn() {
+    if (!cloudEmail.trim() || !cloudPassword) {
+      toast({ title: "E-posta ve şifre gerekli", variant: "warning" });
+      return;
+    }
+    setCloudBusy(true);
+    const res = await cloudSync.signIn(cloudEmail, cloudPassword);
+    setCloudBusy(false);
+    if (res.ok) {
+      setCloudPassword("");
+      toast({ title: "Firebase oturumu açıldı, veriler eşitleniyor...", variant: "success" });
+    } else {
+      toast({
+        title: "Giriş başarısız",
+        description: res.error,
+        variant: "danger"
+      });
+    }
+  }
+
+  async function handleCloudSyncNow() {
+    setCloudBusy(true);
+    await cloudSync.syncNow();
+    await loadAll();
+    setCloudBusy(false);
+    toast({ title: "Bulut senkronizasyonu tamamlandı", variant: "success" });
+  }
+
+  async function handleCloudSignOut() {
+    await cloudSync.signOut();
+    toast({ title: "Firebase oturumu kapatıldı", variant: "info" });
+  }
+
   async function handleRestoreBackup() {
     const ok = await confirm({
       title: "Yedekten geri yüklensin mi?",
@@ -303,6 +365,173 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         </div>
         {dbInfo && <Badge variant="success" dot>SQLite Aktif</Badge>}
       </header>
+
+      {/* Firebase Cloud Sync (Desktop SQLite <-> Mobile IndexedDB) */}
+      <section className="stg-section" aria-label="Firebase bulut senkronizasyonu">
+        <div className="stg-section-head">
+          <div>
+            <h2 className="stg-section-title">Bulut Senkronizasyonu (Firebase Firestore)</h2>
+            <p className="stg-section-desc">
+              Masaüstü (SQLite) ve Mobil (Android) arasında Farsça, Fizik ilerlemesi ve tercihleri
+              gerçek zamanlı iki yönlü eşitler. İnternet yokken yerel veritabanı kesintisiz çalışır.
+            </p>
+          </div>
+          <Badge
+            variant={
+              cloudState.status === "synced"
+                ? "success"
+                : cloudState.status === "syncing" || cloudState.status === "connecting"
+                  ? "accent"
+                  : cloudState.status === "error"
+                    ? "danger"
+                    : "neutral"
+            }
+            dot
+          >
+            {cloudState.status === "synced"
+              ? "Bağlı & Senkron"
+              : cloudState.status === "syncing"
+                ? "Eşitleniyor..."
+                : cloudState.status === "connecting"
+                  ? "Bağlanıyor..."
+                  : cloudState.status === "signed_out"
+                    ? "Giriş Bekleniyor"
+                    : cloudState.status === "error"
+                      ? "Bağlantı Hatası"
+                      : "Yapılandırılmadı"}
+          </Badge>
+        </div>
+
+        <div className="stg-body">
+          {cloudState.error && (
+            <div className="stg-path-box" style={{ color: "var(--danger)" }}>
+              {cloudState.error}
+            </div>
+          )}
+
+          {(!cloudState.configured || showConfigEditor) && (
+            <div style={{ display: "grid", gap: 10 }}>
+              <Textarea
+                rows={5}
+                value={firebaseConfigInput}
+                onChange={(e) => setFirebaseConfigInput(e.target.value)}
+                placeholder={'Firebase Console → Project Settings → Web app içindeki firebaseConfig nesnesini buraya yapıştır:\n{\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n}'}
+                aria-label="Firebase yapılandırması"
+              />
+              <div className="stg-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={cloudBusy}
+                  leftIcon={<Cloud size={14} strokeWidth={1.8} />}
+                  onClick={() => void handleSaveFirebaseConfig()}
+                >
+                  Yapılandırmayı Kaydet
+                </Button>
+                {cloudState.configured && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowConfigEditor(false)}
+                  >
+                    Vazgeç
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {cloudState.configured && !showConfigEditor && !cloudState.userUid && (
+            <div style={{ display: "grid", gap: 10 }}>
+              <div className="stg-path-box">
+                Proje: <strong>{cloudState.projectId}</strong>{" "}
+                ({cloudState.configSource === "env" ? "Derleme içi yapılandırma" : "Yerel yapılandırma"})
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+                <Input
+                  type="email"
+                  size="sm"
+                  value={cloudEmail}
+                  onChange={(e) => setCloudEmail(e.target.value)}
+                  placeholder="Firebase e-posta adresin"
+                  aria-label="Firebase e-posta"
+                />
+                <Input
+                  type="password"
+                  size="sm"
+                  value={cloudPassword}
+                  onChange={(e) => setCloudPassword(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void handleCloudSignIn();
+                  }}
+                  placeholder="Şifren"
+                  aria-label="Firebase şifre"
+                />
+              </div>
+              <div className="stg-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={cloudBusy}
+                  leftIcon={<Cloud size={14} strokeWidth={1.8} />}
+                  onClick={() => void handleCloudSignIn()}
+                >
+                  Giriş Yap &amp; Eşitle
+                </Button>
+                {cloudState.configSource !== "env" && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowConfigEditor(true)}
+                  >
+                    Yapılandırmayı Değiştir
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {cloudState.configured && cloudState.userUid && (
+            <div style={{ display: "grid", gap: 10 }}>
+              <div className="stg-path-box">
+                Hesap: <strong>{cloudState.userEmail}</strong> · Proje: <strong>{cloudState.projectId}</strong>
+                {cloudState.lastSyncedAt
+                  ? ` · Son eşitleme: ${new Date(cloudState.lastSyncedAt).toLocaleString("tr-TR")}`
+                  : ""}
+              </div>
+              <div className="stg-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={cloudBusy || cloudState.status === "syncing"}
+                  leftIcon={<RefreshCw size={14} strokeWidth={1.8} />}
+                  onClick={() => void handleCloudSyncNow()}
+                >
+                  Şimdi Eşitle
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<LogOut size={14} strokeWidth={1.8} />}
+                  onClick={() => void handleCloudSignOut()}
+                >
+                  Çıkış Yap
+                </Button>
+                {cloudState.configSource !== "env" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<CloudOff size={14} strokeWidth={1.8} />}
+                    onClick={() => void cloudSync.clearConfig()}
+                  >
+                    Yapılandırmayı Kaldır
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Google Drive Sync & Backup */}
       <section className="stg-section" aria-label="Google Drive yedekleme">

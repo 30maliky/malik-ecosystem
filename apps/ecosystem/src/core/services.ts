@@ -8,6 +8,7 @@ import type {
   SaveFileOptions,
   StorageEntryMeta
 } from "@malik/shared";
+import { cloudSync } from "./cloudSync";
 import {
   idbDeleteAppData,
   idbGetPref,
@@ -45,11 +46,15 @@ export const ecosystemServices: EcosystemServices = {
     },
 
     async setPref(key: string, value: unknown): Promise<boolean> {
+      let ok = false;
       if (window.malikDesktop?.db) {
         const res = await window.malikDesktop.db.setPref(key, value);
-        return res.ok;
+        ok = res.ok;
+      } else {
+        ok = await idbSetPref(key, value);
       }
-      return idbSetPref(key, value);
+      if (ok) cloudSync.notifyLocalPrefWrite(key, value);
+      return ok;
     },
 
     async info(): Promise<DatabaseInfo | null> {
@@ -113,19 +118,27 @@ export const ecosystemServices: EcosystemServices = {
     },
 
     async write(appId: string, key: string, data: unknown): Promise<boolean> {
+      let ok = false;
       if (window.malikDesktop?.storage) {
         const res = await window.malikDesktop.storage.write(appId, key, data);
-        return res.ok;
+        ok = res.ok;
+      } else {
+        ok = await idbWriteAppData(appId, key, data);
       }
-      return idbWriteAppData(appId, key, data);
+      if (ok) cloudSync.notifyLocalAppDataWrite(appId, key, data);
+      return ok;
     },
 
     async delete(appId: string, key: string): Promise<boolean> {
+      let ok = false;
       if (window.malikDesktop?.storage) {
         const res = await window.malikDesktop.storage.delete(appId, key);
-        return res.ok;
+        ok = res.ok;
+      } else {
+        ok = await idbDeleteAppData(appId, key);
       }
-      return idbDeleteAppData(appId, key);
+      if (ok) cloudSync.notifyLocalAppDataDelete(appId, key);
+      return ok;
     },
 
     async list(appId: string): Promise<StorageEntryMeta[]> {
