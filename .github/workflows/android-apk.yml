@@ -61,7 +61,12 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/raw.p12"
+            SRC_ALIAS="$(keytool -list -keystore "$HOME/.android/raw.p12" -storepass android -storetype PKCS12 | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
+            keytool -importkeystore \
+              -srckeystore "$HOME/.android/raw.p12" -srcstoretype PKCS12 -srcstorepass android -srcalias "$SRC_ALIAS" \
+              -destkeystore "$HOME/.android/debug.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
+            rm -f "$HOME/.android/raw.p12"
             keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
           fi
 
