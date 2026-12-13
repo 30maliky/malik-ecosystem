@@ -32,7 +32,6 @@ import {
   formatBytes,
   formatDurationSec,
   getDriveOpenUrl,
-  isDesktopWorkerOnline,
   isDrivePath,
   useDownloaderStore
 } from "../store";
@@ -58,7 +57,7 @@ const AUDIO_QUALITIES = [
 ];
 
 export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { ready, nativeMobileReady, tools, prefs, jobs, workerStatus } = useDownloaderStore();
+  const { ready, nativeMobileReady, tools, prefs, jobs } = useDownloaderStore();
   const { toast } = useToast();
 
   const [url, setUrl] = useState("");
@@ -69,7 +68,6 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
   const syncedDefaultsRef = useRef(false);
 
   const isDesktop = ctx.runtime.kind === "desktop";
-  const desktopOnline = isDesktopWorkerOnline(workerStatus);
   const driveMountedOnDesktop = isDesktop && Boolean(prefs.driveRoot) && isDrivePath(prefs.outputDir);
   const needsTools = isDesktop && ready && (!tools.ytDlpAvailable || !tools.ffmpegAvailable);
 
@@ -155,11 +153,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
         variant: "success",
         title: isDesktop
           ? "Google Drive'a indiriliyor"
-          : nativeMobileReady
-            ? "Telefonda indiriliyor · Google Drive'a aktarılacak"
-            : desktopOnline
-              ? "PC'ye iletildi · Google Drive'a indiriliyor"
-              : "Drive kuyruğuna eklendi (PC açılınca otomatik iner)",
+          : "Telefonda indiriliyor · Google Drive'a aktarılacak",
         durationMs: 2400
       });
       setUrl("");
@@ -188,13 +182,9 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
               <Badge variant={driveMountedOnDesktop ? "success" : "warning"} dot>
                 {driveMountedOnDesktop ? "Google Drive Bağlı" : "Google Drive Bulunamadı"}
               </Badge>
-            ) : nativeMobileReady ? (
-              <Badge variant="success" dot>
-                Telefonda Hazır · Yalnızca Drive
-              </Badge>
             ) : (
-              <Badge variant={desktopOnline ? "success" : "accent"} dot>
-                {desktopOnline ? "PC Bağlı · Drive Hazır" : "PC Bekleniyor · Kuyruk Aktif"}
+              <Badge variant={nativeMobileReady ? "success" : "neutral"} dot>
+                {nativeMobileReady ? "Telefonda Hazır · Yalnızca Drive" : "Google Drive Hazırlanıyor"}
               </Badge>
             )}
             {activeCount > 0 && (

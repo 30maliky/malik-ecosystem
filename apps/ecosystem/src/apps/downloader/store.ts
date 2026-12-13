@@ -537,82 +537,28 @@ export const downloaderActions = {
     const isDesktop = params.isDesktop ?? currentRuntimeIsDesktop;
     const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Mobile path: run natively on-device (PC-free!) if native Android engine is present; else enqueue to PC worker
+    // Mobile path: ALWAYS runs natively on-device (PC-free!) -> uploads directly to Google Drive -> deletes temp cache
     if (!isDesktop) {
-      if (state.nativeMobileReady) {
-        let accessToken = "";
-        try {
-          accessToken = await requestMobileDriveAccessToken();
-        } catch (err) {
+      if (!state.nativeMobileReady) {
+        const availableNow = await isNativeMobileDownloaderAvailable();
+        if (availableNow) {
+          setState({ nativeMobileReady: true });
+        } else {
           return {
             ok: false,
-            error: err instanceof Error ? err.message : "Google Drive erişim izni alınamadı."
+            error: "Android yerel indirme motoru bulunamadı. Güncel APK kurulu olduğundan emin ol."
           };
         }
+      }
 
-        const item: DownloadItem = {
-          id,
-          url: params.url,
-          title: params.title,
-          platform: params.platform,
-          thumbnail: params.thumbnail,
-          format: params.format,
-          quality: params.quality,
-          outputDir: VIRTUAL_DRIVE_LABEL,
-          isDriveTarget: true,
-          subtitles: params.subtitles,
-          status: "downloading",
-          percent: 2,
-          speed: "Telefonda başlatılıyor...",
-          requestedBy: "mobile",
-          handledBy: "mobile",
-          createdAt: new Date().toISOString()
+      let accessToken = "";
+      try {
+        accessToken = await requestMobileDriveAccessToken();
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Google Drive erişim izni alınamadı."
         };
-
-        setState({ jobs: [item, ...state.jobs] });
-        void upsertRemoteDownloadJob(toRemoteJob(item));
-
-        void runNativeMobileDownloadToDrive({
-          id,
-          url: params.url,
-          format: params.format,
-          quality: params.quality,
-          subtitles: params.subtitles,
-          accessToken,
-          folderName: DRIVE_SUBFOLDER_NAME
-        })
-          .then((result) => {
-            const existing = state.jobs.find((j) => j.id === id) || item;
-            const done: DownloadItem = {
-              ...existing,
-              title: result.fileName ? result.fileName.replace(/\.[^/.]+$/, "") : existing.title,
-              fileSizeBytes: result.fileSizeBytes ?? existing.fileSizeBytes,
-              driveWebViewLink: result.driveWebViewLink || existing.driveWebViewLink,
-              status: "completed",
-              percent: 100,
-              completedAt: new Date().toISOString()
-            };
-            const nextJobs = state.jobs.map((j) => (j.id === id ? done : j));
-            const nextHistory = [done, ...state.history.filter((h) => h.id !== id)].slice(0, 200);
-            setState({ jobs: nextJobs, history: nextHistory });
-            void ecosystemServices.storage.write("downloader", "history", nextHistory);
-            syncJobProgressToCloud(done, true);
-          })
-          .catch((err) => {
-            const existing = state.jobs.find((j) => j.id === id) || item;
-            if (existing.status === "canceled") return;
-            const failed: DownloadItem = {
-              ...existing,
-              status: "error",
-              error: err instanceof Error ? err.message : "Telefonda indirme başarısız."
-            };
-            setState({
-              jobs: state.jobs.map((j) => (j.id === id ? failed : j))
-            });
-            syncJobProgressToCloud(failed, true);
-          });
-
-        return { ok: true };
       }
 
       const item: DownloadItem = {
@@ -626,26 +572,57 @@ export const downloaderActions = {
         outputDir: VIRTUAL_DRIVE_LABEL,
         isDriveTarget: true,
         subtitles: params.subtitles,
-        status: "queued",
-        percent: 0,
-        speed: isDesktopWorkerOnline(state.workerStatus)
-          ? "PC'ye iletildi, Drive'a başlıyor..."
-          : "Kuyruğa alındı · PC açılınca Drive'a iner",
+        status: "downloading",
+        percent: 2,
+        speed: "Telefonda başlatılıyor...",
         requestedBy: "mobile",
-        handledBy: "desktop",
+        handledBy: "mobile",
         createdAt: new Date().toISOString()
       };
 
       setState({ jobs: [item, ...state.jobs] });
-      const synced = await upsertRemoteDownloadJob(toRemoteJob(item));
-      if (!synced) {
-        setState({
-          jobs: state.jobs.map((j) =>
-            j.id === id ? { ...j, status: "error", error: "Bulut kuyruğuna bağlanılamadı." } : j
-          )
+      void upsertRemoteDownloadJob(toRemoteJob(item));
+
+      void runNativeMobileDownloadToDrive({
+        id,
+        url: params.url,
+        format: params.format,
+        quality: params.quality,
+        subtitles: params.subtitles,
+        accessToken,
+        folderName: DRIVE_SUBFOLDER_NAME
+      })
+        .then((result) => {
+          const existing = state.jobs.find((j) => j.id === id) || item;
+          const done: DownloadItem = {
+            ...existing,
+            title: result.fileName ? result.fileName.replace(/\.[^/.]+$/, "") : existing.title,
+            fileSizeBytes: result.fileSizeBytes ?? existing.fileSizeBytes,
+            driveWebViewLink: result.driveWebViewLink || existing.driveWebViewLink,
+            status: "completed",
+            percent: 100,
+            completedAt: new Date().toISOString()
+          };
+          const nextJobs = state.jobs.map((j) => (j.id === id ? done : j));
+          const nextHistory = [done, ...state.history.filter((h) => h.id !== id)].slice(0, 200);
+          setState({ jobs: nextJobs, history: nextHistory });
+          void ecosystemServices.storage.write("downloader", "history", nextHistory);
+          syncJobProgressToCloud(done, true);
+        })
+        .catch((err) => {
+          const existing = state.jobs.find((j) => j.id === id) || item;
+          if (existing.status === "canceled") return;
+          const failed: DownloadItem = {
+            ...existing,
+            status: "error",
+            error: err instanceof Error ? err.message : "Telefonda indirme başarısız."
+          };
+          setState({
+            jobs: state.jobs.map((j) => (j.id === id ? failed : j))
+          });
+          syncJobProgressToCloud(failed, true);
         });
-        return { ok: false, error: "Bulut kuyruğuna bağlanılamadı." };
-      }
+
       return { ok: true };
     }
 

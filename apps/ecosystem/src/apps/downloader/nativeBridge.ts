@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type { DownloadFormat, DownloadJobStatus, DownloadQuality } from "@malik/shared";
 
 export interface NativeDownloadProgressPayload {
@@ -33,26 +34,15 @@ interface NativeDownloaderCapacitorPlugin {
   addListener(
     eventName: "nativeDownloadProgress",
     listenerFunc: (data: NativeDownloadProgressPayload) => void
-  ): Promise<{ remove: () => Promise<void> }>;
+  ): Promise<PluginListenerHandle>;
 }
 
-function getNativePlugin(): NativeDownloaderCapacitorPlugin | null {
-  if (typeof window === "undefined") return null;
-  const cap = (window as unknown as {
-    Capacitor?: {
-      isNativePlatform?: () => boolean;
-      Plugins?: { NativeDownloader?: NativeDownloaderCapacitorPlugin };
-    };
-  }).Capacitor;
-  if (!cap?.isNativePlatform?.()) return null;
-  return cap.Plugins?.NativeDownloader ?? null;
-}
+const NativeDownloader = registerPlugin<NativeDownloaderCapacitorPlugin>("NativeDownloader");
 
 export async function isNativeMobileDownloaderAvailable(): Promise<boolean> {
-  const plugin = getNativePlugin();
-  if (!plugin) return false;
+  if (!Capacitor.isNativePlatform()) return false;
   try {
-    const res = await plugin.isAvailable();
+    const res = await NativeDownloader.isAvailable();
     return Boolean(res?.available);
   } catch {
     return false;
@@ -60,9 +50,10 @@ export async function isNativeMobileDownloaderAvailable(): Promise<boolean> {
 }
 
 export async function requestMobileDriveAccessToken(): Promise<string> {
-  const plugin = getNativePlugin();
-  if (!plugin) throw new Error("Yerel Android indirme motoru bulunamadı.");
-  const res = await plugin.requestDriveToken();
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
+  }
+  const res = await NativeDownloader.requestDriveToken();
   if (!res?.accessToken) throw new Error("Google Drive erişim izni alınamadı.");
   return res.accessToken;
 }
@@ -76,16 +67,16 @@ export async function runNativeMobileDownloadToDrive(options: {
   accessToken: string;
   folderName: string;
 }): Promise<NativeDownloadResult> {
-  const plugin = getNativePlugin();
-  if (!plugin) throw new Error("Yerel Android indirme motoru bulunamadı.");
-  return plugin.downloadToDrive(options);
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
+  }
+  return NativeDownloader.downloadToDrive(options);
 }
 
 export async function cancelNativeMobileDownload(id: string): Promise<void> {
-  const plugin = getNativePlugin();
-  if (!plugin) return;
+  if (!Capacitor.isNativePlatform()) return;
   try {
-    await plugin.cancel({ id });
+    await NativeDownloader.cancel({ id });
   } catch {
     // Ignore
   }
@@ -94,14 +85,12 @@ export async function cancelNativeMobileDownload(id: string): Promise<void> {
 export function subscribeNativeMobileProgress(
   handler: (evt: NativeDownloadProgressPayload) => void
 ): () => void {
-  const plugin = getNativePlugin();
-  if (!plugin) return () => undefined;
+  if (!Capacitor.isNativePlatform()) return () => undefined;
   let removed = false;
-  let handle: { remove: () => Promise<void> } | null = null;
-  void plugin
-    .addListener("nativeDownloadProgress", (data) => {
-      if (!removed) handler(data);
-    })
+  let handle: PluginListenerHandle | null = null;
+  void NativeDownloader.addListener("nativeDownloadProgress", (data) => {
+    if (!removed) handler(data);
+  })
     .then((h) => {
       handle = h;
       if (removed) void h.remove();
