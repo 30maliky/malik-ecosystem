@@ -36,6 +36,14 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function resolveOfflineHubUrl(relativePath: string): string {
+  const clean = relativePath.replace(/^\/+/, "");
+  if (typeof window !== "undefined" && window.location.protocol === "file:") {
+    return `./${clean}`;
+  }
+  return `/${clean}`;
+}
+
 export const ecosystemServices: EcosystemServices = {
   db: {
     async getPref<T = unknown>(key: string): Promise<T | null> {
@@ -242,7 +250,9 @@ export const ecosystemServices: EcosystemServices = {
         return window.malikDesktop.farsca.loadCurriculum(fallbackData);
       }
       try {
-        const res = await fetch("./offline-hubs/farsca/curriculum.json", { cache: "no-cache" });
+        const res = await fetch(resolveOfflineHubUrl("offline-hubs/farsca/curriculum.json"), {
+          cache: "no-cache"
+        });
         if (res.ok) {
           const data = await res.json();
           return {
@@ -271,7 +281,9 @@ export const ecosystemServices: EcosystemServices = {
         return window.malikDesktop.fizik.loadWorkspace(seedBundle);
       }
       try {
-        const res = await fetch("./offline-hubs/fizik/bundle.json", { cache: "no-cache" });
+        const res = await fetch(resolveOfflineHubUrl("offline-hubs/fizik/bundle.json"), {
+          cache: "no-cache"
+        });
         if (res.ok) {
           const bundled = (await res.json()) as { index?: unknown; topics?: Record<string, unknown> };
           if (bundled && bundled.topics && Object.keys(bundled.topics).length > 0) {
@@ -298,9 +310,10 @@ export const ecosystemServices: EcosystemServices = {
         return { ok: false, error: "Geçersiz animasyon dosya adı." };
       }
       try {
-        const res = await fetch(`./offline-hubs/fizik/animations/${encodeURIComponent(clean)}`, {
-          cache: "no-cache"
-        });
+        const res = await fetch(
+          resolveOfflineHubUrl(`offline-hubs/fizik/animations/${encodeURIComponent(clean)}`),
+          { cache: "no-cache" }
+        );
         if (res.ok) {
           return { ok: true, html: await res.text() };
         }
@@ -318,9 +331,10 @@ export const ecosystemServices: EcosystemServices = {
         return { ok: false, error: "Geçersiz medya dosya adı." };
       }
       try {
-        const res = await fetch(`./offline-hubs/fizik/media/${encodeURIComponent(clean)}`, {
-          cache: "no-cache"
-        });
+        const res = await fetch(
+          resolveOfflineHubUrl(`offline-hubs/fizik/media/${encodeURIComponent(clean)}`),
+          { cache: "no-cache" }
+        );
         if (res.ok) {
           const dataUrl = await blobToDataUrl(await res.blob());
           return { ok: true, dataUrl };
