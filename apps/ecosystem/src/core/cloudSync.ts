@@ -5,7 +5,6 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithCredential,
-  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type Auth,
@@ -750,7 +749,10 @@ export const cloudSync = {
             isNativePlatform?: () => boolean;
             Plugins?: {
               FirebaseAuthentication?: {
-                signInWithGoogle: () => Promise<{ credential?: { idToken?: string } }>;
+                signInWithOpenIdConnect: (options: {
+                  providerId: string;
+                  customParameters?: Array<{ key: string; value: string }>;
+                }) => Promise<{ credential?: { idToken?: string; accessToken?: string } }>;
                 signOut: () => Promise<void>;
               };
             };
@@ -762,19 +764,23 @@ export const cloudSync = {
         if (!nativeAuth) {
           throw new Error("Native FirebaseAuthentication eklentisi bu APK derlemesinde bulunamadı.");
         }
-        const result = await nativeAuth.signInWithGoogle();
-        const idToken = result.credential?.idToken;
-        if (!idToken) {
-          throw new Error("Google girişinden kimlik belirteci (idToken) alınamadı.");
+        const result = await nativeAuth.signInWithOpenIdConnect({
+          providerId: "google.com",
+          customParameters: [{ key: "prompt", value: "select_account" }]
+        });
+        const idToken = result.credential?.idToken ?? null;
+        const accessToken = result.credential?.accessToken ?? null;
+        if (!idToken && !accessToken) {
+          throw new Error("Google girişinden kimlik belirteci alınamadı.");
         }
-        const credential = GoogleAuthProvider.credential(idToken);
+        const credential = GoogleAuthProvider.credential(idToken, accessToken);
         await signInWithCredential(firebaseAuth, credential);
         return { ok: true };
       }
 
       if (window.location.protocol === "file:") {
         const msg =
-          "Google pop-up girişi yerel dosya (file://) modunda tarayıcı tarafından engelleniyor. Masaüstünde geliştirme sunucusundan (localhost) veya E-posta/Şifre ile giriş yapabilirsin.";
+          "Google girişi yerel dosya (file://) modunda desteklenmiyor. Masaüstü uygulamasını normal şekilde başlat.";
         setState({ status: "signed_out", error: msg });
         return { ok: false, error: msg };
       }
@@ -785,21 +791,6 @@ export const cloudSync = {
       return { ok: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Google ile giriş başarısız.";
-      setState({ status: "signed_out", error: msg });
-      return { ok: false, error: msg };
-    }
-  },
-
-  async signIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
-    if (!firebaseAuth) {
-      return { ok: false, error: "Önce Firebase yapılandırmasını kaydetmelisin." };
-    }
-    try {
-      setState({ status: "connecting", error: null });
-      await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      return { ok: true };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Giriş başarısız.";
       setState({ status: "signed_out", error: msg });
       return { ok: false, error: msg };
     }

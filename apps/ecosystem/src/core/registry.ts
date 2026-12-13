@@ -42,14 +42,21 @@ export function isAppDisabledOnRuntime(
   app: EcosystemAppDefinition,
   runtime = getClientRuntime()
 ): boolean {
-  return Boolean(app.desktopOnly && runtime.kind !== "desktop");
+  return Boolean(app.desktopOnly && runtime.kind === "web");
 }
 
 export function getAllApps(): EcosystemAppDefinition[] {
+  if (getClientRuntime().kind === "mobile") {
+    return registeredApps.filter((app) => !app.desktopOnly);
+  }
   return registeredApps;
 }
 
 export function getAppById(appId: string | null): EcosystemAppDefinition | null {
   if (!appId) return null;
-  return registeredApps.find((item) => item.id === appId) ?? null;
+  const app = registeredApps.find((item) => item.id === appId) ?? null;
+  if (app && app.desktopOnly && getClientRuntime().kind === "mobile") {
+    return null;
+  }
+  return app;
 }

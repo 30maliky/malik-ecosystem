@@ -1528,6 +1528,49 @@ body {
   }
 }
 
+@media (max-width: 680px) {
+  .hub-status-bar {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 12px;
+  }
+
+  .hub-status-group {
+    width: 100%;
+  }
+
+  .hub-status-seg {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 12px;
+    min-height: 40px;
+    border-right: none;
+  }
+
+  .hub-status-seg + .hub-status-seg {
+    border-left: 1px solid var(--border);
+  }
+
+  .hub-status-group.is-right {
+    border-top: 1px solid var(--border);
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+
+  .hub-status-meta {
+    border-left: none;
+    padding: 8px 10px;
+    min-height: 36px;
+    font-size: 0.71rem;
+    min-width: 0;
+  }
+
+  .hub-status-meta:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 @media (max-width: 560px) {
   .hub-topbar {
     padding: 0 10px;
