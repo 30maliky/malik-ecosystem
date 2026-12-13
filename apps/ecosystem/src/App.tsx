@@ -211,11 +211,15 @@ function EcosystemAppInner() {
   const cloud = useCloudSyncState();
   const ota = useMobileOtaState();
   const isAuthenticated = Boolean(cloud.userUid);
-  const isOtaBlocking =
-    runtime.kind === "mobile" &&
-    (ota.phase === "checking" || ota.phase === "downloading" || ota.phase === "applying");
+  const isOtaChecking = runtime.kind === "mobile" && ota.phase === "checking";
+  const isOtaDownloading =
+    runtime.kind === "mobile" && (ota.phase === "downloading" || ota.phase === "applying");
+  const needsAuthGate = cloud.authReady && !isAuthenticated;
+  const needsInteractiveGate = isOtaDownloading || needsAuthGate;
 
-  const [loaderPhase, setLoaderPhase] = useState<"playing" | "fading" | "hidden">("playing");
+  const [loaderPhase, setLoaderPhase] = useState<
+    "playing" | "cycle-done" | "paused" | "fading" | "hidden"
+  >("playing");
   const [loaderKey, setLoaderKey] = useState(0);
   const [location, setLocation] = useState<ParsedLocation>(() => parseLocation());
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
@@ -408,7 +412,7 @@ function EcosystemAppInner() {
   );
 
   const handleLoaderCycleComplete = useCallback(() => {
-    setLoaderPhase("fading");
+    setLoaderPhase((prev) => (prev === "playing" ? "cycle-done" : prev));
   }, []);
 
   // Zero-dependency update listeners across Web/PWA, Electron Desktop, and Capacitor Mobile
@@ -439,6 +443,23 @@ function EcosystemAppInner() {
 
     return undefined;
   }, [runtime.kind]);
+
+  useEffect(() => {
+    if (needsInteractiveGate) {
+      setLoaderPhase((prev) => (prev === "playing" || prev === "cycle-done" ? "paused" : prev));
+      return;
+    }
+
+    if (loaderPhase === "paused") {
+      setLoaderKey((prev) => prev + 1);
+      setLoaderPhase("playing");
+      return;
+    }
+
+    if (loaderPhase === "cycle-done" && cloud.authReady && !isOtaChecking) {
+      setLoaderPhase("fading");
+    }
+  }, [needsInteractiveGate, loaderPhase, cloud.authReady, isOtaChecking]);
 
   useEffect(() => {
     if (loaderPhase !== "playing") return;
@@ -729,27 +750,29 @@ function EcosystemAppInner() {
     return list;
   }, [apps, hubApps, activeApp, runtime, theme, sidebarOpen, shortcuts, openHub, openApp, triggerThemeToggle, handleSidebarOpenChange]);
 
-  const showBootSplash = !cloud.authReady || loaderPhase !== "hidden";
+  const showBootSplash =
+    !needsInteractiveGate &&
+    (loaderPhase === "playing" || loaderPhase === "cycle-done" || loaderPhase === "fading");
 
   return (
     <ToastProvider>
       <ConfirmProvider>
       {runtime.kind === "desktop" && <DesktopTitlebar />}
       {showBootSplash && (
-        <div className={`app-boot-splash ${cloud.authReady && loaderPhase === "fading" ? "is-fading" : ""}`}>
+        <div className={`app-boot-splash ${loaderPhase === "fading" ? "is-fading" : ""}`}>
           <LogoLoader
             key={loaderKey}
             size={108}
-            loop={!cloud.authReady}
+            loop={false}
             onComplete={handleLoaderCycleComplete}
           />
         </div>
       )}
       <OverlayScrollbar />
 
-      {isOtaBlocking ? (
+      {isOtaDownloading ? (
         <MobileOtaGateView ota={ota} />
-      ) : !cloud.authReady ? null : !isAuthenticated ? (
+      ) : !cloud.authReady || isOtaChecking ? null : !isAuthenticated ? (
         <AuthGateView theme={theme} onToggleTheme={handleToggleTheme} />
       ) : activeApp ? (
         <AppHost
