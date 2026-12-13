@@ -35,7 +35,7 @@ import {
   useShortcuts,
   type ShortcutMap
 } from "./core/shortcuts";
-import { applyPendingMobileOta, initMobileOta } from "./lib/mobileOta";
+import { applyPendingMobileOta, initMobileOta, useMobileOtaState, type MobileOtaState } from "./lib/mobileOta";
 import { getClientRuntime } from "./lib/runtime";
 import {
   applyPwaUpdate,
@@ -46,40 +46,37 @@ function getInitialTheme(): ThemeMode {
   return window.malikDesktop?.initialTheme === "dark" ? "dark" : "light";
 }
 
-function DesktopBrowserAuthRedirect({ authState }: { authState: string }) {
-  const [phase, setPhase] = useState<"redirecting" | "done" | "error">("redirecting");
+function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
+  const [phase, setPhase] = useState<"idle" | "working" | "done" | "error">("idle");
   const [errorText, setErrorText] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void cloudSync.runDesktopBrowserRedirectAuth(authState).then((res) => {
-      if (!active) return;
-      if (res.status === "done") {
-        setPhase("done");
-        window.setTimeout(() => {
-          try {
-            window.close();
-          } catch {
-            // Browser may block programmatic close
-          }
-        }, 700);
-      } else if (res.status === "error") {
-        setPhase("error");
-        setErrorText(res.error ?? "Google girişi tamamlanamadı.");
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [authState]);
+  async function handleContinue() {
+    setPhase("working");
+    setErrorText(null);
+    const res = await cloudSync.completeDesktopBrowserPopupAuth(authState);
+    if (res.ok) {
+      setPhase("done");
+      window.setTimeout(() => {
+        try {
+          window.close();
+        } catch {
+          // Browser may block programmatic close
+        }
+      }, 700);
+    } else {
+      setPhase("error");
+      setErrorText(res.error ?? "Google girişi tamamlanamadı.");
+    }
+  }
 
   return (
     <div className="auth-gate-shell">
+      <div className="auth-gate-grid-bg" aria-hidden="true" />
       <main className="auth-gate-main">
         <section className="panel auth-gate-card">
           <div className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={30} height={30} />
+              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={32} height={32} />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
                 <span className="auth-gate-brand-sub">Masaüstü Oturumu</span>
@@ -87,33 +84,106 @@ function DesktopBrowserAuthRedirect({ authState }: { authState: string }) {
             </div>
           </div>
           <div className="auth-gate-body">
-            <h1 className="auth-gate-title">
-              {phase === "done"
-                ? "Giriş tamamlandı"
-                : phase === "error"
-                  ? "Giriş tamamlanamadı"
-                  : "Google'a yönlendiriliyor..."}
-            </h1>
-            <p className="auth-gate-desc">
-              {phase === "done"
-                ? "Oturumun masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
-                : phase === "error"
-                  ? errorText
-                  : "Hesabını seçtiğinde Malik Ecosystem otomatik olarak açılacak."}
-            </p>
-            {phase === "error" && (
+            <div className="auth-gate-heading">
+              <span className="auth-gate-kicker">CHROME · GOOGLE OTURUMU</span>
+              <h1 className="auth-gate-title">
+                {phase === "done" ? "Giriş tamamlandı" : "Google hesabını seç"}
+              </h1>
+              <p className="auth-gate-desc">
+                {phase === "done"
+                  ? "Oturumun masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
+                  : "Tarayıcında açık olan Google hesabını seçtiğinde Malik Ecosystem otomatik olarak açılacak."}
+              </p>
+            </div>
+            {errorText && (
+              <div className="auth-gate-error" role="alert">
+                {errorText}
+              </div>
+            )}
+            {phase !== "done" && (
               <Button
                 variant="primary"
                 size="md"
-                onClick={() => {
-                  setPhase("redirecting");
-                  setErrorText(null);
-                  void cloudSync.runDesktopBrowserRedirectAuth(authState);
-                }}
+                loading={phase === "working"}
+                onClick={() => void handleContinue()}
               >
-                Tekrar Dene
+                {phase === "working" ? "Google bekleniyor..." : "Google ile Devam Et"}
               </Button>
             )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
+  const isDownloading = ota.phase === "downloading";
+  const isApplying = ota.phase === "applying";
+
+  return (
+    <div className="auth-gate-shell">
+      <div className="auth-gate-grid-bg" aria-hidden="true" />
+      <main className="auth-gate-main">
+        <section className="panel auth-gate-card" aria-live="polite">
+          <header className="auth-gate-head">
+            <div className="auth-gate-head-brand">
+              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={32} height={32} />
+              <div className="auth-gate-head-copy">
+                <span className="auth-gate-brand-name">Malik Ecosystem</span>
+                <span className="auth-gate-brand-sub">Otomatik Güncelleme</span>
+              </div>
+            </div>
+            {ota.version && <span className="auth-gate-foot-ver">{ota.version}</span>}
+          </header>
+
+          <div className="auth-gate-body">
+            <div className="auth-gate-heading">
+              <span className="auth-gate-kicker">
+                {isApplying
+                  ? "UYGULANIYOR"
+                  : isDownloading
+                    ? "İNDİRİLİYOR"
+                    : "KONTROL EDİLİYOR"}
+              </span>
+              <h1 className="auth-gate-title">
+                {isApplying
+                  ? "Yeni sürüm başlatılıyor..."
+                  : isDownloading
+                    ? "Güncelleme indiriliyor"
+                    : "Güncellemeler kontrol ediliyor"}
+              </h1>
+              <p className="auth-gate-desc">
+                {ota.notes
+                  ? ota.notes
+                  : isDownloading
+                    ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
+                    : "En güncel ekosistem sürümü doğrulanıyor..."}
+              </p>
+            </div>
+
+            <div className="ota-progress-wrap">
+              <div className="ota-progress-track">
+                <div
+                  className={`ota-progress-fill${!isDownloading && !isApplying ? " is-indeterminate" : ""}`}
+                  style={
+                    isDownloading || isApplying ? { width: `${ota.percent}%` } : undefined
+                  }
+                />
+              </div>
+              <div className="ota-progress-meta">
+                <span>
+                  {isApplying
+                    ? "Paket hazırlanıyor..."
+                    : isDownloading
+                      ? "OTA paketi indiriliyor"
+                      : "Sunucu kontrol ediliyor"}
+                </span>
+                {(isDownloading || isApplying) && (
+                  <span className="ota-progress-pct">%{ota.percent}</span>
+                )}
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -128,7 +198,7 @@ export function App() {
   }, []);
 
   if (desktopAuthState) {
-    return <DesktopBrowserAuthRedirect authState={desktopAuthState} />;
+    return <DesktopBrowserAuthBridge authState={desktopAuthState} />;
   }
 
   return <EcosystemAppInner />;
@@ -139,7 +209,11 @@ function EcosystemAppInner() {
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const runtime = useMemo(() => getClientRuntime(), []);
   const cloud = useCloudSyncState();
+  const ota = useMobileOtaState();
   const isAuthenticated = Boolean(cloud.userUid);
+  const isOtaBlocking =
+    runtime.kind === "mobile" &&
+    (ota.phase === "checking" || ota.phase === "downloading" || ota.phase === "applying");
 
   const [loaderPhase, setLoaderPhase] = useState<"playing" | "fading" | "hidden">("playing");
   const [loaderKey, setLoaderKey] = useState(0);
@@ -360,13 +434,7 @@ function EcosystemAppInner() {
     }
 
     if (runtime.kind === "mobile") {
-      return initMobileOta(({ version }) => {
-        setUpdateBanner({
-          kind: "mobile",
-          label: `Yeni güncelleme hazır (${version})`,
-          actionLabel: "Şimdi Yenile"
-        });
-      });
+      return initMobileOta();
     }
 
     return undefined;
@@ -679,7 +747,9 @@ function EcosystemAppInner() {
       )}
       <OverlayScrollbar />
 
-      {!cloud.authReady ? null : !isAuthenticated ? (
+      {isOtaBlocking ? (
+        <MobileOtaGateView ota={ota} />
+      ) : !cloud.authReady ? null : !isAuthenticated ? (
         <AuthGateView theme={theme} onToggleTheme={handleToggleTheme} />
       ) : activeApp ? (
         <AppHost

@@ -1,4 +1,5 @@
-import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import { useSyncExternalStore } from "react";
+import { Capacitor, CapacitorHttp, type PluginListenerHandle } from "@capacitor/core";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 
 export interface MobileOtaManifest {
@@ -6,6 +7,16 @@ export interface MobileOtaManifest {
   url: string;
   releasedAt?: string;
   notes?: string;
+}
+
+export type MobileOtaPhase = "idle" | "checking" | "downloading" | "applying" | "done";
+
+export interface MobileOtaState {
+  phase: MobileOtaPhase;
+  percent: number;
+  version?: string;
+  notes?: string;
+  error?: string | null;
 }
 
 export type MobileOtaCheckResult =
@@ -16,10 +27,36 @@ export type MobileOtaCheckResult =
 const DEFAULT_OTA_MANIFEST_URL =
   "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/ota-manifest.json";
 
+let otaState: MobileOtaState = {
+  phase: Capacitor.isNativePlatform() ? "checking" : "done",
+  percent: 0,
+  error: null
+};
+
+const listeners = new Set<() => void>();
 let pendingBundleId: string | null = null;
 let checkInFlight: Promise<MobileOtaCheckResult> | null = null;
-let readyCallback: ((info: { version: string; notes?: string }) => void) | null = null;
 let lastCheckedAt = 0;
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function setOtaState(patch: Partial<MobileOtaState>) {
+  otaState = { ...otaState, ...patch };
+  emit();
+}
+
+export function useMobileOtaState(): MobileOtaState {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => otaState,
+    () => otaState
+  );
+}
 
 function getManifestUrl(): string {
   return (import.meta.env.VITE_OTA_MANIFEST_URL ?? "").trim() || DEFAULT_OTA_MANIFEST_URL;
@@ -42,51 +79,92 @@ async function resolveActiveVersion(): Promise<string> {
   }
 }
 
-export async function checkMobileOtaUpdate(): Promise<MobileOtaCheckResult> {
+export async function checkMobileOtaUpdate(
+  options: { autoApply?: boolean; timeoutMs?: number } = {}
+): Promise<MobileOtaCheckResult> {
+  const { autoApply = true, timeoutMs = 8_000 } = options;
+
   if (!Capacitor.isNativePlatform()) {
+    setOtaState({ phase: "done", percent: 0, error: null });
     return { status: "up-to-date", version: getFallbackBuildVersion() };
   }
   if (checkInFlight) return checkInFlight;
 
   checkInFlight = (async (): Promise<MobileOtaCheckResult> => {
-    try {
-      const res = await CapacitorHttp.get({
-        url: getManifestUrl(),
-        headers: { "Cache-Control": "no-cache" }
-      });
+    let dlHandle: PluginListenerHandle | null = null;
 
-      if (res.status < 200 || res.status >= 300) {
-        return { status: "error", error: `Manifest HTTP ${res.status}` };
+    try {
+      setOtaState({ phase: "checking", percent: 0, error: null });
+
+      const manifestRes = await Promise.race([
+        CapacitorHttp.get({
+          url: getManifestUrl(),
+          headers: { "Cache-Control": "no-cache" }
+        }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("Zaman aşımı")), timeoutMs)
+        )
+      ]);
+
+      if (manifestRes.status < 200 || manifestRes.status >= 300) {
+        setOtaState({ phase: "done", error: null });
+        return { status: "error", error: `Manifest HTTP ${manifestRes.status}` };
       }
 
-      const remote = (typeof res.data === "string" ? JSON.parse(res.data) : res.data) as
-        | Partial<MobileOtaManifest>
-        | undefined;
+      const remote = (
+        typeof manifestRes.data === "string" ? JSON.parse(manifestRes.data) : manifestRes.data
+      ) as Partial<MobileOtaManifest> | undefined;
 
       if (!remote || typeof remote.version !== "string" || typeof remote.url !== "string") {
+        setOtaState({ phase: "done", error: null });
         return { status: "error", error: "Geçersiz OTA manifest biçimi." };
       }
 
       const activeVersion = await resolveActiveVersion();
       if (remote.version === activeVersion) {
+        setOtaState({ phase: "done", version: activeVersion, percent: 100, error: null });
         return { status: "up-to-date", version: activeVersion };
       }
+
+      setOtaState({
+        phase: "downloading",
+        version: remote.version,
+        notes: remote.notes,
+        percent: 2,
+        error: null
+      });
+
+      dlHandle = await CapacitorUpdater.addListener("download", (evt) => {
+        const pct = Math.max(2, Math.min(99, Math.round(evt.percent || 0)));
+        setOtaState({ percent: pct });
+      });
 
       const bundle = await CapacitorUpdater.download({
         url: remote.url,
         version: remote.version
       });
-      await CapacitorUpdater.next({ id: bundle.id });
+
       pendingBundleId = bundle.id;
-      readyCallback?.({ version: remote.version, notes: remote.notes });
+
+      if (autoApply) {
+        setOtaState({ phase: "applying", percent: 100 });
+        await CapacitorUpdater.set({ id: bundle.id });
+      } else {
+        await CapacitorUpdater.next({ id: bundle.id });
+        setOtaState({ phase: "done", percent: 100 });
+      }
 
       return { status: "ready", version: remote.version, notes: remote.notes };
     } catch (err) {
+      setOtaState({ phase: "done", error: null });
       return {
         status: "error",
         error: err instanceof Error ? err.message : "OTA güncellemesi kontrol edilemedi."
       };
     } finally {
+      if (dlHandle) {
+        void dlHandle.remove().catch(() => undefined);
+      }
       lastCheckedAt = Date.now();
       checkInFlight = null;
     }
@@ -104,28 +182,23 @@ export async function applyPendingMobileOta(): Promise<void> {
   }
 }
 
-export function initMobileOta(
-  onUpdateReady: (info: { version: string; notes?: string }) => void
-): () => void {
+export function initMobileOta(): () => void {
   if (!Capacitor.isNativePlatform()) {
+    setOtaState({ phase: "done", percent: 0, error: null });
     return () => {};
   }
 
-  readyCallback = onUpdateReady;
   void CapacitorUpdater.notifyAppReady().catch(() => undefined);
-  void checkMobileOtaUpdate();
+  void checkMobileOtaUpdate({ autoApply: true, timeoutMs: 7_000 });
 
   const onVisibilityChange = () => {
     if (document.visibilityState !== "visible") return;
-    if (Date.now() - lastCheckedAt < 60_000) return;
-    void checkMobileOtaUpdate();
+    if (Date.now() - lastCheckedAt < 45_000) return;
+    void checkMobileOtaUpdate({ autoApply: true, timeoutMs: 7_000 });
   };
 
   document.addEventListener("visibilitychange", onVisibilityChange);
   return () => {
-    if (readyCallback === onUpdateReady) {
-      readyCallback = null;
-    }
     document.removeEventListener("visibilitychange", onVisibilityChange);
   };
 }

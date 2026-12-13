@@ -4,14 +4,12 @@ import {
   browserLocalPersistence,
   browserPopupRedirectResolver,
   getAuth,
-  getRedirectResult,
   GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
   signInWithCredential,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
   type Auth,
   type Unsubscribe as AuthUnsubscribe,
@@ -1020,41 +1018,36 @@ export const cloudSync = {
     }
   },
 
-  async runDesktopBrowserRedirectAuth(
+  async completeDesktopBrowserPopupAuth(
     authState: string
-  ): Promise<{ status: "redirecting" | "done" | "error"; error?: string }> {
+  ): Promise<{ ok: boolean; error?: string }> {
     await initCloudSync();
     if (!firebaseAuth) {
-      return { status: "error", error: "Firebase yapılandırması yüklenemedi." };
+      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
     }
     try {
-      const result = await getRedirectResult(firebaseAuth);
-      if (result) {
-        const cred = GoogleAuthProvider.credentialFromResult(result);
-        const idToken = cred?.idToken;
-        const accessToken = cred?.accessToken;
-        if (!idToken && !accessToken) {
-          return { status: "error", error: "Google kimlik belirteci alınamadı." };
-        }
-        const resp = await fetch("/__desktop_auth_callback", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ state: authState, idToken, accessToken })
-        });
-        if (!resp.ok) {
-          return { status: "error", error: "Masaüstü uygulamasına kimlik bilgisi iletilemedi." };
-        }
-        return { status: "done" };
-      }
-
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithRedirect(firebaseAuth, provider);
-      return { status: "redirecting" };
+      const result = await signInWithPopup(firebaseAuth, provider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = cred?.idToken;
+      const accessToken = cred?.accessToken;
+      if (!idToken && !accessToken) {
+        return { ok: false, error: "Google kimlik belirteci alınamadı." };
+      }
+      const resp = await fetch("/__desktop_auth_callback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state: authState, idToken, accessToken })
+      });
+      if (!resp.ok) {
+        return { ok: false, error: "Masaüstü uygulamasına kimlik bilgisi iletilemedi." };
+      }
+      return { ok: true };
     } catch (err) {
       return {
-        status: "error",
-        error: err instanceof Error ? err.message : "Google girişi başlatılamadı."
+        ok: false,
+        error: err instanceof Error ? err.message : "Google girişi tamamlanamadı."
       };
     }
   },
