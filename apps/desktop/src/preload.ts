@@ -18,6 +18,15 @@ const initialTheme = themeArg?.endsWith("dark") ? "dark" : "light";
 contextBridge.exposeInMainWorld("malikDesktop", {
   platform: process.platform,
   initialTheme,
+  auth: {
+    signInWithGoogleExternal: () =>
+      ipcRenderer.invoke("auth:googleExternal") as Promise<{
+        ok: boolean;
+        idToken?: string;
+        accessToken?: string;
+        error?: string;
+      }>
+  },
   window: {
     setThemeOverlay: (theme: "light" | "dark") =>
       ipcRenderer.invoke("window:setThemeOverlay", theme) as Promise<void>,

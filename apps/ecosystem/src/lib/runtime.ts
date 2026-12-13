@@ -32,6 +32,14 @@ export interface DesktopUpdateStatus {
 interface DesktopBridge {
   platform: string;
   initialTheme?: "light" | "dark";
+  auth?: {
+    signInWithGoogleExternal: () => Promise<{
+      ok: boolean;
+      idToken?: string;
+      accessToken?: string;
+      error?: string;
+    }>;
+  };
   window?: {
     setThemeOverlay: (theme: "light" | "dark") => Promise<void>;
     minimize: () => Promise<void>;

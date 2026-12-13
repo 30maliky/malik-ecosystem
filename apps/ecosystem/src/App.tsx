@@ -24,7 +24,7 @@ import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
-import { initCloudSync, useCloudSyncState } from "./core/cloudSync";
+import { cloudSync, initCloudSync, useCloudSyncState } from "./core/cloudSync";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -46,7 +46,95 @@ function getInitialTheme(): ThemeMode {
   return window.malikDesktop?.initialTheme === "dark" ? "dark" : "light";
 }
 
+function DesktopBrowserAuthRedirect({ authState }: { authState: string }) {
+  const [phase, setPhase] = useState<"redirecting" | "done" | "error">("redirecting");
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void cloudSync.runDesktopBrowserRedirectAuth(authState).then((res) => {
+      if (!active) return;
+      if (res.status === "done") {
+        setPhase("done");
+        window.setTimeout(() => {
+          try {
+            window.close();
+          } catch {
+            // Browser may block programmatic close
+          }
+        }, 700);
+      } else if (res.status === "error") {
+        setPhase("error");
+        setErrorText(res.error ?? "Google girişi tamamlanamadı.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [authState]);
+
+  return (
+    <div className="auth-gate-shell">
+      <main className="auth-gate-main">
+        <section className="panel auth-gate-card">
+          <div className="auth-gate-head">
+            <div className="auth-gate-head-brand">
+              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={30} height={30} />
+              <div className="auth-gate-head-copy">
+                <span className="auth-gate-brand-name">Malik Ecosystem</span>
+                <span className="auth-gate-brand-sub">Masaüstü Oturumu</span>
+              </div>
+            </div>
+          </div>
+          <div className="auth-gate-body">
+            <h1 className="auth-gate-title">
+              {phase === "done"
+                ? "Giriş tamamlandı"
+                : phase === "error"
+                  ? "Giriş tamamlanamadı"
+                  : "Google'a yönlendiriliyor..."}
+            </h1>
+            <p className="auth-gate-desc">
+              {phase === "done"
+                ? "Oturumun masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
+                : phase === "error"
+                  ? errorText
+                  : "Hesabını seçtiğinde Malik Ecosystem otomatik olarak açılacak."}
+            </p>
+            {phase === "error" && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  setPhase("redirecting");
+                  setErrorText(null);
+                  void cloudSync.runDesktopBrowserRedirectAuth(authState);
+                }}
+              >
+                Tekrar Dene
+              </Button>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 export function App() {
+  const desktopAuthState = useMemo(() => {
+    if (window.malikDesktop) return null;
+    return new URLSearchParams(window.location.search).get("desktop_auth_state");
+  }, []);
+
+  if (desktopAuthState) {
+    return <DesktopBrowserAuthRedirect authState={desktopAuthState} />;
+  }
+
+  return <EcosystemAppInner />;
+}
+
+function EcosystemAppInner() {
   const apps = useMemo(() => getAllApps(), []);
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const runtime = useMemo(() => getClientRuntime(), []);

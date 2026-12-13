@@ -1609,75 +1609,136 @@ body {
   }
 }
 
-/* ===== Full-Screen Google Auth Gate (Zero-Shadow Architectural Card) ===== */
+/* ===== Full-Screen Google Auth Gate (Zero-Shadow Architectural Studio Card) ===== */
 .auth-gate-shell {
+  position: relative;
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  place-items: center;
   background: var(--canvas);
   color: var(--text);
-  padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 16px);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
 }
 
-.auth-gate-topbar {
-  height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+[data-runtime="desktop"] .auth-gate-shell {
+  padding-top: 52px;
+}
+
+.auth-gate-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.32;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.9) 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.9) 0%, transparent 72%);
 }
 
 .auth-gate-main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   display: grid;
   place-items: center;
-  padding: 16px 0 40px;
 }
 
 .auth-gate-card {
   width: 100%;
-  max-width: 420px;
-  padding: 28px 24px;
+  max-width: 416px;
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   box-shadow: none;
+  overflow: hidden;
 }
 
-.auth-gate-brand {
+.auth-gate-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.auth-gate-head-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
 }
 
 .auth-gate-logo {
   border-radius: 50%;
   border: 1px solid var(--border);
-  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.auth-gate-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.auth-gate-brand-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.auth-gate-brand-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.auth-gate-theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.auth-gate-body {
+  padding: 24px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-gate-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .auth-gate-kicker {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--accent-text);
 }
 
 .auth-gate-title {
   margin: 0;
-  font-size: 1.32rem;
+  font-size: 1.4rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   color: var(--text);
 }
 
 .auth-gate-desc {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -1685,38 +1746,43 @@ body {
 .auth-gate-error {
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--danger) 42%, var(--border));
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   line-height: 1.45;
   word-break: break-word;
 }
 
-.auth-gate-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .google-signin-btn {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 11px;
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   color: var(--text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.89rem;
   font-weight: 600;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 11px;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
   box-shadow: none;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.google-signin-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.google-signin-arrow {
+  color: var(--text-muted);
+  transition: transform 0.14s ease, color 0.14s ease;
 }
 
 .google-signin-btn:hover:not(:disabled) {
@@ -1724,8 +1790,9 @@ body {
   border-color: var(--accent);
 }
 
-.google-signin-btn:active:not(:disabled) {
-  transform: scale(0.99);
+.google-signin-btn:hover:not(:disabled) .google-signin-arrow {
+  color: var(--accent-text);
+  transform: translateX(3px);
 }
 
 .google-signin-btn:disabled {
@@ -1733,29 +1800,94 @@ body {
   cursor: not-allowed;
 }
 
-.google-signin-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: #ffffff;
+.auth-gate-pillars {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.auth-gate-pillar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  color: var(--text-muted);
+}
+
+.auth-gate-pillar + .auth-gate-pillar {
+  border-left: 1px solid var(--border);
+}
+
+.auth-gate-pillar svg {
+  color: var(--accent-text);
   flex-shrink: 0;
+}
+
+.auth-gate-pillar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.auth-gate-pillar strong {
+  font-size: 0.77rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.auth-gate-pillar span {
+  font-size: 0.71rem;
+  color: var(--text-muted);
 }
 
 .auth-gate-foot {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 0.73rem;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-elevated);
+  font-size: 0.72rem;
   color: var(--text-muted);
-  text-align: center;
+}
+
+.auth-gate-foot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-gate-foot-ver {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
 }
 
 .auth-gate-config {
   display: grid;
   gap: 10px;
+}
+
+@media (max-width: 460px) {
+  .auth-gate-body {
+    padding: 20px 16px 18px;
+  }
+
+  .auth-gate-head,
+  .auth-gate-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .auth-gate-pillars {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-gate-pillar + .auth-gate-pillar {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }
 
 /* ===== Custom Desktop Frameless Titlebar (100% Malik Design System) ===== */

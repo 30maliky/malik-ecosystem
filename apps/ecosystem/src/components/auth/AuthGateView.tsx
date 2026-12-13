@@ -1,8 +1,9 @@
 import { useState, type MouseEvent } from "react";
-import { Moon, ShieldCheck, Sun } from "lucide-react";
+import { ArrowRight, Cloud, Lock, Moon, RefreshCw, Sun } from "lucide-react";
 import type { ThemeMode } from "@malik/shared";
 import { Button, Textarea } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
+import { APP_VERSION } from "../../lib/updater";
 
 interface AuthGateViewProps {
   theme: ThemeMode;
@@ -61,90 +62,121 @@ export function AuthGateView({ theme, onToggleTheme }: AuthGateViewProps) {
   }
 
   const displayError = localError || cloud.error;
+  const isWorking = busy || cloud.status === "connecting";
 
   return (
     <div className="auth-gate-shell">
-      <div className="auth-gate-topbar">
-        <button
-          type="button"
-          className="icon-btn theme-toggle-btn"
-          onClick={onToggleTheme}
-          aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
-        >
-          {theme === "light" ? (
-            <Sun size={18} strokeWidth={1.7} aria-hidden="true" />
-          ) : (
-            <Moon size={18} strokeWidth={1.7} aria-hidden="true" />
-          )}
-        </button>
-      </div>
+      <div className="auth-gate-grid-bg" aria-hidden="true" />
 
       <main className="auth-gate-main">
         <section className="panel auth-gate-card" aria-label="Kullanıcı girişi">
-          <div className="auth-gate-brand">
-            <img
-              src="./logo-circle.png"
-              alt="Malik Ecosystem"
-              className="auth-gate-logo"
-              width={52}
-              height={52}
-            />
-            <span className="auth-gate-kicker">MALIK ECOSYSTEM</span>
-            <h1 className="auth-gate-title">Devam etmek için giriş yap</h1>
-            <p className="auth-gate-desc">
-              Tüm verilerin ve çalışma ilerlemen Firebase bulutunda saklanır. Masaüstü ve telefonun
-              anlık olarak eşitlenmesi için Google hesabınla oturum aç.
-            </p>
-          </div>
-
-          {displayError && (
-            <div className="auth-gate-error" role="alert">
-              {displayError}
+          {/* Segmented Architectural Card Header */}
+          <header className="auth-gate-head">
+            <div className="auth-gate-head-brand">
+              <img
+                src="./logo-circle.png"
+                alt="Malik Ecosystem"
+                className="auth-gate-logo"
+                width={32}
+                height={32}
+              />
+              <div className="auth-gate-head-copy">
+                <span className="auth-gate-brand-name">Malik Ecosystem</span>
+                <span className="auth-gate-brand-sub">Kişisel Çalışma Alanı</span>
+              </div>
             </div>
-          )}
 
-          {cloud.configured ? (
-            <div className="auth-gate-actions">
+            <button
+              type="button"
+              className="icon-btn theme-toggle-btn auth-gate-theme-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
+            >
+              {theme === "light" ? (
+                <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </header>
+
+          {/* Main Action Body */}
+          <div className="auth-gate-body">
+            <div className="auth-gate-heading">
+              <span className="auth-gate-kicker">BULUT OTURUMU</span>
+              <h1 className="auth-gate-title">Ekosistemine bağlan</h1>
+              <p className="auth-gate-desc">
+                Tüm ilerlemen, kartların ve tercihlerin Firebase üzerinde saklanır; masaüstü ve
+                telefonun anlık eşitlenir.
+              </p>
+            </div>
+
+            {displayError && (
+              <div className="auth-gate-error" role="alert">
+                {displayError}
+              </div>
+            )}
+
+            {cloud.configured ? (
               <button
                 type="button"
                 className="google-signin-btn"
-                disabled={busy || cloud.status === "connecting"}
+                disabled={isWorking}
                 onClick={() => void handleGoogleSignIn()}
               >
-                <span className="google-signin-icon">
+                <span className="google-signin-left">
                   <GoogleMark />
+                  <span>{isWorking ? "Tarayıcıda Google açılıyor..." : "Google ile Giriş Yap"}</span>
                 </span>
-                <span className="google-signin-label">
-                  {busy || cloud.status === "connecting"
-                    ? "Google ile bağlanılıyor..."
-                    : "Google ile Giriş Yap"}
-                </span>
+                <ArrowRight size={16} strokeWidth={1.8} className="google-signin-arrow" aria-hidden="true" />
               </button>
+            ) : (
+              <div className="auth-gate-config">
+                <Textarea
+                  rows={5}
+                  value={configInput}
+                  onChange={(e) => setConfigInput(e.target.value)}
+                  placeholder={'Firebase yapılandırması bulunamadı. firebaseConfig JSON nesnesini yapıştır:\n{\n  "apiKey": "...",\n  "authDomain": "...",\n  "projectId": "...",\n  "appId": "..."\n}'}
+                  aria-label="Firebase yapılandırması"
+                />
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={busy}
+                  onClick={() => void handleSaveConfig()}
+                >
+                  Firebase Yapılandırmasını Kaydet
+                </Button>
+              </div>
+            )}
+          </div>
 
-              <div className="auth-gate-foot">
-                <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Oturumun kalıcı olarak saklanır · Yalnızca sana özel bulut erişimi</span>
+          {/* 2-Column Architectural Feature Strip */}
+          <div className="auth-gate-pillars">
+            <div className="auth-gate-pillar">
+              <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+              <div>
+                <strong>Anlık Senkron</strong>
+                <span>Telefon &amp; Masaüstü</span>
               </div>
             </div>
-          ) : (
-            <div className="auth-gate-config">
-              <Textarea
-                rows={5}
-                value={configInput}
-                onChange={(e) => setConfigInput(e.target.value)}
-                placeholder={'Firebase yapılandırması bulunamadı. firebaseConfig JSON nesnesini yapıştır:\n{\n  "apiKey": "...",\n  "authDomain": "...",\n  "projectId": "...",\n  "appId": "..."\n}'}
-                aria-label="Firebase yapılandırması"
-              />
-              <Button
-                variant="primary"
-                size="md"
-                loading={busy}
-                onClick={() => void handleSaveConfig()}
-              >
-                Firebase Yapılandırmasını Kaydet
-              </Button>
+            <div className="auth-gate-pillar">
+              <Lock size={14} strokeWidth={1.75} aria-hidden="true" />
+              <div>
+                <strong>Kalıcı Oturum</strong>
+                <span>Sana özel bulut</span>
+              </div>
             </div>
-          )}
+          </div>
+
+          {/* Minimal Card Footer */}
+          <footer className="auth-gate-foot">
+            <span className="auth-gate-foot-item">
+              <Cloud size={12} strokeWidth={1.75} aria-hidden="true" />
+              <span>Firebase Firestore</span>
+            </span>
+            <span className="auth-gate-foot-ver">v{APP_VERSION}</span>
+          </footer>
         </section>
       </main>
     </div>
