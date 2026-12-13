@@ -8,6 +8,7 @@ const appDir = path.join(androidDir, "app");
 const javaPkgDir = path.join(appDir, "src", "main", "java", "com", "malik", "ecosystem");
 const manifestPath = path.join(appDir, "src", "main", "AndroidManifest.xml");
 const appBuildGradlePath = path.join(appDir, "build.gradle");
+const variablesGradlePath = path.join(androidDir, "variables.gradle");
 const mainActivityPath = path.join(javaPkgDir, "MainActivity.java");
 
 if (!fs.existsSync(appDir)) {
@@ -15,19 +16,20 @@ if (!fs.existsSync(appDir)) {
   process.exit(1);
 }
 
-// 1. Patch AndroidManifest.xml: RECORD_AUDIO (Farsça mic) + extractNativeLibs (youtubedl-android)
+// 0. Bump minSdkVersion from 23 -> 24 (required by youtubedl-android 0.18.1)
+if (fs.existsSync(variablesGradlePath)) {
+  let vars = fs.readFileSync(variablesGradlePath, "utf8");
+  vars = vars.replace(/minSdkVersion\s*=\s*2[0-3]/, "minSdkVersion = 24");
+  fs.writeFileSync(variablesGradlePath, vars, "utf8");
+}
+
+// 1. Patch AndroidManifest.xml: RECORD_AUDIO (Farsça mic)
 if (fs.existsSync(manifestPath)) {
   let manifest = fs.readFileSync(manifestPath, "utf8");
   if (!manifest.includes("android.permission.RECORD_AUDIO")) {
     manifest = manifest.replace(
       "<uses-permission android:name=\"android.permission.INTERNET\" />",
       "<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />"
-    );
-  }
-  if (!manifest.includes("android:extractNativeLibs")) {
-    manifest = manifest.replace(
-      "<application",
-      "<application\n        android:extractNativeLibs=\"true\""
     );
   }
   fs.writeFileSync(manifestPath, manifest, "utf8");
