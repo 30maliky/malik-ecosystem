@@ -13,6 +13,10 @@ import io
 import json
 import platform
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import wave
 from typing import Any
 
 
@@ -30,6 +34,10 @@ def handle_system(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": False, "error": f"Bilinmeyen system aksiyonu: {action}"}
 
 
+GOOGLE_SPEECH_URL = "https://www.google.com/speech-api/v2/recognize"
+GOOGLE_SPEECH_CLIENT_KEY = "AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw"
+
+
 def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     if action != "recognize":
         return {"ok": False, "error": f"Bilinmeyen speech aksiyonu: {action}"}
@@ -40,28 +48,51 @@ def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "Ses verisi boş."}
 
     try:
-        import speech_recognition as sr  # type: ignore
-    except Exception:
-        return {
-            "ok": False,
-            "error": "Python SpeechRecognition paketi kurulu değil (pip install SpeechRecognition).",
-        }
-
-    try:
         wav_bytes = base64.b64decode(wav_b64)
-        recognizer = sr.Recognizer()
-        with sr.AudioFile(io.BytesIO(wav_bytes)) as source:
-            audio_data = recognizer.record(source)
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+            sample_rate = wf.getframerate() or 16000
+            pcm_bytes = wf.readframes(wf.getnframes())
 
-        raw = recognizer.recognize_google(audio_data, language=lang, show_all=True)
+        if not pcm_bytes:
+            return {"ok": False, "error": "Ses kaydı boş, mikrofona konuşup tekrar dene."}
+
+        query = urllib.parse.urlencode(
+            {
+                "client": "chromium",
+                "lang": lang,
+                "key": GOOGLE_SPEECH_CLIENT_KEY,
+            }
+        )
+        req = urllib.request.Request(
+            f"{GOOGLE_SPEECH_URL}?{query}",
+            data=pcm_bytes,
+            headers={"Content-Type": f"audio/l16; rate={sample_rate}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+
         alternatives: list[str] = []
-        if isinstance(raw, dict):
-            for entry in raw.get("alternative", []):
-                tr = str(entry.get("transcript", "")).strip()
-                if tr and tr not in alternatives:
-                    alternatives.append(tr)
-        elif isinstance(raw, str) and raw.strip():
-            alternatives.append(raw.strip())
+        for line in body.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                parsed = json.loads(line)
+            except Exception:  # noqa: BLE001
+                continue
+            results = parsed.get("result")
+            if not isinstance(results, list):
+                continue
+            for res in results:
+                if not isinstance(res, dict):
+                    continue
+                for alt in res.get("alternative", []):
+                    if not isinstance(alt, dict):
+                        continue
+                    tr = str(alt.get("transcript", "")).strip()
+                    if tr and tr not in alternatives:
+                        alternatives.append(tr)
 
         if not alternatives:
             return {"ok": False, "error": "Ses algılanamadı, daha net söyleyip tekrar dene."}
@@ -73,13 +104,10 @@ def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
                 "alternatives": alternatives[:5],
             },
         }
+    except urllib.error.URLError as exc:
+        return {"ok": False, "error": f"Ses tanıma servisine ulaşılamadı: {exc.reason}"}
     except Exception as exc:  # noqa: BLE001
-        msg = str(exc)
-        if "UnknownValueError" in type(exc).__name__:
-            return {"ok": False, "error": "Ses anlaşılamadı, biraz daha net söyleyip tekrar dene."}
-        if "RequestError" in type(exc).__name__:
-            return {"ok": False, "error": f"Ses tanıma servisine ulaşılamadı: {msg}"}
-        return {"ok": False, "error": f"Ses tanıma hatası: {msg}"}
+        return {"ok": False, "error": f"Ses tanıma hatası: {exc}"}
 
 
 def dispatch(request: dict[str, Any]) -> dict[str, Any]:
