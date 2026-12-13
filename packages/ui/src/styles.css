@@ -3217,6 +3217,19 @@ svg.lucide {
     justify-content: center;
     min-height: 36px;
   }
+
+  .ui-settings-row-control .fa-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ui-settings-row-control > .ui-btn,
+  .ui-settings-row-control .fa-row .ui-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 
@@ -4795,13 +4808,26 @@ svg.lucide {
 @media (max-width: 640px) {
   .ui-page-header {
     flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .ui-page-header-copy {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .ui-page-header-aside {
     align-items: flex-start;
-    gap: 10px;
+    width: 100%;
   }
 
   .ui-page-header-actions {
     width: 100%;
+    justify-content: flex-start;
     flex-wrap: wrap;
+    margin-top: 0;
   }
 
   .ui-section-card {

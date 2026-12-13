@@ -229,26 +229,18 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         </div>
 
         <div className="stg-body">
-          <div className="sys-shortcut-list">
+          <div className="stg-hub-list">
             {hubs.map((hub) => (
-              <div key={hub.id} className="sys-shortcut-row">
-                <div className="sys-shortcut-copy" style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <strong>{hub.name}</strong>
+              <div key={hub.id} className="stg-hub-card">
+                <div className="stg-hub-copy">
+                  <div className="stg-hub-title-row">
+                    <strong className="stg-hub-name">{hub.name}</strong>
                     <Badge variant="accent">{hub.tag}</Badge>
                   </div>
-                  <span>{hub.stats}</span>
+                  <span className="stg-hub-stats">{hub.stats}</span>
                 </div>
 
-                <div
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexShrink: 0,
-                    flexWrap: "wrap"
-                  }}
-                >
+                <div className="stg-hub-actions">
                   {isDesktop && (
                     <Button
                       variant="secondary"
@@ -263,11 +255,10 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                     <Button
                       variant="secondary"
                       size="sm"
-                      iconOnly
-                      aria-label={`${hub.name} yenile`}
+                      leftIcon={<RotateCw size={14} strokeWidth={1.8} />}
                       onClick={() => void hub.onReload()}
                     >
-                      <RotateCw size={14} strokeWidth={1.8} />
+                      Yenile
                     </Button>
                   </Tooltip>
                   <Button variant="danger" size="sm" onClick={() => void hub.onResetProgress()}>
