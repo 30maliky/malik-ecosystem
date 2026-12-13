@@ -252,6 +252,12 @@ export async function ensureFarscaInitialized(): Promise<void> {
     ecosystemServices.farsca.onCurriculumChanged(() => {
       void hydrateExternalCurriculum();
     });
+    window.addEventListener("malik:cloud-content-updated", (event) => {
+      const detail = (event as CustomEvent<{ hub?: string }>).detail;
+      if (detail?.hub === "farsca") {
+        void hydrateExternalCurriculum();
+      }
+    });
     window.addEventListener("malik:cloud-data-updated", (event) => {
       const detail = (event as CustomEvent<{ appId?: string; key?: string }>).detail;
       if (detail?.appId !== STORAGE_APP_ID || detail?.key !== STORAGE_PROGRESS_KEY) return;

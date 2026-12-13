@@ -10,6 +10,12 @@ import type {
 } from "@malik/shared";
 import { cloudSync } from "./cloudSync";
 import {
+  publishFarscaCurriculumToCloud,
+  publishFizikContentToCloud,
+  readCachedCloudFarsca,
+  readCachedCloudFizik
+} from "./contentSync";
+import {
   idbDeleteAppData,
   idbGetPref,
   idbListAppData,
@@ -247,7 +253,20 @@ export const ecosystemServices: EcosystemServices = {
   farsca: {
     async loadCurriculum(fallbackData: unknown) {
       if (window.malikDesktop?.farsca) {
-        return window.malikDesktop.farsca.loadCurriculum(fallbackData);
+        const res = await window.malikDesktop.farsca.loadCurriculum(fallbackData);
+        if (res.ok && res.data) {
+          void publishFarscaCurriculumToCloud(res.data);
+        }
+        return res;
+      }
+      const cloudCached = await readCachedCloudFarsca();
+      if (cloudCached) {
+        return {
+          ok: true,
+          data: cloudCached,
+          path: "firebase/content/farsca",
+          source: "external" as const
+        };
       }
       try {
         const res = await fetch(resolveOfflineHubUrl("offline-hubs/farsca/curriculum.json"), {
@@ -278,7 +297,20 @@ export const ecosystemServices: EcosystemServices = {
   fizik: {
     async loadWorkspace(seedBundle?: unknown) {
       if (window.malikDesktop?.fizik) {
-        return window.malikDesktop.fizik.loadWorkspace(seedBundle);
+        const res = await window.malikDesktop.fizik.loadWorkspace(seedBundle);
+        if (res.ok && res.topics && Object.keys(res.topics).length > 0) {
+          void publishFizikContentToCloud(res.index, res.topics);
+        }
+        return res;
+      }
+      const cloudCached = await readCachedCloudFizik();
+      if (cloudCached) {
+        return {
+          ok: true,
+          rootDir: "firebase/content/fizik",
+          index: cloudCached.index ?? null,
+          topics: cloudCached.topics
+        };
       }
       try {
         const res = await fetch(resolveOfflineHubUrl("offline-hubs/fizik/bundle.json"), {

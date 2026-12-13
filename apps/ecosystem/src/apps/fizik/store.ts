@@ -157,6 +157,12 @@ export async function ensureFizikInitialized(): Promise<void> {
           });
         });
     });
+    window.addEventListener("malik:cloud-content-updated", (event) => {
+      const detail = (event as CustomEvent<{ hub?: string }>).detail;
+      if (detail?.hub === "fizik") {
+        void loadFromDisk(true, "firebase/content/fizik");
+      }
+    });
   }
   if (initStarted) return;
   initStarted = true;

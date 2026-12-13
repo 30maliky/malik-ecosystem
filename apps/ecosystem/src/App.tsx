@@ -1,4 +1,4 @@
-﻿import {
+import {
   startTransition,
   useCallback,
   useEffect,
@@ -8,7 +8,7 @@
   type MouseEvent
 } from "react";
 import { flushSync } from "react-dom";
-import { Home, Settings, X } from "lucide-react";
+import { Home, Settings, WifiOff, X } from "lucide-react";
 import type { ThemeMode } from "@malik/shared";
 import {
   Button,
@@ -25,6 +25,7 @@ import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
 import { cloudSync, initCloudSync, useCloudSyncState } from "./core/cloudSync";
+import { subscribeCloudHubContent } from "./core/contentSync";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -35,7 +36,7 @@ import {
   useShortcuts,
   type ShortcutMap
 } from "./core/shortcuts";
-import { applyPendingMobileOta, initMobileOta, useMobileOtaState, type MobileOtaState } from "./lib/mobileOta";
+import { applyPendingMobileOta, initDesktopUpdate, initMobileOta, useMobileOtaState, type MobileOtaState } from "./lib/mobileOta";
 import { BrandMark } from "./components/brand/BrandMark";
 import { getClientRuntime } from "./lib/runtime";
 import {
@@ -71,7 +72,7 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
       }, 700);
     } else {
       setPhase("error");
-      setErrorText(res.error ?? "Google giriÅŸi tamamlanamadÄ±.");
+      setErrorText(res.error ?? "Google girişi tamamlanamadı.");
     }
   }
 
@@ -85,20 +86,20 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
               <BrandMark size={32} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">MasaÃ¼stÃ¼ Oturumu</span>
+                <span className="auth-gate-brand-sub">Masaüstü Oturumu</span>
               </div>
             </div>
           </div>
           <div className="auth-gate-body">
             <div className="auth-gate-heading">
-              <span className="auth-gate-kicker">CHROME Â· GOOGLE OTURUMU</span>
+              <span className="auth-gate-kicker">CHROME · GOOGLE OTURUMU</span>
               <h1 className="auth-gate-title">
-                {phase === "done" ? "GiriÅŸ tamamlandÄ±" : "Google hesabÄ±nÄ± seÃ§"}
+                {phase === "done" ? "Giriş tamamlandı" : "Google hesabını seç"}
               </h1>
               <p className="auth-gate-desc">
                 {phase === "done"
-                  ? "Oturumun masaÃ¼stÃ¼ uygulamasÄ±na aktarÄ±ldÄ±. Bu sekmeyi kapatabilirsin."
-                  : "TarayÄ±cÄ±nda aÃ§Ä±k olan Google hesabÄ±nÄ± seÃ§tiÄŸinde Malik Ecosystem otomatik olarak aÃ§Ä±lacak."}
+                  ? "Oturumun masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
+                  : "Tarayıcında açık olan Google hesabını seçtiğinde Malik Ecosystem otomatik olarak açılacak."}
               </p>
             </div>
             {errorText && (
@@ -137,7 +138,7 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               <BrandMark size={32} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">Otomatik GÃ¼ncelleme</span>
+                <span className="auth-gate-brand-sub">Otomatik Güncelleme</span>
               </div>
             </div>
             {ota.version && <span className="auth-gate-foot-ver">{ota.version}</span>}
@@ -149,23 +150,31 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                 {isApplying
                   ? "UYGULANIYOR"
                   : isDownloading
-                    ? "Ä°NDÄ°RÄ°LÄ°YOR"
-                    : "KONTROL EDÄ°LÄ°YOR"}
+                    ? "İNDİRİLİYOR"
+                    : "KONTROL EDİLİYOR"}
               </span>
               <h1 className="auth-gate-title">
                 {isApplying
-                  ? "Yeni sÃ¼rÃ¼m baÅŸlatÄ±lÄ±yor..."
+                  ? ota.kind === "desktop"
+                    ? "Yeniden başlatılıyor..."
+                    : "Yeni sürüm başlatılıyor..."
                   : isDownloading
-                    ? "GÃ¼ncelleme indiriliyor"
-                    : "GÃ¼ncellemeler kontrol ediliyor"}
+                    ? "Güncelleme indiriliyor"
+                    : "Güncellemeler kontrol ediliyor"}
               </h1>
               <p className="auth-gate-desc">
-                {ota.notes
-                  ? ota.notes
-                  : isDownloading
-                    ? "GÃ¼ncelleme tamamlanÄ±nca uygulama otomatik olarak yenilenecek."
-                    : "En gÃ¼ncel ekosistem sÃ¼rÃ¼mÃ¼ doÄŸrulanÄ±yor..."}
+                {isDownloading
+                  ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
+                  : isApplying
+                    ? "Yeni sürüm uygulanıyor, lütfen bekle."
+                    : "En güncel ekosistem sürümü doğrulanıyor..."}
               </p>
+              {ota.notes && (isDownloading || isApplying) && (
+                <div className="ota-notes">
+                  <span className="ota-notes-label">YENİLİKLER</span>
+                  <p className="ota-notes-text">{ota.notes}</p>
+                </div>
+              )}
             </div>
 
             <div className="ota-progress-wrap">
@@ -180,9 +189,9 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               <div className="ota-progress-meta">
                 <span>
                   {isApplying
-                    ? "Paket hazÄ±rlanÄ±yor..."
+                    ? "Paket hazırlanıyor..."
                     : isDownloading
-                      ? "OTA paketi indiriliyor"
+                      ? ota.kind === "desktop" ? "Kurulum paketi indiriliyor" : "OTA paketi indiriliyor"
                       : "Sunucu kontrol ediliyor"}
                 </span>
                 {(isDownloading || isApplying) && (
@@ -217,11 +226,18 @@ function EcosystemAppInner() {
   const cloud = useCloudSyncState();
   const ota = useMobileOtaState();
   const isAuthenticated = Boolean(cloud.userUid);
-  const isOtaChecking = runtime.kind === "mobile" && ota.phase === "checking";
+  const isOtaChecking =
+    (runtime.kind === "mobile" || runtime.kind === "desktop") && ota.phase === "checking";
   const isOtaDownloading =
-    runtime.kind === "mobile" && (ota.phase === "downloading" || ota.phase === "applying");
+    (runtime.kind === "mobile" || runtime.kind === "desktop") &&
+    (ota.phase === "downloading" || ota.phase === "applying");
   const needsAuthGate = cloud.authReady && !isAuthenticated;
   const needsInteractiveGate = isOtaDownloading || needsAuthGate;
+
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   const [loaderPhase, setLoaderPhase] = useState<
     "playing" | "cycle-done" | "paused" | "fading" | "hidden"
@@ -426,21 +442,13 @@ function EcosystemAppInner() {
     registerPwaServiceWorker(() => {
       setUpdateBanner({
         kind: "pwa",
-        label: "Yeni sÃ¼rÃ¼m arka planda hazÄ±rlandÄ±",
+        label: "Yeni sürüm arka planda hazırlandı",
         actionLabel: "Yenile"
       });
     });
 
     if (runtime.kind === "desktop" && window.malikDesktop?.updater) {
-      return window.malikDesktop.updater.onStatus((status) => {
-        if (status.state === "downloaded") {
-          setUpdateBanner({
-            kind: "desktop",
-            label: `v${status.version ?? "yeni"} indirildi ve kuruluma hazÄ±r`,
-            actionLabel: "Yeniden BaÅŸlat"
-          });
-        }
-      });
+      return initDesktopUpdate();
     }
 
     if (runtime.kind === "mobile") {
@@ -449,6 +457,28 @@ function EcosystemAppInner() {
 
     return undefined;
   }, [runtime.kind]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      setOfflineDismissed(false);
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      setOfflineDismissed(false);
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloud.userUid || runtime.kind === "desktop") return undefined;
+    return subscribeCloudHubContent(cloud.userUid);
+  }, [cloud.userUid, runtime.kind]);
 
   useEffect(() => {
     if (needsInteractiveGate) {
@@ -586,7 +616,7 @@ function EcosystemAppInner() {
     };
   }, [theme, triggerThemeToggle]);
 
-  // Global ecosystem shortcuts (fully customizable via Settings -> Klavye KÄ±sayollarÄ±)
+  // Global ecosystem shortcuts (fully customizable via Settings -> Klavye Kısayolları)
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     function handleKeyDown(event: KeyboardEvent) {
@@ -665,9 +695,9 @@ function EcosystemAppInner() {
       {
         id: "nav:hub",
         label: "Anasayfa (Hub)",
-        description: "TÃ¼m uygulamalara dÃ¶n",
+        description: "Tüm uygulamalara dön",
         group: "Uygulamalar",
-        keywords: ["home", "hub", "baÅŸlangÄ±Ã§", "anasayfa"],
+        keywords: ["home", "hub", "başlangıç", "anasayfa"],
         icon: <Home size={15} strokeWidth={1.75} />,
         shortcut: formatShortcutLabel(shortcuts.goHub),
         onSelect: openHub
@@ -681,8 +711,8 @@ function EcosystemAppInner() {
         id: `app:${app.id}`,
         label: app.name,
         description: app.description,
-        group: app.kind === "tool" ? "AraÃ§lar & Kod" : "Uygulamalar",
-        keywords: [app.id, app.subtitle ?? "", app.kind === "tool" ? "kod araÃ§ makro" : ""],
+        group: app.kind === "tool" ? "Araçlar & Kod" : "Uygulamalar",
+        keywords: [app.id, app.subtitle ?? "", app.kind === "tool" ? "kod araç makro" : ""],
         icon: app.icon,
         shortcut: hubIdx >= 0 && hubIdx < 9 ? `Alt+${hubIdx + 1}` : undefined,
         onSelect: () => openApp(app.id)
@@ -692,7 +722,7 @@ function EcosystemAppInner() {
         for (const item of section.items) {
           list.push({
             id: `route:${app.id}:${item.id}`,
-            label: `${app.name} â†’ ${item.label}`,
+            label: `${app.name} → ${item.label}`,
             description: item.description,
             group: "Sayfalar",
             keywords: [app.name, section.label, item.label, item.id],
@@ -706,38 +736,38 @@ function EcosystemAppInner() {
     list.push(
       {
         id: "cmd:theme",
-        label: theme === "dark" ? "AÃ§Ä±k Temaya GeÃ§" : "KaranlÄ±k Temaya GeÃ§",
-        description: "GÃ¶rÃ¼nÃ¼m modunu anÄ±nda deÄŸiÅŸtir",
+        label: theme === "dark" ? "Açık Temaya Geç" : "Karanlık Temaya Geç",
+        description: "Görünüm modunu anında değiştir",
         group: "Ekosistem",
-        keywords: ["tema", "dark", "light", "karanlÄ±k", "aydÄ±nlÄ±k"],
+        keywords: ["tema", "dark", "light", "karanlık", "aydınlık"],
         shortcut: formatShortcutLabel(shortcuts.toggleTheme),
         onSelect: () => triggerThemeToggle()
       },
       {
         id: "cmd:settings",
-        label: "Ekosistem AyarlarÄ±",
-        description: "GÃ¶rÃ¼nÃ¼m, veritabanÄ±, yedekleme ve sistem tercihleri",
+        label: "Ekosistem Ayarları",
+        description: "Görünüm, veritabanı, yedekleme ve sistem tercihleri",
         group: "Ekosistem",
-        keywords: ["ayarlar", "sqlite", "yedek", "backup", "veritabanÄ±"],
+        keywords: ["ayarlar", "sqlite", "yedek", "backup", "veritabanı"],
         icon: <Settings size={15} strokeWidth={1.75} />,
         shortcut: formatShortcutLabel(shortcuts.openSettings),
         onSelect: () => openApp("settings")
       },
       {
         id: "cmd:ui-kit",
-        label: "UI Kit (TasarÄ±m Sistemi)",
-        description: "Ortak @malik/ui bileÅŸen kÃ¼tÃ¼phanesi sergisi",
+        label: "UI Kit (Tasarım Sistemi)",
+        description: "Ortak @malik/ui bileşen kütüphanesi sergisi",
         group: "Ekosistem",
-        keywords: ["ui", "kit", "tasarÄ±m", "bileÅŸen", "component"],
+        keywords: ["ui", "kit", "tasarım", "bileşen", "component"],
         shortcut: formatShortcutLabel(shortcuts.openUiKit),
         onSelect: () => openApp("ui-kit")
       },
       {
         id: "cmd:shortcuts",
-        label: "Klavye KÄ±sayollarÄ±",
-        description: "TÃ¼m sistem kÄ±sayollarÄ±nÄ± gÃ¶rÃ¼ntÃ¼le",
+        label: "Klavye Kısayolları",
+        description: "Tüm sistem kısayollarını görüntüle",
         group: "Ekosistem",
-        keywords: ["kÄ±sayol", "klavye", "shortcut"],
+        keywords: ["kısayol", "klavye", "shortcut"],
         shortcut: formatShortcutLabel(shortcuts.openShortcuts),
         onSelect: () => setShortcutsModalOpen(true)
       }
@@ -746,9 +776,9 @@ function EcosystemAppInner() {
     if (activeApp) {
       list.push({
         id: "cmd:sidebar",
-        label: sidebarOpen ? "Kenar Ã‡ubuÄŸunu Gizle" : "Kenar Ã‡ubuÄŸunu GÃ¶ster",
+        label: sidebarOpen ? "Kenar Çubuğunu Gizle" : "Kenar Çubuğunu Göster",
         group: "Ekosistem",
-        keywords: ["sidebar", "menÃ¼", "kenar"],
+        keywords: ["sidebar", "menü", "kenar"],
         onSelect: () => handleSidebarOpenChange(!sidebarOpen)
       });
     }
@@ -837,6 +867,21 @@ function EcosystemAppInner() {
           services: ecosystemServices
         }
       })}
+
+      {!isOnline && !offlineDismissed && !isOtaDownloading && (
+        <div className="panel app-offline-pill" role="status" aria-live="polite">
+          <WifiOff size={14} strokeWidth={1.85} className="app-offline-icon" aria-hidden="true" />
+          <span className="app-update-text">Çevrimdışı mod — yerel önbellekten çalışıyor</span>
+          <button
+            type="button"
+            className="app-update-close"
+            onClick={() => setOfflineDismissed(true)}
+            aria-label="Çevrimdışı bildirimini kapat"
+          >
+            <X size={12} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {updateBanner && (
         <div className="panel app-update-pill" role="status" aria-live="polite">

@@ -13,6 +13,7 @@ export interface MobileOtaManifest {
 export type MobileOtaPhase = "idle" | "checking" | "downloading" | "applying" | "done";
 
 export interface MobileOtaState {
+  kind: "mobile" | "desktop";
   phase: MobileOtaPhase;
   percent: number;
   version?: string;
@@ -29,6 +30,7 @@ const DEFAULT_OTA_MANIFEST_URL =
   "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/ota-manifest.json";
 
 let otaState: MobileOtaState = {
+  kind: Capacitor.isNativePlatform() ? "mobile" : "desktop",
   phase: Capacitor.isNativePlatform() ? "checking" : "done",
   percent: 0,
   error: null
@@ -213,4 +215,47 @@ export function initMobileOta(): () => void {
   return () => {
     document.removeEventListener("visibilitychange", onVisibilityChange);
   };
+}
+
+export function initDesktopUpdate(): () => void {
+  const updater = window.malikDesktop?.updater;
+  if (!updater) {
+    setOtaState({ kind: "desktop", phase: "done", percent: 0, error: null });
+    return () => {};
+  }
+
+  return updater.onStatus((status) => {
+    if (status.state === "checking") {
+      setOtaState({ kind: "desktop", phase: "checking", percent: 0, error: null });
+    } else if (status.state === "available") {
+      setOtaState({
+        kind: "desktop",
+        phase: "downloading",
+        version: status.version ? `v${status.version}` : undefined,
+        notes: "Yeni masaüstü sürümü indiriliyor.",
+        percent: 2,
+        error: null
+      });
+    } else if (status.state === "downloading") {
+      setOtaState({
+        kind: "desktop",
+        phase: "downloading",
+        percent: Math.max(2, Math.min(99, Math.round(status.percent ?? 0))),
+        error: null
+      });
+    } else if (status.state === "downloaded") {
+      setOtaState({
+        kind: "desktop",
+        phase: "applying",
+        version: status.version ? `v${status.version}` : undefined,
+        percent: 100,
+        error: null
+      });
+      window.setTimeout(() => {
+        void updater.install();
+      }, 900);
+    } else if (status.state === "not-available" || status.state === "error" || status.state === "idle") {
+      setOtaState({ kind: "desktop", phase: "done", error: null });
+    }
+  });
 }
