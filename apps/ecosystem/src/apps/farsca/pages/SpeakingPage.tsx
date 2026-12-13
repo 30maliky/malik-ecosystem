@@ -29,11 +29,6 @@ import {
 
 type SpeakingFilter = "all" | "sentences" | "words";
 
-interface SpeechRecResult {
-  status: "listening" | "match" | "miss" | "error";
-  text: string;
-}
-
 export function SpeakingPage() {
   const { progress, register } = useFarscaStore();
   const { toast } = useToast();
@@ -44,7 +39,8 @@ export function SpeakingPage() {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [eqLevels, setEqLevels] = useState<number[]>(() => Array(14).fill(4));
-  const [speechRec, setSpeechRec] = useState<SpeechRecResult | null>(null);
+  const [isLooping, setIsLooping] = useState(false);
+  const loopTokenRef = useRef(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -121,11 +117,31 @@ export function SpeakingPage() {
   if (!current) return null;
 
   const selectItem = (id: string) => {
+    loopTokenRef.current += 1;
+    setIsLooping(false);
     setSelectedId(id);
-    setSpeechRec(null);
     if (recordedUrl) {
       URL.revokeObjectURL(recordedUrl);
       setRecordedUrl(null);
+    }
+  };
+
+  const handleRepeatThree = async () => {
+    if (isLooping) {
+      loopTokenRef.current += 1;
+      setIsLooping(false);
+      return;
+    }
+    const token = ++loopTokenRef.current;
+    setIsLooping(true);
+    for (let i = 0; i < 3; i += 1) {
+      if (loopTokenRef.current !== token) break;
+      await farscaActions.speak(current.fa, i === 1 ? 0.78 : 1.0);
+      if (loopTokenRef.current !== token) break;
+      await new Promise((r) => setTimeout(r, 650));
+    }
+    if (loopTokenRef.current === token) {
+      setIsLooping(false);
     }
   };
 
@@ -212,9 +228,10 @@ export function SpeakingPage() {
       }, 1000);
     } catch {
       toast({
-        variant: "danger",
+        variant: "warning",
         title: "Mikrofon erişilemedi",
-        description: "Mikrofon izni verilmedi veya aygıt bulunamadı."
+        description:
+          "Bu cihazda mikrofon izni bulunmuyor. Masaüstü uygulamasından kayıt ve kıyaslama yapabilir, burada Dinle & 3x Tekrar ile çalışabilirsin."
       });
     }
   };
@@ -231,64 +248,12 @@ export function SpeakingPage() {
     }, 350);
   };
 
-  const runSpeechRecognition = () => {
-    const win = window as unknown as {
-      SpeechRecognition?: new () => {
-        lang: string;
-        interimResults: boolean;
-        maxAlternatives: number;
-        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onerror: (() => void) | null;
-        start: () => void;
-      };
-      webkitSpeechRecognition?: new () => {
-        lang: string;
-        interimResults: boolean;
-        maxAlternatives: number;
-        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onerror: (() => void) | null;
-        start: () => void;
-      };
-    };
-    const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SR) {
-      toast({
-        variant: "warning",
-        title: "Ses tanıma desteklenmiyor",
-        description: "Bu ortamda canlı fa-IR ses tanıma kullanılamıyor."
-      });
-      return;
-    }
-
-    const rec = new SR();
-    rec.lang = "fa-IR";
-    rec.interimResults = false;
-    rec.maxAlternatives = 3;
-    setSpeechRec({ status: "listening", text: "Dinleniyor... Farsça söyle!" });
-
-    rec.onresult = async (e) => {
-      const firstResult = e.results[0];
-      const alts = firstResult ? Array.from(firstResult).map((r) => r.transcript.trim()) : [];
-      const cleanTarget = current.fa.replace(/[.!؟،\s]/g, "");
-      const matched = alts.some((t) => {
-        const cleanT = t.replace(/[.!؟،\s]/g, "");
-        return cleanT.includes(cleanTarget) || cleanTarget.includes(cleanT);
-      });
-      setSpeechRec({ status: matched ? "match" : "miss", text: alts[0] || "" });
-      await farscaActions.recordStat("speaking");
-    };
-    rec.onerror = () => {
-      setSpeechRec({ status: "error", text: "Ses algılanamadı, tekrar dene." });
-    };
-    rec.start();
-  };
-
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
       <PageHeader
         kicker={`KONUŞMA STÜDYOSU · ${progress.stats.speakingSessions} PRATİK`}
         title="Telaffuz & Gölgeleme"
-        description="İran Farsçası sesini dinle, gölgeleme kaydıyla kendi telaffuzunu kıyasla ve fa-IR ile test et."
+        description="İran Farsçası sesini dinle, yavaş hızda veya 3x döngüde tekrarla ve kendi telaffuzunu kıyasla."
         actions={
           <Button
             variant="primary"
@@ -388,32 +353,39 @@ export function SpeakingPage() {
                 <div className="fa-wotd-title">{current.tr}</div>
               </div>
 
-              {/* Unified 3-Step Horizontal Studio Bar */}
-              <div className="fa-studio-steps">
-                {/* Step 1: Listen */}
+              {/* Unified 2-Step Horizontal Studio Bar */}
+              <div className="fa-studio-steps is-two">
+                {/* Step 1: Listen & Shadow Repeat */}
                 <div className="fa-studio-step">
                   <div className="fa-studio-step-head">
                     <div>
                       <div className="fa-studio-step-num">01</div>
-                      <div className="fa-studio-step-title">Dinle</div>
+                      <div className="fa-studio-step-title">Dinle &amp; Tekrarla</div>
                     </div>
                     <SpeakerIcon size={15} />
                   </div>
                   <div className="fa-actions" style={{ justifyContent: "flex-start" }}>
                     <Button
-                      variant="secondary"
+                      variant="primary"
                       size="sm"
                       leftIcon={<PlayIcon size={13} />}
-                      onClick={() => farscaActions.speak(current.fa)}
+                      onClick={() => void farscaActions.speak(current.fa)}
                     >
                       Normal
                     </Button>
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => farscaActions.speak(current.fa, 0.72)}
+                      onClick={() => void farscaActions.speak(current.fa, 0.72)}
                     >
                       0.75x
+                    </Button>
+                    <Button
+                      variant={isLooping ? "danger" : "secondary"}
+                      size="sm"
+                      onClick={() => void handleRepeatThree()}
+                    >
+                      {isLooping ? "Durdur" : "3x Tekrar"}
                     </Button>
                   </div>
                 </div>
@@ -423,7 +395,7 @@ export function SpeakingPage() {
                   <div className="fa-studio-step-head">
                     <div>
                       <div className="fa-studio-step-num">02</div>
-                      <div className="fa-studio-step-title">Kaydet</div>
+                      <div className="fa-studio-step-title">Kaydet &amp; Kıyasla</div>
                     </div>
                     {isRecording ? (
                       <Badge variant="danger" dot>
@@ -449,44 +421,6 @@ export function SpeakingPage() {
                     )}
                   </div>
                 </div>
-
-                {/* Step 3: Live Recognition */}
-                <div className="fa-studio-step">
-                  <div className="fa-studio-step-head">
-                    <div>
-                      <div className="fa-studio-step-num">03</div>
-                      <div className="fa-studio-step-title">fa-IR Test</div>
-                    </div>
-                    {speechRec && (
-                      <Badge
-                        variant={
-                          speechRec.status === "match"
-                            ? "success"
-                            : speechRec.status === "miss"
-                              ? "danger"
-                              : "warning"
-                        }
-                        dot
-                      >
-                        {speechRec.status === "match"
-                          ? "Eşleşti"
-                          : speechRec.status === "miss"
-                            ? "Tekrar"
-                            : "Dinliyor"}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="fa-actions" style={{ justifyContent: "flex-start" }}>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leftIcon={<MicIcon size={13} />}
-                      onClick={runSpeechRecognition}
-                    >
-                      Söyle & Test Et
-                    </Button>
-                  </div>
-                </div>
               </div>
 
               {isRecording && (
@@ -494,15 +428,6 @@ export function SpeakingPage() {
                   {eqLevels.map((h, i) => (
                     <span key={i} className="fa-eq-bar" style={{ height: `${h}px` }} />
                   ))}
-                </div>
-              )}
-
-              {speechRec && speechRec.text && (
-                <div className="fa-studio-rec-bar">
-                  <span className="fa-note">Algılanan:</span>
-                  <span className="fa-text fa-sz-sm" lang="fa">
-                    {speechRec.text}
-                  </span>
                 </div>
               )}
 

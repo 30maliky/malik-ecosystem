@@ -1,11 +1,28 @@
-import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { ecosystemServices } from "../../core/services";
 import type { PersianVoice } from "./types";
 
 let activeAudio: HTMLAudioElement | null = null;
 let audioRequestId = 0;
 let ttsIpcMissing = false;
-const mobileTtsCache = new Map<string, string>();
+let audioIndexPromise: Promise<Record<string, string>> | null = null;
+
+function resolveAudioAssetUrl(relativePath: string): string {
+  const clean = relativePath.replace(/^\/+/, "");
+  if (typeof window !== "undefined" && window.location.protocol === "file:") {
+    return `./${clean}`;
+  }
+  return `/${clean}`;
+}
+
+function loadBundledAudioIndex(): Promise<Record<string, string>> {
+  if (audioIndexPromise) return audioIndexPromise;
+  audioIndexPromise = fetch(resolveAudioAssetUrl("offline-hubs/farsca/audio/index.json"), {
+    cache: "no-cache"
+  })
+    .then((res) => (res.ok ? (res.json() as Promise<Record<string, string>>) : {}))
+    .catch(() => ({}));
+  return audioIndexPromise;
+}
 
 export function sanitizeForTts(text: string): string {
   const firstPart = String(text || "").split("/")[0] ?? "";
@@ -25,9 +42,10 @@ export function stopPersianAudio(): void {
   }
 }
 
-function playDataUrl(dataUrl: string, rate: number): Promise<boolean> {
+function playAudioSrc(src: string, rate: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    const audio = new Audio(dataUrl);
+    const audio = new Audio(src);
+    audio.preload = "auto";
     audio.playbackRate = rate;
     activeAudio = audio;
     audio.onended = () => {
@@ -43,39 +61,6 @@ function playDataUrl(dataUrl: string, rate: number): Promise<boolean> {
       resolve(false);
     });
   });
-}
-
-async function fetchMobilePersianTts(cleanText: string): Promise<string | null> {
-  const cached = mobileTtsCache.get(cleanText);
-  if (cached) return cached;
-
-  try {
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q=${encodeURIComponent(
-      cleanText.slice(0, 180)
-    )}`;
-    const res = await CapacitorHttp.get({
-      url,
-      responseType: "blob",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
-      }
-    });
-    if (res.status >= 200 && res.status < 300 && typeof res.data === "string" && res.data.length > 64) {
-      const dataUrl = res.data.startsWith("data:")
-        ? res.data
-        : `data:audio/mpeg;base64,${res.data.replace(/\s+/g, "")}`;
-      if (mobileTtsCache.size >= 120) {
-        const firstKey = mobileTtsCache.keys().next().value;
-        if (firstKey) mobileTtsCache.delete(firstKey);
-      }
-      mobileTtsCache.set(cleanText, dataUrl);
-      return dataUrl;
-    }
-  } catch {
-    // Fall through to speechSynthesis
-  }
-  return null;
 }
 
 export async function speakPersian(
@@ -100,13 +85,13 @@ export async function speakPersian(
     window.speechSynthesis.cancel();
   }
 
-  // 1. Desktop Electron TTS IPC (Microsoft Edge Neural Persian TTS + local cache)
+  // 1. Desktop Electron TTS IPC (Microsoft Edge Neural Persian TTS — supports Farid & Dilara)
   if (!ttsIpcMissing && typeof window !== "undefined" && window.malikDesktop?.tts) {
     try {
       const res = await ecosystemServices.tts.synthesize(cleanText, voice);
       if (myId !== audioRequestId) return false;
       if (res.ok && res.dataUrl) {
-        return await playDataUrl(res.dataUrl, rate);
+        return await playAudioSrc(res.dataUrl, rate);
       }
     } catch (err) {
       if (String(err).includes("No handler registered")) {
@@ -116,19 +101,23 @@ export async function speakPersian(
     }
   }
 
-  // 2. Native Mobile (CapacitorHttp MP3 Persian TTS — works on all Android devices without local fa-IR voice pack)
-  if (Capacitor.isNativePlatform()) {
-    const dataUrl = await fetchMobilePersianTts(cleanText);
+  // 2. Bundled offline Microsoft Edge Neural Persian MP3 clips (100% reliable on Mobile & Web)
+  try {
+    const idx = await loadBundledAudioIndex();
     if (myId !== audioRequestId) return false;
-    if (dataUrl) {
-      const played = await playDataUrl(dataUrl, rate);
+    const fileName = idx[cleanText];
+    if (fileName) {
+      const url = resolveAudioAssetUrl(`offline-hubs/farsca/audio/${encodeURIComponent(fileName)}`);
+      const played = await playAudioSrc(url, rate);
       if (played) return true;
     }
+  } catch {
+    // Fall through to speechSynthesis
   }
 
   if (myId !== audioRequestId) return false;
 
-  // 3. Offline fallback: Browser Web Speech API (fa-IR)
+  // 3. Last-resort fallback: Browser Web Speech API (fa-IR)
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     return await new Promise<boolean>((resolve) => {
       const utter = new SpeechSynthesisUtterance(cleanText);

@@ -2207,6 +2207,10 @@
 /* ==========================================================================
    UNIFIED PC + MOBILE POLISH FOR LESSONS, READER & SPEAKING STUDIO
    ========================================================================== */
+.fa-studio-steps.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .fa-lesson-footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -2262,6 +2266,10 @@
 }
 
 @media (max-width: 680px) {
+  .fa-studio-steps.is-two {
+    grid-template-columns: 1fr;
+  }
+
   /* Keep Prev | Dersi Tekrar Et | Next on ONE clean single row on mobile */
   .fa-lesson-footer {
     grid-template-columns: repeat(3, minmax(0, 1fr));
