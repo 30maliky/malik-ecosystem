@@ -56,16 +56,18 @@ jobs:
           OTA_VERSION="0.1.0-${SHORT_SHA}"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
           (cd apps/ecosystem/dist && zip -qr ../../../malik-ota-bundle.zip .)
+          BUNDLE_SHA256="$(sha256sum malik-ota-bundle.zip | awk '{print $1}')"
           node -e '
             const fs = require("fs");
             const manifest = {
               version: process.argv[1],
               url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/ota-latest/malik-ota-bundle.zip`,
+              checksum: process.argv[3],
               releasedAt: new Date().toISOString(),
               notes: process.argv[2]
             };
             fs.writeFileSync("ota-manifest.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
-          ' "$OTA_VERSION" "$COMMIT_MSG"
+          ' "$OTA_VERSION" "$COMMIT_MSG" "$BUNDLE_SHA256"
 
       - name: Publish rolling ota-latest GitHub Release
         env:

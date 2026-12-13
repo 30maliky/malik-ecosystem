@@ -5,6 +5,7 @@ import { CapacitorUpdater } from "@capgo/capacitor-updater";
 export interface MobileOtaManifest {
   version: string;
   url: string;
+  checksum?: string;
   releasedAt?: string;
   notes?: string;
 }
@@ -115,9 +116,15 @@ export async function checkMobileOtaUpdate(
         typeof manifestRes.data === "string" ? JSON.parse(manifestRes.data) : manifestRes.data
       ) as Partial<MobileOtaManifest> | undefined;
 
-      if (!remote || typeof remote.version !== "string" || typeof remote.url !== "string") {
+      if (
+        !remote ||
+        typeof remote.version !== "string" ||
+        typeof remote.url !== "string" ||
+        typeof remote.checksum !== "string" ||
+        !remote.checksum.trim()
+      ) {
         setOtaState({ phase: "done", error: null });
-        return { status: "error", error: "Geçersiz OTA manifest biçimi." };
+        return { status: "error", error: "Geçersiz OTA manifest biçimi (checksum eksik)." };
       }
 
       const activeVersion = await resolveActiveVersion();
@@ -141,7 +148,8 @@ export async function checkMobileOtaUpdate(
 
       const bundle = await CapacitorUpdater.download({
         url: remote.url,
-        version: remote.version
+        version: remote.version,
+        checksum: remote.checksum.trim()
       });
 
       pendingBundleId = bundle.id;
