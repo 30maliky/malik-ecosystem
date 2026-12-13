@@ -44,16 +44,16 @@ const FORMAT_OPTIONS = [
 ];
 
 const VIDEO_QUALITIES = [
-  { value: "best", label: "En İyi Kalite" },
-  { value: "1080", label: "1080p Full HD" },
-  { value: "720", label: "720p HD" },
-  { value: "480", label: "480p SD" }
+  { value: "best", label: "En İyi" },
+  { value: "1080", label: "1080p" },
+  { value: "720", label: "720p" },
+  { value: "480", label: "480p" }
 ];
 
 const AUDIO_QUALITIES = [
-  { value: "320", label: "320 kbps (Stüdyo)" },
-  { value: "192", label: "192 kbps (Standart)" },
-  { value: "128", label: "128 kbps (Hafif)" }
+  { value: "320", label: "320 kbps" },
+  { value: "192", label: "192 kbps" },
+  { value: "128", label: "128 kbps" }
 ];
 
 export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
@@ -126,14 +126,14 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
         void runInspect(clip);
       }
     } catch {
-      toast({ variant: "warning", title: "Panodan okunamadı", description: "Bağlantıyı alana doğrudan yapıştırabilirsin." });
+      toast({ variant: "warning", title: "Panodan okunamadı", description: "Bağlantıyı alana doğrudan yapıştır." });
     }
   };
 
   const handleStartDownload = async () => {
     const targetUrl = (preview?.ok ? preview.url : url).trim();
     if (!/^https?:\/\//i.test(targetUrl)) {
-      toast({ variant: "warning", title: "Geçerli bir link gir", description: "http:// veya https:// ile başlamalı." });
+      toast({ variant: "warning", title: "Geçerli bir link gir" });
       return;
     }
 
@@ -151,10 +151,8 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
     if (res.ok) {
       toast({
         variant: "success",
-        title: isDesktop
-          ? "Google Drive'a indiriliyor"
-          : "Telefonda indiriliyor · Google Drive'a aktarılacak",
-        durationMs: 2400
+        title: "Google Drive'a indiriliyor",
+        durationMs: 2200
       });
       setUrl("");
       setPreview(null);
@@ -167,7 +165,6 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
     (j) => j.status === "queued" || j.status === "downloading" || j.status === "processing"
   ).length;
   const finishedCount = jobs.length - activeCount;
-
   const canDownload = Boolean(url.trim() || preview?.ok) && (!isDesktop || driveMountedOnDesktop);
 
   return (
@@ -175,16 +172,16 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
       <PageHeader
         kicker="MEDYA & DRIVE"
         title="İndirme Stüdyosu"
-        description="PC veya telefondan gönderdiğin tüm medya ve dosyalar yalnızca Google Drive klasörüne kaydedilir."
+        description="Link yapıştır, formatı seç — dosya doğrudan Google Drive'a iner."
         badges={
           <div className="dl-head-badges">
             {isDesktop ? (
               <Badge variant={driveMountedOnDesktop ? "success" : "warning"} dot>
-                {driveMountedOnDesktop ? "Google Drive Bağlı" : "Google Drive Bulunamadı"}
+                {driveMountedOnDesktop ? "Drive Hazır" : "Drive Bağlı Değil"}
               </Badge>
             ) : (
               <Badge variant={nativeMobileReady ? "success" : "neutral"} dot>
-                {nativeMobileReady ? "Telefonda Hazır · Yalnızca Drive" : "Google Drive Hazırlanıyor"}
+                {nativeMobileReady ? "Drive Hazır" : "Hazırlanıyor"}
               </Badge>
             )}
             {activeCount > 0 && (
@@ -196,20 +193,13 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
         }
       />
 
-      {/* Engine Setup Banner — Desktop only when yt-dlp or ffmpeg is missing */}
       {needsTools && (
         <div className="dl-setup-bar">
           <div className="dl-setup-copy">
             <Wrench size={15} className="dl-setup-icon" />
             <div>
               <strong>Medya motoru kurulumu gerekiyor</strong>
-              <span>
-                {!tools.ytDlpAvailable && !tools.ffmpegAvailable
-                  ? "yt-dlp ve ffmpeg kurulu değil — tek tıkla taşınabilir olarak kurulur."
-                  : !tools.ytDlpAvailable
-                    ? "yt-dlp bulunamadı — tek tıkla kurulur."
-                    : "ffmpeg bulunamadı — MP3 dönüştürme ve 1080p birleştirme için kurulur."}
-              </span>
+              <span>yt-dlp ve ffmpeg tek tıkla kurulur.</span>
             </div>
           </div>
           <Button
@@ -219,33 +209,20 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
             leftIcon={tools.installing ? <Loader2 size={13} className="dl-spin" /> : <Download size={13} />}
             onClick={async () => {
               const res = await downloaderActions.installTools();
-              if (res.ytDlpAvailable) {
-                toast({
-                  variant: "success",
-                  title: "Medya motoru hazır",
-                  description: res.ffmpegAvailable
-                    ? `yt-dlp ${res.ytDlpVersion ?? ""} ve ffmpeg kuruldu.`
-                    : `yt-dlp ${res.ytDlpVersion ?? ""} kuruldu.`
-                });
-              } else {
-                toast({
-                  variant: "danger",
-                  title: "Kurulum tamamlanamadı",
-                  description: res.installMessage
-                });
-              }
+              toast({
+                variant: res.ytDlpAvailable ? "success" : "danger",
+                title: res.ytDlpAvailable ? "Medya motoru hazır" : "Kurulum tamamlanamadı",
+                description: res.installMessage
+              });
             }}
           >
-            {tools.installing ? tools.installMessage || "Kuruluyor..." : "Tek Tıkla Kur"}
+            {tools.installing ? "Kuruluyor..." : "Tek Tıkla Kur"}
           </Button>
         </div>
       )}
 
-      {/* Smart URL Input & Preview Card */}
-      <SectionCard
-        title="Yeni Drive İndirmesi"
-        description="YouTube, X, Instagram, TikTok, SoundCloud veya herhangi bir doğrudan dosya bağlantısı."
-      >
+      {/* Ultra-Minimal Composer */}
+      <SectionCard>
         <div className="dl-composer">
           <div className="dl-url-row">
             <div className="dl-url-input">
@@ -261,21 +238,19 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                     }
                   }
                 }}
-                placeholder="https://youtube.com/watch?v=... veya dosya bağlantısı yapıştır"
+                placeholder="YouTube, X, Instagram, TikTok veya dosya linki yapıştır..."
                 aria-label="İndirme bağlantısı"
               />
             </div>
             <div className="dl-url-btns">
-              <Tooltip content="Panodaki linki yapıştır" placement="top">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  leftIcon={<ClipboardPaste size={14} />}
-                  onClick={() => void handlePaste()}
-                >
-                  Yapıştır
-                </Button>
-              </Tooltip>
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<ClipboardPaste size={14} />}
+                onClick={() => void handlePaste()}
+              >
+                Yapıştır
+              </Button>
               {isDesktop && (
                 <Button
                   variant="secondary"
@@ -290,7 +265,6 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
             </div>
           </div>
 
-          {/* Live Media Preview (Desktop) */}
           {preview?.ok && (
             <div className="dl-preview">
               {preview.thumbnail && (
@@ -324,32 +298,23 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
             </div>
           )}
 
-          {/* Format, Quality, Locked Drive Target & Download CTA */}
           <div className="dl-controls-row">
-            <SegmentedControl
-              value={format}
-              onChange={handleFormatChange}
-              options={FORMAT_OPTIONS}
-            />
+            <div className="dl-controls-left">
+              <SegmentedControl
+                value={format}
+                onChange={handleFormatChange}
+                options={FORMAT_OPTIONS}
+              />
 
-            {format !== "direct" && (
-              <div className="dl-quality-select">
-                <Select
-                  value={quality}
-                  onChange={(v) => setQuality(v as DownloadQuality)}
-                  options={format === "mp4" ? VIDEO_QUALITIES : AUDIO_QUALITIES}
-                />
-              </div>
-            )}
-
-            <div className="dl-target-pill">
-              <Cloud size={14} className="dl-drive-icon" />
-              <span className="dl-target-path">
-                {isDesktop && driveMountedOnDesktop
-                  ? prefs.outputDir
-                  : "Google Drive / İndirilenler"}
-              </span>
-              <Badge variant="success">Yalnızca Drive</Badge>
+              {format !== "direct" && (
+                <div className="dl-quality-select">
+                  <Select
+                    value={quality}
+                    onChange={(v) => setQuality(v as DownloadQuality)}
+                    options={format === "mp4" ? VIDEO_QUALITIES : AUDIO_QUALITIES}
+                  />
+                </div>
+              )}
             </div>
 
             <Button
@@ -366,14 +331,10 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
         </div>
       </SectionCard>
 
-      {/* Live Shared Queue */}
+      {/* Clean Shared Queue */}
       <SectionCard
-        title="Canlı Drive Kuyruğu"
-        description={
-          jobs.length === 0
-            ? "PC ve telefondan başlatılan tüm indirmeler burada ortak ve canlı olarak görünür."
-            : `${activeCount} aktif · ${finishedCount} tamamlandı / sonlandı`
-        }
+        title="İndirmeler"
+        description={jobs.length > 0 ? `${activeCount} aktif · ${finishedCount} tamamlandı` : undefined}
         action={
           finishedCount > 0 ? (
             <Button
@@ -382,7 +343,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
               leftIcon={<Trash2 size={13} />}
               onClick={() => downloaderActions.clearFinishedJobs()}
             >
-              Tamamlananları Temizle
+              Temizle
             </Button>
           ) : undefined
         }
@@ -392,8 +353,8 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
           <EmptyState
             compact
             icon={<Cloud size={20} />}
-            title="Kuyruk boş"
-            description="Yukarıya bir video, müzik veya dosya bağlantısı yapıştır; doğrudan Google Drive'a insin."
+            title="Henüz indirme yok"
+            description="Yukarıya bir bağlantı yapıştırıp Drive'a İndir'e bas."
           />
         ) : (
           <div className="dl-queue-list">
@@ -402,13 +363,13 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                 job.status === "queued" || job.status === "downloading" || job.status === "processing";
               const badge =
                 job.status === "completed"
-                  ? { variant: "success" as const, label: "Drive'da Hazır" }
+                  ? { variant: "success" as const, label: "Drive'da" }
                   : job.status === "error"
                     ? { variant: "danger" as const, label: "Hata" }
                     : job.status === "canceled"
                       ? { variant: "neutral" as const, label: "İptal" }
                       : job.status === "processing"
-                        ? { variant: "accent" as const, label: "Dönüştürülüyor" }
+                        ? { variant: "accent" as const, label: `%${job.percent}` }
                         : job.status === "queued" && job.percent === 0
                           ? { variant: "accent" as const, label: "Sırada" }
                           : { variant: "accent" as const, label: `%${job.percent}` };
@@ -423,17 +384,16 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                         <Progress value={job.percent} showValue={false} />
                         <div className="dl-job-stats">
                           <span>{job.speed || "Bağlanıyor..."}</span>
-                          {job.eta && <span>Kalan: {job.eta}</span>}
+                          {job.eta && <span>{job.eta}</span>}
                         </div>
                       </div>
                     )}
 
-                    {job.status === "completed" && (
+                    {job.status === "completed" && job.fileSizeBytes ? (
                       <div className="dl-job-stats">
                         <span>{formatBytes(job.fileSizeBytes)}</span>
-                        <span>Google Drive / İndirilenler</span>
                       </div>
-                    )}
+                    ) : null}
 
                     {job.status === "error" && job.error && (
                       <div className="dl-job-error">{job.error}</div>
@@ -449,87 +409,79 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                     </div>
 
                     <div className="dl-job-actions">
-                    {isRunning ? (
-                      <Tooltip content="İndirmeyi iptal et" placement="top">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<X size={13} />}
-                          onClick={() => void downloaderActions.cancelJob(job.id)}
-                        >
-                          İptal
-                        </Button>
-                      </Tooltip>
-                    ) : (
-                      <>
-                        {job.status === "completed" && isDesktop && job.filePath && (
-                          <>
-                            <Tooltip content="Drive klasöründe göster" placement="top">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                leftIcon={<FolderOpen size={13} />}
-                                onClick={async () => {
-                                  const ok = await ecosystemServices.downloader.showInFolder(job.filePath!);
-                                  if (!ok) {
-                                    toast({
-                                      variant: "warning",
-                                      title: "Dosya veya klasör bulunamadı",
-                                      description: job.filePath
-                                    });
-                                  }
-                                }}
-                              >
-                                Klasör
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content="Dosyayı aç" placement="top">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                leftIcon={<ExternalLink size={13} />}
-                                onClick={async () => {
-                                  const err = await ecosystemServices.dialog.openPath(job.filePath!);
-                                  if (err) {
-                                    toast({
-                                      variant: "danger",
-                                      title: "Dosya açılamadı",
-                                      description: err
-                                    });
-                                  }
-                                }}
-                              >
-                                Aç
-                              </Button>
-                            </Tooltip>
-                          </>
-                        )}
-                        {job.status === "completed" && !isDesktop && (
+                      {isRunning ? (
+                        <Tooltip content="İptal et" placement="top">
                           <Button
                             variant="secondary"
                             size="sm"
-                            leftIcon={<ExternalLink size={13} />}
-                            onClick={() => {
-                              window.open(
-                                job.driveWebViewLink || getDriveOpenUrl(job.title),
-                                "_blank",
-                                "noopener,noreferrer"
-                              );
-                            }}
+                            leftIcon={<X size={13} />}
+                            onClick={() => void downloaderActions.cancelJob(job.id)}
                           >
-                            Drive'da Aç
+                            İptal
                           </Button>
-                        )}
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label="Listeden kaldır"
-                          onClick={() => downloaderActions.removeJob(job.id)}
-                        >
-                          <X size={14} />
-                        </button>
-                      </>
-                    )}
+                        </Tooltip>
+                      ) : (
+                        <>
+                          {job.status === "completed" && isDesktop && job.filePath && (
+                            <>
+                              <Tooltip content="Klasörde göster" placement="top">
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  leftIcon={<FolderOpen size={13} />}
+                                  onClick={async () => {
+                                    const ok = await ecosystemServices.downloader.showInFolder(job.filePath!);
+                                    if (!ok) {
+                                      toast({ variant: "warning", title: "Dosya bulunamadı" });
+                                    }
+                                  }}
+                                >
+                                  Klasör
+                                </Button>
+                              </Tooltip>
+                              <Tooltip content="Dosyayı aç" placement="top">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  leftIcon={<ExternalLink size={13} />}
+                                  onClick={async () => {
+                                    const err = await ecosystemServices.dialog.openPath(job.filePath!);
+                                    if (err) {
+                                      toast({ variant: "danger", title: "Dosya açılamadı", description: err });
+                                    }
+                                  }}
+                                >
+                                  Aç
+                                </Button>
+                              </Tooltip>
+                            </>
+                          )}
+                          {job.status === "completed" && !isDesktop && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              leftIcon={<ExternalLink size={13} />}
+                              onClick={() => {
+                                window.open(
+                                  job.driveWebViewLink || getDriveOpenUrl(job.title),
+                                  "_blank",
+                                  "noopener,noreferrer"
+                                );
+                              }}
+                            >
+                              Drive
+                            </Button>
+                          )}
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label="Kaldır"
+                            onClick={() => downloaderActions.removeJob(job.id)}
+                          >
+                            <X size={14} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -14,7 +14,6 @@ import {
   type DataTableColumn
 } from "@malik/ui";
 import {
-  Cloud,
   Copy,
   Download,
   ExternalLink,
@@ -30,7 +29,6 @@ import {
   downloaderActions,
   formatBytes,
   getDriveOpenUrl,
-  isDrivePath,
   useDownloaderStore,
   type DownloadItem
 } from "../store";
@@ -186,8 +184,6 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
     [ctx, isDesktop, prefs.subtitles, toast]
   );
 
-  const driveMounted = isDesktop && Boolean(prefs.driveRoot) && isDrivePath(prefs.outputDir);
-
   return (
     <div className="dl-page">
       <PageHeader
@@ -240,51 +236,13 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       />
 
       <SectionCard
-        title="Drive Hedefi & Tercihler"
-        description="Tüm indirmeler yalnızca Google Drive'a kaydedilir; başka yerel klasörlere dosya bırakılmaz."
+        title="Tercihler"
         noPadding
       >
         <SettingsList>
           <SettingsRow
-            label="Hedef Depolama (Kilitli)"
-            description={
-              driveMounted
-                ? prefs.outputDir
-                : "Google Drive / İndirilenler (tüm cihazlardan ortak erişim)"
-            }
-            control={
-              <div className="dl-row-actions">
-                <Badge variant="success" dot>
-                  Yalnızca Google Drive
-                </Badge>
-                {isDesktop && driveMounted ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<FolderOpen size={13} />}
-                    onClick={() => void ecosystemServices.dialog.openPath(prefs.outputDir)}
-                  >
-                    Klasörü Aç
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<Cloud size={13} />}
-                    onClick={() => {
-                      window.open(getDriveOpenUrl("İndirilenler"), "_blank", "noopener,noreferrer");
-                    }}
-                  >
-                    Drive'ı Aç
-                  </Button>
-                )}
-              </div>
-            }
-          />
-
-          <SettingsRow
             label="Varsayılan Format & Kalite"
-            description="Yeni indirmelerde otomatik seçili gelecek format."
+            description="Yeni indirmelerde otomatik seçili gelir."
             control={
               <div className="dl-row-actions">
                 <Select

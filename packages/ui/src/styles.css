@@ -242,7 +242,7 @@ svg.lucide {
 /* ===== Shared UI Kit: Toast Notifications (Directional) ===== */
 .ui-toast-stack {
   position: fixed;
-  z-index: 120;
+  z-index: 220;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -287,6 +287,8 @@ svg.lucide {
   overflow: hidden;
   pointer-events: auto;
   background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 12px 14px;
   display: flex;
   align-items: center;
@@ -331,7 +333,9 @@ svg.lucide {
 }
 
 .ui-toast-icon {
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
@@ -361,6 +365,7 @@ svg.lucide {
   font-size: 0.86rem;
   font-weight: 650;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .ui-toast-description {
@@ -368,6 +373,7 @@ svg.lucide {
   font-size: 0.8rem;
   color: var(--text-secondary);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ui-toast-close {
@@ -4942,17 +4948,24 @@ svg.lucide {
 
   /* Toast safe-area positioning (real @malik/ui class: .ui-toast-stack) */
   .ui-toast-stack {
-    left: 12px !important;
-    right: 12px !important;
+    width: auto !important;
+    left: 14px !important;
+    right: 14px !important;
     transform: none !important;
     max-width: none !important;
+    z-index: 240;
   }
 
   .ui-toast-stack[class*="bottom"] {
-    bottom: calc(var(--mobile-safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px) !important;
+    bottom: calc(var(--mobile-safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px) !important;
   }
 
   .ui-toast-stack[class*="top"] {
-    top: calc(var(--mobile-safe-top, env(safe-area-inset-top, 0px)) + 12px) !important;
+    top: calc(var(--mobile-safe-top, env(safe-area-inset-top, 0px)) + 14px) !important;
+  }
+
+  .ui-toast {
+    padding: 11px 13px;
+    border-radius: 12px;
   }
 }

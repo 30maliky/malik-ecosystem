@@ -126,12 +126,20 @@
 .dl-controls-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dl-controls-left {
+  display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
 .dl-quality-select {
-  min-width: 148px;
+  min-width: 118px;
 }
 
 .dl-target-pill {
@@ -325,8 +333,19 @@
     align-items: stretch;
   }
 
+  .dl-controls-left {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dl-controls-left .ui-segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .dl-quality-select,
-  .dl-target-pill,
   .dl-submit-btn {
     width: 100%;
     min-width: 0;
