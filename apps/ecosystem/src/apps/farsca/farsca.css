@@ -2038,7 +2038,6 @@
   .fa-grid-3,
   .fa-grid-2,
   .fa-verb-grid,
-  .fa-srs-rating-grid,
   .fa-quiz-options {
     grid-template-columns: 1fr;
   }
@@ -2048,5 +2047,87 @@
   .fa-panel {
     max-width: 100%;
     overflow-x: clip;
+  }
+
+  .fa-page {
+    gap: 12px;
+  }
+
+  /* Persian alphabet: clean 4-column thumb grid */
+  .fa-alpha-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fa-alpha-tile {
+    min-height: 62px;
+    padding: 8px 4px;
+    border-radius: 10px;
+  }
+
+  /* Flashcard & Practice ergonomics */
+  .fa-flashcard {
+    border-radius: 14px;
+  }
+
+  .fa-flashcard-stage {
+    padding: 22px 16px;
+    min-height: 220px;
+  }
+
+  .fa-flashcard-reveal {
+    padding: 16px;
+  }
+
+  /* Thumb-friendly 2x2 SM-2 rating grid */
+  .fa-rate-strip,
+  .fa-srs-rating-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fa-rate-seg {
+    min-height: 52px;
+    padding: 10px 8px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fa-rate-seg:nth-child(2n) {
+    border-right: none;
+  }
+
+  .fa-rate-seg:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  /* Quiz options: generous 48px touch targets */
+  .fa-quiz-opt {
+    min-height: 48px;
+    padding: 12px 14px;
+  }
+
+  /* Reader & Speaking */
+  .fa-reader-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fa-reader-body {
+    padding: 14px;
+    line-height: 2.05;
+  }
+
+  .fa-summary-row {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .fa-summary-cell {
+    padding: 12px 14px;
+  }
+
+  .fa-summary-cell-val {
+    font-size: 1.28rem;
   }
 }

@@ -4792,16 +4792,57 @@ svg.lucide {
     flex-wrap: wrap;
   }
 
+  .ui-section-card {
+    border-radius: 13px;
+  }
+
   .ui-section-card-head,
   .ui-section-card-body {
     padding-left: 14px;
     padding-right: 14px;
   }
 
+  .ui-section-card-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .ui-form-row {
     grid-template-columns: 1fr !important;
   }
 
+  /* Touch-friendly controls & prevent mobile input auto-zoom */
+  .ui-btn {
+    min-height: 40px;
+  }
+
+  .ui-btn.ui-btn-sm {
+    min-height: 36px;
+  }
+
+  .ui-input,
+  .ui-textarea,
+  .ui-select-trigger {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  /* OutlineTree clean mobile rows */
+  .ui-outline-tree {
+    border-radius: 12px;
+  }
+
+  .ui-outline-head {
+    padding: 10px 12px;
+  }
+
+  .ui-outline-row {
+    padding: 11px 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Tables & Tabs */
   .ui-table-toolbar {
     height: auto;
     min-height: 40px;
@@ -4824,12 +4865,44 @@ svg.lucide {
     display: none;
   }
 
+  /* Native Bottom-Sheet Style Modals on Mobile */
   .ui-modal-backdrop {
-    padding: 10px;
+    padding: 0;
+    align-items: flex-end;
   }
 
   .ui-modal {
-    max-height: calc(100dvh - 20px);
+    max-height: calc(92dvh - env(safe-area-inset-top, 0px));
     width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .ui-modal-header {
+    padding: 14px 16px;
+  }
+
+  .ui-modal-body {
+    padding: 14px 16px;
+  }
+
+  .ui-modal-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+  }
+
+  .ui-modal-footer .ui-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Toast safe-area positioning */
+  .ui-toast-viewport {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
   }
 }

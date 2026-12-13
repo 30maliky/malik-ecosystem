@@ -225,4 +225,33 @@
   .stg-kv-cell:last-child {
     border-bottom: none;
   }
+
+  .stg-section {
+    border-radius: 13px;
+  }
+
+  .stg-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 520px) {
+  .stg-head {
+    padding: 12px 14px;
+  }
+
+  .stg-section-head,
+  .stg-body,
+  .stg-app-row,
+  .stg-kv-cell {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .stg-section-head .ui-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

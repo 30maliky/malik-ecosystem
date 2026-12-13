@@ -551,3 +551,21 @@
   line-height: 1.58;
   color: var(--text-secondary);
 }
+
+@media (max-width: 640px) {
+  .uk-page,
+  .uk-section {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .uk-body {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .uk-code-pre {
+    padding: 12px 14px;
+    font-size: 0.72rem;
+  }
+}
