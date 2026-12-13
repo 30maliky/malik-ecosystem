@@ -2130,4 +2130,76 @@
   .fa-summary-cell-val {
     font-size: 1.28rem;
   }
+
+  /* Fix previously un-overridden multi-column grids */
+  .fa-mem-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fa-forms-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fa-forms-strip > * {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fa-forms-strip > *:nth-child(2n) {
+    border-right: none;
+  }
+
+  .fa-forms-strip > *:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .fa-formula-grid,
+  .fa-formula-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .fa-formula-strip > * {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fa-formula-strip > *:last-child {
+    border-bottom: none;
+  }
+
+  .fa-deck-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fa-deck-cell {
+    padding: 12px 10px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fa-deck-cell:nth-child(2n) {
+    border-right: none;
+  }
+
+  .fa-deck-cell:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .fa-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .fa-toolbar-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .fa-lesson-row {
+    padding: 12px 14px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
 }

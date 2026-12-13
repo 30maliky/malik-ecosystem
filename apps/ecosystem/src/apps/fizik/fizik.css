@@ -2049,4 +2049,38 @@
     max-width: 100%;
     white-space: normal;
   }
+
+  /* Study topic header, checkpoints, POE & BigPictureStudio */
+  .fz-topic-head,
+  .fz-block-head,
+  .fz-q-head,
+  .fz-formula-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .fz-opt-btn {
+    min-height: 46px;
+    padding: 11px 13px;
+    font-size: 0.86rem;
+  }
+
+  .bp-root {
+    border-radius: 12px;
+  }
+
+  .bp-header {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .bp-detail {
+    padding: 14px;
+  }
+
+  .bp-wiz-opt {
+    min-height: 48px;
+    padding: 12px 13px;
+  }
 }

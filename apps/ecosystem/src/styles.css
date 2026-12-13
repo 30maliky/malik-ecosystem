@@ -2376,4 +2376,10 @@ body {
     max-width: none;
     justify-content: space-between;
   }
+
+  .sys-shortcut-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px 14px;
+  }
 }

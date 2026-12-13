@@ -254,4 +254,21 @@
     width: 100%;
     justify-content: center;
   }
+
+  .stg-path-box {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  .stg-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .stg-actions .ui-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }

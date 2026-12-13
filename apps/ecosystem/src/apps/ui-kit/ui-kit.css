@@ -559,6 +559,15 @@
     overflow-x: clip;
   }
 
+  .uk-foundations,
+  .uk-spec-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .uk-split-col {
+    padding: 14px;
+  }
+
   .uk-body {
     padding: 14px;
     gap: 12px;
