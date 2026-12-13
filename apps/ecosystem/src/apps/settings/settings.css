@@ -190,11 +190,34 @@
 }
 
 @media (max-width: 760px) {
+  .stg-head {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .stg-title {
+    font-size: 1.18rem;
+  }
+
+  .stg-section-head {
+    padding: 12px 16px;
+  }
+
+  .stg-body {
+    padding: 14px 16px;
+  }
+
+  .stg-app-row {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
   .stg-kv-grid {
     grid-template-columns: 1fr;
   }
 
   .stg-kv-cell {
+    padding: 12px 16px;
     border-right: none;
     border-bottom: 1px solid var(--border);
   }

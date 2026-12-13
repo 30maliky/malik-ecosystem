@@ -4778,3 +4778,58 @@ svg.lucide {
   background: var(--surface-elevated);
   border: 1px solid var(--border);
 }
+
+/* ===== Global Mobile Polish (<= 640px) ===== */
+@media (max-width: 640px) {
+  .ui-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .ui-page-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ui-section-card-head,
+  .ui-section-card-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .ui-form-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .ui-table-toolbar {
+    height: auto;
+    min-height: 40px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ui-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ui-tabs-list {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  .ui-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-modal-backdrop {
+    padding: 10px;
+  }
+
+  .ui-modal {
+    max-height: calc(100dvh - 20px);
+    width: 100%;
+  }
+}

@@ -1919,3 +1919,28 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 640px) {
+  .fz-page,
+  .fz-study-main,
+  .fz-block-card,
+  .bp-studio {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .fz-study-split,
+  .fz-formula-grid,
+  .fz-q-layout,
+  .fz-checkpoint-opts,
+  .fz-rate-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 4px 0;
+  }
+}

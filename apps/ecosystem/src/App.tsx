@@ -19,11 +19,12 @@ import {
   ToastProvider,
   type CommandItem
 } from "@malik/ui";
+import { AuthGateView } from "./components/auth/AuthGateView";
 import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
-import { initCloudSync } from "./core/cloudSync";
+import { initCloudSync, useCloudSyncState } from "./core/cloudSync";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -49,6 +50,8 @@ export function App() {
   const apps = useMemo(() => getAllApps(), []);
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const runtime = useMemo(() => getClientRuntime(), []);
+  const cloud = useCloudSyncState();
+  const isAuthenticated = Boolean(cloud.userUid);
 
   const [loaderPhase, setLoaderPhase] = useState<"playing" | "fading" | "hidden">("playing");
   const [loaderKey, setLoaderKey] = useState(0);
@@ -402,6 +405,7 @@ export function App() {
 
   // Global ecosystem shortcuts (fully customizable via Settings -> Klavye Kısayolları)
   useEffect(() => {
+    if (!isAuthenticated) return undefined;
     function handleKeyDown(event: KeyboardEvent) {
       const hasOpenOverlay = Boolean(
         document.documentElement.dataset.overlayLock === "true" ||
@@ -471,7 +475,7 @@ export function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [hubApps, commandOpen, shortcutsModalOpen, shortcuts, openHub, openApp, triggerThemeToggle]);
+  }, [isAuthenticated, hubApps, commandOpen, shortcutsModalOpen, shortcuts, openHub, openApp, triggerThemeToggle]);
 
   const commandItems = useMemo<CommandItem[]>(() => {
     const list: CommandItem[] = [
@@ -569,23 +573,27 @@ export function App() {
     return list;
   }, [apps, hubApps, activeApp, runtime, theme, sidebarOpen, shortcuts, openHub, openApp, triggerThemeToggle, handleSidebarOpenChange]);
 
+  const showBootSplash = !cloud.authReady || loaderPhase !== "hidden";
+
   return (
     <ToastProvider>
       <ConfirmProvider>
       {runtime.kind === "desktop" && <DesktopTitlebar />}
-      {loaderPhase !== "hidden" && (
-        <div className={`app-boot-splash ${loaderPhase === "fading" ? "is-fading" : ""}`}>
+      {showBootSplash && (
+        <div className={`app-boot-splash ${cloud.authReady && loaderPhase === "fading" ? "is-fading" : ""}`}>
           <LogoLoader
             key={loaderKey}
             size={108}
-            loop={false}
+            loop={!cloud.authReady}
             onComplete={handleLoaderCycleComplete}
           />
         </div>
       )}
       <OverlayScrollbar />
 
-      {activeApp ? (
+      {!cloud.authReady ? null : !isAuthenticated ? (
+        <AuthGateView theme={theme} onToggleTheme={handleToggleTheme} />
+      ) : activeApp ? (
         <AppHost
           key={activeApp.id}
           app={activeApp}

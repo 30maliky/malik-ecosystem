@@ -348,14 +348,17 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     <div className="stg-page">
       <header className="stg-head">
         <div className="stg-head-copy">
-          <span className="stg-kicker">AYARLAR · VERİ KATMANI</span>
-          <h1 className="stg-title">Veritabanı &amp; Google Drive</h1>
+          <span className="stg-kicker">AYARLAR · BULUT &amp; VERİ KATMANI</span>
+          <h1 className="stg-title">Firebase Bulut &amp; Veriler</h1>
           <p className="stg-lead">
-            Tüm veriler yerel SQLite dosyasında saklanır; Google Drive for Desktop klasörüne tek
-            tıkla veya kapanışta otomatik yedeklenir.
+            Tüm verilerin Firebase Firestore üzerinde (<code>users/&lt;uid&gt;/hubs</code> ve{" "}
+            <code>settings/ecosystem</code>) düzenli olarak saklanır; telefon ve bilgisayar arasında
+            gerçek zamanlı eşitlenir.
           </p>
         </div>
-        {dbInfo && <Badge variant="success" dot>SQLite Aktif</Badge>}
+        <Badge variant={cloudState.status === "synced" ? "success" : "accent"} dot>
+          {cloudState.status === "synced" ? "Firebase Aktif" : "Bulut Bağlantısı"}
+        </Badge>
       </header>
 
       {/* Firebase Cloud Sync (Desktop SQLite <-> Mobile IndexedDB) */}
@@ -504,7 +507,8 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         </div>
       </section>
 
-      {/* Google Drive Sync & Backup */}
+      {/* Google Drive Sync & Backup (Desktop only) */}
+      {ctx.runtime.kind === "desktop" && (
       <section className="stg-section" aria-label="Google Drive yedekleme">
         <div className="stg-section-head">
           <div>
@@ -606,8 +610,10 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           </SettingsList>
         </div>
       </section>
+      )}
 
-      {/* Live Hub Workspaces (fs.watch Sync) */}
+      {/* Live Hub Workspaces (fs.watch Sync — Desktop only) */}
+      {ctx.runtime.kind === "desktop" && (
       <section className="stg-section" aria-label="Canlı Hub çalışma alanları">
         <div className="stg-section-head">
           <div>
@@ -676,9 +682,11 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           </div>
         </div>
       </section>
+      )}
 
-      {/* Live SQLite Files (Ecosystem + Per-Hub) */}
-      <section className="stg-section" aria-label="Yerel SQLite veritabanları">
+      {/* Local Offline Cache Info (Desktop only) */}
+      {ctx.runtime.kind === "desktop" && (
+      <section className="stg-section" aria-label="Yerel SQLite önbelleği">
         <div className="stg-section-head">
           <div>
             <h2 className="stg-section-title">Ekosistem &amp; Hub Veritabanları</h2>
@@ -727,6 +735,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           </div>
         </div>
       </section>
+      )}
 
       {/* App Data Table */}
       <section className="stg-section" aria-label="Uygulama veri kayıtları">

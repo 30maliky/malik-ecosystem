@@ -2032,3 +2032,21 @@
     border-bottom: none;
   }
 }
+
+@media (max-width: 640px) {
+  .fa-grid-4,
+  .fa-grid-3,
+  .fa-grid-2,
+  .fa-verb-grid,
+  .fa-srs-rating-grid,
+  .fa-quiz-options {
+    grid-template-columns: 1fr;
+  }
+
+  .fa-page,
+  .fa-card,
+  .fa-panel {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}

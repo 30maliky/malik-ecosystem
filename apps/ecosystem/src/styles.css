@@ -1580,6 +1580,182 @@ body {
   .hub-brand-title {
     display: none;
   }
+
+  .hub-canvas {
+    padding: 14px 12px 24px;
+    gap: 18px;
+  }
+
+  .hub-card-3d {
+    min-height: 132px;
+    padding: 15px;
+  }
+
+  .hub-cmd-trigger {
+    padding: 0 10px;
+    gap: 7px;
+  }
+
+  .hub-cmd-placeholder {
+    font-size: 0.78rem;
+  }
+
+  .app-update-pill {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+    justify-content: space-between;
+  }
+}
+
+/* ===== Full-Screen Google Auth Gate (Zero-Shadow Architectural Card) ===== */
+.auth-gate-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--canvas);
+  color: var(--text);
+  padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 16px);
+}
+
+.auth-gate-topbar {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.auth-gate-main {
+  display: grid;
+  place-items: center;
+  padding: 16px 0 40px;
+}
+
+.auth-gate-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 24px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.auth-gate-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.auth-gate-logo {
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.auth-gate-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+}
+
+.auth-gate-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.auth-gate-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.auth-gate-error {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.auth-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.google-signin-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.google-signin-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+}
+
+.google-signin-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.google-signin-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.google-signin-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.auth-gate-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.auth-gate-config {
+  display: grid;
+  gap: 10px;
 }
 
 /* ===== Custom Desktop Frameless Titlebar (100% Malik Design System) ===== */

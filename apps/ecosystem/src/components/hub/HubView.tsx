@@ -4,7 +4,6 @@ import {
   Calendar,
   Cloud,
   CloudOff,
-  Database,
   Keyboard,
   LayoutGrid,
   Monitor,
@@ -15,7 +14,7 @@ import {
   Sun,
   Terminal
 } from "lucide-react";
-import type { DatabaseInfo, EngineHealth, ThemeMode } from "@malik/shared";
+import type { EngineHealth, ThemeMode } from "@malik/shared";
 import { Badge, Tooltip } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
 import { isAppDisabledOnRuntime } from "../../core/registry";
@@ -32,12 +31,6 @@ interface HubViewProps {
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 function openCommandPalette() {
@@ -146,7 +139,6 @@ export function HubView({
   const shortcuts = useShortcuts();
   const runtime = useMemo(() => getClientRuntime(), []);
   const cloud = useCloudSyncState();
-  const [dbInfo, setDbInfo] = useState<DatabaseInfo | null>(null);
   const [engineHealth, setEngineHealth] = useState<EngineHealth | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -160,19 +152,11 @@ export function HubView({
   }, []);
 
   useEffect(() => {
-    void ecosystemServices.db.info().then(setDbInfo).catch(() => null);
-    void ecosystemServices.engine.health().then(setEngineHealth).catch(() => null);
-  }, []);
+    if (runtime.kind === "desktop") {
+      void ecosystemServices.engine.health().then(setEngineHealth).catch(() => null);
+    }
+  }, [runtime.kind]);
 
-  const isDriveBackup = Boolean(
-    dbInfo?.backupDir && /drive'ım|my drive|google drive/i.test(dbInfo.backupDir)
-  );
-  const backupTime = dbInfo?.lastBackupAt
-    ? new Date(dbInfo.lastBackupAt).toLocaleTimeString("tr-TR", {
-        hour: "2-digit",
-        minute: "2-digit"
-      })
-    : null;
   const fullDateLabel = useMemo(
     () =>
       new Intl.DateTimeFormat("tr-TR", {
@@ -359,30 +343,6 @@ export function HubView({
                     : "Giriş Yap"}
             </span>
           </button>
-
-          {dbInfo && (
-            <button
-              type="button"
-              className="hub-status-seg"
-              onClick={() => onSelectApp("settings", "database")}
-            >
-              <Database size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span className="hub-status-key">Önbellek</span>
-              <span className="hub-status-val">{formatBytes(dbInfo.sizeBytes)}</span>
-            </button>
-          )}
-
-          {dbInfo && dbInfo.backupDir && (
-            <button
-              type="button"
-              className="hub-status-seg"
-              onClick={() => onSelectApp("settings", "database")}
-            >
-              <Cloud size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span className="hub-status-key">{isDriveBackup ? "Google Drive" : "Yedek"}</span>
-              <span className="hub-status-val">{backupTime ?? "Bağlı"}</span>
-            </button>
-          )}
 
           {runtime.kind === "desktop" && engineHealth && (
             <button
