@@ -234,6 +234,13 @@
   color: var(--danger);
 }
 
+.dl-job-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .dl-job-actions {
   display: inline-flex;
   align-items: center;
@@ -340,6 +347,13 @@
     align-items: stretch;
     padding: 12px 14px;
     gap: 10px;
+  }
+
+  .dl-job-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .dl-job-actions {

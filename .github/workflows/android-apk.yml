@@ -61,6 +61,8 @@ jobs:
           fi
           npx --yes @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#141413' --splashBackgroundColorDark '#141413'
           npx cap sync android
+          node scripts/configure-android-splash.mjs
+          node scripts/configure-android-native.mjs
 
       - name: Restore persistent debug keystore
         env:

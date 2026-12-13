@@ -15,6 +15,13 @@ import {
   type DesktopWorkerStatus,
   type RemoteDownloadJob
 } from "./remoteQueue";
+import {
+  cancelNativeMobileDownload,
+  isNativeMobileDownloaderAvailable,
+  requestMobileDriveAccessToken,
+  runNativeMobileDownloadToDrive,
+  subscribeNativeMobileProgress
+} from "./nativeBridge";
 
 export interface DownloaderPrefs {
   outputDir: string;
@@ -41,14 +48,17 @@ export interface DownloadItem {
   eta?: string;
   filePath?: string;
   fileSizeBytes?: number;
+  driveWebViewLink?: string;
   error?: string;
   requestedBy?: "desktop" | "mobile";
+  handledBy?: "desktop" | "mobile";
   createdAt: string;
   completedAt?: string;
 }
 
 export interface DownloaderStoreState {
   ready: boolean;
+  nativeMobileReady: boolean;
   tools: DownloaderToolStatus;
   prefs: DownloaderPrefs;
   jobs: DownloadItem[];
@@ -56,7 +66,7 @@ export interface DownloaderStoreState {
   workerStatus: DesktopWorkerStatus | null;
 }
 
-const DRIVE_SUBFOLDER_NAME = "Malik İndirilenler";
+const DRIVE_SUBFOLDER_NAME = "İndirilenler";
 const VIRTUAL_DRIVE_LABEL = `Google Drive / ${DRIVE_SUBFOLDER_NAME}`;
 
 const DEFAULT_PREFS: DownloaderPrefs = {
@@ -77,6 +87,7 @@ const DEFAULT_TOOLS: DownloaderToolStatus = {
 
 let state: DownloaderStoreState = {
   ready: false,
+  nativeMobileReady: false,
   tools: { ...DEFAULT_TOOLS },
   prefs: { ...DEFAULT_PREFS },
   jobs: [],
@@ -149,8 +160,10 @@ function toRemoteJob(item: DownloadItem): RemoteDownloadJob {
     eta: item.eta,
     filePath: item.filePath,
     fileSizeBytes: item.fileSizeBytes,
+    driveWebViewLink: item.driveWebViewLink,
     error: item.error,
     requestedBy: item.requestedBy || (currentRuntimeIsDesktop ? "desktop" : "mobile"),
+    handledBy: item.handledBy,
     createdAt: item.createdAt,
     updatedAt: new Date().toISOString(),
     completedAt: item.completedAt
@@ -314,12 +327,23 @@ async function bootstrap() {
   bootstrapped = true;
 
   ecosystemServices.downloader.onProgress(handleProgressEvent);
+  subscribeNativeMobileProgress((evt) => {
+    handleProgressEvent({
+      id: evt.id,
+      status: evt.status,
+      percent: evt.percent,
+      speed: evt.speed,
+      eta: evt.eta,
+      error: evt.error
+    });
+  });
 
-  const [savedPrefs, savedHistory, tools, drive] = await Promise.all([
+  const [savedPrefs, savedHistory, tools, drive, nativeMobileReady] = await Promise.all([
     ecosystemServices.storage.read<Partial<DownloaderPrefs>>("downloader", "prefs").catch(() => null),
     ecosystemServices.storage.read<DownloadItem[]>("downloader", "history").catch(() => null),
     ecosystemServices.downloader.checkTools().catch(() => DEFAULT_TOOLS),
-    resolveDesktopDriveDir()
+    resolveDesktopDriveDir(),
+    isNativeMobileDownloaderAvailable().catch(() => false)
   ]);
 
   // Drive-only policy: always target Google Drive folder (never random local paths)
@@ -334,6 +358,7 @@ async function bootstrap() {
 
   setState({
     ready: true,
+    nativeMobileReady,
     tools,
     prefs: mergedPrefs,
     history: Array.isArray(savedHistory) ? savedHistory : []
@@ -414,9 +439,14 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
       }
 
       if (isDesktop) {
-        // Check for newly queued mobile jobs or remote cancellations
+        // Check for newly queued mobile jobs (only those NOT handled natively by mobile!) or remote cancellations
         for (const rj of remoteJobs) {
-          if (rj.requestedBy === "mobile" && rj.status === "queued" && !claimedRemoteJobs.has(rj.id)) {
+          if (
+            rj.requestedBy === "mobile" &&
+            rj.handledBy !== "mobile" &&
+            rj.status === "queued" &&
+            !claimedRemoteJobs.has(rj.id)
+          ) {
             void processMobileQueuedJobOnDesktop(rj);
           } else if (rj.status === "canceled" && claimedRemoteJobs.has(rj.id)) {
             void ecosystemServices.downloader.cancel(rj.id);
@@ -507,8 +537,84 @@ export const downloaderActions = {
     const isDesktop = params.isDesktop ?? currentRuntimeIsDesktop;
     const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Mobile path: enqueue to Firestore — PC worker automatically downloads to Google Drive
+    // Mobile path: run natively on-device (PC-free!) if native Android engine is present; else enqueue to PC worker
     if (!isDesktop) {
+      if (state.nativeMobileReady) {
+        let accessToken = "";
+        try {
+          accessToken = await requestMobileDriveAccessToken();
+        } catch (err) {
+          return {
+            ok: false,
+            error: err instanceof Error ? err.message : "Google Drive erişim izni alınamadı."
+          };
+        }
+
+        const item: DownloadItem = {
+          id,
+          url: params.url,
+          title: params.title,
+          platform: params.platform,
+          thumbnail: params.thumbnail,
+          format: params.format,
+          quality: params.quality,
+          outputDir: VIRTUAL_DRIVE_LABEL,
+          isDriveTarget: true,
+          subtitles: params.subtitles,
+          status: "downloading",
+          percent: 2,
+          speed: "Telefonda başlatılıyor...",
+          requestedBy: "mobile",
+          handledBy: "mobile",
+          createdAt: new Date().toISOString()
+        };
+
+        setState({ jobs: [item, ...state.jobs] });
+        void upsertRemoteDownloadJob(toRemoteJob(item));
+
+        void runNativeMobileDownloadToDrive({
+          id,
+          url: params.url,
+          format: params.format,
+          quality: params.quality,
+          subtitles: params.subtitles,
+          accessToken,
+          folderName: DRIVE_SUBFOLDER_NAME
+        })
+          .then((result) => {
+            const existing = state.jobs.find((j) => j.id === id) || item;
+            const done: DownloadItem = {
+              ...existing,
+              title: result.fileName ? result.fileName.replace(/\.[^/.]+$/, "") : existing.title,
+              fileSizeBytes: result.fileSizeBytes ?? existing.fileSizeBytes,
+              driveWebViewLink: result.driveWebViewLink || existing.driveWebViewLink,
+              status: "completed",
+              percent: 100,
+              completedAt: new Date().toISOString()
+            };
+            const nextJobs = state.jobs.map((j) => (j.id === id ? done : j));
+            const nextHistory = [done, ...state.history.filter((h) => h.id !== id)].slice(0, 200);
+            setState({ jobs: nextJobs, history: nextHistory });
+            void ecosystemServices.storage.write("downloader", "history", nextHistory);
+            syncJobProgressToCloud(done, true);
+          })
+          .catch((err) => {
+            const existing = state.jobs.find((j) => j.id === id) || item;
+            if (existing.status === "canceled") return;
+            const failed: DownloadItem = {
+              ...existing,
+              status: "error",
+              error: err instanceof Error ? err.message : "Telefonda indirme başarısız."
+            };
+            setState({
+              jobs: state.jobs.map((j) => (j.id === id ? failed : j))
+            });
+            syncJobProgressToCloud(failed, true);
+          });
+
+        return { ok: true };
+      }
+
       const item: DownloadItem = {
         id,
         url: params.url,
@@ -526,6 +632,7 @@ export const downloaderActions = {
           ? "PC'ye iletildi, Drive'a başlıyor..."
           : "Kuyruğa alındı · PC açılınca Drive'a iner",
         requestedBy: "mobile",
+        handledBy: "desktop",
         createdAt: new Date().toISOString()
       };
 
@@ -610,6 +717,8 @@ export const downloaderActions = {
     const target = state.jobs.find((j) => j.id === id);
     if (currentRuntimeIsDesktop) {
       await ecosystemServices.downloader.cancel(id);
+    } else if (state.nativeMobileReady) {
+      await cancelNativeMobileDownload(id);
     }
     if (target) {
       const canceled: DownloadItem = { ...target, status: "canceled" };

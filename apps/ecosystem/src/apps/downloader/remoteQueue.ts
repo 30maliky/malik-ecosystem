@@ -31,8 +31,10 @@ export interface RemoteDownloadJob {
   eta?: string;
   filePath?: string;
   fileSizeBytes?: number;
+  driveWebViewLink?: string;
   error?: string;
   requestedBy: "desktop" | "mobile";
+  handledBy?: "desktop" | "mobile";
   createdAt: string;
   updatedAt: string;
   completedAt?: string;

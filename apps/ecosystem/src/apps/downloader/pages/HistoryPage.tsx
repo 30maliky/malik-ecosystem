@@ -132,7 +132,11 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                 size="sm"
                 leftIcon={<ExternalLink size={13} />}
                 onClick={() => {
-                  window.open(getDriveOpenUrl(row.title), "_blank", "noopener,noreferrer");
+                  window.open(
+                    row.driveWebViewLink || getDriveOpenUrl(row.title),
+                    "_blank",
+                    "noopener,noreferrer"
+                  );
                 }}
               >
                 Drive
@@ -246,7 +250,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
             description={
               driveMounted
                 ? prefs.outputDir
-                : "Google Drive / Malik İndirilenler (tüm cihazlardan ortak erişim)"
+                : "Google Drive / İndirilenler (tüm cihazlardan ortak erişim)"
             }
             control={
               <div className="dl-row-actions">
@@ -268,7 +272,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                     size="sm"
                     leftIcon={<Cloud size={13} />}
                     onClick={() => {
-                      window.open(getDriveOpenUrl("Malik İndirilenler"), "_blank", "noopener,noreferrer");
+                      window.open(getDriveOpenUrl("İndirilenler"), "_blank", "noopener,noreferrer");
                     }}
                   >
                     Drive'ı Aç

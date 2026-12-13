@@ -58,7 +58,7 @@ const AUDIO_QUALITIES = [
 ];
 
 export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { ready, tools, prefs, jobs, workerStatus } = useDownloaderStore();
+  const { ready, nativeMobileReady, tools, prefs, jobs, workerStatus } = useDownloaderStore();
   const { toast } = useToast();
 
   const [url, setUrl] = useState("");
@@ -155,9 +155,11 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
         variant: "success",
         title: isDesktop
           ? "Google Drive'a indiriliyor"
-          : desktopOnline
-            ? "PC'ye iletildi · Google Drive'a indiriliyor"
-            : "Drive kuyruğuna eklendi (PC açılınca otomatik iner)",
+          : nativeMobileReady
+            ? "Telefonda indiriliyor · Google Drive'a aktarılacak"
+            : desktopOnline
+              ? "PC'ye iletildi · Google Drive'a indiriliyor"
+              : "Drive kuyruğuna eklendi (PC açılınca otomatik iner)",
         durationMs: 2400
       });
       setUrl("");
@@ -185,6 +187,10 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
             {isDesktop ? (
               <Badge variant={driveMountedOnDesktop ? "success" : "warning"} dot>
                 {driveMountedOnDesktop ? "Google Drive Bağlı" : "Google Drive Bulunamadı"}
+              </Badge>
+            ) : nativeMobileReady ? (
+              <Badge variant="success" dot>
+                Telefonda Hazır · Yalnızca Drive
               </Badge>
             ) : (
               <Badge variant={desktopOnline ? "success" : "accent"} dot>
@@ -351,7 +357,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
               <span className="dl-target-path">
                 {isDesktop && driveMountedOnDesktop
                   ? prefs.outputDir
-                  : "Google Drive / Malik İndirilenler"}
+                  : "Google Drive / İndirilenler"}
               </span>
               <Badge variant="success">Yalnızca Drive</Badge>
             </div>
@@ -420,15 +426,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
               return (
                 <div key={job.id} className="dl-job-row">
                   <div className="dl-job-main">
-                    <div className="dl-job-top">
-                      <strong className="dl-job-title">{job.title}</strong>
-                      <div className="dl-job-badges">
-                        <Badge variant="neutral">{job.format.toUpperCase()}</Badge>
-                        <Badge variant={badge.variant} dot>
-                          {badge.label}
-                        </Badge>
-                      </div>
-                    </div>
+                    <strong className="dl-job-title">{job.title}</strong>
 
                     {isRunning && (
                       <div className="dl-job-progress">
@@ -443,7 +441,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                     {job.status === "completed" && (
                       <div className="dl-job-stats">
                         <span>{formatBytes(job.fileSizeBytes)}</span>
-                        <span>Google Drive / Malik İndirilenler</span>
+                        <span>Google Drive / İndirilenler</span>
                       </div>
                     )}
 
@@ -452,7 +450,15 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                     )}
                   </div>
 
-                  <div className="dl-job-actions">
+                  <div className="dl-job-right">
+                    <div className="dl-job-badges">
+                      <Badge variant="neutral">{job.format.toUpperCase()}</Badge>
+                      <Badge variant={badge.variant} dot>
+                        {badge.label}
+                      </Badge>
+                    </div>
+
+                    <div className="dl-job-actions">
                     {isRunning ? (
                       <Tooltip content="İndirmeyi iptal et" placement="top">
                         <Button
@@ -514,7 +520,11 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                             size="sm"
                             leftIcon={<ExternalLink size={13} />}
                             onClick={() => {
-                              window.open(getDriveOpenUrl(job.title), "_blank", "noopener,noreferrer");
+                              window.open(
+                                job.driveWebViewLink || getDriveOpenUrl(job.title),
+                                "_blank",
+                                "noopener,noreferrer"
+                              );
                             }}
                           >
                             Drive'da Aç
@@ -530,6 +540,7 @@ export function StudioPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </button>
                       </>
                     )}
+                    </div>
                   </div>
                 </div>
               );
