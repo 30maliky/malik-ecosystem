@@ -139,6 +139,9 @@ function startLocalStaticServer(distDir: string): Promise<string> {
 
       const ext = path.extname(target).toLowerCase();
       res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
+      if (ext === ".html" || ext === ".json") {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      }
       fs.createReadStream(target).pipe(res);
     });
 
@@ -534,6 +537,11 @@ function setupZoom(window: BrowserWindow) {
 
   window.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown" || input.alt) return;
+    if (input.key === "F5" || ((input.control || input.meta) && input.key.toLowerCase() === "r")) {
+      event.preventDefault();
+      window.webContents.reloadIgnoringCache();
+      return;
+    }
     if (!input.control && !input.meta) return;
     if (!canAcceptZoomInput()) return;
 

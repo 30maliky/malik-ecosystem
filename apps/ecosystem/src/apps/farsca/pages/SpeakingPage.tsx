@@ -9,6 +9,7 @@ import {
   Tooltip,
   useToast
 } from "@malik/ui";
+import { ecosystemServices } from "../../../core/services";
 import {
   curriculum,
   farscaActions,
@@ -29,6 +30,101 @@ import {
 
 type SpeakingFilter = "all" | "sentences" | "words";
 
+interface SpeechTestState {
+  status: "recording" | "analyzing" | "match" | "close" | "miss" | "error";
+  text: string;
+  score?: number;
+}
+
+function normalizePersianForMatch(input: string): string {
+  return String(input || "")
+    .replace(/[\u064B-\u065F\u0670\u200C\u200D]/g, "")
+    .replace(/[ي]/g, "ی")
+    .replace(/[ك]/g, "ک")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[ة]/g, "ه")
+    .replace(/[.!؟،,:;«»"'()\-–—\s]+/g, "")
+    .trim();
+}
+
+function similarityPercent(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  if (a.includes(b) || b.includes(a)) return 95;
+  const m = a.length;
+  const n = b.length;
+  const dp: number[] = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i += 1) {
+    let prev = dp[0]!;
+    dp[0] = i;
+    for (let j = 1; j <= n; j += 1) {
+      const temp = dp[j]!;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j]! + 1, dp[j - 1]! + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  const dist = dp[n]!;
+  return Math.max(0, Math.round((1 - dist / Math.max(m, n)) * 100));
+}
+
+async function encodeBlobToWav16kBase64(blob: Blob): Promise<string> {
+  const arrayBuf = await blob.arrayBuffer();
+  const AudioCtx =
+    window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const decodeCtx = new AudioCtx();
+  let decoded: AudioBuffer;
+  try {
+    decoded = await decodeCtx.decodeAudioData(arrayBuf.slice(0));
+  } finally {
+    void decodeCtx.close().catch(() => undefined);
+  }
+
+  const targetRate = 16000;
+  const targetLen = Math.max(1, Math.ceil(decoded.duration * targetRate));
+  const offline = new OfflineAudioContext(1, targetLen, targetRate);
+  const src = offline.createBufferSource();
+  src.buffer = decoded;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+  const samples = rendered.getChannelData(0);
+
+  const wavBuf = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(wavBuf);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, targetRate, true);
+  view.setUint32(28, targetRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1) {
+    const s = Math.max(-1, Math.min(1, samples[i] ?? 0));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+
+  const bytes = new Uint8Array(wavBuf);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
 export function SpeakingPage() {
   const { progress, register } = useFarscaStore();
   const { toast } = useToast();
@@ -40,7 +136,11 @@ export function SpeakingPage() {
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
   const [eqLevels, setEqLevels] = useState<number[]>(() => Array(14).fill(4));
   const [isLooping, setIsLooping] = useState(false);
+  const [speechTest, setSpeechTest] = useState<SpeechTestState | null>(null);
   const loopTokenRef = useRef(0);
+  const testRecorderRef = useRef<MediaRecorder | null>(null);
+  const testStreamRef = useRef<MediaStream | null>(null);
+  const testTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -119,10 +219,112 @@ export function SpeakingPage() {
   const selectItem = (id: string) => {
     loopTokenRef.current += 1;
     setIsLooping(false);
+    setSpeechTest(null);
     setSelectedId(id);
     if (recordedUrl) {
       URL.revokeObjectURL(recordedUrl);
       setRecordedUrl(null);
+    }
+  };
+
+  const toggleSpeechTest = async () => {
+    if (speechTest?.status === "recording" && testRecorderRef.current) {
+      if (testTimerRef.current) {
+        clearTimeout(testTimerRef.current);
+        testTimerRef.current = null;
+      }
+      testRecorderRef.current.stop();
+      return;
+    }
+
+    if (!window.malikDesktop?.engine) {
+      toast({
+        variant: "warning",
+        title: "Canlı fa-IR analizi masaüstünde aktif",
+        description: "Telefonda 01 Dinle & 3x Tekrar ile çalışabilirsin."
+      });
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      testStreamRef.current = stream;
+      const testChunks: Blob[] = [];
+      const recorder = new MediaRecorder(stream);
+      testRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) testChunks.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        if (testTimerRef.current) {
+          clearTimeout(testTimerRef.current);
+          testTimerRef.current = null;
+        }
+        stream.getTracks().forEach((t) => t.stop());
+        if (testStreamRef.current === stream) testStreamRef.current = null;
+        testRecorderRef.current = null;
+
+        setSpeechTest({ status: "analyzing", text: "Farsça telaffuzun analiz ediliyor..." });
+        try {
+          const blob = new Blob(testChunks, { type: recorder.mimeType || "audio/webm" });
+          const wavBase64 = await encodeBlobToWav16kBase64(blob);
+          const res = await ecosystemServices.engine.call<{
+            transcript?: string;
+            alternatives?: string[];
+          }>({
+            engine: "speech",
+            action: "recognize",
+            payload: { wavBase64, lang: "fa-IR" },
+            timeoutMs: 15000
+          });
+
+          if (!res.ok || !res.data?.transcript) {
+            setSpeechTest({
+              status: "error",
+              text: res.error || "Ses algılanamadı, daha net söyleyip tekrar dene."
+            });
+            return;
+          }
+
+          const alts = res.data.alternatives?.length ? res.data.alternatives : [res.data.transcript];
+          const targetNorm = normalizePersianForMatch(current.fa);
+          let bestScore = 0;
+          let bestText = res.data.transcript;
+          for (const alt of alts) {
+            const score = similarityPercent(normalizePersianForMatch(alt), targetNorm);
+            if (score > bestScore) {
+              bestScore = score;
+              bestText = alt;
+            }
+          }
+
+          const status: SpeechTestState["status"] =
+            bestScore >= 85 ? "match" : bestScore >= 55 ? "close" : "miss";
+          setSpeechTest({ status, text: bestText, score: bestScore });
+          await farscaActions.recordStat("speaking");
+        } catch (err) {
+          setSpeechTest({
+            status: "error",
+            text: err instanceof Error ? err.message : "Ses analiz edilemedi."
+          });
+        }
+      };
+
+      recorder.start();
+      setSpeechTest({ status: "recording", text: "Dinleniyor... Farsça söyle, bitince Durdur'a bas." });
+      testTimerRef.current = setTimeout(() => {
+        if (testRecorderRef.current && testRecorderRef.current.state === "recording") {
+          testRecorderRef.current.stop();
+        }
+      }, 7000);
+    } catch {
+      toast({
+        variant: "warning",
+        title: "Mikrofon erişilemedi",
+        description: "Mikrofon izni verilmedi veya aygıt bulunamadı."
+      });
     }
   };
 
@@ -353,8 +555,8 @@ export function SpeakingPage() {
                 <div className="fa-wotd-title">{current.tr}</div>
               </div>
 
-              {/* Unified 2-Step Horizontal Studio Bar */}
-              <div className="fa-studio-steps is-two">
+              {/* Unified 3-Step Horizontal Studio Bar */}
+              <div className="fa-studio-steps">
                 {/* Step 1: Listen & Shadow Repeat */}
                 <div className="fa-studio-step">
                   <div className="fa-studio-step-head">
@@ -421,7 +623,71 @@ export function SpeakingPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Step 3: Real fa-IR Pronunciation Test */}
+                <div className="fa-studio-step">
+                  <div className="fa-studio-step-head">
+                    <div>
+                      <div className="fa-studio-step-num">03</div>
+                      <div className="fa-studio-step-title">fa-IR Test</div>
+                    </div>
+                    {speechTest && (
+                      <Badge
+                        variant={
+                          speechTest.status === "match"
+                            ? "success"
+                            : speechTest.status === "close"
+                              ? "warning"
+                              : speechTest.status === "miss" || speechTest.status === "error"
+                                ? "danger"
+                                : "accent"
+                        }
+                        dot
+                      >
+                        {speechTest.status === "match"
+                          ? `Eşleşti %${speechTest.score ?? 100}`
+                          : speechTest.status === "close"
+                            ? `Yakın %${speechTest.score ?? 70}`
+                            : speechTest.status === "miss"
+                              ? `Tekrar %${speechTest.score ?? 0}`
+                              : speechTest.status === "recording"
+                                ? "Dinleniyor"
+                                : speechTest.status === "analyzing"
+                                  ? "Analiz..."
+                                  : "Hata"}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="fa-actions" style={{ justifyContent: "flex-start" }}>
+                    <Button
+                      variant={speechTest?.status === "recording" ? "danger" : "secondary"}
+                      size="sm"
+                      loading={speechTest?.status === "analyzing"}
+                      leftIcon={
+                        speechTest?.status === "recording" ? <StopIcon size={12} /> : <MicIcon size={13} />
+                      }
+                      onClick={() => void toggleSpeechTest()}
+                    >
+                      {speechTest?.status === "recording" ? "Bitir & Analiz Et" : "Söyle & Test Et"}
+                    </Button>
+                  </div>
+                </div>
               </div>
+
+              {speechTest && speechTest.text && (
+                <div className="fa-studio-rec-bar">
+                  <span className="fa-note">
+                    {speechTest.status === "match" ||
+                    speechTest.status === "close" ||
+                    speechTest.status === "miss"
+                      ? "Algılanan:"
+                      : "Durum:"}
+                  </span>
+                  <span className="fa-text fa-sz-sm" lang="fa">
+                    {speechTest.text}
+                  </span>
+                </div>
+              )}
 
               {isRecording && (
                 <div className="fa-eq-bars" aria-label="Mikrofon seviyesi">
