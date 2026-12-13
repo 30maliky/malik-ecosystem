@@ -43,7 +43,12 @@ import {
 } from "./lib/updater";
 
 function getInitialTheme(): ThemeMode {
-  return window.malikDesktop?.initialTheme === "dark" ? "dark" : "light";
+  if (window.malikDesktop?.initialTheme === "dark") return "dark";
+  if (window.malikDesktop?.initialTheme === "light") return "light";
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
+    return "dark";
+  }
+  return "light";
 }
 
 function DesktopBrowserAuthBridge({ authState }: { authState: string }) {

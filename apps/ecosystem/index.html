@@ -8,9 +8,19 @@
     <link rel="icon" type="image/png" href="./logo-circle.png" />
     <link rel="apple-touch-icon" href="./logo-circle.png" />
     <title>Malik Ecosystem</title>
+    <style>
+      html[data-theme="dark"] { background: #141413; color-scheme: dark; }
+      html[data-theme="light"] { background: #f7f7f5; color-scheme: light; }
+    </style>
     <script>
       (function () {
-        var t = window.malikDesktop && window.malikDesktop.initialTheme === "dark" ? "dark" : "light";
+        var t = window.malikDesktop && window.malikDesktop.initialTheme === "dark"
+          ? "dark"
+          : window.malikDesktop && window.malikDesktop.initialTheme === "light"
+            ? "light"
+            : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
         document.documentElement.dataset.theme = t;
       })();
     </script>
