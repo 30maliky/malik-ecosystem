@@ -300,7 +300,7 @@ export function SpeakingPage() {
         }
       />
 
-      <div className="fa-grid-12">
+      <div className="fa-grid-12 fa-speaking-grid">
         {/* Full-Height Sticky Left Playlist Rail (zero bottom gap) */}
         <SectionCard
           className="fa-col-4 fa-rail-full"

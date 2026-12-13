@@ -24,12 +24,14 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
     dir: ""
   });
 
+  const isDesktop = ctx.runtime.kind === "desktop";
   const s = progress.settings;
   const weakCount = getWeakItems(progress, register).length;
 
   useEffect(() => {
+    if (!isDesktop) return;
     void ctx.services.tts.cacheInfo().then(setCacheInfo).catch(() => null);
-  }, [ctx.services.tts]);
+  }, [ctx.services.tts, isDesktop]);
 
   const handleClearMistakes = async () => {
     const ok = await confirm({
@@ -57,9 +59,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
   return (
     <div className="fa-page" data-fa-scale={s.persianFontScale}>
       <PageHeader
-        kicker="FARSÇA STÜDYOSU · TERCİHLER"
-        title="Stüdyo Ayarları"
-        description="Farsça metin ölçeği, İran Farsçası yapay zekâ sesi ve çalışma davranışları. Veritabanı, canlı klasör ve ilerleme sıfırlama Ekosistem Ayarları'ndan yönetilir."
+        kicker="AYARLAR · FARSÇA STÜDYOSU"
+        title="Farsça Stüdyosu Ayarları"
+        description="Farsça metin ölçeği, seslendirme hızı ve çalışma davranışları; tüm tercihler cihazların arasında eşitlenir."
       />
 
       <div className="fa-stack">
@@ -150,20 +152,22 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
                 />
               }
             />
-            <SettingsRow
-              label="Ses Önbelleği"
-              description={`${cacheInfo.count} adet çevrimdışı .mp3 telaffuz dosyası önbellekte.`}
-              control={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={cacheInfo.count === 0}
-                  onClick={() => void handleClearAudioCache()}
-                >
-                  Önbelleği Temizle
-                </Button>
-              }
-            />
+            {isDesktop && (
+              <SettingsRow
+                label="Ses Önbelleği"
+                description={`${cacheInfo.count} adet çevrimdışı .mp3 telaffuz dosyası önbellekte.`}
+                control={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={cacheInfo.count === 0}
+                    onClick={() => void handleClearAudioCache()}
+                  >
+                    Önbelleği Temizle
+                  </Button>
+                }
+              />
+            )}
           </SettingsList>
         </SectionCard>
 

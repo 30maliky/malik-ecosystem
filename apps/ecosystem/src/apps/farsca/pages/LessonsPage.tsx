@@ -45,17 +45,6 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
         kicker={`DERS ${lesson.number} · ${lesson.date}`}
         title={lesson.title}
         description={lesson.summary}
-        actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              farscaActions.queueSrsDeck(`lesson:${lesson.id}`);
-              ctx.navigate("srs");
-            }}
-          >
-            Dersi Tekrar Et
-          </Button>
-        }
       />
 
       <div className="fa-grid-12">
@@ -305,29 +294,35 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             </SectionCard>
           )}
 
-          <div className="fa-row-between">
-            {prevLesson ? (
-              <Button
-                variant="secondary"
-                leftIcon={<ArrowLeftIcon size={13} />}
-                onClick={() => selectLesson(prevLesson.id)}
-              >
-                Ders {prevLesson.number}: {prevLesson.title}
-              </Button>
-            ) : (
-              <span />
-            )}
-            {nextLesson ? (
-              <Button
-                variant="secondary"
-                rightIcon={<ArrowRightIcon size={13} />}
-                onClick={() => selectLesson(nextLesson.id)}
-              >
-                Ders {nextLesson.number}: {nextLesson.title}
-              </Button>
-            ) : (
-              <span />
-            )}
+          <div className="fa-lesson-footer">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<ArrowLeftIcon size={13} />}
+              disabled={!prevLesson}
+              onClick={() => prevLesson && selectLesson(prevLesson.id)}
+            >
+              Önceki Ders
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                farscaActions.queueSrsDeck(`lesson:${lesson.id}`);
+                ctx.navigate("srs");
+              }}
+            >
+              Dersi Tekrar Et
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              rightIcon={<ArrowRightIcon size={13} />}
+              disabled={!nextLesson}
+              onClick={() => nextLesson && selectLesson(nextLesson.id)}
+            >
+              Sonraki Ders
+            </Button>
           </div>
         </div>
       </div>

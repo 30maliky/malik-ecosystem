@@ -7,8 +7,7 @@ import {
   List,
   MessageSquare,
   Mic,
-  PenTool,
-  SlidersHorizontal
+  PenTool
 } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { FarscaLogo } from "./logo";
@@ -22,7 +21,6 @@ const loadPracticePage = () => import("./pages/PracticePage");
 const loadReaderPage = () => import("./pages/ReaderPage");
 const loadVerbsPage = () => import("./pages/VerbsPage");
 const loadSpeakingPage = () => import("./pages/SpeakingPage");
-const loadFarscaSettingsPage = () => import("./pages/FarscaSettingsPage");
 
 const DashboardPage = lazy(async () => ({ default: (await loadDashboardPage()).DashboardPage }));
 const LessonsPage = lazy(async () => ({ default: (await loadLessonsPage()).LessonsPage }));
@@ -32,7 +30,6 @@ const PracticePage = lazy(async () => ({ default: (await loadPracticePage()).Pra
 const ReaderPage = lazy(async () => ({ default: (await loadReaderPage()).ReaderPage }));
 const VerbsPage = lazy(async () => ({ default: (await loadVerbsPage()).VerbsPage }));
 const SpeakingPage = lazy(async () => ({ default: (await loadSpeakingPage()).SpeakingPage }));
-const FarscaSettingsPage = lazy(async () => ({ default: (await loadFarscaSettingsPage()).FarscaSettingsPage }));
 
 const farscaApp: EcosystemAppDefinition = {
   id: "farsca",
@@ -109,18 +106,6 @@ const farscaApp: EcosystemAppDefinition = {
           icon: <Mic size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
-    },
-    {
-      id: "studio",
-      label: "STÜDYO",
-      items: [
-        {
-          id: "studio-settings",
-          label: "Stüdyo Ayarları",
-          description: "Farsça yazı boyutu, Dilara/Farid sesi, hız ve ilerleme yedeği",
-          icon: <SlidersHorizontal size={16} strokeWidth={1.7} className="nav-icon" />
-        }
-      ]
     }
   ],
   preloadPages() {
@@ -132,8 +117,7 @@ const farscaApp: EcosystemAppDefinition = {
       loadPracticePage(),
       loadReaderPage(),
       loadVerbsPage(),
-      loadSpeakingPage(),
-      loadFarscaSettingsPage()
+      loadSpeakingPage()
     ]);
   },
   renderPage(routeId, ctx) {
@@ -152,8 +136,6 @@ const farscaApp: EcosystemAppDefinition = {
         return <VerbsPage />;
       case "speaking":
         return <SpeakingPage />;
-      case "studio-settings":
-        return <FarscaSettingsPage ctx={ctx} />;
       case "dashboard":
       default:
         return <DashboardPage ctx={ctx} />;

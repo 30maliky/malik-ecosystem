@@ -988,12 +988,6 @@ body {
     overflow-x: clip;
   }
 
-  .app-shell.sidebar-open {
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-  }
-
   .shell-sidebar {
     flex: 0 0 100%;
     width: 100%;
@@ -2206,8 +2200,8 @@ body {
   }
 
   .app-shell.sidebar-open {
-    height: 100dvh;
-    overflow: hidden;
+    /* Keep exact document flow & sticky topbar position — fixed drawer handles overlay */
+    touch-action: none;
   }
 
   /* Native fixed slide-over drawer (zero impact on main content width) */
@@ -2221,6 +2215,7 @@ body {
     background: color-mix(in srgb, var(--canvas) 76%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    overscroll-behavior: contain;
     transform: translateX(0);
     opacity: 1;
     transition:

@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
@@ -9,11 +9,13 @@ const loadAppearancePage = () => import("./pages/AppearancePage");
 const loadDatabasePage = () => import("./pages/DatabasePage");
 const loadSystemPage = () => import("./pages/SystemPage");
 const loadShortcutsPage = () => import("./pages/ShortcutsPage");
+const loadFarscaSettingsPage = () => import("../farsca/pages/FarscaSettingsPage");
 
 const AppearancePage = lazy(async () => ({ default: (await loadAppearancePage()).AppearancePage }));
 const DatabasePage = lazy(async () => ({ default: (await loadDatabasePage()).DatabasePage }));
 const SystemPage = lazy(async () => ({ default: (await loadSystemPage()).SystemPage }));
 const ShortcutsPage = lazy(async () => ({ default: (await loadShortcutsPage()).ShortcutsPage }));
+const FarscaSettingsPage = lazy(async () => ({ default: (await loadFarscaSettingsPage()).FarscaSettingsPage }));
 
 const isMobileRuntime = getClientRuntime().kind === "mobile";
 
@@ -27,6 +29,12 @@ const SETTINGS_NAV_SECTIONS: EcosystemNavSection[] = [
         label: "Genel & Görünüm",
         description: "Tema, başlangıç ekranı, geçiş animasyonları ve kenar çubuğu",
         icon: <SlidersHorizontal size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      {
+        id: "farsca",
+        label: "Farsça Stüdyosu",
+        description: "Yazı boyutu, seslendirme, hız ve çalışma tercihleri",
+        icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   },
@@ -80,11 +88,14 @@ const settingsApp: EcosystemAppDefinition = {
       loadAppearancePage(),
       loadDatabasePage(),
       loadSystemPage(),
-      loadShortcutsPage()
+      loadShortcutsPage(),
+      loadFarscaSettingsPage()
     ]);
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
+      case "farsca":
+        return <FarscaSettingsPage ctx={ctx} />;
       case "database":
         return <DatabasePage ctx={ctx} />;
       case "system":
