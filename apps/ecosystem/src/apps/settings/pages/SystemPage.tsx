@@ -155,35 +155,6 @@ export function SystemPage({ ctx }: SystemPageProps) {
         </div>
       </section>
       )}
-
-      {/* Registered Apps */}
-      <section className="stg-section" aria-label="Kayıtlı uygulamalar">
-        <div className="stg-section-head">
-          <div>
-            <h2 className="stg-section-title">Kayıtlı Uygulamalar</h2>
-            <p className="stg-section-desc">
-              <code>apps/*/manifest.tsx</code> üzerinden otomatik keşfedilen tüm modüller.
-            </p>
-          </div>
-        </div>
-
-        <div className="stg-app-list">
-          {apps.map((app) => (
-            <div key={app.id} className="stg-app-row">
-              <div className="stg-app-left">
-                <span className="stg-app-icon" aria-hidden="true">
-                  {app.icon}
-                </span>
-                <div className="stg-app-copy">
-                  <span className="stg-app-name">{app.name}</span>
-                  <span className="stg-app-desc">{app.description}</span>
-                </div>
-              </div>
-              <Badge variant="neutral">/{app.id}</Badge>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

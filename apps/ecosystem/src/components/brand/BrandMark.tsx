@@ -7,11 +7,10 @@ interface BrandMarkProps {
 }
 
 /**
- * Self-contained vector brand badge (black disc + accent "M").
- * No network / relative-path dependency, so it always renders crisply
- * on every route, platform and OTA bundle.
+ * Self-contained vector brand badge (black disc + crisp golden-ratio centered "M").
+ * Zero external file dependency — renders sharply on every route, platform, and OTA bundle.
  */
-export function BrandMark({ size = 32, className = "" }: BrandMarkProps) {
+export function BrandMark({ size = 36, className = "" }: BrandMarkProps) {
   return (
     <svg
       className={`brand-mark ${className}`.trim()}
@@ -21,8 +20,8 @@ export function BrandMark({ size = 32, className = "" }: BrandMarkProps) {
       role="img"
       aria-label="Malik Ecosystem"
     >
-      <circle cx="32" cy="32" r="31" fill="#000000" stroke="var(--border-strong)" strokeWidth="1" />
-      <g transform="translate(21.6 15.2) scale(0.0204)">
+      <circle cx="32" cy="32" r="30.75" fill="#000000" stroke="var(--border-strong)" strokeWidth="1.5" />
+      <g transform="translate(16.5 12.55) scale(0.038)">
         <path d={LOGO_MARK_PATH} fill="#FF9000" />
       </g>
     </svg>

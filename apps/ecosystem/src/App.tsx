@@ -83,7 +83,7 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
         <section className="panel auth-gate-card">
           <div className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <BrandMark size={32} className="auth-gate-logo" />
+              <BrandMark size={38} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
                 <span className="auth-gate-brand-sub">Masaüstü Oturumu</span>
@@ -135,7 +135,7 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
         <section className="panel auth-gate-card" aria-live="polite">
           <header className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <BrandMark size={32} className="auth-gate-logo" />
+              <BrandMark size={38} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
                 <span className="auth-gate-brand-sub">Otomatik Güncelleme</span>
