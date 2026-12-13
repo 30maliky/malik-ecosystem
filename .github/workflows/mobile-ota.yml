@@ -1,0 +1,84 @@
+name: Build Mobile OTA Bundle
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/ecosystem/**"
+      - "packages/shared/**"
+      - "packages/ui/**"
+      - "assets/brand/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-ota.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-ota-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish-ota:
+    name: Build & Publish Mobile OTA Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared, ui, and ecosystem bundles
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          export VITE_OTA_VERSION="0.1.0-${GITHUB_SHA::7}"
+          npm run build --workspace=@malik/shared
+          npm run build --workspace=@malik/ui
+          npm run build --workspace=@malik/ecosystem
+
+      - name: Package OTA ZIP bundle and manifest
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          OTA_VERSION="0.1.0-${SHORT_SHA}"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          (cd apps/ecosystem/dist && zip -qr ../../../malik-ota-bundle.zip .)
+          node -e '
+            const fs = require("fs");
+            const manifest = {
+              version: process.argv[1],
+              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/ota-latest/malik-ota-bundle.zip`,
+              releasedAt: new Date().toISOString(),
+              notes: process.argv[2]
+            };
+            fs.writeFileSync("ota-manifest.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
+          ' "$OTA_VERSION" "$COMMIT_MSG"
+
+      - name: Publish rolling ota-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          NOTES=$(printf 'Otomatik mobil OTA paketi.\n\n- **Sürüm:** `0.1.0-%s`\n- **Değişiklik:** %s\n- **Tarih:** %s' "$SHORT_SHA" "$COMMIT_MSG" "$BUILD_TIME")
+
+          if gh release view ota-latest >/dev/null 2>&1; then
+            gh release upload ota-latest malik-ota-bundle.zip ota-manifest.json --clobber
+            gh release edit ota-latest --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create ota-latest malik-ota-bundle.zip ota-manifest.json --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import type { MouseMacroConfig, MouseMacroStatus } from "@malik/shared";
 
 interface DesktopUpdateStatus {
   state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
@@ -17,14 +18,6 @@ const initialTheme = themeArg?.endsWith("dark") ? "dark" : "light";
 contextBridge.exposeInMainWorld("malikDesktop", {
   platform: process.platform,
   initialTheme,
-  auth: {
-    signInWithGoogleExternal: () =>
-      ipcRenderer.invoke("auth:googleExternal") as Promise<{
-        ok: boolean;
-        idToken?: string;
-        error?: string;
-      }>
-  },
   window: {
     setThemeOverlay: (theme: "light" | "dark") =>
       ipcRenderer.invoke("window:setThemeOverlay", theme) as Promise<void>,
@@ -222,66 +215,12 @@ contextBridge.exposeInMainWorld("malikDesktop", {
     }
   },
   macro: {
-    getStatus: () =>
-      ipcRenderer.invoke("macro:getStatus") as Promise<{
-        running: boolean;
-        macroActive: boolean;
-        config: {
-          toggleKey: string;
-          vKey: number;
-          minCps: number;
-          maxCps: number;
-          beepEnabled: boolean;
-        };
-        error?: string;
-      }>,
-    start: (config?: {
-      toggleKey?: string;
-      vKey?: number;
-      minCps?: number;
-      maxCps?: number;
-      beepEnabled?: boolean;
-    }) =>
-      ipcRenderer.invoke("macro:start", config) as Promise<{
-        running: boolean;
-        macroActive: boolean;
-        config: {
-          toggleKey: string;
-          vKey: number;
-          minCps: number;
-          maxCps: number;
-          beepEnabled: boolean;
-        };
-        error?: string;
-      }>,
-    stop: () =>
-      ipcRenderer.invoke("macro:stop") as Promise<{
-        running: boolean;
-        macroActive: boolean;
-        config: {
-          toggleKey: string;
-          vKey: number;
-          minCps: number;
-          maxCps: number;
-          beepEnabled: boolean;
-        };
-        error?: string;
-      }>,
-    onStatus: (
-      listener: (status: {
-        running: boolean;
-        macroActive: boolean;
-        config: {
-          toggleKey: string;
-          vKey: number;
-          minCps: number;
-          maxCps: number;
-          beepEnabled: boolean;
-        };
-        error?: string;
-      }) => void
-    ) => {
-      const handler = (_event: Electron.IpcRendererEvent, status: Parameters<typeof listener>[0]) => {
+    getStatus: () => ipcRenderer.invoke("macro:getStatus") as Promise<MouseMacroStatus>,
+    start: (config?: Partial<MouseMacroConfig>) =>
+      ipcRenderer.invoke("macro:start", config) as Promise<MouseMacroStatus>,
+    stop: () => ipcRenderer.invoke("macro:stop") as Promise<MouseMacroStatus>,
+    onStatus: (listener: (status: MouseMacroStatus) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: MouseMacroStatus) => {
         listener(status);
       };
       ipcRenderer.on("macro:status", handler);

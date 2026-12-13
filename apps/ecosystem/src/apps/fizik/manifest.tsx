@@ -1,4 +1,5 @@
 import { lazy, useMemo } from "react";
+import { BookOpen, CheckCircle2, HelpCircle, Home, Sigma } from "lucide-react";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
 import { FizikLogo } from "./logo";
 import { getGroupedUnits, isTopicCompleted, useFizikStore } from "./store";
@@ -23,14 +24,7 @@ const BASE_NAV_SECTIONS: EcosystemNavSection[] = [
         id: "dashboard",
         label: "Genel Bakış",
         description: "Ünite ilerlemesi, canlı senkron durumu ve zayıf soru tipleri",
-        icon: (
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-            <path
-              d="M3.5 9.2L10 3.8l6.5 5.4v6.8a1 1 0 01-1 1h-3.8v-4.4a1 1 0 00-1-1H9.3a1 1 0 00-1 1V17H4.5a1 1 0 01-1-1V9.2z"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )
+        icon: <Home size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   },
@@ -42,22 +36,13 @@ const BASE_NAV_SECTIONS: EcosystemNavSection[] = [
         id: "questions",
         label: "Soru Atölyesi",
         description: "Konu bazlı tüm soru tipleri, kademeli ipuçları ve adım adım KaTeX çözümler",
-        icon: (
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-            <circle cx="10" cy="10" r="7" />
-            <path d="M8.2 7.8a2 2 0 113.4 1.4c-.7.6-1.6 1-1.6 2.1M10 14h.01" strokeLinecap="round" />
-          </svg>
-        )
+        icon: <HelpCircle size={16} strokeWidth={1.7} className="nav-icon" />
       },
       {
         id: "formulas",
         label: "Formüller & SM-2",
         description: "Aranabilir formül ve birim tablosu ile aralıklı tekrar kartları",
-        icon: (
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-            <path d="M5 4.5h10M5 15.5h10M6.5 4.5l4.2 5.5-4.2 5.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )
+        icon: <Sigma size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   }
@@ -65,19 +50,9 @@ const BASE_NAV_SECTIONS: EcosystemNavSection[] = [
 
 function TopicIcon({ completed }: { completed: boolean }) {
   if (completed) {
-    return (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="nav-icon">
-        <circle cx="10" cy="10" r="6.8" />
-        <path d="M7.2 10.2l1.9 1.9 3.8-4.1" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
+    return <CheckCircle2 size={16} strokeWidth={1.75} className="nav-icon" />;
   }
-  return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-      <path d="M4.5 4h9.5a2 2 0 012 2v10H6.5a2 2 0 00-2 2V4z" strokeLinejoin="round" />
-      <path d="M4.5 16a2 2 0 012-2H16" strokeLinecap="round" />
-    </svg>
-  );
+  return <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />;
 }
 
 function useFizikNavSections(): EcosystemNavSection[] {

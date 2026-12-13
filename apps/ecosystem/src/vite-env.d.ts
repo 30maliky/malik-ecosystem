@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 declare const __APP_VERSION__: string;
+declare const __OTA_BUILD_VERSION__: string;
 
 
 interface ImportMetaEnv {
@@ -13,6 +14,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string;
   readonly VITE_DRIVE_ROOT_FOLDER_NAME?: string;
   readonly VITE_DRIVE_ROOT_FOLDER_ID?: string;
+  readonly VITE_OTA_MANIFEST_URL?: string;
 }
 
 interface ImportMeta {

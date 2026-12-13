@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Home, Settings, SlidersHorizontal } from "lucide-react";
+import { Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
@@ -45,35 +45,19 @@ const settingsApp: EcosystemAppDefinition = {
           id: "database",
           label: "Veritabanı & Yedekleme",
           description: "Yerel malik.db konumu, yedekleme ve uygulama kayıtları",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <ellipse cx="10" cy="5.5" rx="6" ry="2.5" />
-              <path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9" />
-              <path d="M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" />
-            </svg>
-          )
+          icon: <Database size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "system",
           label: "Sistem & Motorlar",
           description: "Python motoru, sürüm, istemci ve kayıtlı uygulamalar",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <rect x="4" y="4" width="12" height="12" rx="2" />
-              <path d="M8 8h4v4H8z" />
-            </svg>
-          )
+          icon: <Cpu size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "shortcuts",
           label: "Klavye Kısayolları",
           description: "Ekosistem ve uygulama içi tüm kısayol tuşları",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <rect x="2.8" y="5" width="14.4" height="10" rx="2" />
-              <path d="M5.8 8.5h1.4M9.3 8.5h1.4M12.8 8.5h1.4M6.5 11.8h7" strokeLinecap="round" />
-            </svg>
-          )
+          icon: <Keyboard size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     }

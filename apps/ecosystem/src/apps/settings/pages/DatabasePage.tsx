@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   DataTable,
+  Input,
   SettingsList,
   Switch,
   Textarea,
@@ -59,6 +60,9 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
   const [firebaseConfigInput, setFirebaseConfigInput] = useState("");
   const [cloudBusy, setCloudBusy] = useState(false);
   const [showConfigEditor, setShowConfigEditor] = useState(false);
+  const [showEmailLogin, setShowEmailLogin] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
 
   const loadAll = useCallback(async () => {
     const [info, drive, autoClose] = await Promise.all([
@@ -273,6 +277,24 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     }
   }
 
+  async function handleCloudEmailSignIn() {
+    if (!loginEmail.trim() || !loginPassword) return;
+    setCloudBusy(true);
+    const res = await cloudSync.signIn(loginEmail, loginPassword);
+    setCloudBusy(false);
+    if (res.ok) {
+      setLoginPassword("");
+      setShowEmailLogin(false);
+      toast({ title: "Giriş yapıldı, veriler eşitleniyor...", variant: "success" });
+    } else {
+      toast({
+        title: "E-posta ile giriş başarısız",
+        description: res.error,
+        variant: "danger"
+      });
+    }
+  }
+
   async function handleCloudSyncNow() {
     setCloudBusy(true);
     await cloudSync.syncNow();
@@ -449,6 +471,13 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                 >
                   Google ile Giriş Yap
                 </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowEmailLogin((prev) => !prev)}
+                >
+                  E-posta ile Giriş
+                </Button>
                 {cloudState.configSource !== "env" && (
                   <Button
                     variant="secondary"
@@ -459,6 +488,45 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                   </Button>
                 )}
               </div>
+              {showEmailLogin && (
+                <div style={{ display: "grid", gap: 8, maxWidth: 360 }}>
+                  <Input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="E-posta adresi"
+                    aria-label="Firebase giriş e-posta adresi"
+                  />
+                  <Input
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Şifre"
+                    aria-label="Firebase giriş şifresi"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void handleCloudEmailSignIn();
+                    }}
+                  />
+                  <div className="stg-actions">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={cloudBusy}
+                      disabled={!loginEmail.trim() || !loginPassword}
+                      onClick={() => void handleCloudEmailSignIn()}
+                    >
+                      Giriş Yap
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowEmailLogin(false)}
+                    >
+                      Kapat
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

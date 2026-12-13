@@ -1,10 +1,28 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
-import { Settings } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  Cloud,
+  CloudOff,
+  Database,
+  Keyboard,
+  LayoutGrid,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Search,
+  Settings,
+  Sun,
+  Terminal
+} from "lucide-react";
 import type { DatabaseInfo, EngineHealth, ThemeMode } from "@malik/shared";
 import { Badge, Tooltip } from "@malik/ui";
+import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
+import { isAppDisabledOnRuntime } from "../../core/registry";
 import { ecosystemServices } from "../../core/services";
 import { formatShortcutLabel, useShortcuts } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
+import { getClientRuntime } from "../../lib/runtime";
 import { APP_VERSION } from "../../lib/updater";
 
 interface HubViewProps {
@@ -48,10 +66,12 @@ function handleCardMouseLeave(event: MouseEvent<HTMLElement>) {
 function HubAppCard({
   app,
   shortcutIdx,
+  disabled,
   onSelectApp
 }: {
   app: EcosystemAppDefinition;
   shortcutIdx: number;
+  disabled: boolean;
   onSelectApp: (appId: string) => void;
 }) {
   const toolStatus = app.useToolStatus ? app.useToolStatus() : undefined;
@@ -60,40 +80,38 @@ function HubAppCard({
     <div className="hub-card-perspective">
       <button
         type="button"
-        className={`hub-card-3d${toolStatus?.active ? " is-tool-active" : ""}`}
-        onClick={() => onSelectApp(app.id)}
-        onMouseMove={handleCardMouseMove}
-        onMouseLeave={handleCardMouseLeave}
+        disabled={disabled}
+        aria-disabled={disabled}
+        className={`hub-card-3d${!disabled && toolStatus?.active ? " is-tool-active" : ""}${disabled ? " is-disabled" : ""}`}
+        onClick={() => {
+          if (!disabled) onSelectApp(app.id);
+        }}
+        onMouseMove={disabled ? undefined : handleCardMouseMove}
+        onMouseLeave={disabled ? undefined : handleCardMouseLeave}
       >
-        <span className="hub-card-sheen" aria-hidden="true" />
+        {!disabled && <span className="hub-card-sheen" aria-hidden="true" />}
 
         <div className="hub-card-top">
           <span className="hub-card-icon" aria-hidden="true">
             {app.icon}
           </span>
           <div className="hub-card-top-right">
-            {toolStatus?.active && toolStatus.label && (
-              <Badge variant="success" dot>
-                {toolStatus.label}
+            {disabled ? (
+              <Badge variant="neutral">
+                <Monitor size={11} strokeWidth={1.75} aria-hidden="true" />
+                Masaüstü
               </Badge>
+            ) : (
+              <>
+                {toolStatus?.active && toolStatus.label && (
+                  <Badge variant="success" dot>
+                    {toolStatus.label}
+                  </Badge>
+                )}
+                {shortcutIdx < 9 && <kbd className="ui-tooltip-kbd">Alt+{shortcutIdx + 1}</kbd>}
+                <ArrowRight size={14} strokeWidth={1.75} className="hub-card-arrow" aria-hidden="true" />
+              </>
             )}
-            {shortcutIdx < 9 && <kbd className="ui-tooltip-kbd">Alt+{shortcutIdx + 1}</kbd>}
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              width="14"
-              height="14"
-              className="hub-card-arrow"
-              aria-hidden="true"
-            >
-              <path
-                d="M3.5 8h9M9 4.5L12.5 8 9 11.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </div>
         </div>
 
@@ -102,7 +120,9 @@ function HubAppCard({
             <h2 className="hub-card-title">{app.name}</h2>
             {app.subtitle && <span className="hub-card-sub">{app.subtitle}</span>}
           </div>
-          <p className="hub-card-desc">{app.description}</p>
+          <p className="hub-card-desc">
+            {disabled ? `${app.description} (Yalnızca Masaüstü istemcisinde aktif)` : app.description}
+          </p>
         </div>
       </button>
     </div>
@@ -124,6 +144,8 @@ export function HubView({
   onOpenShortcuts
 }: HubViewProps) {
   const shortcuts = useShortcuts();
+  const runtime = useMemo(() => getClientRuntime(), []);
+  const cloud = useCloudSyncState();
   const [dbInfo, setDbInfo] = useState<DatabaseInfo | null>(null);
   const [engineHealth, setEngineHealth] = useState<EngineHealth | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -190,18 +212,7 @@ export function HubView({
           onClick={openCommandPalette}
           aria-label="Komut paletini aç"
         >
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.65"
-            width="14"
-            height="14"
-            aria-hidden="true"
-          >
-            <circle cx="9" cy="9" r="5.5" />
-            <path d="M13.5 13.5L17 17" strokeLinecap="round" />
-          </svg>
+          <Search size={14} strokeWidth={1.75} aria-hidden="true" />
           <span className="hub-cmd-placeholder">Uygulama, sayfa veya komut ara...</span>
           <kbd className="ui-tooltip-kbd">{formatShortcutLabel(shortcuts.commandPalette)}</kbd>
         </button>
@@ -214,12 +225,7 @@ export function HubView({
               onClick={() => onSelectApp("ui-kit")}
               aria-label="UI Kit"
             >
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="17" height="17">
-                <rect x="3" y="3" width="6" height="6" rx="1.4" />
-                <rect x="11" y="3" width="6" height="6" rx="1.4" />
-                <rect x="3" y="11" width="6" height="6" rx="1.4" />
-                <rect x="11" y="11" width="6" height="6" rx="1.4" />
-              </svg>
+              <LayoutGrid size={17} strokeWidth={1.7} aria-hidden="true" />
             </button>
           </Tooltip>
 
@@ -241,10 +247,7 @@ export function HubView({
               onClick={onOpenShortcuts}
               aria-label="Klavye Kısayolları"
             >
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="17" height="17">
-                <rect x="2.8" y="5" width="14.4" height="10" rx="2" />
-                <path d="M5.8 8.5h1.4M9.3 8.5h1.4M12.8 8.5h1.4M6.5 11.8h7" strokeLinecap="round" />
-              </svg>
+              <Keyboard size={17} strokeWidth={1.7} aria-hidden="true" />
             </button>
           </Tooltip>
 
@@ -260,17 +263,9 @@ export function HubView({
               aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
             >
               {theme === "light" ? (
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
-                  <circle cx="10" cy="10" r="3.5" />
-                  <path
-                    d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <Sun size={18} strokeWidth={1.7} aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
-                  <path d="M15.8 12.2A6.5 6.5 0 017.8 4.2a6.5 6.5 0 108 8z" strokeLinejoin="round" />
-                </svg>
+                <Moon size={18} strokeWidth={1.7} aria-hidden="true" />
               )}
             </button>
           </Tooltip>
@@ -291,6 +286,7 @@ export function HubView({
                   key={app.id}
                   app={app}
                   shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                  disabled={isAppDisabledOnRuntime(app, runtime)}
                   onSelectApp={onSelectApp}
                 />
               ))}
@@ -310,6 +306,7 @@ export function HubView({
                   key={app.id}
                   app={app}
                   shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                  disabled={isAppDisabledOnRuntime(app, runtime)}
                   onSelectApp={onSelectApp}
                 />
               ))}
@@ -324,17 +321,42 @@ export function HubView({
           <button
             type="button"
             className="hub-status-seg"
-            onClick={() => onSelectApp("settings", "database")}
+            onClick={() => {
+              if (cloud.status === "synced" || cloud.status === "error") {
+                void cloudSync.syncNow();
+              } else {
+                onSelectApp("settings", "database");
+              }
+            }}
           >
-            <span className={`hub-status-dot ${dbInfo ? "is-ok" : ""}`} aria-hidden="true" />
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" width="13" height="13" aria-hidden="true">
-              <ellipse cx="8" cy="4.2" rx="4.8" ry="1.9" />
-              <path d="M3.2 4.2v7.6c0 1.05 2.15 1.9 4.8 1.9s4.8-.85 4.8-1.9V4.2" />
-              <path d="M3.2 8c0 1.05 2.15 1.9 4.8 1.9s4.8-.85 4.8-1.9" />
-            </svg>
-            <span className="hub-status-key">malik.db</span>
+            <span
+              className={`hub-status-dot ${
+                cloud.status === "synced"
+                  ? "is-ok"
+                  : cloud.status === "syncing" || cloud.status === "connecting"
+                    ? "is-warn"
+                    : cloud.status === "error"
+                      ? "is-err"
+                      : ""
+              }`}
+              aria-hidden="true"
+            />
+            {cloud.status === "syncing" || cloud.status === "connecting" ? (
+              <RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />
+            ) : cloud.status === "synced" ? (
+              <Cloud size={13} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <CloudOff size={13} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span className="hub-status-key">Firebase</span>
             <span className="hub-status-val">
-              {dbInfo ? formatBytes(dbInfo.sizeBytes) : "Web"}
+              {cloud.status === "synced"
+                ? "Senkron"
+                : cloud.status === "syncing" || cloud.status === "connecting"
+                  ? "Eşitleniyor..."
+                  : cloud.status === "error"
+                    ? "Hata · Yenile"
+                    : "Giriş Yap"}
             </span>
           </button>
 
@@ -344,26 +366,31 @@ export function HubView({
               className="hub-status-seg"
               onClick={() => onSelectApp("settings", "database")}
             >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" width="13" height="13" aria-hidden="true">
-                <path d="M4.5 12.2h7.2a2.6 2.6 0 00.5-5.15A3.8 3.8 0 005 5.6a2.8 2.8 0 00-.5 6.6z" strokeLinejoin="round" />
-              </svg>
-              <span className="hub-status-key">{isDriveBackup ? "Google Drive" : "Yedek"}</span>
-              <span className="hub-status-val">
-                {backupTime ?? (dbInfo.backupDir ? "Bağlı" : "Seçilmedi")}
-              </span>
+              <Database size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span className="hub-status-key">Önbellek</span>
+              <span className="hub-status-val">{formatBytes(dbInfo.sizeBytes)}</span>
             </button>
           )}
 
-          {engineHealth && (
+          {dbInfo && dbInfo.backupDir && (
+            <button
+              type="button"
+              className="hub-status-seg"
+              onClick={() => onSelectApp("settings", "database")}
+            >
+              <Cloud size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span className="hub-status-key">{isDriveBackup ? "Google Drive" : "Yedek"}</span>
+              <span className="hub-status-val">{backupTime ?? "Bağlı"}</span>
+            </button>
+          )}
+
+          {runtime.kind === "desktop" && engineHealth && (
             <button
               type="button"
               className="hub-status-seg"
               onClick={() => onSelectApp("settings", "system")}
             >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" width="13" height="13" aria-hidden="true">
-                <rect x="2.5" y="3" width="11" height="10" rx="1.8" />
-                <path d="M5.2 6.4L7.2 8l-2 1.6M8.5 9.6h2.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Terminal size={13} strokeWidth={1.75} aria-hidden="true" />
               <span className="hub-status-key">Python</span>
               <span className={`hub-status-val ${engineHealth.pythonAvailable ? "is-accent" : ""}`}>
                 {engineHealth.pythonAvailable ? "Hazır" : "Pasif"}
@@ -374,10 +401,7 @@ export function HubView({
 
         <div className="hub-status-group is-right">
           <span className="hub-status-meta">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" width="12" height="12" aria-hidden="true">
-              <rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.8" />
-              <path d="M2.2 6.5h11.6M5.4 2v2.2M10.6 2v2.2" strokeLinecap="round" />
-            </svg>
+            <Calendar size={12} strokeWidth={1.75} aria-hidden="true" />
             <span>{fullDateLabel}</span>
             <span className="hub-status-sep" aria-hidden="true">·</span>
             <span className="hub-status-num">{timeOnlyLabel}</span>

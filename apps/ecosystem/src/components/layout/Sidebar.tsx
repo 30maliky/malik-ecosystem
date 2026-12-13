@@ -1,5 +1,5 @@
 import { type RefObject, useMemo } from "react";
-import { Home, Keyboard, Settings } from "lucide-react";
+import { Home, Keyboard, LayoutGrid, Settings } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -9,6 +9,7 @@ import {
   Tooltip,
   type DropdownMenuSection
 } from "@malik/ui";
+import { isAppDisabledOnRuntime } from "../../core/registry";
 import { formatShortcutLabel, useShortcuts } from "../../core/shortcuts";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
 import type { ClientRuntime } from "../../lib/runtime";
@@ -71,14 +72,7 @@ export function Sidebar({
         id: "ui-kit",
         label: "UI Kit",
         shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.openUiKit) : undefined,
-        icon: (
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" width="15" height="15">
-            <rect x="3" y="3" width="6" height="6" rx="1.4" />
-            <rect x="11" y="3" width="6" height="6" rx="1.4" />
-            <rect x="3" y="11" width="6" height="6" rx="1.4" />
-            <rect x="11" y="11" width="6" height="6" rx="1.4" />
-          </svg>
-        ),
+        icon: <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />,
         onSelect: () => onSelectApp("ui-kit")
       },
       {
@@ -110,14 +104,16 @@ export function Sidebar({
         label: "Uygulamalar",
         items: pageApps.map((item) => {
           const idx = hubApps.findIndex((h) => h.id === item.id);
+          const disabled = isAppDisabledOnRuntime(item, runtime);
           return {
             id: item.id,
-            label: item.name,
+            label: disabled ? `${item.name} (Masaüstü)` : item.name,
             icon: item.icon,
             active: item.id === app.id,
-            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            disabled,
+            shortcut: !disabled && idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
             onSelect: () => {
-              if (item.id !== app.id) onSelectApp(item.id);
+              if (!disabled && item.id !== app.id) onSelectApp(item.id);
             }
           };
         })
@@ -130,12 +126,16 @@ export function Sidebar({
         label: "Araçlar & Kod",
         items: toolApps.map((item) => {
           const idx = hubApps.findIndex((h) => h.id === item.id);
+          const disabled = isAppDisabledOnRuntime(item, runtime);
           return {
             id: item.id,
-            label: item.name,
+            label: disabled ? `${item.name} (Masaüstü)` : item.name,
             icon: item.icon,
-            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
-            onSelect: () => onSelectApp(item.id)
+            disabled,
+            shortcut: !disabled && idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            onSelect: () => {
+              if (!disabled) onSelectApp(item.id);
+            }
           };
         })
       });

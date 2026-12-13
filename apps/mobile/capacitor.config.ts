@@ -10,7 +10,6 @@ const config: CapacitorConfig = {
   webDir: "../ecosystem/dist",
   backgroundColor: "#141413",
   server: {
-    url: "https://malik-ecosystem.web.app",
     androidScheme: "https",
     cleartext: false
   },
@@ -18,6 +17,18 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false
+  },
+  plugins: {
+    CapacitorUpdater: {
+      autoUpdate: false,
+      statsUrl: "",
+      autoDeleteFailed: true,
+      autoDeletePrevious: true
+    },
+    FirebaseAuthentication: {
+      skipNativeAuth: false,
+      providers: ["google.com"]
+    }
   }
 };
 

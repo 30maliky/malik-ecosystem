@@ -1,3 +1,4 @@
+import { checkMobileOtaUpdate } from "./mobileOta";
 import type { ClientRuntime } from "./runtime";
 
 export const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.1.0";
@@ -77,6 +78,12 @@ export function registerPwaServiceWorker(onUpdateReady: () => void): void {
             }
           });
         });
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            void registration.update().catch(() => undefined);
+          }
+        });
       })
       .catch(() => undefined);
   });
@@ -114,6 +121,21 @@ export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateC
       return { status: "up-to-date", currentVersion: APP_VERSION };
     }
     return res.ok ? { status: "desktop-checking" } : { status: "offline" };
+  }
+
+  if (runtime.kind === "mobile") {
+    const ota = await checkMobileOtaUpdate();
+    if (ota.status === "ready") {
+      return {
+        status: "update-available",
+        version: ota.version,
+        notes: ota.notes
+      };
+    }
+    if (ota.status === "up-to-date") {
+      return { status: "up-to-date", currentVersion: ota.version };
+    }
+    return { status: "offline" };
   }
 
   if (runtime.kind === "web" && "serviceWorker" in navigator) {

@@ -18,7 +18,10 @@ import {
   doc,
   getDocs,
   getFirestore,
+  initializeFirestore,
   onSnapshot,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   setDoc,
   type Firestore,
   type Unsubscribe as FirestoreUnsubscribe
@@ -65,6 +68,7 @@ const SYNCABLE_PREFS = new Set([
 
 const PREF_FIREBASE_CONFIG = "firebase-config";
 const PREF_DEVICE_ID = "cloud-sync-device-id";
+const PREF_TIMESTAMPS = "cloud-pref-timestamps";
 
 let state: CloudSyncState = {
   configured: false,
@@ -80,6 +84,7 @@ let state: CloudSyncState = {
 
 const listeners = new Set<() => void>();
 let initialized = false;
+let lifecycleListenersBound = false;
 let firebaseApp: FirebaseApp | null = null;
 let firebaseAuth: Auth | null = null;
 let firestoreDb: Firestore | null = null;
@@ -88,7 +93,39 @@ let appDataUnsub: FirestoreUnsubscribe | null = null;
 let prefsUnsub: FirestoreUnsubscribe | null = null;
 let currentUser: User | null = null;
 let localDeviceId = "";
-let applyingRemote = false;
+let applyingRemoteDepth = 0;
+let lastResumeSyncAt = 0;
+
+interface PendingAppWrite {
+  appId: string;
+  key: string;
+  data?: unknown;
+  deleted?: boolean;
+  updatedAt: number;
+}
+
+const pendingAppWrites = new Map<string, PendingAppWrite>();
+const pendingPrefWrites = new Map<string, { value: unknown; updatedAt: number }>();
+
+async function withRemoteApply<T>(fn: () => Promise<T>): Promise<T> {
+  applyingRemoteDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    applyingRemoteDepth = Math.max(0, applyingRemoteDepth - 1);
+  }
+}
+
+async function readPrefTimestamps(): Promise<Record<string, number>> {
+  const saved = await localGetPref<Record<string, number>>(PREF_TIMESTAMPS);
+  return saved && typeof saved === "object" ? { ...saved } : {};
+}
+
+async function recordPrefTimestamp(key: string, ts: number): Promise<void> {
+  const map = await readPrefTimestamps();
+  map[key] = ts;
+  await localSetPref(PREF_TIMESTAMPS, map);
+}
 
 function emit() {
   for (const listener of listeners) {
@@ -321,9 +358,7 @@ async function performFullTwoWaySync(uid: string): Promise<void> {
       if (!local || remote.updatedAt > local.updatedAt + 1000) {
         try {
           const parsed = JSON.parse(remote.dataJson);
-          applyingRemote = true;
-          await localWriteAppData(remote.appId, remote.key, parsed);
-          applyingRemote = false;
+          await withRemoteApply(() => localWriteAppData(remote.appId, remote.key, parsed));
           window.dispatchEvent(
             new CustomEvent("malik:cloud-data-updated", {
               detail: { appId: remote.appId, key: remote.key }
@@ -331,7 +366,7 @@ async function performFullTwoWaySync(uid: string): Promise<void> {
           );
           syncedCount++;
         } catch {
-          applyingRemote = false;
+          // skip malformed remote payload
         }
       }
     }
@@ -354,39 +389,56 @@ async function performFullTwoWaySync(uid: string): Promise<void> {
       }
     }
 
-    // 3. Sync portable preferences
+    // 3. Sync portable preferences (timestamp-aware so offline edits are never clobbered)
     const prefsCol = collection(db, "users", uid, "prefs");
     const remotePrefsSnap = await getDocs(prefsCol);
-    const seenPrefs = new Set<string>();
+    const localPrefTimestamps = await readPrefTimestamps();
+    const remotePrefsMap = new Map<string, { valueJson: string; updatedAt: number }>();
 
     for (const docSnap of remotePrefsSnap.docs) {
       const d = docSnap.data() as { key?: string; valueJson?: string; updatedAt?: number };
       if (!d.key || !SYNCABLE_PREFS.has(d.key) || typeof d.valueJson !== "string") continue;
-      seenPrefs.add(d.key);
-      try {
-        const val = JSON.parse(d.valueJson);
-        applyingRemote = true;
-        await localSetPref(d.key, val);
-        applyingRemote = false;
-        window.dispatchEvent(
-          new CustomEvent("malik:cloud-pref-updated", { detail: { key: d.key, value: val } })
-        );
-      } catch {
-        applyingRemote = false;
+      remotePrefsMap.set(d.key, {
+        valueJson: d.valueJson,
+        updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0
+      });
+    }
+
+    let timestampsChanged = false;
+    for (const prefKey of SYNCABLE_PREFS) {
+      const remote = remotePrefsMap.get(prefKey);
+      const localTs = localPrefTimestamps[prefKey] ?? 0;
+
+      if (remote && (localTs === 0 || remote.updatedAt >= localTs)) {
+        try {
+          const val = JSON.parse(remote.valueJson);
+          await withRemoteApply(() => localSetPref(prefKey, val));
+          localPrefTimestamps[prefKey] = remote.updatedAt || Date.now();
+          timestampsChanged = true;
+          window.dispatchEvent(
+            new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
+          );
+        } catch {
+          // ignore malformed remote pref
+        }
+      } else {
+        const localVal = await localGetPref(prefKey);
+        if (localVal !== null) {
+          const ts = localTs || Date.now();
+          await setDoc(doc(db, "users", uid, "prefs", prefKey), {
+            key: prefKey,
+            valueJson: JSON.stringify(localVal),
+            updatedAt: ts,
+            deviceId
+          });
+          localPrefTimestamps[prefKey] = ts;
+          timestampsChanged = true;
+        }
       }
     }
 
-    for (const prefKey of SYNCABLE_PREFS) {
-      if (seenPrefs.has(prefKey)) continue;
-      const localVal = await localGetPref(prefKey);
-      if (localVal !== null) {
-        await setDoc(doc(db, "users", uid, "prefs", prefKey), {
-          key: prefKey,
-          valueJson: JSON.stringify(localVal),
-          updatedAt: Date.now(),
-          deviceId
-        });
-      }
+    if (timestampsChanged) {
+      await localSetPref(PREF_TIMESTAMPS, localPrefTimestamps);
     }
 
     setState({
@@ -424,9 +476,7 @@ function attachRealtimeListeners(uid: string) {
 
         if (change.type === "removed") {
           void (async () => {
-            applyingRemote = true;
-            await localDeleteAppData(d.appId!, d.key!);
-            applyingRemote = false;
+            await withRemoteApply(() => localDeleteAppData(d.appId!, d.key!));
             window.dispatchEvent(
               new CustomEvent("malik:cloud-data-updated", {
                 detail: { appId: d.appId, key: d.key, deleted: true }
@@ -437,9 +487,7 @@ function attachRealtimeListeners(uid: string) {
           void (async () => {
             try {
               const parsed = JSON.parse(d.dataJson!);
-              applyingRemote = true;
-              await localWriteAppData(d.appId!, d.key!, parsed);
-              applyingRemote = false;
+              await withRemoteApply(() => localWriteAppData(d.appId!, d.key!, parsed));
               setState({
                 status: "synced",
                 lastSyncedAt: new Date().toISOString(),
@@ -452,7 +500,7 @@ function attachRealtimeListeners(uid: string) {
                 })
               );
             } catch {
-              applyingRemote = false;
+              // ignore malformed payload
             }
           })();
         }
@@ -469,24 +517,91 @@ function attachRealtimeListeners(uid: string) {
   prefsUnsub = onSnapshot(collection(db, "users", uid, "prefs"), (snapshot) => {
     for (const change of snapshot.docChanges()) {
       if (change.type === "removed") continue;
-      const d = change.doc.data() as { key?: string; valueJson?: string; deviceId?: string };
+      const d = change.doc.data() as {
+        key?: string;
+        valueJson?: string;
+        updatedAt?: number;
+        deviceId?: string;
+      };
       if (!d.key || !SYNCABLE_PREFS.has(d.key) || typeof d.valueJson !== "string") continue;
       if (d.deviceId && d.deviceId === localDeviceId) continue;
 
       void (async () => {
         try {
           const val = JSON.parse(d.valueJson!);
-          applyingRemote = true;
-          await localSetPref(d.key!, val);
-          applyingRemote = false;
+          await withRemoteApply(() => localSetPref(d.key!, val));
+          await recordPrefTimestamp(d.key!, typeof d.updatedAt === "number" ? d.updatedAt : Date.now());
           window.dispatchEvent(
             new CustomEvent("malik:cloud-pref-updated", { detail: { key: d.key, value: val } })
           );
         } catch {
-          applyingRemote = false;
+          // ignore malformed payload
         }
       })();
     }
+  });
+}
+
+async function flushPendingWrites(): Promise<void> {
+  if (!currentUser || !firestoreDb) return;
+  const uid = currentUser.uid;
+  const db = firestoreDb;
+  const deviceId = await ensureDeviceId();
+
+  for (const [docId, entry] of Array.from(pendingAppWrites.entries())) {
+    try {
+      if (entry.deleted) {
+        await deleteDoc(doc(db, "users", uid, "appData", docId));
+      } else {
+        await setDoc(doc(db, "users", uid, "appData", docId), {
+          appId: entry.appId,
+          key: entry.key,
+          dataJson: JSON.stringify(entry.data),
+          updatedAt: entry.updatedAt,
+          deviceId
+        });
+      }
+      pendingAppWrites.delete(docId);
+    } catch {
+      // keep in queue for next online reconnect
+    }
+  }
+
+  for (const [prefKey, entry] of Array.from(pendingPrefWrites.entries())) {
+    try {
+      await setDoc(doc(db, "users", uid, "prefs", prefKey), {
+        key: prefKey,
+        valueJson: JSON.stringify(entry.value),
+        updatedAt: entry.updatedAt,
+        deviceId
+      });
+      pendingPrefWrites.delete(prefKey);
+    } catch {
+      // keep in queue for next online reconnect
+    }
+  }
+}
+
+function bindLifecycleSyncListeners(): void {
+  if (lifecycleListenersBound || typeof window === "undefined") return;
+  lifecycleListenersBound = true;
+
+  window.addEventListener("online", () => {
+    if (!currentUser || !firestoreDb) return;
+    void flushPendingWrites().then(() => {
+      if (currentUser) void performFullTwoWaySync(currentUser.uid);
+    });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (!currentUser || !firestoreDb) return;
+    const now = Date.now();
+    if (now - lastResumeSyncAt < 10_000) return;
+    lastResumeSyncAt = now;
+    void flushPendingWrites().then(() => {
+      if (currentUser) void performFullTwoWaySync(currentUser.uid);
+    });
   });
 }
 
@@ -497,7 +612,14 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
   try {
     firebaseApp = initializeApp(config, `malik-sync-${Date.now()}`);
     firebaseAuth = getAuth(firebaseApp);
-    firestoreDb = getFirestore(firebaseApp);
+    try {
+      firestoreDb = initializeFirestore(firebaseApp, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch {
+      firestoreDb = getFirestore(firebaseApp);
+    }
+    bindLifecycleSyncListeners();
 
     setState({
       configured: true,
@@ -527,11 +649,13 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
         error: null
       });
 
-      void performFullTwoWaySync(user.uid).then(() => {
-        if (currentUser?.uid === user.uid) {
-          attachRealtimeListeners(user.uid);
-        }
-      });
+      void flushPendingWrites()
+        .then(() => performFullTwoWaySync(user.uid))
+        .then(() => {
+          if (currentUser?.uid === user.uid) {
+            attachRealtimeListeners(user.uid);
+          }
+        });
     });
   } catch (err) {
     setState({
@@ -625,100 +749,25 @@ export const cloudSync = {
           Capacitor?: {
             isNativePlatform?: () => boolean;
             Plugins?: {
-              Browser?: {
-                open: (opts: { url: string }) => Promise<void>;
-                close: () => Promise<void>;
-              };
-              App?: {
-                addListener: (
-                  event: "appUrlOpen",
-                  cb: (data: { url: string }) => void
-                ) => { remove: () => Promise<void> | void } | Promise<{ remove: () => Promise<void> | void }>;
+              FirebaseAuthentication?: {
+                signInWithGoogle: () => Promise<{ credential?: { idToken?: string } }>;
+                signOut: () => Promise<void>;
               };
             };
           };
         }
       ).Capacitor;
       if (cap?.isNativePlatform?.()) {
-        const browserPlugin = cap.Plugins?.Browser;
-        const appPlugin = cap.Plugins?.App;
-        if (!browserPlugin || !appPlugin) {
-          throw new Error("Mobil tarayıcı giriş eklentileri (Browser/App) bu APK derlemesinde bulunamadı.");
+        const nativeAuth = cap.Plugins?.FirebaseAuthentication;
+        if (!nativeAuth) {
+          throw new Error("Native FirebaseAuthentication eklentisi bu APK derlemesinde bulunamadı.");
         }
-
-        const nonce =
-          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-        const idToken = await new Promise<string>((resolve, reject) => {
-          let settled = false;
-          let listenerHandle: { remove: () => Promise<void> | void } | null = null;
-          const cleanup = () => {
-            if (listenerHandle) {
-              void Promise.resolve(listenerHandle.remove()).catch(() => undefined);
-              listenerHandle = null;
-            }
-          };
-
-          const timer = window.setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            reject(new Error("Tarayıcı girişi zaman aşımına uğradı."));
-          }, 180_000);
-
-          void Promise.resolve(
-            appPlugin.addListener("appUrlOpen", (data) => {
-              if (settled || !data?.url) return;
-              if (!data.url.startsWith("com.malik.ecosystem://auth")) return;
-              try {
-                const parsed = new URL(data.url);
-                const returnedState = parsed.searchParams.get("state");
-                const returnedToken = parsed.searchParams.get("id_token");
-                const returnedError = parsed.searchParams.get("error");
-                if (returnedState !== nonce) return;
-
-                settled = true;
-                window.clearTimeout(timer);
-                cleanup();
-                void browserPlugin.close().catch(() => undefined);
-
-                if (returnedToken) {
-                  resolve(returnedToken);
-                } else {
-                  reject(new Error(returnedError || "Google kimlik belirteci alınamadı."));
-                }
-              } catch {
-                // ignore malformed deep links
-              }
-            })
-          )
-            .then((handle) => {
-              listenerHandle = handle;
-              const authUrl = `https://malik-ecosystem.web.app/?mobile_auth_state=${encodeURIComponent(nonce)}`;
-              return browserPlugin.open({ url: authUrl });
-            })
-            .catch((err) => {
-              if (settled) return;
-              settled = true;
-              window.clearTimeout(timer);
-              cleanup();
-              reject(err instanceof Error ? err : new Error("Tarayıcı açılamadı."));
-            });
-        });
-
+        const result = await nativeAuth.signInWithGoogle();
+        const idToken = result.credential?.idToken;
+        if (!idToken) {
+          throw new Error("Google girişinden kimlik belirteci (idToken) alınamadı.");
+        }
         const credential = GoogleAuthProvider.credential(idToken);
-        await signInWithCredential(firebaseAuth, credential);
-        return { ok: true };
-      }
-
-      if (window.malikDesktop?.auth?.signInWithGoogleExternal) {
-        const res = await window.malikDesktop.auth.signInWithGoogleExternal();
-        if (!res.ok || !res.idToken) {
-          throw new Error(res.error || "Tarayıcı üzerinden Google girişi tamamlanamadı.");
-        }
-        const credential = GoogleAuthProvider.credential(res.idToken);
         await signInWithCredential(firebaseAuth, credential);
         return { ok: true };
       }
@@ -738,65 +787,6 @@ export const cloudSync = {
       const msg = err instanceof Error ? err.message : "Google ile giriş başarısız.";
       setState({ status: "signed_out", error: msg });
       return { ok: false, error: msg };
-    }
-  },
-
-  async completeMobileExternalAuth(
-    authState: string
-  ): Promise<{ ok: boolean; error?: string }> {
-    await initCloudSync();
-    if (!firebaseAuth) {
-      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
-    }
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const result = await signInWithPopup(firebaseAuth, provider);
-      const cred = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = cred?.idToken;
-      if (!idToken) {
-        throw new Error("Google kimlik belirteci (idToken) alınamadı.");
-      }
-      const deepLink = `com.malik.ecosystem://auth?state=${encodeURIComponent(authState)}&id_token=${encodeURIComponent(idToken)}`;
-      window.location.href = deepLink;
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : "Google girişi başarısız." };
-    }
-  },
-
-  async completeDesktopExternalAuth(
-    port: string,
-    authState: string
-  ): Promise<{ ok: boolean; error?: string }> {
-    await initCloudSync();
-    if (!firebaseAuth) {
-      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
-    }
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const result = await signInWithPopup(firebaseAuth, provider);
-      const cred = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = cred?.idToken;
-      if (!idToken) {
-        throw new Error("Google kimlik belirteci (idToken) alınamadı.");
-      }
-      const numericPort = Number(port);
-      if (!Number.isInteger(numericPort) || numericPort < 1024 || numericPort > 65535) {
-        throw new Error("Geçersiz yerel port.");
-      }
-      const resp = await fetch(`http://localhost:${numericPort}/__desktop_auth_callback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state: authState, idToken })
-      });
-      if (!resp.ok) {
-        throw new Error("Masaüstü uygulamasına kimlik bilgisi iletilemedi.");
-      }
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : "Google girişi başarısız." };
     }
   },
 
@@ -846,10 +836,17 @@ export const cloudSync = {
   },
 
   notifyLocalAppDataWrite(appId: string, key: string, data: unknown): void {
-    if (applyingRemote || !currentUser || !firestoreDb) return;
+    if (applyingRemoteDepth > 0) return;
+    const docId = makeAppDataDocId(appId, key);
+    const updatedAt = Date.now();
+
+    if (!currentUser || !firestoreDb) {
+      pendingAppWrites.set(docId, { appId, key, data, updatedAt });
+      return;
+    }
+
     const uid = currentUser.uid;
     const db = firestoreDb;
-    const docId = makeAppDataDocId(appId, key);
 
     void (async () => {
       try {
@@ -858,15 +855,17 @@ export const cloudSync = {
           appId,
           key,
           dataJson: JSON.stringify(data),
-          updatedAt: Date.now(),
+          updatedAt,
           deviceId
         });
+        pendingAppWrites.delete(docId);
         setState({
           status: "synced",
           lastSyncedAt: new Date().toISOString(),
           error: null
         });
       } catch (err) {
+        pendingAppWrites.set(docId, { appId, key, data, updatedAt });
         setState({
           status: "error",
           error: err instanceof Error ? err.message : "Bulut kaydı başarısız."
@@ -876,16 +875,37 @@ export const cloudSync = {
   },
 
   notifyLocalAppDataDelete(appId: string, key: string): void {
-    if (applyingRemote || !currentUser || !firestoreDb) return;
+    if (applyingRemoteDepth > 0) return;
+    const docId = makeAppDataDocId(appId, key);
+    const updatedAt = Date.now();
+
+    if (!currentUser || !firestoreDb) {
+      pendingAppWrites.set(docId, { appId, key, deleted: true, updatedAt });
+      return;
+    }
+
     const uid = currentUser.uid;
     const db = firestoreDb;
-    const docId = makeAppDataDocId(appId, key);
 
-    void deleteDoc(doc(db, "users", uid, "appData", docId)).catch(() => undefined);
+    void deleteDoc(doc(db, "users", uid, "appData", docId))
+      .then(() => {
+        pendingAppWrites.delete(docId);
+      })
+      .catch(() => {
+        pendingAppWrites.set(docId, { appId, key, deleted: true, updatedAt });
+      });
   },
 
   notifyLocalPrefWrite(key: string, value: unknown): void {
-    if (applyingRemote || !currentUser || !firestoreDb || !SYNCABLE_PREFS.has(key)) return;
+    if (applyingRemoteDepth > 0 || !SYNCABLE_PREFS.has(key)) return;
+    const updatedAt = Date.now();
+    void recordPrefTimestamp(key, updatedAt);
+
+    if (!currentUser || !firestoreDb) {
+      pendingPrefWrites.set(key, { value, updatedAt });
+      return;
+    }
+
     const uid = currentUser.uid;
     const db = firestoreDb;
 
@@ -895,11 +915,12 @@ export const cloudSync = {
         await setDoc(doc(db, "users", uid, "prefs", key), {
           key,
           valueJson: JSON.stringify(value),
-          updatedAt: Date.now(),
+          updatedAt,
           deviceId
         });
+        pendingPrefWrites.delete(key);
       } catch {
-        // non-blocking preference sync
+        pendingPrefWrites.set(key, { value, updatedAt });
       }
     })();
   }

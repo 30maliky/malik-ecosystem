@@ -1208,6 +1208,24 @@ body {
   border-color: color-mix(in srgb, var(--success) 48%, var(--border));
 }
 
+.hub-card-3d.is-disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: var(--surface);
+  border-style: dashed;
+  transform: none !important;
+}
+
+.hub-card-3d.is-disabled:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.hub-card-3d.is-disabled:hover .hub-card-icon {
+  border-color: var(--border);
+  transform: none;
+}
+
 /* Fixed 3-Column Desktop 3D App Grid (2-col tablet, 1-col mobile) */
 .hub-apps-grid {
   display: grid;
@@ -1440,6 +1458,14 @@ body {
 
 .hub-status-dot.is-ok {
   background: var(--success);
+}
+
+.hub-status-dot.is-warn {
+  background: var(--accent);
+}
+
+.hub-status-dot.is-err {
+  background: var(--danger);
 }
 
 .hub-status-key {

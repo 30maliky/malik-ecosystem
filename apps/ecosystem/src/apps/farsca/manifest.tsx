@@ -1,4 +1,15 @@
 import { lazy } from "react";
+import {
+  BookOpen,
+  Cog,
+  Home,
+  Layers,
+  List,
+  MessageSquare,
+  Mic,
+  PenTool,
+  SlidersHorizontal
+} from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { FarscaLogo } from "./logo";
 import "./farsca.css";
@@ -41,14 +52,7 @@ const farscaApp: EcosystemAppDefinition = {
           id: "dashboard",
           label: "Genel Bakış",
           description: "İlerlemen, tekrar bekleyen kartların ve zayıf noktaların",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path
-                d="M3.5 9.2L10 3.8l6.5 5.4v6.8a1 1 0 01-1 1h-3.8v-4.4a1 1 0 00-1-1H9.3a1 1 0 00-1 1V17H4.5a1 1 0 01-1-1V9.2z"
-                strokeLinejoin="round"
-              />
-            </svg>
-          )
+          icon: <Home size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     },
@@ -60,32 +64,19 @@ const farscaApp: EcosystemAppDefinition = {
           id: "lessons",
           label: "Ders Defteri",
           description: "Birbiriyle bağlantılı dersler, dilbilgisi kuralları ve kelimeler",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M4.5 4h9.5a2 2 0 012 2v10H6.5a2 2 0 00-2 2V4z" strokeLinejoin="round" />
-              <path d="M4.5 16a2 2 0 012-2H16" strokeLinecap="round" />
-            </svg>
-          )
+          icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "alphabet",
           label: "Harf & Yazım",
           description: "32 harflik Fars alfabesi, 4 yazılış formu ve çizim tahtası",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M13.8 3.6l2.6 2.6-8.6 8.6-3.6 1 1-3.6 8.6-8.6z" strokeLinejoin="round" />
-            </svg>
-          )
+          icon: <PenTool size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "vocab",
           label: "Sözlük",
           description: "Öğrendiğin tüm Farsça kelimeler, kategoriler ve SM-2 durumu",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M4 5.5h12M4 10h12M4 14.5h8" strokeLinecap="round" />
-            </svg>
-          )
+          icon: <List size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     },
@@ -97,44 +88,25 @@ const farscaApp: EcosystemAppDefinition = {
           id: "srs",
           label: "Alıştırmalar",
           description: "SM-2 akıllı tekrar kartları ve 6 etkileşimli test modu",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M10 3.5l7 3.8-7 3.8-7-3.8 7-3.8z" strokeLinejoin="round" />
-              <path d="M3 10.6l7 3.8 7-3.8M3 13.8l7 3.8 7-3.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )
+          icon: <Layers size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "reader",
           label: "Okuma & Diyalog",
           description: "Tıklanabilir kelimeler ve sesli mini Farsça diyaloglar",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M4 5a1.5 1.5 0 011.5-1.5h9A1.5 1.5 0 0116 5v7a1.5 1.5 0 01-1.5 1.5H9l-3.5 3v-3H5.5A1.5 1.5 0 014 12V5z" strokeLinejoin="round" />
-            </svg>
-          )
+          icon: <MessageSquare size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "verbs",
           label: "Fiil Makinesi",
           description: "Kitap dili ve günlük konuşma karşılaştırmalı fiil çekimleri",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <circle cx="10" cy="10" r="3" />
-              <path d="M10 3.5v2M10 14.5v2M3.5 10h2M14.5 10h2M5.4 5.4l1.4 1.4M13.2 13.2l1.4 1.4M14.6 5.4l-1.4 1.4M6.8 13.2l-1.4 1.4" strokeLinecap="round" />
-            </svg>
-          )
+          icon: <Cog size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "speaking",
           label: "Konuşma Stüdyosu",
           description: "Orijinal telaffuzu dinle, sesini kaydet, kıyasla ve fa-IR ile test et",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <rect x="7" y="3" width="6" height="9" rx="3" />
-              <path d="M4.5 9.8a5.5 5.5 0 0011 0M10 15.3V18M7.5 18h5" strokeLinecap="round" />
-            </svg>
-          )
+          icon: <Mic size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     },
@@ -146,13 +118,7 @@ const farscaApp: EcosystemAppDefinition = {
           id: "studio-settings",
           label: "Stüdyo Ayarları",
           description: "Farsça yazı boyutu, Dilara/Farid sesi, hız ve ilerleme yedeği",
-          icon: (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" className="nav-icon">
-              <path d="M4 6h12M4 14h12" strokeLinecap="round" />
-              <circle cx="8" cy="6" r="2" />
-              <circle cx="13" cy="14" r="2" />
-            </svg>
-          )
+          icon: <SlidersHorizontal size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     }

@@ -247,7 +247,11 @@ export function setPreference(key: string, value: unknown): void {
 }
 
 function readAppData<T = unknown>(appId: string, key: string): T | null {
-  const hdb = ensureHubDb(appId);
+  const safeId = sanitizeAppId(appId);
+  const target = getHubDbPath(safeId);
+  if (!hubDbs.has(safeId) && !fs.existsSync(target)) return null;
+
+  const hdb = ensureHubDb(safeId);
   if (!hdb) return null;
   const stmt = hdb.prepare("SELECT value_json FROM hub_data WHERE key = ?");
   try {
@@ -382,7 +386,7 @@ function getDatabaseInfo() {
   };
 }
 
-function copyDirRecursive(src: string, dest: string, skipDirs = new Set(["audio-cache"])): void {
+function copyDirRecursive(src: string, dest: string, skipDirs = new Set(["audio-cache", "tmp"])): void {
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {

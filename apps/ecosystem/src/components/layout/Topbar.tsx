@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { Moon, PanelLeft, Sun } from "lucide-react";
 import type { ThemeMode } from "@malik/shared";
 import { Tooltip } from "@malik/ui";
 import { useShortcuts } from "../../core/shortcuts";
@@ -41,10 +42,7 @@ export function Topbar({
             onClick={onToggleSidebar}
             aria-label={sidebarOpen ? "Kenar çubuğunu gizle" : "Kenar çubuğunu göster"}
           >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
-              <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
-              <path d="M7.5 3.5v13" />
-            </svg>
+            <PanelLeft size={18} strokeWidth={1.7} aria-hidden="true" />
           </button>
         </Tooltip>
       </div>
@@ -66,17 +64,9 @@ export function Topbar({
             aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
           >
             {theme === "light" ? (
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
-                <circle cx="10" cy="10" r="3.5" />
-                <path
-                  d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <Sun size={18} strokeWidth={1.7} aria-hidden="true" />
             ) : (
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
-                <path d="M15.8 12.2A6.5 6.5 0 017.8 4.2a6.5 6.5 0 108 8z" strokeLinejoin="round" />
-              </svg>
+              <Moon size={18} strokeWidth={1.7} aria-hidden="true" />
             )}
           </button>
         </Tooltip>
