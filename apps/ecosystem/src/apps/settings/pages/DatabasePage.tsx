@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { DatabaseInfo } from "@malik/shared";
 import {
   Badge,
   Button,
   DataTable,
-  SettingsList,
-  Switch,
-  Textarea,
   Tooltip,
   useConfirm,
   useToast,
   type DataTableColumn
 } from "@malik/ui";
-import { Cloud, CloudOff, FolderOpen, LogOut, RefreshCw, RotateCw } from "lucide-react";
+import { Cloud, FolderOpen, LogOut, RefreshCw, RotateCw } from "lucide-react";
 import { cloudSync, useCloudSyncState } from "../../../core/cloudSync";
 import { curriculum as farscaCurriculum, farscaActions, useFarscaStore } from "../../farsca/store";
 import { fizikActions, useFizikStore } from "../../fizik/store";
@@ -42,36 +38,14 @@ function formatBytes(bytes: number): string {
 export function DatabasePage({ ctx }: DatabasePageProps) {
   const { toast } = useToast();
   const confirm = useConfirm();
-  const [dbInfo, setDbInfo] = useState<DatabaseInfo | null>(null);
-  const [driveInfo, setDriveInfo] = useState<{
-    found: boolean;
-    rootPath: string | null;
-    suggestedBackupDir: string | null;
-  }>({ found: false, rootPath: null, suggestedBackupDir: null });
-  const [autoBackupOnClose, setAutoBackupOnClose] = useState(false);
+  const isDesktop = ctx.runtime.kind === "desktop";
   const [rows, setRows] = useState<StorageRow[]>([]);
-  const [backingUp, setBackingUp] = useState(false);
-  const [connectingDrive, setConnectingDrive] = useState(false);
-  const [restoring, setRestoring] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
   const fizikState = useFizikStore();
   const farscaState = useFarscaStore();
   const cloudState = useCloudSyncState();
-  const [firebaseConfigInput, setFirebaseConfigInput] = useState("");
-  const [cloudBusy, setCloudBusy] = useState(false);
-  const [showConfigEditor, setShowConfigEditor] = useState(false);
 
   const loadAll = useCallback(async () => {
-    const [info, drive, autoClose] = await Promise.all([
-      ctx.services.db.info().catch(() => null),
-      ctx.services.db
-        .detectGoogleDrive()
-        .catch(() => ({ found: false, rootPath: null, suggestedBackupDir: null })),
-      ctx.services.db.getPref<boolean>("auto-backup-on-close").catch(() => null)
-    ]);
-    setDbInfo(info);
-    setDriveInfo(drive);
-    if (typeof autoClose === "boolean") setAutoBackupOnClose(autoClose);
-
     const apps = getAllApps();
     const collected: StorageRow[] = [];
     for (const app of apps) {
@@ -88,7 +62,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
       }
     }
     setRows(collected);
-  }, [ctx.services.db, ctx.services.storage]);
+  }, [ctx.services.storage]);
 
   useEffect(() => {
     void loadAll();
@@ -97,33 +71,28 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     return () => window.removeEventListener("malik:cloud-data-updated", onCloudUpdate);
   }, [loadAll]);
 
-  const liveWorkspaces = useMemo(() => {
+  const hubs = useMemo(() => {
     const fizikTopics = Object.values(fizikState.topics);
     const fizikQuestions = fizikTopics.reduce((acc, t) => acc + (t.questions?.length || 0), 0);
     const fizikFormulas = fizikTopics.reduce((acc, t) => acc + (t.formulas?.length || 0), 0);
-    const baseDir = dbInfo?.dbPath ? dbInfo.dbPath.replace(/[\\/][^\\/]+$/, "") : "";
-    const farscaPath = farscaState.curriculumPath || (baseDir ? `${baseDir}\\hubs\\farsca\\curriculum.json` : "");
 
     return [
       {
         id: "fizik",
         name: "Fizik Stüdyosu",
         tag: "PHYS 121",
-        path: fizikState.rootDir || (baseDir ? `${baseDir}\\hubs\\fizik` : "Documents/MalikEcosystem/hubs/fizik"),
+        path: fizikState.rootDir,
         stats: `${fizikState.index.units.length} ünite · ${fizikTopics.length} konu · ${fizikQuestions} soru · ${fizikFormulas} formül`,
-        lastUpdated: fizikState.lastLiveUpdateAt
-          ? new Date(fizikState.lastLiveUpdateAt).toLocaleTimeString("tr-TR")
-          : null,
         onOpenFolder: () => void fizikActions.openWorkspaceFolder(),
         onReload: async () => {
           await fizikActions.reloadWorkspace();
-          toast({ variant: "info", title: "Fizik çalışma alanı yenilendi" });
+          toast({ variant: "info", title: "Fizik içeriği yenilendi" });
         },
         onResetProgress: async () => {
           const ok = await confirm({
             title: "Fizik çalışma ilerlemesi sıfırlansın mı?",
             description:
-              "Çözülen sorular ve SM-2 formül tekrar geçmişi tamamen sıfırlanır. Konu anlatımları, animasyonlar ve sorular silinmez.",
+              "Çözülen sorular ve SM-2 formül tekrar geçmişi buluttaki hesabından da silinir. Konu anlatımları ve sorular silinmez.",
             confirmLabel: "İlerlemeyi Sıfırla",
             danger: true
           });
@@ -137,11 +106,12 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         id: "farsca",
         name: "Farsça Stüdyosu",
         tag: "Müfredat",
-        path: farscaPath || "Documents/MalikEcosystem/hubs/farsca/curriculum.json",
+        path: farscaState.curriculumPath,
         stats: `${farscaCurriculum.lessons.length} ders · ${farscaCurriculum.words.length} kelime · ${farscaCurriculum.dialogues.length} diyalog`,
-        lastUpdated: null,
         onOpenFolder: () => {
-          const folder = farscaPath ? farscaPath.replace(/[\\/][^\\/]+$/, "") : baseDir;
+          const folder = farscaState.curriculumPath
+            ? farscaState.curriculumPath.replace(/[\\/][^\\/]+$/, "")
+            : "";
           if (folder) void ctx.services.dialog.openPath(folder);
         },
         onReload: async () => {
@@ -156,7 +126,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           const ok = await confirm({
             title: "Farsça çalışma ilerlemesi sıfırlansın mı?",
             description:
-              "SRS kart geçmişi, seri, istatistikler ve tamamlanan ders kayıtları sıfırlanır. Müfredat dosyası ve ses tercihlerin korunur.",
+              "SRS kart geçmişi, seri, istatistikler ve tamamlanan ders kayıtları buluttaki hesabından da silinir. Müfredat ve ses tercihlerin korunur.",
             confirmLabel: "İlerlemeyi Sıfırla",
             danger: true
           });
@@ -167,96 +137,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         }
       }
     ];
-  }, [fizikState, farscaState.curriculumPath, farscaState.curriculumVersion, dbInfo?.dbPath, ctx.services.dialog, confirm, loadAll, toast]);
-
-  const isDriveConnected = Boolean(
-    dbInfo?.backupDir &&
-      ((driveInfo.rootPath &&
-        dbInfo.backupDir.toLocaleLowerCase("tr-TR").startsWith(driveInfo.rootPath.toLocaleLowerCase("tr-TR"))) ||
-        /drive'ım|my drive|google drive/i.test(dbInfo.backupDir))
-  );
-  const hasBackupDir = Boolean(dbInfo?.backupDir);
-
-  async function handleConnectGoogleDrive() {
-    setConnectingDrive(true);
-    const res = await ctx.services.db.connectGoogleDrive();
-    setConnectingDrive(false);
-
-    if (res.ok && res.filePath) {
-      await loadAll();
-      toast({
-        title: "Google Drive bağlandı ve ilk yedek alındı",
-        description: res.filePath,
-        variant: "success"
-      });
-    } else {
-      toast({
-        title: "Google Drive bağlanamadı",
-        description: res.error ?? "Google Drive klasörü algılanamadı; manuel klasör seçebilirsin.",
-        variant: "warning"
-      });
-    }
-  }
-
-  async function handlePickBackupDir() {
-    const res = await ctx.services.db.pickBackupDir();
-    if (res.changed && res.path) {
-      await loadAll();
-      toast({
-        title: "Yedekleme klasörü güncellendi",
-        description: res.path,
-        variant: "success"
-      });
-    }
-  }
-
-  async function handleBackupNow() {
-    setBackingUp(true);
-    const res = await ctx.services.db.backupNow();
-    setBackingUp(false);
-
-    if (res.ok && res.filePath) {
-      await loadAll();
-      toast({
-        title: "Veritabanı yedeklendi",
-        description: res.filePath,
-        variant: "success"
-      });
-    } else if (res.error && res.error !== "Yedekleme iptal edildi.") {
-      toast({
-        title: "Yedekleme başarısız",
-        description: res.error,
-        variant: "danger"
-      });
-    }
-  }
-
-  async function handleToggleAutoBackup(next: boolean) {
-    setAutoBackupOnClose(next);
-    await ctx.services.db.setPref("auto-backup-on-close", next);
-    toast({
-      title: next ? "Kapanışta otomatik yedekleme açıldı" : "Otomatik yedekleme kapatıldı",
-      variant: "info",
-      durationMs: 2000
-    });
-  }
-
-  async function handleSaveFirebaseConfig() {
-    setCloudBusy(true);
-    const res = await cloudSync.saveConfig(firebaseConfigInput);
-    setCloudBusy(false);
-    if (res.ok) {
-      setFirebaseConfigInput("");
-      setShowConfigEditor(false);
-      toast({ title: "Firebase yapılandırması kaydedildi", variant: "success" });
-    } else {
-      toast({
-        title: "Geçersiz Firebase yapılandırması",
-        description: res.error,
-        variant: "danger"
-      });
-    }
-  }
+  }, [fizikState, farscaState.curriculumPath, ctx.services.dialog, confirm, loadAll, toast]);
 
   async function handleCloudGoogleSignIn() {
     setCloudBusy(true);
@@ -265,11 +146,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     if (res.ok) {
       toast({ title: "Google ile giriş yapıldı, veriler eşitleniyor...", variant: "success" });
     } else {
-      toast({
-        title: "Google ile giriş başarısız",
-        description: res.error,
-        variant: "danger"
-      });
+      toast({ title: "Google ile giriş başarısız", description: res.error, variant: "danger" });
     }
   }
 
@@ -282,38 +159,15 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
   }
 
   async function handleCloudSignOut() {
-    await cloudSync.signOut();
-    toast({ title: "Firebase oturumu kapatıldı", variant: "info" });
-  }
-
-  async function handleRestoreBackup() {
     const ok = await confirm({
-      title: "Yedekten geri yüklensin mi?",
-      description:
-        "Seçeceğin .db dosyası mevcut malik.db veritabanının üzerine yazılacak ve uygulama yeniden yüklenecek.",
-      confirmLabel: "Dosya Seç ve Geri Yükle",
+      title: "Oturum kapatılsın mı?",
+      description: "Çıkış yaptığında ekosisteme tekrar Google ile giriş yapman gerekir. Bulut verilerin silinmez.",
+      confirmLabel: "Çıkış Yap",
       danger: true
     });
     if (!ok) return;
-
-    setRestoring(true);
-    const res = await ctx.services.db.restoreBackup();
-    setRestoring(false);
-
-    if (res.ok) {
-      toast({
-        title: "Veritabanı geri yüklendi",
-        description: "Değişiklikleri uygulamak için sayfa yenileniyor...",
-        variant: "success"
-      });
-      setTimeout(() => window.location.reload(), 650);
-    } else if (!res.canceled) {
-      toast({
-        title: "Geri yükleme başarısız",
-        description: res.error ?? "Geçersiz dosya.",
-        variant: "danger"
-      });
-    }
+    await cloudSync.signOut();
+    toast({ title: "Oturum kapatıldı", variant: "info" });
   }
 
   const columns = useMemo<DataTableColumn<StorageRow>[]>(
@@ -344,57 +198,54 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     []
   );
 
+  const statusVariant =
+    cloudState.status === "synced"
+      ? "success"
+      : cloudState.status === "syncing" || cloudState.status === "connecting"
+        ? "accent"
+        : cloudState.status === "error"
+          ? "danger"
+          : "neutral";
+
+  const statusLabel =
+    cloudState.status === "synced"
+      ? "Bağlı & Senkron"
+      : cloudState.status === "syncing"
+        ? "Eşitleniyor..."
+        : cloudState.status === "connecting"
+          ? "Bağlanıyor..."
+          : cloudState.status === "signed_out"
+            ? "Giriş Bekleniyor"
+            : cloudState.status === "error"
+              ? "Bağlantı Hatası"
+              : "Yapılandırılmadı";
+
   return (
     <div className="stg-page">
       <header className="stg-head">
         <div className="stg-head-copy">
-          <span className="stg-kicker">AYARLAR · BULUT &amp; VERİ KATMANI</span>
-          <h1 className="stg-title">Firebase Bulut &amp; Veriler</h1>
+          <span className="stg-kicker">AYARLAR · HESAP &amp; BULUT</span>
+          <h1 className="stg-title">Hesap &amp; Bulut</h1>
           <p className="stg-lead">
             Tüm verilerin Firebase Firestore üzerinde (<code>users/&lt;uid&gt;/hubs</code> ve{" "}
-            <code>settings/ecosystem</code>) düzenli olarak saklanır; telefon ve bilgisayar arasında
-            gerçek zamanlı eşitlenir.
+            <code>settings/ecosystem</code>) saklanır; telefon ve bilgisayar arasında gerçek
+            zamanlı eşitlenir.
           </p>
         </div>
-        <Badge variant={cloudState.status === "synced" ? "success" : "accent"} dot>
-          {cloudState.status === "synced" ? "Firebase Aktif" : "Bulut Bağlantısı"}
+        <Badge variant={statusVariant} dot>
+          {statusLabel}
         </Badge>
       </header>
 
-      {/* Firebase Cloud Sync (Desktop SQLite <-> Mobile IndexedDB) */}
-      <section className="stg-section" aria-label="Firebase bulut senkronizasyonu">
+      {/* Google Account & Firestore Sync */}
+      <section className="stg-section" aria-label="Google hesabı ve bulut eşitleme">
         <div className="stg-section-head">
           <div>
-            <h2 className="stg-section-title">Bulut Senkronizasyonu (Firebase Firestore)</h2>
+            <h2 className="stg-section-title">Google Hesabı</h2>
             <p className="stg-section-desc">
-              Masaüstü (SQLite) ve Mobil (Android) arasında Farsça, Fizik ilerlemesi ve tercihleri
-              gerçek zamanlı iki yönlü eşitler. İnternet yokken yerel veritabanı kesintisiz çalışır.
+              Giriş yalnızca Google hesabınla yapılır ve cihazda kalıcı olarak saklanır.
             </p>
           </div>
-          <Badge
-            variant={
-              cloudState.status === "synced"
-                ? "success"
-                : cloudState.status === "syncing" || cloudState.status === "connecting"
-                  ? "accent"
-                  : cloudState.status === "error"
-                    ? "danger"
-                    : "neutral"
-            }
-            dot
-          >
-            {cloudState.status === "synced"
-              ? "Bağlı & Senkron"
-              : cloudState.status === "syncing"
-                ? "Eşitleniyor..."
-                : cloudState.status === "connecting"
-                  ? "Bağlanıyor..."
-                  : cloudState.status === "signed_out"
-                    ? "Giriş Bekleniyor"
-                    : cloudState.status === "error"
-                      ? "Bağlantı Hatası"
-                      : "Yapılandırılmadı"}
-          </Badge>
         </div>
 
         <div className="stg-body">
@@ -404,71 +255,11 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
             </div>
           )}
 
-          {(!cloudState.configured || showConfigEditor) && (
-            <div style={{ display: "grid", gap: 10 }}>
-              <Textarea
-                rows={5}
-                value={firebaseConfigInput}
-                onChange={(e) => setFirebaseConfigInput(e.target.value)}
-                placeholder={'Firebase Console → Project Settings → Web app içindeki firebaseConfig nesnesini buraya yapıştır:\n{\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n}'}
-                aria-label="Firebase yapılandırması"
-              />
-              <div className="stg-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={cloudBusy}
-                  leftIcon={<Cloud size={14} strokeWidth={1.8} />}
-                  onClick={() => void handleSaveFirebaseConfig()}
-                >
-                  Yapılandırmayı Kaydet
-                </Button>
-                {cloudState.configured && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowConfigEditor(false)}
-                  >
-                    Vazgeç
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {cloudState.configured && !showConfigEditor && !cloudState.userUid && (
+          {cloudState.userUid ? (
             <div style={{ display: "grid", gap: 10 }}>
               <div className="stg-path-box">
-                Proje: <strong>{cloudState.projectId}</strong>{" "}
-                ({cloudState.configSource === "env" ? "Derleme içi yapılandırma" : "Yerel yapılandırma"})
-              </div>
-              <div className="stg-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={cloudBusy}
-                  leftIcon={<Cloud size={14} strokeWidth={1.8} />}
-                  onClick={() => void handleCloudGoogleSignIn()}
-                >
-                  Google ile Giriş Yap
-                </Button>
-                {cloudState.configSource !== "env" && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowConfigEditor(true)}
-                  >
-                    Yapılandırmayı Değiştir
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {cloudState.configured && cloudState.userUid && (
-            <div style={{ display: "grid", gap: 10 }}>
-              <div className="stg-path-box">
-                Hesap: <strong>{cloudState.userEmail}</strong> · Proje: <strong>{cloudState.projectId}</strong>
+                Hesap: <strong>{cloudState.userEmail}</strong> · Proje:{" "}
+                <strong>{cloudState.projectId}</strong>
                 {cloudState.lastSyncedAt
                   ? ` · Son eşitleme: ${new Date(cloudState.lastSyncedAt).toLocaleString("tr-TR")}`
                   : ""}
@@ -491,189 +282,94 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                 >
                   Çıkış Yap
                 </Button>
-                {cloudState.configSource !== "env" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<CloudOff size={14} strokeWidth={1.8} />}
-                    onClick={() => void cloudSync.clearConfig()}
-                  >
-                    Yapılandırmayı Kaldır
-                  </Button>
-                )}
               </div>
+            </div>
+          ) : (
+            <div className="stg-actions">
+              <Button
+                variant="primary"
+                size="sm"
+                loading={cloudBusy}
+                leftIcon={<Cloud size={14} strokeWidth={1.8} />}
+                onClick={() => void handleCloudGoogleSignIn()}
+              >
+                Google ile Giriş Yap
+              </Button>
             </div>
           )}
         </div>
       </section>
 
-      {/* Google Drive Sync & Backup (Desktop only) */}
-      {ctx.runtime.kind === "desktop" && (
-      <section className="stg-section" aria-label="Google Drive yedekleme">
+      {/* Hub content & progress management (all platforms) */}
+      <section className="stg-section" aria-label="Hub içerikleri ve ilerleme">
         <div className="stg-section-head">
           <div>
-            <h2 className="stg-section-title">Google Drive Yedekleme &amp; Geri Yükleme</h2>
+            <h2 className="stg-section-title">Hub İçerikleri &amp; İlerleme</h2>
             <p className="stg-section-desc">
-              {driveInfo.found
-                ? `Google Drive algılandı (${driveInfo.rootPath}) — doğrudan senkron klasörüne tarihli .db yedeği alır.`
-                : "Google Drive for Desktop yüklüyse otomatik algılanır; dilersen herhangi bir klasörü manuel seçebilirsin."}
-            </p>
-          </div>
-          <Badge
-            variant={
-              isDriveConnected || hasBackupDir
-                ? "success"
-                : driveInfo.found
-                  ? "accent"
-                  : "neutral"
-            }
-            dot
-          >
-            {isDriveConnected
-              ? "Google Drive Bağlı"
-              : hasBackupDir
-                ? "Klasör Bağlı"
-                : driveInfo.found
-                  ? "Drive Algılandı"
-                  : "Klasör Seçilmedi"}
-          </Badge>
-        </div>
-
-        <div className="stg-body">
-          <div className="stg-path-box">
-            {dbInfo?.backupDir
-              ? `${dbInfo.backupDir}${dbInfo.lastBackupAt ? ` · Son yedek: ${new Date(dbInfo.lastBackupAt).toLocaleString("tr-TR")}` : ""}`
-              : driveInfo.suggestedBackupDir
-                ? `Önerilen Google Drive yolu: ${driveInfo.suggestedBackupDir}`
-                : "Henüz yedekleme klasörü seçilmedi."}
-          </div>
-
-          <div className="stg-actions">
-            {driveInfo.found && !isDriveConnected && (
-              <Button
-                variant="primary"
-                size="sm"
-                loading={connectingDrive}
-                disabled={!dbInfo}
-                onClick={() => void handleConnectGoogleDrive()}
-              >
-                Google Drive'a Bağla &amp; Yedekle
-              </Button>
-            )}
-            <Button
-              variant={isDriveConnected || !driveInfo.found ? "primary" : "secondary"}
-              size="sm"
-              loading={backingUp}
-              disabled={!dbInfo}
-              onClick={() => void handleBackupNow()}
-            >
-              Şimdi Yedekle
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!dbInfo}
-              onClick={() => void handlePickBackupDir()}
-            >
-              Klasör Seç
-            </Button>
-            {dbInfo?.backupDir && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  if (dbInfo.backupDir) void ctx.services.dialog.openPath(dbInfo.backupDir);
-                }}
-              >
-                Yedek Klasörünü Aç
-              </Button>
-            )}
-            <Button
-              variant="danger"
-              size="sm"
-              loading={restoring}
-              disabled={!dbInfo}
-              onClick={() => void handleRestoreBackup()}
-            >
-              Yedekten Geri Yükle (.db)
-            </Button>
-          </div>
-
-          <SettingsList>
-            <Switch
-              checked={autoBackupOnClose}
-              disabled={!dbInfo || !dbInfo.backupDir}
-              onChange={(v) => void handleToggleAutoBackup(v)}
-              label="Kapanışta Otomatik Yedekle"
-              description="Uygulama her kapandığında seçili Google Drive / yedek klasörüne güncel bir .db kopyası bırakır."
-            />
-          </SettingsList>
-        </div>
-      </section>
-      )}
-
-      {/* Live Hub Workspaces (fs.watch Sync — Desktop only) */}
-      {ctx.runtime.kind === "desktop" && (
-      <section className="stg-section" aria-label="Canlı Hub çalışma alanları">
-        <div className="stg-section-head">
-          <div>
-            <h2 className="stg-section-title">Canlı Hub Çalışma Alanları</h2>
-            <p className="stg-section-desc">
-              Antigravity veya dış araçlarla senkronize çalışan yerel klasörler — dosya değiştiğinde
-              ilgili hub anında güncellenir.
+              {isDesktop
+                ? "Yerel hub klasörleri değiştiğinde içerik anında güncellenir; ilerlemen buluta yazılır."
+                : "İçerikler uygulamayla birlikte güncellenir; ilerlemen buluttan anlık eşitlenir."}
             </p>
           </div>
           <Badge variant="success" dot>
-            {liveWorkspaces.length} Hub Aktif
+            {hubs.length} Hub
           </Badge>
         </div>
 
         <div className="stg-body">
           <div className="sys-shortcut-list">
-            {liveWorkspaces.map((ws) => (
-              <div key={ws.id} className="sys-shortcut-row">
+            {hubs.map((hub) => (
+              <div key={hub.id} className="sys-shortcut-row">
                 <div className="sys-shortcut-copy" style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <strong>{ws.name}</strong>
-                    <Badge variant="accent">{ws.tag}</Badge>
-                    <Badge variant="success" dot>
-                      Canlı İzleme Aktif
-                    </Badge>
-                    {ws.lastUpdated && (
-                      <Badge variant="neutral">Son güncelleme: {ws.lastUpdated}</Badge>
-                    )}
+                    <strong>{hub.name}</strong>
+                    <Badge variant="accent">{hub.tag}</Badge>
                   </div>
-                  <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", fontSize: "0.73rem" }}>
-                    {ws.path}
-                  </span>
-                  <span>{ws.stats}</span>
+                  {isDesktop && hub.path && (
+                    <span
+                      style={{
+                        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                        fontSize: "0.73rem",
+                        wordBreak: "break-all"
+                      }}
+                    >
+                      {hub.path}
+                    </span>
+                  )}
+                  <span>{hub.stats}</span>
                 </div>
 
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<FolderOpen size={14} strokeWidth={1.8} />}
-                    onClick={ws.onOpenFolder}
-                  >
-                    Klasörü Aç
-                  </Button>
-                  <Tooltip content="Çalışma alanını yenile" placement="top">
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    flexShrink: 0,
+                    flexWrap: "wrap"
+                  }}
+                >
+                  {isDesktop && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<FolderOpen size={14} strokeWidth={1.8} />}
+                      onClick={hub.onOpenFolder}
+                    >
+                      Klasörü Aç
+                    </Button>
+                  )}
+                  <Tooltip content="İçeriği yenile" placement="top">
                     <Button
                       variant="secondary"
                       size="sm"
                       iconOnly
-                      aria-label={`${ws.name} yenile`}
-                      onClick={() => void ws.onReload()}
+                      aria-label={`${hub.name} yenile`}
+                      onClick={() => void hub.onReload()}
                     >
                       <RotateCw size={14} strokeWidth={1.8} />
                     </Button>
                   </Tooltip>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => void ws.onResetProgress()}
-                  >
+                  <Button variant="danger" size="sm" onClick={() => void hub.onResetProgress()}>
                     İlerlemeyi Sıfırla
                   </Button>
                 </div>
@@ -682,68 +378,14 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
           </div>
         </div>
       </section>
-      )}
 
-      {/* Local Offline Cache Info (Desktop only) */}
-      {ctx.runtime.kind === "desktop" && (
-      <section className="stg-section" aria-label="Yerel SQLite önbelleği">
+      {/* Cloud records table */}
+      <section className="stg-section" aria-label="Bulut veri kayıtları">
         <div className="stg-section-head">
           <div>
-            <h2 className="stg-section-title">Ekosistem &amp; Hub Veritabanları</h2>
+            <h2 className="stg-section-title">Bulut Veri Kayıtları</h2>
             <p className="stg-section-desc">
-              Ekosistem tercihleri <code>malik.db</code> içinde, her Hub&apos;ın veritabanı ve canlı
-              içeriği kendi <code>hubs/&lt;hub&gt;/</code> klasöründe izole saklanır.
-            </p>
-          </div>
-          {dbInfo && <Badge variant="neutral">malik.db · {formatBytes(dbInfo.sizeBytes)}</Badge>}
-        </div>
-
-        <div className="stg-body">
-          <div className="stg-path-box">
-            {dbInfo
-              ? dbInfo.dbPath
-              : "Yalnızca Masaüstü (Electron) istemcisinde yerel SQLite dosyaları aktiftir."}
-          </div>
-
-          {dbInfo?.hubDbs && dbInfo.hubDbs.length > 0 && (
-            <div className="sys-shortcut-list">
-              {dbInfo.hubDbs.map((h) => (
-                <div key={h.appId} className="sys-shortcut-row">
-                  <div className="sys-shortcut-copy">
-                    <strong>hubs/{h.appId}/{h.appId}.db</strong>
-                    <span>{h.dbPath}</span>
-                  </div>
-                  <Badge variant="accent">{formatBytes(h.sizeBytes)}</Badge>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="stg-actions">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!dbInfo}
-              onClick={() => {
-                if (!dbInfo) return;
-                const folder = dbInfo.dbPath.replace(/[\\/][^\\/]+$/, "");
-                void ctx.services.dialog.openPath(folder);
-              }}
-            >
-              Veritabanı Klasörünü Aç
-            </Button>
-          </div>
-        </div>
-      </section>
-      )}
-
-      {/* App Data Table */}
-      <section className="stg-section" aria-label="Uygulama veri kayıtları">
-        <div className="stg-section-head">
-          <div>
-            <h2 className="stg-section-title">Uygulama Veri Kayıtları</h2>
-            <p className="stg-section-desc">
-              Tüm Hub veritabanlarında (<code>hubs/*.db</code>) saklanan kayıtlar.
+              Firestore&apos;da hub bazında ayrılmış olarak saklanan tüm kayıtların listesi.
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => void loadAll()}>
@@ -770,7 +412,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
                 onClick={async () => {
                   const ok = await confirm({
                     title: `${selected.length} veri kaydı silinsin mi?`,
-                    description: "Seçili anahtarlar yerel SQLite veritabanından kalıcı olarak silinir.",
+                    description: "Seçili anahtarlar buluttan ve tüm cihazlardan kalıcı olarak silinir.",
                     confirmLabel: "Kalıcı Olarak Sil",
                     danger: true
                   });

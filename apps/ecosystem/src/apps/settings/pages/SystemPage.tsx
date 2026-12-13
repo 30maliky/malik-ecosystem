@@ -3,7 +3,8 @@ import type { EngineHealth } from "@malik/shared";
 import { Badge, Button, useToast } from "@malik/ui";
 import { getAllApps } from "../../../core/registry";
 import type { AppRuntimeContext } from "../../../core/types";
-import { APP_VERSION } from "../../../lib/updater";
+import { APP_VERSION, checkForAppUpdate } from "../../../lib/updater";
+import { getActiveAppVersion } from "../../../lib/mobileOta";
 import "../settings.css";
 
 interface SystemPageProps {
@@ -13,9 +14,31 @@ interface SystemPageProps {
 export function SystemPage({ ctx }: SystemPageProps) {
   const { toast } = useToast();
   const isDesktop = ctx.runtime.kind === "desktop";
+  const [version, setVersion] = useState(APP_VERSION);
+  const [checking, setChecking] = useState(false);
   const [health, setHealth] = useState<EngineHealth | null>(null);
   const [pinging, setPinging] = useState(false);
   const apps = getAllApps();
+
+  useEffect(() => {
+    if (ctx.runtime.kind !== "mobile") return;
+    void getActiveAppVersion().then(setVersion);
+  }, [ctx.runtime.kind]);
+
+  async function handleCheckUpdate() {
+    setChecking(true);
+    const res = await checkForAppUpdate(ctx.runtime);
+    setChecking(false);
+    if (res.status === "up-to-date") {
+      toast({ title: "Uygulama güncel", description: `Sürüm ${res.currentVersion}`, variant: "success" });
+    } else if (res.status === "update-available") {
+      toast({ title: "Yeni sürüm bulundu", description: res.version, variant: "info" });
+    } else if (res.status === "desktop-checking") {
+      toast({ title: "Güncellemeler kontrol ediliyor", description: "Yeni sürüm varsa arka planda indirilecek.", variant: "info" });
+    } else {
+      toast({ title: "Güncelleme sunucusuna ulaşılamadı", description: "İnternet bağlantını kontrol et.", variant: "warning" });
+    }
+  }
 
   useEffect(() => {
     if (!isDesktop) return;
@@ -65,7 +88,7 @@ export function SystemPage({ ctx }: SystemPageProps) {
         <div className="stg-kv-grid">
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Ekosistem Sürümü</span>
-            <span className="stg-kv-val">v{APP_VERSION}</span>
+            <span className="stg-kv-val">{version.startsWith("0.1.0-") ? version : `v${version}`}</span>
           </div>
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Aktif İstemci</span>
@@ -75,6 +98,22 @@ export function SystemPage({ ctx }: SystemPageProps) {
             <span className="stg-kv-label">Kayıtlı Uygulama</span>
             <span className="stg-kv-val">{apps.length} modül</span>
           </div>
+        </div>
+      </section>
+
+      <section className="stg-section" aria-label="Güncelleme">
+        <div className="stg-section-head">
+          <div>
+            <h2 className="stg-section-title">Güncellemeler</h2>
+            <p className="stg-section-desc">
+              {isDesktop
+                ? "Yeni sürüm varsa arka planda indirilir ve yeniden başlatma teklif edilir."
+                : "Uygulama her açılışta otomatik güncellenir; istersen elle de kontrol edebilirsin."}
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" loading={checking} onClick={() => void handleCheckUpdate()}>
+            Güncellemeleri Kontrol Et
+          </Button>
         </div>
       </section>
 

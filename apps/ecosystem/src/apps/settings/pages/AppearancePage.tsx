@@ -26,6 +26,7 @@ const STARTUP_OPTIONS = [
 
 export function AppearancePage({ ctx }: AppearancePageProps) {
   const { toast } = useToast();
+  const isDesktop = ctx.runtime.kind === "desktop";
   const [theme, setTheme] = useState<ThemeMode>(() =>
     document.documentElement.dataset.theme === "dark" ? "dark" : "light"
   );
@@ -164,7 +165,7 @@ export function AppearancePage({ ctx }: AppearancePageProps) {
           <span className="stg-kicker">AYARLAR · GENEL</span>
           <h1 className="stg-title">Genel &amp; Görünüm</h1>
           <p className="stg-lead">
-            Tüm tercihler anında yerel SQLite veritabanına (<code>malik.db</code>) kaydedilir.
+            Tüm tercihler anında Firebase hesabına kaydedilir ve telefon ile bilgisayar arasında eşitlenir.
           </p>
         </div>
       </header>
@@ -181,7 +182,7 @@ export function AppearancePage({ ctx }: AppearancePageProps) {
           <SettingsList>
             <SettingsRow
               label="Görünüm Teması"
-              description="Kısayol olarak her yerden K tuşuna da basabilirsin."
+              description={isDesktop ? "Kısayol olarak her yerden K tuşuna da basabilirsin." : "Tüm cihazlarında aynı tema kullanılır."}
               control={
                 <SegmentedControl
                   value={theme}
@@ -210,28 +211,32 @@ export function AppearancePage({ ctx }: AppearancePageProps) {
               description="Hub ve uygulamalar arası geçişte simetrik marka yükleyicisini göster."
             />
 
-            <Switch
-              checked={sidebarDefault}
-              onChange={(v) => void handleSidebarChange(v)}
-              label="Kenar Çubuğu Açık Başlasın"
-              description="Masaüstü görünümünde sol menünün varsayılan açık/kapalı durumu."
-            />
+            {isDesktop && (
+              <>
+                <Switch
+                  checked={sidebarDefault}
+                  onChange={(v) => void handleSidebarChange(v)}
+                  label="Kenar Çubuğu Açık Başlasın"
+                  description="Sol menünün varsayılan açık/kapalı durumu."
+                />
 
-            <Switch
-              checked={autoLaunch}
-              disabled={!autoLaunchSupported}
-              onChange={(v) => void handleAutoLaunchChange(v)}
-              label="Windows Açılışında Başlat"
-              description="Bilgisayar açıldığında Malik Ecosystem otomatik olarak başlatılsın."
-            />
+                <Switch
+                  checked={autoLaunch}
+                  disabled={!autoLaunchSupported}
+                  onChange={(v) => void handleAutoLaunchChange(v)}
+                  label="Windows Açılışında Başlat"
+                  description="Bilgisayar açıldığında Malik Ecosystem otomatik olarak başlatılsın."
+                />
 
-            <Switch
-              checked={closeToTray}
-              disabled={!closeToTraySupported}
-              onChange={(v) => void handleCloseToTrayChange(v)}
-              label="Kapatınca Arka Planda Çalış"
-              description="Pencereyi kapattığında (X) sistem tepsisinde açık kalır; fare makrosu ve indirmeler kesilmez."
-            />
+                <Switch
+                  checked={closeToTray}
+                  disabled={!closeToTraySupported}
+                  onChange={(v) => void handleCloseToTrayChange(v)}
+                  label="Kapatınca Arka Planda Çalış"
+                  description="Pencereyi kapattığında (X) sistem tepsisinde açık kalır; fare makrosu ve indirmeler kesilmez."
+                />
+              </>
+            )}
           </SettingsList>
         </div>
       </section>

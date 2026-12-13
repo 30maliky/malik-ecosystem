@@ -67,6 +67,10 @@ function getFallbackBuildVersion(): string {
   return typeof __OTA_BUILD_VERSION__ !== "undefined" ? __OTA_BUILD_VERSION__ : "0.1.0";
 }
 
+export async function getActiveAppVersion(): Promise<string> {
+  return resolveActiveVersion();
+}
+
 async function resolveActiveVersion(): Promise<string> {
   try {
     const cur = await CapacitorUpdater.current();

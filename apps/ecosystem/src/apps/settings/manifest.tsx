@@ -36,10 +36,8 @@ const SETTINGS_NAV_SECTIONS: EcosystemNavSection[] = [
     items: [
       {
         id: "database",
-        label: isMobileRuntime ? "Bulut & Senkronizasyon" : "Bulut & Veritabanı",
-        description: isMobileRuntime
-          ? "Firebase hesabı ve anlık bulut eşitleme durumu"
-          : "Firebase bulut senkronizasyonu ve yerel yedekleme",
+        label: "Hesap & Bulut",
+        description: "Google hesabı, Firebase eşitleme durumu ve hub ilerlemeleri",
         icon: <Database size={16} strokeWidth={1.7} className="nav-icon" />
       },
       {
@@ -70,7 +68,7 @@ const settingsApp: EcosystemAppDefinition = {
   subtitle: "Kontrol Merkezi",
   description: isMobileRuntime
     ? "Tema, Firebase bulut senkronizasyonu ve sistem bilgileri"
-    : "Tema, Firebase bulut senkronizasyonu, yerel yedekleme, Python motoru ve kısayollar",
+    : "Tema, Firebase bulut senkronizasyonu, Python motoru ve kısayollar",
   order: 98,
   hiddenFromHub: true,
   searchPlaceholder: "Ayarlarda ara...",
