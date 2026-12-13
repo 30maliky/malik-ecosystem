@@ -2,7 +2,8 @@ import { lazy } from "react";
 import { Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
-import type { EcosystemAppDefinition } from "../../core/types";
+import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
+import { getClientRuntime } from "../../lib/runtime";
 
 const loadAppearancePage = () => import("./pages/AppearancePage");
 const loadDatabasePage = () => import("./pages/DatabasePage");
@@ -14,54 +15,68 @@ const DatabasePage = lazy(async () => ({ default: (await loadDatabasePage()).Dat
 const SystemPage = lazy(async () => ({ default: (await loadSystemPage()).SystemPage }));
 const ShortcutsPage = lazy(async () => ({ default: (await loadShortcutsPage()).ShortcutsPage }));
 
+const isMobileRuntime = getClientRuntime().kind === "mobile";
+
+const SETTINGS_NAV_SECTIONS: EcosystemNavSection[] = [
+  {
+    id: "general",
+    label: "GENEL",
+    items: [
+      {
+        id: "appearance",
+        label: "Genel & Görünüm",
+        description: "Tema, başlangıç ekranı, geçiş animasyonları ve kenar çubuğu",
+        icon: <SlidersHorizontal size={16} strokeWidth={1.7} className="nav-icon" />
+      }
+    ]
+  },
+  {
+    id: "data-system",
+    label: "VERİ & SİSTEM",
+    items: [
+      {
+        id: "database",
+        label: isMobileRuntime ? "Bulut & Senkronizasyon" : "Bulut & Veritabanı",
+        description: isMobileRuntime
+          ? "Firebase hesabı ve anlık bulut eşitleme durumu"
+          : "Firebase bulut senkronizasyonu ve yerel yedekleme",
+        icon: <Database size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      {
+        id: "system",
+        label: isMobileRuntime ? "Sistem Bilgileri" : "Sistem & Motorlar",
+        description: isMobileRuntime
+          ? "Sürüm, istemci ve kayıtlı uygulamalar"
+          : "Python motoru, sürüm, istemci ve kayıtlı uygulamalar",
+        icon: <Cpu size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      ...(isMobileRuntime
+        ? []
+        : [
+            {
+              id: "shortcuts",
+              label: "Klavye Kısayolları",
+              description: "Ekosistem ve uygulama içi tüm kısayol tuşları",
+              icon: <Keyboard size={16} strokeWidth={1.7} className="nav-icon" />
+            }
+          ])
+    ]
+  }
+];
+
 const settingsApp: EcosystemAppDefinition = {
   id: "settings",
   name: "Ayarlar",
   subtitle: "Kontrol Merkezi",
-  description: "Tema, yerel SQLite veritabanı, yedekleme, Python motoru ve kısayollar",
+  description: isMobileRuntime
+    ? "Tema, Firebase bulut senkronizasyonu ve sistem bilgileri"
+    : "Tema, Firebase bulut senkronizasyonu, yerel yedekleme, Python motoru ve kısayollar",
   order: 98,
   hiddenFromHub: true,
   searchPlaceholder: "Ayarlarda ara...",
   icon: <Settings size={16} strokeWidth={1.7} />,
   defaultRoute: "appearance",
-  navSections: [
-    {
-      id: "general",
-      label: "GENEL",
-      items: [
-        {
-          id: "appearance",
-          label: "Genel & Görünüm",
-          description: "Tema, başlangıç ekranı, geçiş animasyonları ve kenar çubuğu",
-          icon: <SlidersHorizontal size={16} strokeWidth={1.7} className="nav-icon" />
-        }
-      ]
-    },
-    {
-      id: "data-system",
-      label: "VERİ & SİSTEM",
-      items: [
-        {
-          id: "database",
-          label: "Veritabanı & Yedekleme",
-          description: "Yerel malik.db konumu, yedekleme ve uygulama kayıtları",
-          icon: <Database size={16} strokeWidth={1.7} className="nav-icon" />
-        },
-        {
-          id: "system",
-          label: "Sistem & Motorlar",
-          description: "Python motoru, sürüm, istemci ve kayıtlı uygulamalar",
-          icon: <Cpu size={16} strokeWidth={1.7} className="nav-icon" />
-        },
-        {
-          id: "shortcuts",
-          label: "Klavye Kısayolları",
-          description: "Ekosistem ve uygulama içi tüm kısayol tuşları",
-          icon: <Keyboard size={16} strokeWidth={1.7} className="nav-icon" />
-        }
-      ]
-    }
-  ],
+  navSections: SETTINGS_NAV_SECTIONS,
   preloadPages() {
     void Promise.allSettled([
       loadAppearancePage(),
@@ -77,7 +92,7 @@ const settingsApp: EcosystemAppDefinition = {
       case "system":
         return <SystemPage ctx={ctx} />;
       case "shortcuts":
-        return <ShortcutsPage ctx={ctx} />;
+        return isMobileRuntime ? <AppearancePage ctx={ctx} /> : <ShortcutsPage ctx={ctx} />;
       case "appearance":
       default:
         return <AppearancePage ctx={ctx} />;
