@@ -1,4 +1,4 @@
-import {
+﻿import {
   startTransition,
   useCallback,
   useEffect,
@@ -36,6 +36,7 @@ import {
   type ShortcutMap
 } from "./core/shortcuts";
 import { applyPendingMobileOta, initMobileOta, useMobileOtaState, type MobileOtaState } from "./lib/mobileOta";
+import { BrandMark } from "./components/brand/BrandMark";
 import { getClientRuntime } from "./lib/runtime";
 import {
   applyPwaUpdate,
@@ -70,7 +71,7 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
       }, 700);
     } else {
       setPhase("error");
-      setErrorText(res.error ?? "Google girişi tamamlanamadı.");
+      setErrorText(res.error ?? "Google giriÅŸi tamamlanamadÄ±.");
     }
   }
 
@@ -81,23 +82,23 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
         <section className="panel auth-gate-card">
           <div className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={32} height={32} />
+              <BrandMark size={32} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">Masaüstü Oturumu</span>
+                <span className="auth-gate-brand-sub">MasaÃ¼stÃ¼ Oturumu</span>
               </div>
             </div>
           </div>
           <div className="auth-gate-body">
             <div className="auth-gate-heading">
-              <span className="auth-gate-kicker">CHROME · GOOGLE OTURUMU</span>
+              <span className="auth-gate-kicker">CHROME Â· GOOGLE OTURUMU</span>
               <h1 className="auth-gate-title">
-                {phase === "done" ? "Giriş tamamlandı" : "Google hesabını seç"}
+                {phase === "done" ? "GiriÅŸ tamamlandÄ±" : "Google hesabÄ±nÄ± seÃ§"}
               </h1>
               <p className="auth-gate-desc">
                 {phase === "done"
-                  ? "Oturumun masaüstü uygulamasına aktarıldı. Bu sekmeyi kapatabilirsin."
-                  : "Tarayıcında açık olan Google hesabını seçtiğinde Malik Ecosystem otomatik olarak açılacak."}
+                  ? "Oturumun masaÃ¼stÃ¼ uygulamasÄ±na aktarÄ±ldÄ±. Bu sekmeyi kapatabilirsin."
+                  : "TarayÄ±cÄ±nda aÃ§Ä±k olan Google hesabÄ±nÄ± seÃ§tiÄŸinde Malik Ecosystem otomatik olarak aÃ§Ä±lacak."}
               </p>
             </div>
             {errorText && (
@@ -133,10 +134,10 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
         <section className="panel auth-gate-card" aria-live="polite">
           <header className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <img src="./logo-circle.png" alt="Malik Ecosystem" className="auth-gate-logo" width={32} height={32} />
+              <BrandMark size={32} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">Otomatik Güncelleme</span>
+                <span className="auth-gate-brand-sub">Otomatik GÃ¼ncelleme</span>
               </div>
             </div>
             {ota.version && <span className="auth-gate-foot-ver">{ota.version}</span>}
@@ -148,22 +149,22 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                 {isApplying
                   ? "UYGULANIYOR"
                   : isDownloading
-                    ? "İNDİRİLİYOR"
-                    : "KONTROL EDİLİYOR"}
+                    ? "Ä°NDÄ°RÄ°LÄ°YOR"
+                    : "KONTROL EDÄ°LÄ°YOR"}
               </span>
               <h1 className="auth-gate-title">
                 {isApplying
-                  ? "Yeni sürüm başlatılıyor..."
+                  ? "Yeni sÃ¼rÃ¼m baÅŸlatÄ±lÄ±yor..."
                   : isDownloading
-                    ? "Güncelleme indiriliyor"
-                    : "Güncellemeler kontrol ediliyor"}
+                    ? "GÃ¼ncelleme indiriliyor"
+                    : "GÃ¼ncellemeler kontrol ediliyor"}
               </h1>
               <p className="auth-gate-desc">
                 {ota.notes
                   ? ota.notes
                   : isDownloading
-                    ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
-                    : "En güncel ekosistem sürümü doğrulanıyor..."}
+                    ? "GÃ¼ncelleme tamamlanÄ±nca uygulama otomatik olarak yenilenecek."
+                    : "En gÃ¼ncel ekosistem sÃ¼rÃ¼mÃ¼ doÄŸrulanÄ±yor..."}
               </p>
             </div>
 
@@ -179,7 +180,7 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               <div className="ota-progress-meta">
                 <span>
                   {isApplying
-                    ? "Paket hazırlanıyor..."
+                    ? "Paket hazÄ±rlanÄ±yor..."
                     : isDownloading
                       ? "OTA paketi indiriliyor"
                       : "Sunucu kontrol ediliyor"}
@@ -425,7 +426,7 @@ function EcosystemAppInner() {
     registerPwaServiceWorker(() => {
       setUpdateBanner({
         kind: "pwa",
-        label: "Yeni sürüm arka planda hazırlandı",
+        label: "Yeni sÃ¼rÃ¼m arka planda hazÄ±rlandÄ±",
         actionLabel: "Yenile"
       });
     });
@@ -435,8 +436,8 @@ function EcosystemAppInner() {
         if (status.state === "downloaded") {
           setUpdateBanner({
             kind: "desktop",
-            label: `v${status.version ?? "yeni"} indirildi ve kuruluma hazır`,
-            actionLabel: "Yeniden Başlat"
+            label: `v${status.version ?? "yeni"} indirildi ve kuruluma hazÄ±r`,
+            actionLabel: "Yeniden BaÅŸlat"
           });
         }
       });
@@ -585,7 +586,7 @@ function EcosystemAppInner() {
     };
   }, [theme, triggerThemeToggle]);
 
-  // Global ecosystem shortcuts (fully customizable via Settings -> Klavye Kısayolları)
+  // Global ecosystem shortcuts (fully customizable via Settings -> Klavye KÄ±sayollarÄ±)
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     function handleKeyDown(event: KeyboardEvent) {
@@ -664,9 +665,9 @@ function EcosystemAppInner() {
       {
         id: "nav:hub",
         label: "Anasayfa (Hub)",
-        description: "Tüm uygulamalara dön",
+        description: "TÃ¼m uygulamalara dÃ¶n",
         group: "Uygulamalar",
-        keywords: ["home", "hub", "başlangıç", "anasayfa"],
+        keywords: ["home", "hub", "baÅŸlangÄ±Ã§", "anasayfa"],
         icon: <Home size={15} strokeWidth={1.75} />,
         shortcut: formatShortcutLabel(shortcuts.goHub),
         onSelect: openHub
@@ -680,8 +681,8 @@ function EcosystemAppInner() {
         id: `app:${app.id}`,
         label: app.name,
         description: app.description,
-        group: app.kind === "tool" ? "Araçlar & Kod" : "Uygulamalar",
-        keywords: [app.id, app.subtitle ?? "", app.kind === "tool" ? "kod araç makro" : ""],
+        group: app.kind === "tool" ? "AraÃ§lar & Kod" : "Uygulamalar",
+        keywords: [app.id, app.subtitle ?? "", app.kind === "tool" ? "kod araÃ§ makro" : ""],
         icon: app.icon,
         shortcut: hubIdx >= 0 && hubIdx < 9 ? `Alt+${hubIdx + 1}` : undefined,
         onSelect: () => openApp(app.id)
@@ -691,7 +692,7 @@ function EcosystemAppInner() {
         for (const item of section.items) {
           list.push({
             id: `route:${app.id}:${item.id}`,
-            label: `${app.name} → ${item.label}`,
+            label: `${app.name} â†’ ${item.label}`,
             description: item.description,
             group: "Sayfalar",
             keywords: [app.name, section.label, item.label, item.id],
@@ -705,38 +706,38 @@ function EcosystemAppInner() {
     list.push(
       {
         id: "cmd:theme",
-        label: theme === "dark" ? "Açık Temaya Geç" : "Karanlık Temaya Geç",
-        description: "Görünüm modunu anında değiştir",
+        label: theme === "dark" ? "AÃ§Ä±k Temaya GeÃ§" : "KaranlÄ±k Temaya GeÃ§",
+        description: "GÃ¶rÃ¼nÃ¼m modunu anÄ±nda deÄŸiÅŸtir",
         group: "Ekosistem",
-        keywords: ["tema", "dark", "light", "karanlık", "aydınlık"],
+        keywords: ["tema", "dark", "light", "karanlÄ±k", "aydÄ±nlÄ±k"],
         shortcut: formatShortcutLabel(shortcuts.toggleTheme),
         onSelect: () => triggerThemeToggle()
       },
       {
         id: "cmd:settings",
-        label: "Ekosistem Ayarları",
-        description: "Görünüm, veritabanı, yedekleme ve sistem tercihleri",
+        label: "Ekosistem AyarlarÄ±",
+        description: "GÃ¶rÃ¼nÃ¼m, veritabanÄ±, yedekleme ve sistem tercihleri",
         group: "Ekosistem",
-        keywords: ["ayarlar", "sqlite", "yedek", "backup", "veritabanı"],
+        keywords: ["ayarlar", "sqlite", "yedek", "backup", "veritabanÄ±"],
         icon: <Settings size={15} strokeWidth={1.75} />,
         shortcut: formatShortcutLabel(shortcuts.openSettings),
         onSelect: () => openApp("settings")
       },
       {
         id: "cmd:ui-kit",
-        label: "UI Kit (Tasarım Sistemi)",
-        description: "Ortak @malik/ui bileşen kütüphanesi sergisi",
+        label: "UI Kit (TasarÄ±m Sistemi)",
+        description: "Ortak @malik/ui bileÅŸen kÃ¼tÃ¼phanesi sergisi",
         group: "Ekosistem",
-        keywords: ["ui", "kit", "tasarım", "bileşen", "component"],
+        keywords: ["ui", "kit", "tasarÄ±m", "bileÅŸen", "component"],
         shortcut: formatShortcutLabel(shortcuts.openUiKit),
         onSelect: () => openApp("ui-kit")
       },
       {
         id: "cmd:shortcuts",
-        label: "Klavye Kısayolları",
-        description: "Tüm sistem kısayollarını görüntüle",
+        label: "Klavye KÄ±sayollarÄ±",
+        description: "TÃ¼m sistem kÄ±sayollarÄ±nÄ± gÃ¶rÃ¼ntÃ¼le",
         group: "Ekosistem",
-        keywords: ["kısayol", "klavye", "shortcut"],
+        keywords: ["kÄ±sayol", "klavye", "shortcut"],
         shortcut: formatShortcutLabel(shortcuts.openShortcuts),
         onSelect: () => setShortcutsModalOpen(true)
       }
@@ -745,9 +746,9 @@ function EcosystemAppInner() {
     if (activeApp) {
       list.push({
         id: "cmd:sidebar",
-        label: sidebarOpen ? "Kenar Çubuğunu Gizle" : "Kenar Çubuğunu Göster",
+        label: sidebarOpen ? "Kenar Ã‡ubuÄŸunu Gizle" : "Kenar Ã‡ubuÄŸunu GÃ¶ster",
         group: "Ekosistem",
-        keywords: ["sidebar", "menü", "kenar"],
+        keywords: ["sidebar", "menÃ¼", "kenar"],
         onSelect: () => handleSidebarOpenChange(!sidebarOpen)
       });
     }

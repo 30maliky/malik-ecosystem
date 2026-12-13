@@ -1676,8 +1676,7 @@ body {
 }
 
 .auth-gate-logo {
-  border-radius: 50%;
-  border: 1px solid var(--border);
+  display: block;
   flex-shrink: 0;
 }
 

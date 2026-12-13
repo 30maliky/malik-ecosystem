@@ -4,6 +4,7 @@ import type { ThemeMode } from "@malik/shared";
 import { Button, Textarea } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
 import { APP_VERSION } from "../../lib/updater";
+import { BrandMark } from "../brand/BrandMark";
 
 interface AuthGateViewProps {
   theme: ThemeMode;
@@ -73,13 +74,7 @@ export function AuthGateView({ theme, onToggleTheme }: AuthGateViewProps) {
           {/* Segmented Architectural Card Header */}
           <header className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <img
-                src="./logo-circle.png"
-                alt="Malik Ecosystem"
-                className="auth-gate-logo"
-                width={32}
-                height={32}
-              />
+              <BrandMark size={32} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
                 <span className="auth-gate-brand-sub">Kişisel Çalışma Alanı</span>
