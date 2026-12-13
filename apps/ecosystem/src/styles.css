@@ -2122,8 +2122,44 @@ body {
 }
 
 /* ==========================================================================
-   MOBILE-FIRST STUDIO ERGONOMICS & NATIVE FEEL (<= 768px & Touch Devices)
+   MOBILE-FIRST STUDIO ERGONOMICS, FIXED SYSTEM BARS & SYMMETRIC LAYOUT
    ========================================================================== */
+:root {
+  --mobile-safe-top: env(safe-area-inset-top, 0px);
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-runtime="mobile"] {
+  /* Android 15+ edge-to-edge WebViews often report 0px for env(safe-area-inset-*).
+     Guarantee crisp, breathable clearance for the status bar & 3-button nav bar. */
+  --mobile-safe-top: max(env(safe-area-inset-top, 0px), 36px);
+  --mobile-safe-bottom: max(env(safe-area-inset-bottom, 0px), 48px);
+}
+
+.mobile-status-scrim,
+.mobile-nav-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.mobile-status-scrim {
+  top: 0;
+  height: var(--mobile-safe-top);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.mobile-nav-scrim {
+  bottom: 0;
+  height: var(--mobile-safe-bottom);
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
 @media (hover: none) and (pointer: coarse) {
   button,
   a,
@@ -2152,25 +2188,78 @@ body {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 860px) {
   html,
   body {
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
+  /* Kill negative-margin flex shift so left & right gutters are 100% symmetric */
   .app-shell {
-    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
-      max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-    gap: 8px;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    gap: 0;
+    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 14px) 12px;
+    overflow-x: clip;
+  }
+
+  .app-shell.sidebar-open {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Native fixed slide-over drawer (zero impact on main content width) */
+  .shell-sidebar {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    width: 100%;
+    margin: 0 !important;
+    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
+    background: color-mix(in srgb, var(--canvas) 76%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transform: translateX(0);
+    opacity: 1;
+    transition:
+      transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .app-shell.sidebar-collapsed .shell-sidebar {
+    margin: 0 !important;
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .shell-sidebar-inner {
+    position: static;
+    top: auto;
+    width: 100%;
+    max-width: 360px;
+    height: 100%;
+    transform: none !important;
+    border-radius: 14px;
+  }
+
+  .app-shell.sidebar-collapsed .shell-sidebar-inner {
+    transform: none !important;
   }
 
   .shell-main {
-    gap: 10px;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
+    gap: 12px;
   }
 
   .shell-topbar {
-    top: max(8px, env(safe-area-inset-top));
+    position: sticky;
+    top: calc(var(--mobile-safe-top) + 8px);
+    z-index: 40;
   }
 
   .topbar {
@@ -2192,7 +2281,7 @@ body {
   }
 
   .breadcrumb-current {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2200,14 +2289,10 @@ body {
 
   .shell-content,
   .content {
-    padding: 0 2px calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
-  }
-
-  /* Sidebar Drawer: comfortable touch targets & safe-area bottom */
-  .shell-sidebar-inner {
-    border-radius: 14px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 0 0 10px;
   }
 
   .nav-item {
@@ -2222,21 +2307,26 @@ body {
     font-size: 0.68rem;
   }
 
-  /* Hub Launcher: native studio card list */
+  /* Hub Launcher: symmetric 12px left/right margins + clean system bar clearance */
   .hub-shell {
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
+    gap: 12px;
   }
 
   .hub-topbar {
+    position: sticky;
+    top: calc(var(--mobile-safe-top) + 8px);
     min-height: 50px;
     padding: 0 10px;
     border-radius: 13px;
   }
 
   .hub-canvas {
-    padding: 10px 2px 16px;
+    width: 100%;
+    max-width: 100%;
+    padding: 4px 0 8px;
     gap: 14px;
   }
 
@@ -2245,7 +2335,7 @@ body {
   }
 
   .hub-card-3d {
-    min-height: 108px;
+    min-height: 112px;
     padding: 16px;
     gap: 12px;
     border-radius: 14px;
@@ -2266,7 +2356,7 @@ body {
   }
 
   .auth-gate-shell {
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: calc(var(--mobile-safe-top) + 20px) 14px calc(var(--mobile-safe-bottom) + 20px) 14px;
   }
 
   .auth-gate-card {
@@ -2276,5 +2366,14 @@ body {
   .auth-google-btn {
     min-height: 48px;
     font-size: 0.92rem;
+  }
+
+  .app-offline-pill,
+  .app-update-pill {
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--mobile-safe-bottom) + 10px);
+    max-width: none;
+    justify-content: space-between;
   }
 }

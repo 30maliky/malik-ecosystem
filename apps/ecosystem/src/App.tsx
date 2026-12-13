@@ -515,7 +515,15 @@ function EcosystemAppInner() {
   }, [loaderPhase]);
 
   useEffect(() => {
+    document.documentElement.dataset.runtime = runtime.kind;
+  }, [runtime.kind]);
+
+  useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.content = theme === "dark" ? "#141413" : "#F7F7F5";
+    }
     void window.malikDesktop?.window?.setThemeOverlay(theme);
   }, [theme]);
 
@@ -794,6 +802,12 @@ function EcosystemAppInner() {
     <ToastProvider>
       <ConfirmProvider>
       {runtime.kind === "desktop" && <DesktopTitlebar />}
+      {runtime.kind === "mobile" && (
+        <>
+          <div className="mobile-status-scrim" aria-hidden="true" />
+          <div className="mobile-nav-scrim" aria-hidden="true" />
+        </>
+      )}
       {showBootSplash && (
         <div className={`app-boot-splash ${loaderPhase === "fading" ? "is-fading" : ""}`}>
           <LogoLoader
