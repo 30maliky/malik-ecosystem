@@ -17,8 +17,8 @@ import {
   Cloud,
   Copy,
   Download,
+  ExternalLink,
   FolderOpen,
-  HardDrive,
   Loader2,
   RefreshCw,
   Trash2
@@ -29,6 +29,7 @@ import type { AppRuntimeContext } from "../../../core/types";
 import {
   downloaderActions,
   formatBytes,
+  getDriveOpenUrl,
   isDrivePath,
   useDownloaderStore,
   type DownloadItem
@@ -40,6 +41,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { history, prefs, tools } = useDownloaderStore();
   const { toast } = useToast();
   const confirm = useConfirm();
+  const isDesktop = ctx.runtime.kind === "desktop";
 
   const rows = useMemo<HistoryRow[]>(() => history as HistoryRow[], [history]);
 
@@ -76,9 +78,9 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       {
         key: "isDriveTarget",
         header: "Hedef",
-        render: (row) => (
-          <Badge variant={row.isDriveTarget ? "success" : "neutral"} dot>
-            {row.isDriveTarget ? "Google Drive" : "Yerel"}
+        render: () => (
+          <Badge variant="success" dot>
+            Google Drive
           </Badge>
         )
       },
@@ -103,24 +105,37 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
         align: "right",
         render: (row) => (
           <div className="dl-row-actions">
-            {(row.filePath || row.outputDir) && (
+            {isDesktop ? (
+              (row.filePath || row.outputDir) && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<FolderOpen size={13} />}
+                  onClick={async () => {
+                    const target = row.filePath || row.outputDir;
+                    const ok = await ecosystemServices.downloader.showInFolder(target);
+                    if (!ok) {
+                      toast({
+                        variant: "warning",
+                        title: "Dosya veya klasör bulunamadı",
+                        description: target
+                      });
+                    }
+                  }}
+                >
+                  Klasör
+                </Button>
+              )
+            ) : (
               <Button
                 variant="secondary"
                 size="sm"
-                leftIcon={<FolderOpen size={13} />}
-                onClick={async () => {
-                  const target = row.filePath || row.outputDir;
-                  const ok = await ecosystemServices.downloader.showInFolder(target);
-                  if (!ok) {
-                    toast({
-                      variant: "warning",
-                      title: "Dosya veya klasör bulunamadı",
-                      description: target
-                    });
-                  }
+                leftIcon={<ExternalLink size={13} />}
+                onClick={() => {
+                  window.open(getDriveOpenUrl(row.title), "_blank", "noopener,noreferrer");
                 }}
               >
-                Klasör
+                Drive
               </Button>
             )}
             <Button
@@ -146,8 +161,8 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                   thumbnail: row.thumbnail,
                   format: row.format,
                   quality: row.quality,
-                  outputDir: prefs.outputDir || row.outputDir,
-                  subtitles: prefs.subtitles
+                  subtitles: prefs.subtitles,
+                  isDesktop
                 });
                 ctx.navigate("studio");
               }}
@@ -164,17 +179,17 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
         )
       }
     ],
-    [ctx, prefs.outputDir, prefs.subtitles, toast]
+    [ctx, isDesktop, prefs.subtitles, toast]
   );
 
-  const isDrive = isDrivePath(prefs.outputDir);
+  const driveMounted = isDesktop && Boolean(prefs.driveRoot) && isDrivePath(prefs.outputDir);
 
   return (
     <div className="dl-page">
       <PageHeader
-        kicker="ARŞİV & MOTOR"
+        kicker="ARŞİV & DRIVE"
         title="Geçmiş ve Ayarlar"
-        description="Tüm indirilen dosyaların geçmişi, Google Drive hedefi ve medya motoru yönetimi."
+        description="PC ve telefondan indirilen tüm dosyaların ortak Google Drive arşivi ve tercihleri."
       />
 
       <DataTable<HistoryRow>
@@ -187,9 +202,9 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
           `${r.title} ${r.platform} ${r.format}`.toLowerCase().includes(q.toLowerCase())
         }
         filters={[
-          { id: "mp4", label: "Video (MP4)", predicate: (r) => r.format === "mp4" },
-          { id: "mp3", label: "Ses (MP3)", predicate: (r) => r.format === "mp3" },
-          { id: "m4a", label: "Ses (M4A)", predicate: (r) => r.format === "m4a" },
+          { id: "mp4", label: "MP4", predicate: (r) => r.format === "mp4" },
+          { id: "mp3", label: "MP3", predicate: (r) => r.format === "mp3" },
+          { id: "m4a", label: "M4A", predicate: (r) => r.format === "m4a" },
           { id: "direct", label: "Dosya", predicate: (r) => r.format === "direct" }
         ]}
         toolbarRight={
@@ -202,7 +217,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                 const ok = await confirm({
                   title: "Geçmişi temizle",
                   description:
-                    "İndirme geçmişi listesindeki tüm kayıtlar silinir. Diskteki veya Drive'daki dosyalarına dokunulmaz.",
+                    "İndirme geçmişi listesindeki tüm kayıtlar silinir. Google Drive'daki dosyalarına dokunulmaz.",
                   confirmLabel: "Geçmişi Temizle",
                   danger: true
                 });
@@ -221,41 +236,42 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       />
 
       <SectionCard
-        title="Varsayılan Hedef & Medya Motoru"
-        description="Google Drive klasörü otomatik algılanır; indirilen dosyalar Drive for Desktop tarafından anında buluta aktarılır."
+        title="Drive Hedefi & Tercihler"
+        description="Tüm indirmeler yalnızca Google Drive'a kaydedilir; başka yerel klasörlere dosya bırakılmaz."
         noPadding
       >
         <SettingsList>
           <SettingsRow
-            label="Varsayılan İndirme Klasörü"
-            description={prefs.outputDir || "Henüz klasör seçilmedi (sistem İndirilenler kullanılır)."}
+            label="Hedef Depolama (Kilitli)"
+            description={
+              driveMounted
+                ? prefs.outputDir
+                : "Google Drive / Malik İndirilenler (tüm cihazlardan ortak erişim)"
+            }
             control={
               <div className="dl-row-actions">
-                <Badge variant={isDrive ? "success" : "neutral"} dot>
-                  {isDrive ? "Google Drive" : "Yerel"}
+                <Badge variant="success" dot>
+                  Yalnızca Google Drive
                 </Badge>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={isDrive ? <Cloud size={13} /> : <HardDrive size={13} />}
-                  onClick={async () => {
-                    const picked = await ecosystemServices.dialog.openFolder("Varsayılan İndirme Klasörü");
-                    if (picked) {
-                      await downloaderActions.updatePrefs({ outputDir: picked });
-                      toast({ variant: "success", title: "Varsayılan klasör kaydedildi" });
-                    }
-                  }}
-                >
-                  Klasör Seç
-                </Button>
-                {prefs.outputDir && (
+                {isDesktop && driveMounted ? (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     leftIcon={<FolderOpen size={13} />}
                     onClick={() => void ecosystemServices.dialog.openPath(prefs.outputDir)}
                   >
-                    Aç
+                    Klasörü Aç
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Cloud size={13} />}
+                    onClick={() => {
+                      window.open(getDriveOpenUrl("Malik İndirilenler"), "_blank", "noopener,noreferrer");
+                    }}
+                  >
+                    Drive'ı Aç
                   </Button>
                 )}
               </div>
@@ -294,40 +310,42 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
             }
           />
 
-          <SettingsRow
-            label="Medya Motoru (yt-dlp & ffmpeg)"
-            description={
-              tools.ytDlpAvailable
-                ? `yt-dlp ${tools.ytDlpVersion ?? "hazır"} · ffmpeg ${tools.ffmpegAvailable ? "hazır" : "kurulu değil"}`
-                : "Henüz kurulmadı — taşınabilir olarak hubs/downloader/bin/ içine kurulur."
-            }
-            control={
-              <div className="dl-row-actions">
-                <Badge variant={tools.ytDlpAvailable ? "success" : "warning"} dot>
-                  {tools.ytDlpAvailable ? "yt-dlp Hazır" : "Eksik"}
-                </Badge>
-                <Badge variant={tools.ffmpegAvailable ? "success" : "neutral"} dot>
-                  {tools.ffmpegAvailable ? "ffmpeg Hazır" : "ffmpeg Yok"}
-                </Badge>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={tools.installing}
-                  leftIcon={tools.installing ? <Loader2 size={13} className="dl-spin" /> : <RefreshCw size={13} />}
-                  onClick={async () => {
-                    const res = await downloaderActions.installTools();
-                    toast({
-                      variant: res.ytDlpAvailable ? "success" : "warning",
-                      title: res.ytDlpAvailable ? "Motor doğrulandı" : "Motor kurulamadı",
-                      description: res.installMessage
-                    });
-                  }}
-                >
-                  {tools.installing ? "Kuruluyor..." : "Kur / Doğrula"}
-                </Button>
-              </div>
-            }
-          />
+          {isDesktop && (
+            <SettingsRow
+              label="Medya Motoru (yt-dlp & ffmpeg)"
+              description={
+                tools.ytDlpAvailable
+                  ? `yt-dlp ${tools.ytDlpVersion ?? "hazır"} · ffmpeg ${tools.ffmpegAvailable ? "hazır" : "kurulu değil"}`
+                  : "Henüz kurulmadı — taşınabilir olarak kurulur."
+              }
+              control={
+                <div className="dl-row-actions">
+                  <Badge variant={tools.ytDlpAvailable ? "success" : "warning"} dot>
+                    {tools.ytDlpAvailable ? "yt-dlp Hazır" : "Eksik"}
+                  </Badge>
+                  <Badge variant={tools.ffmpegAvailable ? "success" : "neutral"} dot>
+                    {tools.ffmpegAvailable ? "ffmpeg Hazır" : "ffmpeg Yok"}
+                  </Badge>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={tools.installing}
+                    leftIcon={tools.installing ? <Loader2 size={13} className="dl-spin" /> : <RefreshCw size={13} />}
+                    onClick={async () => {
+                      const res = await downloaderActions.installTools();
+                      toast({
+                        variant: res.ytDlpAvailable ? "success" : "warning",
+                        title: res.ytDlpAvailable ? "Motor doğrulandı" : "Motor kurulamadı",
+                        description: res.installMessage
+                      });
+                    }}
+                  >
+                    {tools.installing ? "Kuruluyor..." : "Kur / Doğrula"}
+                  </Button>
+                </div>
+              }
+            />
+          )}
         </SettingsList>
 
         <div className="dl-pref-switch">

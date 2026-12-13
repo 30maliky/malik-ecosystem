@@ -26,6 +26,7 @@ import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
 import { cloudSync, initCloudSync, useCloudSyncState } from "./core/cloudSync";
 import { subscribeCloudHubContent } from "./core/contentSync";
+import { startDownloaderCloudSync } from "./apps/downloader/store";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -478,6 +479,11 @@ function EcosystemAppInner() {
   useEffect(() => {
     if (!cloud.userUid || runtime.kind === "desktop") return undefined;
     return subscribeCloudHubContent(cloud.userUid);
+  }, [cloud.userUid, runtime.kind]);
+
+  useEffect(() => {
+    if (!cloud.userUid) return undefined;
+    return startDownloaderCloudSync(cloud.userUid, runtime.kind === "desktop");
   }, [cloud.userUid, runtime.kind]);
 
   useEffect(() => {

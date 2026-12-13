@@ -7,6 +7,14 @@ import type {
   DownloadQuality
 } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
+import {
+  deleteRemoteDownloadJob,
+  subscribeRemoteDownloader,
+  updateDesktopWorkerHeartbeat,
+  upsertRemoteDownloadJob,
+  type DesktopWorkerStatus,
+  type RemoteDownloadJob
+} from "./remoteQueue";
 
 export interface DownloaderPrefs {
   outputDir: string;
@@ -26,6 +34,7 @@ export interface DownloadItem {
   quality: DownloadQuality;
   outputDir: string;
   isDriveTarget: boolean;
+  subtitles?: boolean;
   status: DownloadJobStatus;
   percent: number;
   speed?: string;
@@ -33,6 +42,7 @@ export interface DownloadItem {
   filePath?: string;
   fileSizeBytes?: number;
   error?: string;
+  requestedBy?: "desktop" | "mobile";
   createdAt: string;
   completedAt?: string;
 }
@@ -43,7 +53,11 @@ export interface DownloaderStoreState {
   prefs: DownloaderPrefs;
   jobs: DownloadItem[];
   history: DownloadItem[];
+  workerStatus: DesktopWorkerStatus | null;
 }
+
+const DRIVE_SUBFOLDER_NAME = "Malik İndirilenler";
+const VIRTUAL_DRIVE_LABEL = `Google Drive / ${DRIVE_SUBFOLDER_NAME}`;
 
 const DEFAULT_PREFS: DownloaderPrefs = {
   outputDir: "",
@@ -66,11 +80,19 @@ let state: DownloaderStoreState = {
   tools: { ...DEFAULT_TOOLS },
   prefs: { ...DEFAULT_PREFS },
   jobs: [],
-  history: []
+  history: [],
+  workerStatus: null
 };
 
 const listeners = new Set<() => void>();
 let bootstrapped = false;
+let cloudSyncCleanup: (() => void) | null = null;
+let cloudSyncUid: string | null = null;
+let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+let currentRuntimeIsDesktop = false;
+
+const claimedRemoteJobs = new Set<string>();
+const lastFirestoreSyncAt = new Map<string, number>();
 
 function setState(patch: Partial<DownloaderStoreState>) {
   state = { ...state, ...patch };
@@ -79,6 +101,17 @@ function setState(patch: Partial<DownloaderStoreState>) {
 
 export function isDrivePath(dir: string): boolean {
   return /drive'ım|my drive|google drive/i.test(dir || "");
+}
+
+export function isDesktopWorkerOnline(status: DesktopWorkerStatus | null): boolean {
+  if (!status || !status.desktopOnlineAt) return false;
+  return Date.now() - status.desktopOnlineAt < 90_000;
+}
+
+export function getDriveOpenUrl(title?: string): string {
+  const clean = (title || "").trim().slice(0, 64);
+  if (!clean) return "https://drive.google.com/drive/my-drive";
+  return `https://drive.google.com/drive/search?q=${encodeURIComponent(clean)}`;
 }
 
 export function formatBytes(bytes?: number): string {
@@ -98,7 +131,42 @@ export function formatDurationSec(sec?: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function toRemoteJob(item: DownloadItem): RemoteDownloadJob {
+  return {
+    id: item.id,
+    url: item.url,
+    title: item.title,
+    platform: item.platform,
+    thumbnail: item.thumbnail,
+    format: item.format,
+    quality: item.quality,
+    outputDir: item.outputDir,
+    isDriveTarget: true,
+    subtitles: item.subtitles,
+    status: item.status,
+    percent: item.percent,
+    speed: item.speed,
+    eta: item.eta,
+    filePath: item.filePath,
+    fileSizeBytes: item.fileSizeBytes,
+    error: item.error,
+    requestedBy: item.requestedBy || (currentRuntimeIsDesktop ? "desktop" : "mobile"),
+    createdAt: item.createdAt,
+    updatedAt: new Date().toISOString(),
+    completedAt: item.completedAt
+  };
+}
+
+function syncJobProgressToCloud(item: DownloadItem, force: boolean) {
+  const now = Date.now();
+  const prev = lastFirestoreSyncAt.get(item.id) || 0;
+  if (!force && now - prev < 700) return;
+  lastFirestoreSyncAt.set(item.id, now);
+  void upsertRemoteDownloadJob(toRemoteJob(item));
+}
+
 function handleProgressEvent(evt: DownloadProgressEvent) {
+  let updatedItem: DownloadItem | null = null;
   let completedItem: DownloadItem | null = null;
 
   const nextJobs = state.jobs.map((job) => {
@@ -114,6 +182,7 @@ function handleProgressEvent(evt: DownloadProgressEvent) {
       error: evt.error,
       completedAt: evt.status === "completed" ? new Date().toISOString() : job.completedAt
     };
+    updatedItem = updated;
     if (evt.status === "completed") {
       completedItem = updated;
     }
@@ -121,14 +190,122 @@ function handleProgressEvent(evt: DownloadProgressEvent) {
   });
 
   if (completedItem) {
+    const done = completedItem as DownloadItem;
     const nextHistory = [
-      completedItem,
-      ...state.history.filter((h) => h.id !== (completedItem as DownloadItem).id)
+      done,
+      ...state.history.filter((h) => h.id !== done.id)
     ].slice(0, 200);
     setState({ jobs: nextJobs, history: nextHistory });
     void ecosystemServices.storage.write("downloader", "history", nextHistory);
+    syncJobProgressToCloud(done, true);
+    claimedRemoteJobs.delete(done.id);
+    lastFirestoreSyncAt.delete(done.id);
+  } else if (updatedItem) {
+    const item = updatedItem as DownloadItem;
+    const isTerminal = item.status === "error" || item.status === "canceled";
+    setState({ jobs: nextJobs });
+    syncJobProgressToCloud(item, isTerminal || item.status === "processing");
+    if (isTerminal) {
+      claimedRemoteJobs.delete(item.id);
+      lastFirestoreSyncAt.delete(item.id);
+    }
   } else {
     setState({ jobs: nextJobs });
+  }
+}
+
+async function resolveDesktopDriveDir(): Promise<{ found: boolean; rootPath: string | null; driveDir: string }> {
+  const driveInfo = await ecosystemServices.db.detectGoogleDrive().catch(() => ({
+    found: false,
+    rootPath: null,
+    suggestedBackupDir: null
+  }));
+  const driveDir =
+    driveInfo.found && driveInfo.rootPath ? `${driveInfo.rootPath}\\${DRIVE_SUBFOLDER_NAME}` : "";
+  return { found: driveInfo.found, rootPath: driveInfo.rootPath, driveDir };
+}
+
+async function processMobileQueuedJobOnDesktop(job: RemoteDownloadJob) {
+  if (claimedRemoteJobs.has(job.id)) return;
+  claimedRemoteJobs.add(job.id);
+
+  // Ensure Drive folder is mounted on Desktop
+  let driveDir = state.prefs.outputDir;
+  if (!isDrivePath(driveDir)) {
+    const drive = await resolveDesktopDriveDir();
+    driveDir = drive.driveDir;
+    if (drive.found) {
+      setState({
+        prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: driveDir }
+      });
+    }
+  }
+
+  if (!driveDir || !isDrivePath(driveDir)) {
+    const failed: DownloadItem = {
+      ...job,
+      status: "error",
+      error: "Bilgisayarda Google Drive (Drive for Desktop) bağlı değil."
+    };
+    setState({
+      jobs: state.jobs.map((j) => (j.id === job.id ? failed : j))
+    });
+    syncJobProgressToCloud(failed, true);
+    claimedRemoteJobs.delete(job.id);
+    return;
+  }
+
+  // Try to fetch clean title & metadata if mobile sent raw URL
+  let title = job.title;
+  let platform = job.platform;
+  let thumbnail = job.thumbnail;
+  if (!title || /^https?:\/\//i.test(title) || title.includes("youtube.com") || title.includes("youtu.be")) {
+    const inspected = await ecosystemServices.downloader.inspect(job.url).catch(() => null);
+    if (inspected?.ok) {
+      if (inspected.title) title = inspected.title;
+      if (inspected.platform) platform = inspected.platform;
+      if (inspected.thumbnail) thumbnail = inspected.thumbnail;
+    }
+  }
+
+  const runningItem: DownloadItem = {
+    ...job,
+    title,
+    platform,
+    thumbnail,
+    outputDir: driveDir,
+    isDriveTarget: true,
+    status: "downloading",
+    percent: Math.max(job.percent || 0, 1),
+    speed: "Başlatılıyor..."
+  };
+
+  setState({
+    jobs: [runningItem, ...state.jobs.filter((j) => j.id !== job.id)]
+  });
+  syncJobProgressToCloud(runningItem, true);
+
+  const res = await ecosystemServices.downloader.start({
+    id: job.id,
+    url: job.url,
+    title,
+    format: job.format,
+    quality: job.quality,
+    outputDir: driveDir,
+    subtitles: job.subtitles
+  });
+
+  if (!res.ok) {
+    const failed: DownloadItem = {
+      ...runningItem,
+      status: "error",
+      error: res.error || "İndirme masaüstünde başlatılamadı."
+    };
+    setState({
+      jobs: state.jobs.map((j) => (j.id === job.id ? failed : j))
+    });
+    syncJobProgressToCloud(failed, true);
+    claimedRemoteJobs.delete(job.id);
   }
 }
 
@@ -138,25 +315,21 @@ async function bootstrap() {
 
   ecosystemServices.downloader.onProgress(handleProgressEvent);
 
-  const [savedPrefs, savedHistory, tools, driveInfo] = await Promise.all([
+  const [savedPrefs, savedHistory, tools, drive] = await Promise.all([
     ecosystemServices.storage.read<Partial<DownloaderPrefs>>("downloader", "prefs").catch(() => null),
     ecosystemServices.storage.read<DownloadItem[]>("downloader", "history").catch(() => null),
     ecosystemServices.downloader.checkTools().catch(() => DEFAULT_TOOLS),
-    ecosystemServices.db.detectGoogleDrive().catch(() => ({
-      found: false,
-      rootPath: null,
-      suggestedBackupDir: null
-    }))
+    resolveDesktopDriveDir()
   ]);
 
-  const defaultDriveOutput =
-    driveInfo.found && driveInfo.rootPath ? `${driveInfo.rootPath}\\Malik İndirilenler` : "";
+  // Drive-only policy: always target Google Drive folder (never random local paths)
+  const lockedOutputDir = drive.found ? drive.driveDir : VIRTUAL_DRIVE_LABEL;
 
   const mergedPrefs: DownloaderPrefs = {
     ...DEFAULT_PREFS,
     ...(savedPrefs || {}),
-    driveRoot: driveInfo.found ? driveInfo.rootPath : null,
-    outputDir: savedPrefs?.outputDir || defaultDriveOutput
+    driveRoot: drive.found ? drive.rootPath : null,
+    outputDir: lockedOutputDir
   };
 
   setState({
@@ -165,6 +338,127 @@ async function bootstrap() {
     prefs: mergedPrefs,
     history: Array.isArray(savedHistory) ? savedHistory : []
   });
+}
+
+/**
+ * Starts real-time Firestore sync for the Drive-only download queue.
+ * On Desktop, also runs the background worker that picks up mobile requests automatically.
+ */
+export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean): () => void {
+  currentRuntimeIsDesktop = isDesktop;
+
+  if (!uid) {
+    if (cloudSyncCleanup) {
+      cloudSyncCleanup();
+      cloudSyncCleanup = null;
+    }
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    cloudSyncUid = null;
+    return () => undefined;
+  }
+
+  if (cloudSyncUid === uid && cloudSyncCleanup) {
+    return cloudSyncCleanup;
+  }
+
+  if (cloudSyncCleanup) {
+    cloudSyncCleanup();
+    cloudSyncCleanup = null;
+  }
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  cloudSyncUid = uid;
+  void bootstrap();
+
+  if (isDesktop) {
+    const pushHeartbeat = async () => {
+      const drive = await resolveDesktopDriveDir();
+      if (drive.found && state.prefs.outputDir !== drive.driveDir) {
+        setState({
+          prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: drive.driveDir }
+        });
+      }
+      await updateDesktopWorkerHeartbeat({
+        driveReady: drive.found,
+        driveDir: drive.driveDir || VIRTUAL_DRIVE_LABEL
+      });
+    };
+    void pushHeartbeat();
+    heartbeatTimer = setInterval(() => void pushHeartbeat(), 30_000);
+  }
+
+  const unsub = subscribeRemoteDownloader(uid, {
+    onWorkerStatus(workerStatus) {
+      setState({ workerStatus });
+    },
+    onJobs(remoteJobs) {
+      // Refresh shared history whenever a remote job completes
+      const hasNewCompleted = remoteJobs.some(
+        (rj) => rj.status === "completed" && !state.history.some((h) => h.id === rj.id)
+      );
+      if (hasNewCompleted) {
+        void ecosystemServices.storage
+          .read<DownloadItem[]>("downloader", "history")
+          .then((savedHistory) => {
+            if (Array.isArray(savedHistory)) {
+              setState({ history: savedHistory });
+            }
+          })
+          .catch(() => undefined);
+      }
+
+      if (isDesktop) {
+        // Check for newly queued mobile jobs or remote cancellations
+        for (const rj of remoteJobs) {
+          if (rj.requestedBy === "mobile" && rj.status === "queued" && !claimedRemoteJobs.has(rj.id)) {
+            void processMobileQueuedJobOnDesktop(rj);
+          } else if (rj.status === "canceled" && claimedRemoteJobs.has(rj.id)) {
+            void ecosystemServices.downloader.cancel(rj.id);
+            claimedRemoteJobs.delete(rj.id);
+          }
+        }
+
+        // Merge remote jobs with any actively running local jobs (keep live local percent freshest)
+        const localById = new Map(state.jobs.map((j) => [j.id, j]));
+        const merged: DownloadItem[] = remoteJobs.map((rj) => {
+          const local = localById.get(rj.id);
+          if (
+            local &&
+            (local.status === "downloading" || local.status === "processing") &&
+            rj.status !== "canceled"
+          ) {
+            return local;
+          }
+          return rj;
+        });
+        setState({ jobs: merged });
+      } else {
+        // Mobile is a pure live mirror of Firestore queue
+        setState({ jobs: remoteJobs });
+      }
+    }
+  });
+
+  const cleanup = () => {
+    unsub();
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    if (cloudSyncUid === uid) {
+      cloudSyncUid = null;
+      cloudSyncCleanup = null;
+    }
+  };
+
+  cloudSyncCleanup = cleanup;
+  return cleanup;
 }
 
 export function useDownloaderStore(): DownloaderStoreState {
@@ -206,10 +500,67 @@ export const downloaderActions = {
     thumbnail?: string;
     format: DownloadFormat;
     quality: DownloadQuality;
-    outputDir: string;
+    outputDir?: string;
     subtitles?: boolean;
-  }) {
+    isDesktop?: boolean;
+  }): Promise<{ ok: boolean; error?: string }> {
+    const isDesktop = params.isDesktop ?? currentRuntimeIsDesktop;
     const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    // Mobile path: enqueue to Firestore — PC worker automatically downloads to Google Drive
+    if (!isDesktop) {
+      const item: DownloadItem = {
+        id,
+        url: params.url,
+        title: params.title,
+        platform: params.platform,
+        thumbnail: params.thumbnail,
+        format: params.format,
+        quality: params.quality,
+        outputDir: VIRTUAL_DRIVE_LABEL,
+        isDriveTarget: true,
+        subtitles: params.subtitles,
+        status: "queued",
+        percent: 0,
+        speed: isDesktopWorkerOnline(state.workerStatus)
+          ? "PC'ye iletildi, Drive'a başlıyor..."
+          : "Kuyruğa alındı · PC açılınca Drive'a iner",
+        requestedBy: "mobile",
+        createdAt: new Date().toISOString()
+      };
+
+      setState({ jobs: [item, ...state.jobs] });
+      const synced = await upsertRemoteDownloadJob(toRemoteJob(item));
+      if (!synced) {
+        setState({
+          jobs: state.jobs.map((j) =>
+            j.id === id ? { ...j, status: "error", error: "Bulut kuyruğuna bağlanılamadı." } : j
+          )
+        });
+        return { ok: false, error: "Bulut kuyruğuna bağlanılamadı." };
+      }
+      return { ok: true };
+    }
+
+    // Desktop path: strictly Google Drive only
+    let driveDir = state.prefs.outputDir;
+    if (!isDrivePath(driveDir) || driveDir === VIRTUAL_DRIVE_LABEL) {
+      const drive = await resolveDesktopDriveDir();
+      driveDir = drive.driveDir;
+      if (drive.found) {
+        setState({
+          prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: driveDir }
+        });
+      }
+    }
+
+    if (!driveDir || !isDrivePath(driveDir) || driveDir === VIRTUAL_DRIVE_LABEL) {
+      return {
+        ok: false,
+        error: "Google Drive (Drive for Desktop) bulunamadı. İndirmeler yalnızca Google Drive'a kaydedilir."
+      };
+    }
+
     const item: DownloadItem = {
       id,
       url: params.url,
@@ -218,14 +569,17 @@ export const downloaderActions = {
       thumbnail: params.thumbnail,
       format: params.format,
       quality: params.quality,
-      outputDir: params.outputDir,
-      isDriveTarget: isDrivePath(params.outputDir),
+      outputDir: driveDir,
+      isDriveTarget: true,
+      subtitles: params.subtitles,
       status: "queued",
       percent: 0,
+      requestedBy: "desktop",
       createdAt: new Date().toISOString()
     };
 
     setState({ jobs: [item, ...state.jobs] });
+    void upsertRemoteDownloadJob(toRemoteJob(item));
 
     const res = await ecosystemServices.downloader.start({
       id,
@@ -233,33 +587,56 @@ export const downloaderActions = {
       title: params.title,
       format: params.format,
       quality: params.quality,
-      outputDir: params.outputDir,
+      outputDir: driveDir,
       subtitles: params.subtitles
     });
 
     if (!res.ok) {
+      const failed: DownloadItem = {
+        ...item,
+        status: "error",
+        error: res.error || "Başlatılamadı."
+      };
       setState({
-        jobs: state.jobs.map((j) =>
-          j.id === id ? { ...j, status: "error", error: res.error || "Başlatılamadı." } : j
-        )
+        jobs: state.jobs.map((j) => (j.id === id ? failed : j))
       });
+      syncJobProgressToCloud(failed, true);
     }
 
     return res;
   },
 
   async cancelJob(id: string) {
-    await ecosystemServices.downloader.cancel(id);
+    const target = state.jobs.find((j) => j.id === id);
+    if (currentRuntimeIsDesktop) {
+      await ecosystemServices.downloader.cancel(id);
+    }
+    if (target) {
+      const canceled: DownloadItem = { ...target, status: "canceled" };
+      setState({
+        jobs: state.jobs.map((j) => (j.id === id ? canceled : j))
+      });
+      void upsertRemoteDownloadJob(toRemoteJob(canceled));
+    }
   },
 
   removeJob(id: string) {
     setState({ jobs: state.jobs.filter((j) => j.id !== id) });
+    void deleteRemoteDownloadJob(id);
   },
 
   clearFinishedJobs() {
+    const finished = state.jobs.filter(
+      (j) => j.status !== "queued" && j.status !== "downloading" && j.status !== "processing"
+    );
     setState({
-      jobs: state.jobs.filter((j) => j.status === "queued" || j.status === "downloading" || j.status === "processing")
+      jobs: state.jobs.filter(
+        (j) => j.status === "queued" || j.status === "downloading" || j.status === "processing"
+      )
     });
+    for (const j of finished) {
+      void deleteRemoteDownloadJob(j.id);
+    }
   },
 
   async removeHistoryItem(id: string) {
