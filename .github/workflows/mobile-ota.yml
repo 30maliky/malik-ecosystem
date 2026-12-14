@@ -54,33 +54,43 @@ jobs:
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
           OTA_VERSION="0.1.0-${SHORT_SHA}"
+          BUNDLE_NAME="malik-ota-bundle-${SHORT_SHA}.zip"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
-          (cd apps/ecosystem/dist && zip -qr ../../../malik-ota-bundle.zip .)
-          BUNDLE_SHA256="$(sha256sum malik-ota-bundle.zip | awk '{print $1}')"
+          (cd apps/ecosystem/dist && zip -qr "../../../${BUNDLE_NAME}" .)
+          BUNDLE_SHA256="$(sha256sum "${BUNDLE_NAME}" | awk '{print $1}')"
           node -e '
             const fs = require("fs");
             const manifest = {
               version: process.argv[1],
-              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/ota-latest/malik-ota-bundle.zip`,
+              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/ota-latest/${process.argv[4]}`,
               checksum: process.argv[3],
               releasedAt: new Date().toISOString(),
               notes: process.argv[2]
             };
             fs.writeFileSync("ota-manifest.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
-          ' "$OTA_VERSION" "$COMMIT_MSG" "$BUNDLE_SHA256"
+          ' "$OTA_VERSION" "$COMMIT_MSG" "$BUNDLE_SHA256" "$BUNDLE_NAME"
 
       - name: Publish rolling ota-latest GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
+          BUNDLE_NAME="malik-ota-bundle-${SHORT_SHA}.zip"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
           BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
           NOTES=$(printf 'Otomatik mobil OTA paketi.\n\n- **Sürüm:** `0.1.0-%s`\n- **Değişiklik:** %s\n- **Tarih:** %s' "$SHORT_SHA" "$COMMIT_MSG" "$BUILD_TIME")
 
           if gh release view ota-latest >/dev/null 2>&1; then
-            gh release upload ota-latest malik-ota-bundle.zip ota-manifest.json --clobber
+            # Upload versioned immutable ZIP first, then update manifest so clients never hit a 404 or stale CDN cache
+            gh release upload ota-latest "$BUNDLE_NAME" --clobber
+            gh release upload ota-latest ota-manifest.json --clobber
             gh release edit ota-latest --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+            # Prune old bundle ZIPs (keep only the newly uploaded bundle + ota-manifest.json)
+            for asset in $(gh release view ota-latest --json assets --jq '.assets[].name'); do
+              if [[ "$asset" == malik-ota-bundle*.zip && "$asset" != "$BUNDLE_NAME" ]]; then
+                gh release delete-asset ota-latest "$asset" --yes || true
+              fi
+            done
           else
-            gh release create ota-latest malik-ota-bundle.zip ota-manifest.json --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create ota-latest "$BUNDLE_NAME" ota-manifest.json --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
           fi

@@ -1970,6 +1970,37 @@ body {
   color: var(--text-secondary);
 }
 
+.auth-gate-kicker.is-error {
+  color: var(--danger);
+}
+
+.ota-error-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--danger-border, rgba(239, 68, 68, 0.35));
+  background: var(--danger-soft, rgba(239, 68, 68, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.ota-error-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--danger);
+}
+
+.ota-error-text {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text);
+  word-break: break-word;
+}
+
 .ota-actions {
   display: flex;
   align-items: center;

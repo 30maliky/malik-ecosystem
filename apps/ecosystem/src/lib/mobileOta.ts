@@ -23,7 +23,14 @@ interface AndroidShellManifest {
   notes?: string;
 }
 
-export type MobileOtaPhase = "idle" | "checking" | "available" | "downloading" | "applying" | "done";
+export type MobileOtaPhase =
+  | "idle"
+  | "checking"
+  | "available"
+  | "downloading"
+  | "applying"
+  | "error"
+  | "done";
 
 export interface MobileOtaState {
   kind: "mobile" | "desktop";
@@ -44,6 +51,32 @@ const DEFAULT_OTA_MANIFEST_URL =
   "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/ota-manifest.json";
 const DEFAULT_ANDROID_MANIFEST_URL =
   "https://github.com/30maliky/malik-ecosystem/releases/download/android-latest/android-manifest.json";
+const NO_CACHE_HEADERS = {
+  "Cache-Control": "no-cache, no-store, must-revalidate",
+  Pragma: "no-cache"
+};
+
+function withCacheBust(rawUrl: string, extra?: Record<string, string>): string {
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.set("t", String(Date.now()));
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        parsed.searchParams.set(k, v);
+      }
+    }
+    return parsed.toString();
+  } catch {
+    const sep = rawUrl.includes("?") ? "&" : "?";
+    const pairs = [`t=${Date.now()}`];
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) {
+        pairs.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+      }
+    }
+    return `${rawUrl}${sep}${pairs.join("&")}`;
+  }
+}
 
 let otaState: MobileOtaState = {
   kind: Capacitor.isNativePlatform() ? "mobile" : "desktop",
@@ -157,11 +190,12 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
         percent: 2,
         error: null
       });
-      await downloadAndInstallNativeApk(apkManifest.apkUrl);
+      await downloadAndInstallNativeApk(withCacheBust(apkManifest.apkUrl, { v: apkManifest.version }));
       setOtaState({ phase: "done", percent: 100, error: null });
     } catch (err) {
       setOtaState({
-        phase: "done",
+        phase: "error",
+        percent: 0,
         error: err instanceof Error ? err.message : "APK güncellemesi indirilemedi."
       });
     } finally {
@@ -193,7 +227,7 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
     });
 
     const bundle = await CapacitorUpdater.download({
-      url: remote.url,
+      url: withCacheBust(remote.url, { v: remote.version }),
       version: remote.version,
       checksum: remote.checksum.trim()
     });
@@ -201,10 +235,15 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
     pendingBundleId = bundle.id;
     setOtaState({ phase: "applying", percent: 100 });
     await CapacitorUpdater.set({ id: bundle.id });
+    // Safety net: if WebView does not auto-reload immediately after set(), trigger reload explicitly
+    window.setTimeout(() => {
+      void CapacitorUpdater.reload().catch(() => undefined);
+    }, 1_500);
   } catch (err) {
     setOtaState({
-      phase: "done",
-      error: err instanceof Error ? err.message : "Güncelleme indirilemedi."
+      phase: "error",
+      percent: 0,
+      error: err instanceof Error ? err.message : "Güncelleme paketi indirilemedi veya doğrulanamadı."
     });
   } finally {
     if (dlHandle) {
@@ -216,31 +255,55 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
 export async function checkMobileOtaUpdate(
   options: { timeoutMs?: number; ignoreDismissed?: boolean } = {}
 ): Promise<MobileOtaCheckResult> {
-  const { timeoutMs = 8_000, ignoreDismissed = false } = options;
+  const { timeoutMs = 12_000, ignoreDismissed = false } = options;
 
   if (!Capacitor.isNativePlatform()) {
     return checkDesktopManifestUpdate({ timeoutMs, ignoreDismissed });
   }
   if (checkInFlight) return checkInFlight;
 
+  const isBootCheck = otaState.phase === "idle" || otaState.phase === "checking";
+
   checkInFlight = (async (): Promise<MobileOtaCheckResult> => {
     try {
-      setOtaState({ kind: "mobile", phase: "checking", percent: 0, error: null });
+      if (isBootCheck) {
+        setOtaState({ kind: "mobile", phase: "checking", percent: 0, error: null });
+      }
 
-      // Layer 2 check: see if a newer native Android shell APK exists (only when Super Shell v2+ is installed)
-      const shellInfo = await getNativeShellInfo();
-      if (shellInfo.available && shellInfo.nativeShellVersion >= 2) {
-        try {
-          const apkManifestRes = await Promise.race([
-            CapacitorHttp.get({
-              url: DEFAULT_ANDROID_MANIFEST_URL,
-              headers: { "Cache-Control": "no-cache" }
-            }),
-            new Promise<never>((_, reject) =>
-              window.setTimeout(() => reject(new Error("Zaman aşımı")), 4_000)
-            )
-          ]);
-          if (apkManifestRes.status >= 200 && apkManifestRes.status < 300) {
+      const fetchWithTimeout = (url: string, ms: number) =>
+        Promise.race([
+          CapacitorHttp.get({
+            url: withCacheBust(url),
+            headers: NO_CACHE_HEADERS
+          }),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error("Güncelleme sunucusu zaman aşımına uğradı.")), ms)
+          )
+        ]);
+
+      // Fetch native shell info, optional android-manifest.json, and ota-manifest.json in parallel
+      const shellInfoPromise = getNativeShellInfo().catch(() => ({
+        available: false,
+        nativeShellVersion: 1
+      }));
+      const otaManifestPromise = fetchWithTimeout(getManifestUrl(), timeoutMs);
+      const apkManifestPromise = shellInfoPromise.then((info) => {
+        if (!info.available || info.nativeShellVersion < 2) return null;
+        return fetchWithTimeout(DEFAULT_ANDROID_MANIFEST_URL, Math.min(timeoutMs, 8_000))
+          .then((res) => ({ info, res }))
+          .catch(() => null);
+      });
+
+      const [apkResult, otaResult] = await Promise.allSettled([
+        apkManifestPromise,
+        otaManifestPromise
+      ]);
+
+      // Layer 2 check: newer native Android shell APK takes priority when available
+      if (apkResult.status === "fulfilled" && apkResult.value) {
+        const { info: shellInfo, res: apkManifestRes } = apkResult.value;
+        if (apkManifestRes.status >= 200 && apkManifestRes.status < 300) {
+          try {
             const apkRemote = (
               typeof apkManifestRes.data === "string"
                 ? JSON.parse(apkManifestRes.data)
@@ -273,26 +336,21 @@ export async function checkMobileOtaUpdate(
                 return { status: "available", version: ver, notes: pendingNativeApkManifest.notes };
               }
             }
+          } catch {
+            // Non-fatal: continue seamlessly to Layer 1 OTA
           }
-        } catch {
-          // Non-fatal: continue seamlessly to fast OTA check
         }
       }
 
       pendingNativeApkManifest = null;
 
-      const manifestRes = await Promise.race([
-        CapacitorHttp.get({
-          url: getManifestUrl(),
-          headers: { "Cache-Control": "no-cache" }
-        }),
-        new Promise<never>((_, reject) =>
-          window.setTimeout(() => reject(new Error("Zaman aşımı")), timeoutMs)
-        )
-      ]);
+      if (otaResult.status === "rejected") {
+        throw otaResult.reason;
+      }
 
+      const manifestRes = otaResult.value;
       if (manifestRes.status < 200 || manifestRes.status >= 300) {
-        setOtaState({ phase: "done", error: null });
+        if (isBootCheck) setOtaState({ phase: "done", error: null });
         return { status: "error", error: `Manifest HTTP ${manifestRes.status}` };
       }
 
@@ -307,7 +365,7 @@ export async function checkMobileOtaUpdate(
         typeof remote.checksum !== "string" ||
         !remote.checksum.trim()
       ) {
-        setOtaState({ phase: "done", error: null });
+        if (isBootCheck) setOtaState({ phase: "done", error: null });
         return { status: "error", error: "Geçersiz OTA manifest biçimi (checksum eksik)." };
       }
 
@@ -334,7 +392,7 @@ export async function checkMobileOtaUpdate(
       });
       return { status: "available", version: remote.version, notes: remote.notes };
     } catch (err) {
-      setOtaState({ phase: "done", error: null });
+      if (isBootCheck) setOtaState({ phase: "done", error: null });
       return {
         status: "error",
         error: err instanceof Error ? err.message : "OTA güncellemesi kontrol edilemedi."
@@ -361,7 +419,7 @@ async function checkDesktopManifestUpdate(
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-    const resp = await fetch(getManifestUrl(), {
+    const resp = await fetch(withCacheBust(getManifestUrl()), {
       cache: "no-store",
       signal: controller.signal
     });
@@ -407,15 +465,20 @@ export function initMobileOta(): () => void {
   }
 
   void CapacitorUpdater.notifyAppReady().catch(() => undefined);
-  void checkMobileOtaUpdate({ timeoutMs: 7_000 });
+  void checkMobileOtaUpdate({ timeoutMs: 12_000 });
 
   const onVisibilityChange = () => {
     if (document.visibilityState !== "visible") return;
-    if (otaState.phase === "available" || otaState.phase === "downloading" || otaState.phase === "applying") {
+    if (
+      otaState.phase === "available" ||
+      otaState.phase === "downloading" ||
+      otaState.phase === "applying" ||
+      otaState.phase === "error"
+    ) {
       return;
     }
     if (Date.now() - lastCheckedAt < 45_000) return;
-    void checkMobileOtaUpdate({ timeoutMs: 7_000 });
+    void checkMobileOtaUpdate({ timeoutMs: 12_000 });
   };
 
   document.addEventListener("visibilitychange", onVisibilityChange);

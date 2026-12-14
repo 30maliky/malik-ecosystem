@@ -35,6 +35,8 @@ export function SystemPage({ ctx }: SystemPageProps) {
       toast({ title: "Yeni sürüm bulundu", description: res.version, variant: "info" });
     } else if (res.status === "desktop-checking") {
       toast({ title: "Güncellemeler kontrol ediliyor", description: "Yeni sürüm varsa arka planda indirilecek.", variant: "info" });
+    } else if (res.status === "error") {
+      toast({ title: "Güncelleme kontrolü başarısız", description: res.error, variant: "warning" });
     } else {
       toast({ title: "Güncelleme sunucusuna ulaşılamadı", description: "İnternet bağlantını kontrol et.", variant: "warning" });
     }

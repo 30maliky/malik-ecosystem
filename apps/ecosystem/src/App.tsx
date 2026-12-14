@@ -143,6 +143,7 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
   const isAvailable = ota.phase === "available";
   const isDownloading = ota.phase === "downloading";
   const isApplying = ota.phase === "applying";
+  const isError = ota.phase === "error";
 
   return (
     <div className="auth-gate-shell">
@@ -162,35 +163,47 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
 
           <div className="auth-gate-body">
             <div className="auth-gate-heading">
-              <span className="auth-gate-kicker">
-                {isAvailable
-                  ? "YENİ SÜRÜM MEVCUT"
-                  : isApplying
-                    ? "UYGULANIYOR"
-                    : isDownloading
-                      ? "İNDİRİLİYOR"
-                      : "KONTROL EDİLİYOR"}
+              <span className={`auth-gate-kicker${isError ? " is-error" : ""}`}>
+                {isError
+                  ? "GÜNCELLEME HATASI"
+                  : isAvailable
+                    ? "YENİ SÜRÜM MEVCUT"
+                    : isApplying
+                      ? "UYGULANIYOR"
+                      : isDownloading
+                        ? "İNDİRİLİYOR"
+                        : "KONTROL EDİLİYOR"}
               </span>
               <h1 className="auth-gate-title">
-                {isAvailable
-                  ? "Yeni güncelleme hazır"
-                  : isApplying
-                    ? ota.kind === "desktop"
-                      ? "Yeniden başlatılıyor..."
-                      : "Yeni sürüm başlatılıyor..."
-                    : isDownloading
-                      ? "Güncelleme indiriliyor"
-                      : "Güncellemeler kontrol ediliyor"}
+                {isError
+                  ? "Güncelleme uygulanamadı"
+                  : isAvailable
+                    ? "Yeni güncelleme hazır"
+                    : isApplying
+                      ? ota.kind === "desktop"
+                        ? "Yeniden başlatılıyor..."
+                        : "Yeni sürüm başlatılıyor..."
+                      : isDownloading
+                        ? "Güncelleme indiriliyor"
+                        : "Güncellemeler kontrol ediliyor"}
               </h1>
               <p className="auth-gate-desc">
-                {isAvailable
-                  ? "Onay verdiğinde güncelleme indirilip otomatik olarak uygulanacak."
-                  : isDownloading
-                    ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
-                    : isApplying
-                      ? "Yeni sürüm uygulanıyor, lütfen bekle."
-                      : "En güncel ekosistem sürümü doğrulanıyor..."}
+                {isError
+                  ? "Paket indirilirken veya doğrulanırken bir sorun oluştu. Tekrar deneyebilir ya da şimdilik geçebilirsin."
+                  : isAvailable
+                    ? "Onay verdiğinde güncelleme indirilip otomatik olarak uygulanacak."
+                    : isDownloading
+                      ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
+                      : isApplying
+                        ? "Yeni sürüm uygulanıyor, lütfen bekle."
+                        : "En güncel ekosistem sürümü doğrulanıyor..."}
               </p>
+              {isError && ota.error && (
+                <div className="ota-error-box" role="alert">
+                  <span className="ota-error-label">HATA DETAYI</span>
+                  <p className="ota-error-text">{ota.error}</p>
+                </div>
+              )}
               {ota.notes && (isAvailable || isDownloading || isApplying) && (
                 <div className="ota-notes">
                   <span className="ota-notes-label">YENİLİKLER</span>
@@ -199,7 +212,24 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               )}
             </div>
 
-            {isAvailable ? (
+            {isError ? (
+              <div className="ota-actions">
+                <button
+                  type="button"
+                  className="ota-btn-primary"
+                  onClick={() => void confirmAndDownloadUpdate()}
+                >
+                  Tekrar Dene
+                </button>
+                <button
+                  type="button"
+                  className="ota-btn-secondary"
+                  onClick={() => dismissAvailableUpdate()}
+                >
+                  Daha Sonra
+                </button>
+              </div>
+            ) : isAvailable ? (
               <div className="ota-actions">
                 <button
                   type="button"
@@ -271,7 +301,10 @@ function EcosystemAppInner() {
     (runtime.kind === "mobile" || runtime.kind === "desktop") && ota.phase === "checking";
   const isOtaDownloading =
     (runtime.kind === "mobile" || runtime.kind === "desktop") &&
-    (ota.phase === "available" || ota.phase === "downloading" || ota.phase === "applying");
+    (ota.phase === "available" ||
+      ota.phase === "downloading" ||
+      ota.phase === "applying" ||
+      ota.phase === "error");
   const needsAuthGate = cloud.authReady && !isAuthenticated;
   const needsInteractiveGate = isOtaDownloading || needsAuthGate;
 

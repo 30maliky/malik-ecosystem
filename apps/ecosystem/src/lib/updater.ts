@@ -108,6 +108,7 @@ export type UpdateCheckOutcome =
   | { status: "up-to-date"; currentVersion: string }
   | { status: "desktop-checking" }
   | { status: "update-available"; version: string; downloadUrl?: string; notes?: string }
+  | { status: "error"; error: string }
   | { status: "offline" };
 
 /**
@@ -124,8 +125,8 @@ export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateC
   }
 
   if (runtime.kind === "mobile") {
-    const ota = await checkMobileOtaUpdate();
-    if (ota.status === "ready") {
+    const ota = await checkMobileOtaUpdate({ ignoreDismissed: true, timeoutMs: 12_000 });
+    if (ota.status === "available" || ota.status === "ready") {
       return {
         status: "update-available",
         version: ota.version,
@@ -135,7 +136,7 @@ export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateC
     if (ota.status === "up-to-date") {
       return { status: "up-to-date", currentVersion: ota.version };
     }
-    return { status: "offline" };
+    return { status: "error", error: ota.error };
   }
 
   if (runtime.kind === "web" && "serviceWorker" in navigator) {
