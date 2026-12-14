@@ -147,8 +147,8 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                     <tr>
                       <th>Farsça</th>
                       <th>Okunuş</th>
-                      <th>Anlam & Not</th>
-                      <th>Harfler</th>
+                      <th className="fa-td-wide">Anlam &amp; Not</th>
+                      <th className="fa-td-letters">Harfler</th>
                       <th className="fa-td-right">Ses</th>
                     </tr>
                   </thead>
@@ -172,11 +172,11 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                               </div>
                             )}
                           </td>
-                          <td>
+                          <td className="fa-td-wide">
                             <div className="fa-meaning">{w.tr}</div>
                             <p className="fa-note">{w.note}</p>
                           </td>
-                          <td>
+                          <td className="fa-td-letters">
                             <div className="fa-letter-chips">
                               {w.letters.map((ch, i) => (
                                 <span key={`${w.id}-${i}`} className="fa-text fa-letter-chip" lang="fa">

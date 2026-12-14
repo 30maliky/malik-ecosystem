@@ -670,8 +670,17 @@
 
 .fa-table {
   width: 100%;
+  min-width: 660px;
   border-collapse: collapse;
   text-align: left;
+}
+
+.fa-td-wide {
+  min-width: 240px;
+}
+
+.fa-td-letters {
+  min-width: 120px;
 }
 
 .fa-table th {
@@ -1499,8 +1508,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 9px 20px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-elevated);
@@ -1512,6 +1523,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .fa-mem-legend-item strong {
@@ -2352,10 +2365,21 @@
   }
 
   .fa-studio-rec-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .fa-mem-legend-bar {
+    padding: 8px 12px;
+    gap: 6px;
+    font-size: 0.68rem;
+  }
+
+  .fa-table th,
+  .fa-table td {
+    padding: 10px 14px;
   }
 
   .fa-table-wrap {
@@ -2367,4 +2391,57 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+}
+
+/* Custom Recording Player (reliable across Desktop + Android WebView) */
+.fa-rec-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fa-rec-player audio {
+  display: none;
+}
+
+.fa-rec-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fa-rec-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fa-rec-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-rec-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.fa-rec-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
+.fa-page canvas {
+  touch-action: none;
 }

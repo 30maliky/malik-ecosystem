@@ -90,6 +90,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     {
       key: "fa",
       header: "Farsça",
+      width: "120px",
       sortValue: (w) => getWordDisplay(w, register).fa,
       render: (w) => (
         <span className="fa-text fa-sz-md" lang="fa">
@@ -100,6 +101,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     {
       key: "translit",
       header: "Okunuş",
+      width: "136px",
       sortable: true,
       sortValue: (w) => getWordDisplay(w, register).translit,
       render: (w) => <span className="fa-translit">{getWordDisplay(w, register).translit}</span>
@@ -107,6 +109,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     {
       key: "tr",
       header: "Anlam",
+      width: "240px",
       sortable: true,
       sortValue: (w) => w.tr,
       render: (w) => <span className="fa-meaning">{w.tr}</span>
@@ -114,6 +117,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     {
       key: "lesson",
       header: "Kaynak",
+      width: "148px",
       sortable: true,
       sortValue: (w) => w.lessonId,
       render: (w) => (

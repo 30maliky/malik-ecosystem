@@ -134,9 +134,14 @@ export function SpeakingPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [recordedDuration, setRecordedDuration] = useState(0);
+  const [isPlayingRec, setIsPlayingRec] = useState(false);
+  const [recProgress, setRecProgress] = useState(0);
   const [eqLevels, setEqLevels] = useState<number[]>(() => Array(14).fill(4));
   const [isLooping, setIsLooping] = useState(false);
   const [speechTest, setSpeechTest] = useState<SpeechTestState | null>(null);
+  const canRunSpeechTest = Boolean(window.malikDesktop?.engine);
+  const recordedSecondsRef = useRef(0);
   const loopTokenRef = useRef(0);
   const testRecorderRef = useRef<MediaRecorder | null>(null);
   const testStreamRef = useRef<MediaStream | null>(null);
@@ -220,6 +225,9 @@ export function SpeakingPage() {
     loopTokenRef.current += 1;
     setIsLooping(false);
     setSpeechTest(null);
+    setIsPlayingRec(false);
+    setRecProgress(0);
+    setRecordedDuration(0);
     setSelectedId(id);
     if (recordedUrl) {
       URL.revokeObjectURL(recordedUrl);
@@ -368,12 +376,27 @@ export function SpeakingPage() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       chunksRef.current = [];
+      recordedSecondsRef.current = 0;
       setRecordingSeconds(0);
-      const recorder = new MediaRecorder(stream);
+      setIsPlayingRec(false);
+      setRecProgress(0);
+
+      const preferredMime =
+        typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function"
+          ? [
+              "audio/webm;codecs=opus",
+              "audio/webm",
+              "audio/mp4",
+              "audio/ogg;codecs=opus"
+            ].find((m) => MediaRecorder.isTypeSupported(m))
+          : undefined;
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onstop = async () => {
         if (timerRef.current) {
@@ -383,7 +406,14 @@ export function SpeakingPage() {
         stopMeter();
         stream.getTracks().forEach((t) => t.stop());
         if (streamRef.current === stream) streamRef.current = null;
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        if (chunksRef.current.length === 0) {
+          toast({ variant: "warning", title: "Kayıt çok kısa, tekrar dene" });
+          return;
+        }
+        const blob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || preferredMime || "audio/webm"
+        });
+        setRecordedDuration(Math.max(1, recordedSecondsRef.current));
         setRecordedUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
           return URL.createObjectURL(blob);
@@ -392,7 +422,7 @@ export function SpeakingPage() {
         toast({ variant: "success", title: "Ses kaydın hazır" });
       };
 
-      recorder.start();
+      recorder.start(250);
       setIsRecording(true);
 
       try {
@@ -426,6 +456,7 @@ export function SpeakingPage() {
       }
 
       timerRef.current = setInterval(() => {
+        recordedSecondsRef.current += 1;
         setRecordingSeconds((s) => s + 1);
       }, 1000);
     } catch {
@@ -438,14 +469,28 @@ export function SpeakingPage() {
     }
   };
 
+  const togglePlayRecording = () => {
+    const el = recordedAudioRef.current;
+    if (!el || !recordedUrl) return;
+    if (isPlayingRec) {
+      el.pause();
+      setIsPlayingRec(false);
+    } else {
+      el.currentTime = el.ended ? 0 : el.currentTime;
+      void el.play().then(() => setIsPlayingRec(true)).catch(() => {
+        toast({ variant: "warning", title: "Kayıt oynatılamadı" });
+      });
+    }
+  };
+
   const handleCompare = async () => {
     await farscaActions.speak(current.fa);
     setTimeout(() => {
       if (recordedAudioRef.current) {
         recordedAudioRef.current.currentTime = 0;
-        void recordedAudioRef.current.play();
+        void recordedAudioRef.current.play().then(() => setIsPlayingRec(true)).catch(() => undefined);
       } else if (recordedUrl) {
-        void new Audio(recordedUrl).play();
+        void new Audio(recordedUrl).play().catch(() => undefined);
       }
     }, 350);
   };
@@ -555,8 +600,8 @@ export function SpeakingPage() {
                 <div className="fa-wotd-title">{current.tr}</div>
               </div>
 
-              {/* Unified 3-Step Horizontal Studio Bar */}
-              <div className="fa-studio-steps">
+              {/* Unified Horizontal Studio Bar (3-Step on Desktop, 2-Step on Mobile) */}
+              <div className={`fa-studio-steps${canRunSpeechTest ? "" : " is-two"}`}>
                 {/* Step 1: Listen & Shadow Repeat */}
                 <div className="fa-studio-step">
                   <div className="fa-studio-step-head">
@@ -624,7 +669,8 @@ export function SpeakingPage() {
                   </div>
                 </div>
 
-                {/* Step 3: Real fa-IR Pronunciation Test */}
+                {/* Step 3: Real fa-IR Pronunciation Test (Desktop engine only) */}
+                {canRunSpeechTest && (
                 <div className="fa-studio-step">
                   <div className="fa-studio-step-head">
                     <div>
@@ -672,9 +718,10 @@ export function SpeakingPage() {
                     </Button>
                   </div>
                 </div>
+                )}
               </div>
 
-              {speechTest && speechTest.text && (
+              {canRunSpeechTest && speechTest && speechTest.text && (
                 <div className="fa-studio-rec-bar">
                   <span className="fa-note">
                     {speechTest.status === "match" ||
@@ -698,20 +745,56 @@ export function SpeakingPage() {
               )}
 
               {recordedUrl && (
-                <div className="fa-studio-rec-bar">
-                  <span className="fa-meaning">Kaydın</span>
+                <div className="fa-studio-rec-bar fa-rec-player">
                   <audio
                     ref={recordedAudioRef}
                     src={recordedUrl}
-                    controls
-                    className="fa-audio-player"
+                    preload="auto"
+                    onLoadedMetadata={(e) => {
+                      const d = e.currentTarget.duration;
+                      if (Number.isFinite(d) && d > 0) setRecordedDuration(Math.max(1, Math.round(d)));
+                    }}
+                    onTimeUpdate={(e) => {
+                      const el = e.currentTarget;
+                      const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : recordedDuration || 1;
+                      setRecProgress(Math.min(100, Math.round((el.currentTime / dur) * 100)));
+                    }}
+                    onEnded={() => {
+                      setIsPlayingRec(false);
+                      setRecProgress(0);
+                    }}
+                    onPause={() => setIsPlayingRec(false)}
+                    onPlay={() => setIsPlayingRec(true)}
                   />
+                  <Button
+                    variant={isPlayingRec ? "primary" : "secondary"}
+                    size="sm"
+                    iconOnly
+                    onClick={togglePlayRecording}
+                    aria-label={isPlayingRec ? "Durdur" : "Kaydı dinle"}
+                  >
+                    {isPlayingRec ? <StopIcon size={13} /> : <PlayIcon size={13} />}
+                  </Button>
+                  <div className="fa-rec-meta">
+                    <div className="fa-rec-meta-top">
+                      <span className="fa-meaning">Kaydın</span>
+                      <span className="fa-rec-time">
+                        00:{String(recordedDuration).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="fa-rec-track">
+                      <div className="fa-rec-fill" style={{ width: `${recProgress}%` }} />
+                    </div>
+                  </div>
                   <Tooltip content="Kaydı sil" placement="top">
                     <Button
                       variant="secondary"
                       size="sm"
                       iconOnly
                       onClick={() => {
+                        setIsPlayingRec(false);
+                        setRecProgress(0);
+                        setRecordedDuration(0);
                         URL.revokeObjectURL(recordedUrl);
                         setRecordedUrl(null);
                       }}

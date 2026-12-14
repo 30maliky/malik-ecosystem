@@ -147,7 +147,7 @@ export function VerbsPage() {
                 <tr>
                   <th>Şahıs</th>
                   <th>Çekim</th>
-                  <th>Örnek Cümle</th>
+                  <th className="fa-td-wide">Örnek Cümle</th>
                   <th className="fa-td-right">Ses</th>
                 </tr>
               </thead>
@@ -185,7 +185,7 @@ export function VerbsPage() {
                           </div>
                         )}
                       </td>
-                      <td>
+                      <td className="fa-td-wide">
                         <div className="fa-text fa-sz-sm" lang="fa">
                           {f.exampleFa}
                         </div>

@@ -249,6 +249,28 @@
     padding: 13px 14px;
   }
 
+  .stg-kv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stg-kv-cell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stg-kv-cell:last-child {
+    border-bottom: none;
+  }
+
+  .stg-kv-val {
+    white-space: nowrap;
+    text-align: right;
+  }
+
   .stg-section-head .ui-btn {
     width: 100%;
     justify-content: center;

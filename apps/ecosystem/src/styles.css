@@ -196,6 +196,8 @@ body {
 
 .brand-card {
   height: var(--bar-height);
+  min-height: var(--bar-height);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -579,6 +581,8 @@ body {
 /* ===== Topbar (Frosted Glass Bar: Left / Middle / Right) ===== */
 .topbar {
   height: var(--bar-height);
+  min-height: var(--bar-height);
+  box-sizing: border-box;
   padding: 0 12px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
@@ -2190,6 +2194,7 @@ body {
 
 /* ===== Sidebar Top App Switcher Trigger (uses @malik/ui DropdownMenu) ===== */
 .sidebar-switcher-root {
+  display: block;
   width: 100%;
   flex-shrink: 0;
 }
@@ -2287,6 +2292,10 @@ body {
 }
 
 @media (max-width: 860px) {
+  :root {
+    --bar-height: 52px;
+  }
+
   html,
   body {
     overscroll-behavior-y: none;
@@ -2299,7 +2308,7 @@ body {
     width: 100%;
     max-width: 100%;
     gap: 0;
-    padding: calc(var(--mobile-safe-top) + 12px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
+    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
     overflow-x: clip;
   }
 
@@ -2357,14 +2366,20 @@ body {
 
   .shell-topbar {
     position: sticky;
-    top: calc(var(--mobile-safe-top) + 8px);
+    top: calc(var(--mobile-safe-top) + 10px);
     z-index: 40;
   }
 
-  .topbar {
-    min-height: 50px;
-    padding: 0 10px;
+  .topbar,
+  .brand-card {
+    height: var(--bar-height);
+    min-height: var(--bar-height);
     border-radius: 13px;
+    box-sizing: border-box;
+  }
+
+  .topbar {
+    padding: 0 10px;
     gap: 8px;
   }
 
