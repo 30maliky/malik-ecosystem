@@ -1,6 +1,6 @@
-# Malik Ecosystem — Kişisel Masaüstü Ekosistemi & Tasarım Sistemi
+# Malik Ecosystem — Kişisel Çoklu-Platform Ekosistem & Tasarım Sistemi
 
-Tek bir TypeScript + React çekirdeğini (`apps/ecosystem`) ve ortak `@malik/ui` bileşen kütüphanesini paylaşan, **%100 yerel**, sıfır gölgeli (`box-shadow: none`), katı 1px çerçeveli kişisel masaüstü ekosistemi.
+Tek bir TypeScript + React çekirdeğini (`apps/ecosystem`) ve ortak `@malik/ui` bileşen kütüphanesini paylaşan, **Firebase Firestore** ile masaüstü (Windows/Electron) ve mobil (Android/Capacitor) arasında anlık senkronize çalışan, sıfır gölgeli (`box-shadow: none`), katı 1px çerçeveli kişisel ekosistem.
 
 ---
 
@@ -9,32 +9,32 @@ Tek bir TypeScript + React çekirdeğini (`apps/ecosystem`) ve ortak `@malik/ui`
 ```text
 Malik/
 ├── packages/
-│   ├── shared/          # Ekosistem IPC/veri kontratları ve açık/koyu tema paletleri
-│   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, OutlineTree, MathExpression/KaTeX, DataTable vb.)
+│   ├── shared/          # Ekosistem IPC/veri kontratları, açık/koyu tema paletleri ve SM-2 motoru
+│   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, MathExpression/KaTeX, DataTable, Modal vb.)
 ├── apps/
-│   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Kod/Araç Hub'ları)
-│   ├── desktop/         # Electron kabuğu (SQLite, canlı dosya izleyici, Edge TTS, yt-dlp/ffmpeg indirici, Windows makro motoru, Python köprüsü)
-│   └── mobile/          # Capacitor Android/iOS kabuğu (hazır altyapı)
+│   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Araç Hub'ları)
+│   ├── desktop/         # Electron kabuğu (yerel önbellek, canlı dosya izleyici, Edge TTS, yt-dlp/ffmpeg, makro, Python köprüsü)
+│   └── mobile/          # Capacitor Android Super Shell v2 (yerel yt-dlp/ffmpeg, Drive REST v3, OTA + uygulama içi APK güncelleyici)
 ├── engines/
-│   └── python/          # Polyglot Python arka plan motorları
+│   └── python/          # Polyglot Python arka plan motoru (fa-IR konuşma tanıma, sistem araçları)
 └── assets/brand/        # Marka logoları, manifest, sw.js ve version.json
 ```
 
 ---
 
-## Yerel Veri Dizini (`Documents\MalikEcosystem\`)
+## Bulut Senkronizasyonu & Veri Mimarisi
 
-Tüm kullanıcı verisi ve uygulama veritabanları tek bir temiz ağaç altında izole tutulur (`localStorage` kullanılmaz):
+Tüm veriler yalnızca Google oturumu ile **Firebase Firestore** altında yapılandırılmış koleksiyonlarda tutulur (`localStorage` / `sessionStorage` kullanılmaz):
 
 ```text
-Documents/MalikEcosystem/
-├── malik.db             # Yalnızca ekosistem tercihleri (tema, kısayollar, kenar çubuğu, yedek konumu)
-└── hubs/
-    ├── downloader/      # downloader.db (indirme geçmişi ve klasör tercihleri), tmp/ (geçici staging)
-    ├── farsca/          # farsca.db, curriculum.json (canlı izlenir), audio-cache/
-    ├── fizik/           # fizik.db, index.json, topics/, animations/, media/ (canlı izlenir)
-    └── macro/           # macro.db (sol & sağ tık tuş/CPS tercihleri)
+Firestore: users/{uid}/
+├── hubs/                # Her hub'ın ilerleme ve çalışma kayıtları (fizik, farsca, downloader, macro)
+├── settings/            # Ekosistem tercihleri (tema, kısayollar, kenar çubuğu, Farsça stüdyo, worker durumu)
+├── content/             # Müfredat ve çalışma içerik paketleri
+└── downloadQueue/       # Hızlı İndirici canlı iş kuyruğu
 ```
+
+İndirilen tüm medya/dosyalar hem masaüstünde hem telefonda doğrudan **Google Drive → `İndirilenler`** klasörüne kaydedilir.
 
 ---
 
@@ -42,18 +42,18 @@ Documents/MalikEcosystem/
 
 ```powershell
 # Kurulum
-npm install
+npm.cmd install
 
 # Masaüstü Ekosistemi (Vite + Electron birlikte açılır)
-npm run dev
+npm.cmd run dev
 
 # Yalnızca tarayıcıda geliştirme (http://localhost:5173)
-npm run dev:web
+npm.cmd run dev:web
 
-# Derleme, tip kontrolü ve testler
-npm run build
-npm run typecheck
-npm test
+# Doğrulama ve üretim derlemesi
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
 ```
 
 ---
@@ -62,14 +62,20 @@ npm test
 
 `apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem Hub'ı otomatik keşfeder:
 
-- **Sayfa Tabanlı Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Buzlu Cam Topbar + Sayfalar` olarak açılır ve arka planda `preloadPages()` ile sayfalarını ön-yükler (Farsça Stüdyosu, Fizik Stüdyosu, İndirme Stüdyosu, UI Kit, Ayarlar).
-- **Kod / Araç Tabanlı Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Fare Makrosu).
+- **Sayfa Tabanlı Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır ve `preloadPages()` ile sayfalarını ön-yükler (Farsça Stüdyosu, Fizik Stüdyosu, UI Kit, Ayarlar).
+- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Fare Makrosu).
+
+---
+
+## Mobil OTA Güncelleme
+
+`main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak yeni web paketini derler ve GitHub Releases `ota-latest` altına değişmez (`malik-ota-bundle-<sha>.zip`) paket + SHA-256 doğrulamalı `ota-manifest.json` yayınlar. Telefon yeni APK kurmadan açılışta tek dokunuşla güncellenir.
 
 ---
 
 ## Varsayılan Klavye Kısayolları
 
-Tüm ekosistem, gezinme ve çalışma kısayolları **Ayarlar → Klavye Kısayolları** üzerinden özelleştirilebilir ve tüm uygulamada anında güncellenir:
+Tüm ekosistem, gezinme ve çalışma kısayolları **Ayarlar → Klavye Kısayolları** üzerinden özelleştirilebilir:
 
 | Tuş | İşlev |
 | --- | --- |

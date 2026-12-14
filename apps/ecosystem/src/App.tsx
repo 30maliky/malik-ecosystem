@@ -637,10 +637,6 @@ function EcosystemAppInner() {
     void window.malikDesktop?.window?.setThemeOverlay(theme);
   }, [theme]);
 
-  useEffect(() => {
-    document.documentElement.dataset.runtime = runtime.kind;
-  }, [runtime.kind]);
-
   const persistTheme = useCallback((nextTheme: ThemeMode) => {
     void ecosystemServices.db.setPref("theme", nextTheme);
   }, []);
