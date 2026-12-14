@@ -22,7 +22,6 @@ import {
   RefreshCw,
   Trash2
 } from "lucide-react";
-import type { DownloadFormat, DownloadQuality } from "@malik/shared";
 import { ecosystemServices } from "../../../core/services";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
@@ -194,50 +193,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       <PageHeader
         kicker="ARAÇ AYARLARI"
         title="Hızlı İndirici"
-        description="PC ve telefondan Google Drive'a indirilen dosyaların geçmişi, kalite ve altyazı tercihleri."
-      />
-
-      <DataTable<HistoryRow>
-        data={rows}
-        columns={columns}
-        rowKey={(r) => r.id}
-        searchable
-        searchPlaceholder="Başlık, platform veya format ara..."
-        searchFilter={(r, q) =>
-          `${r.title} ${r.platform} ${r.format}`.toLowerCase().includes(q.toLowerCase())
-        }
-        filters={[
-          { id: "mp4", label: "MP4", predicate: (r) => r.format === "mp4" },
-          { id: "mp3", label: "MP3", predicate: (r) => r.format === "mp3" },
-          { id: "m4a", label: "M4A", predicate: (r) => r.format === "m4a" },
-          { id: "direct", label: "Dosya", predicate: (r) => r.format === "direct" }
-        ]}
-        toolbarRight={
-          rows.length > 0 ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<Trash2 size={13} />}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "Geçmişi temizle",
-                  description:
-                    "İndirme geçmişi listesindeki tüm kayıtlar silinir. Google Drive'daki dosyalarına dokunulmaz.",
-                  confirmLabel: "Geçmişi Temizle",
-                  danger: true
-                });
-                if (ok) {
-                  await downloaderActions.clearHistory();
-                  toast({ variant: "info", title: "İndirme geçmişi temizlendi" });
-                }
-              }}
-            >
-              Geçmişi Temizle
-            </Button>
-          ) : undefined
-        }
-        emptyTitle="Henüz indirme geçmişi yok"
-        emptyDescription="İndirme Merkezi'nden bir medya veya dosya indirdiğinde kayıtları burada listelenir."
+        description="Video/ses kalitesi, altyazı tercihleri ve Google Drive indirme geçmişi."
       />
 
       <SectionCard
@@ -246,34 +202,43 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       >
         <SettingsList>
           <SettingsRow
-            label="Varsayılan Format & Kalite"
-            description="Yeni indirmelerde otomatik seçili gelir."
+            label="Video Kalitesi"
+            description="Video bağlantıları otomatik olarak bu çözünürlükte MP4 indirilir."
             control={
-              <div className="dl-row-actions">
-                <Select
-                  value={prefs.defaultFormat}
-                  onChange={(v) => void downloaderActions.updatePrefs({ defaultFormat: v as DownloadFormat })}
-                  options={[
-                    { value: "mp4", label: "Video (MP4)" },
-                    { value: "mp3", label: "Ses (MP3)" },
-                    { value: "m4a", label: "Ses (M4A)" },
-                    { value: "direct", label: "Dosya" }
-                  ]}
-                />
-                <Select
-                  value={prefs.defaultQuality}
-                  onChange={(v) => void downloaderActions.updatePrefs({ defaultQuality: v as DownloadQuality })}
-                  options={[
-                    { value: "best", label: "En İyi" },
-                    { value: "1080", label: "1080p" },
-                    { value: "720", label: "720p" },
-                    { value: "480", label: "480p" },
-                    { value: "320", label: "320k" },
-                    { value: "192", label: "192k" },
-                    { value: "128", label: "128k" }
-                  ]}
-                />
-              </div>
+              <Select
+                value={prefs.videoQuality}
+                onChange={(v) =>
+                  void downloaderActions.updatePrefs({
+                    videoQuality: v as "best" | "1080" | "720" | "480"
+                  })
+                }
+                options={[
+                  { value: "best", label: "En İyi Kalite" },
+                  { value: "1080", label: "1080p Full HD" },
+                  { value: "720", label: "720p HD" },
+                  { value: "480", label: "480p SD" }
+                ]}
+              />
+            }
+          />
+
+          <SettingsRow
+            label="Ses Kalitesi"
+            description="Müzik ve ses bağlantıları otomatik olarak bu kalitede MP3 indirilir."
+            control={
+              <Select
+                value={prefs.audioQuality}
+                onChange={(v) =>
+                  void downloaderActions.updatePrefs({
+                    audioQuality: v as "320" | "192" | "128"
+                  })
+                }
+                options={[
+                  { value: "320", label: "320 kbps (Stüdyo)" },
+                  { value: "192", label: "192 kbps (Standart)" },
+                  { value: "128", label: "128 kbps (Hafif)" }
+                ]}
+              />
             }
           />
 
@@ -324,6 +289,49 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
           />
         </div>
       </SectionCard>
+
+      <DataTable<HistoryRow>
+        data={rows}
+        columns={columns}
+        rowKey={(r) => r.id}
+        searchable
+        searchPlaceholder="Başlık, platform veya format ara..."
+        searchFilter={(r, q) =>
+          `${r.title} ${r.platform} ${r.format}`.toLowerCase().includes(q.toLowerCase())
+        }
+        filters={[
+          { id: "mp4", label: "MP4", predicate: (r) => r.format === "mp4" },
+          { id: "mp3", label: "MP3", predicate: (r) => r.format === "mp3" },
+          { id: "m4a", label: "M4A", predicate: (r) => r.format === "m4a" },
+          { id: "direct", label: "Dosya", predicate: (r) => r.format === "direct" }
+        ]}
+        toolbarRight={
+          rows.length > 0 ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Trash2 size={13} />}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Geçmişi temizle",
+                  description:
+                    "İndirme geçmişi listesindeki tüm kayıtlar silinir. Google Drive'daki dosyalarına dokunulmaz.",
+                  confirmLabel: "Geçmişi Temizle",
+                  danger: true
+                });
+                if (ok) {
+                  await downloaderActions.clearHistory();
+                  toast({ variant: "info", title: "İndirme geçmişi temizlendi" });
+                }
+              }}
+            >
+              Geçmişi Temizle
+            </Button>
+          ) : undefined
+        }
+        emptyTitle="Henüz indirme geçmişi yok"
+        emptyDescription="Hızlı İndirici'den bir medya veya dosya indirdiğinde kayıtları burada listelenir."
+      />
     </div>
   );
 }

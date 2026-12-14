@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -13,10 +13,8 @@ import {
   ClipboardPaste,
   CloudDownload,
   Download,
-  ExternalLink,
   FileText,
   Film,
-  FolderOpen,
   Image as ImageIcon,
   Loader2,
   Music,
@@ -28,13 +26,11 @@ import {
 import type { DownloadFormat } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
 import type { ToolModalProps } from "../../core/types";
-import { navigateTo } from "../../core/router";
 import { getClientRuntime } from "../../lib/runtime";
 import { detectMediaFromUrl, type DetectedMediaKind } from "./detectMedia";
+import { readNativeMobileClipboard, triggerNativeHaptic } from "./nativeBridge";
 import {
   downloaderActions,
-  formatBytes,
-  getDriveOpenUrl,
   isDrivePath,
   useDownloaderStore
 } from "./store";
@@ -53,8 +49,8 @@ function kindIcon(kind: DetectedMediaKind) {
   }
 }
 
-export function DownloaderModal({ open, onClose }: ToolModalProps) {
-  const { ready, nativeMobileReady, tools, prefs, jobs } = useDownloaderStore();
+export function DownloaderModal({ open, onClose, openApp }: ToolModalProps) {
+  const { ready, nativeMobileReady, incomingSharedUrl, tools, prefs, jobs } = useDownloaderStore();
   const { toast } = useToast();
 
   const [url, setUrl] = useState("");
@@ -62,26 +58,22 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (open && incomingSharedUrl) {
+      setUrl(incomingSharedUrl);
+      setOverrideFormat(null);
+      downloaderActions.setIncomingSharedUrl(null);
+      triggerNativeHaptic();
+    }
+  }, [open, incomingSharedUrl]);
+
   const isDesktop = getClientRuntime().kind === "desktop";
   const driveMountedOnDesktop = isDesktop && Boolean(prefs.driveRoot) && isDrivePath(prefs.outputDir);
   const needsTools = isDesktop && ready && (!tools.ytDlpAvailable || !tools.ffmpegAvailable);
 
   const detected = useMemo(() => {
-    const videoQ =
-      prefs.defaultQuality === "best" ||
-      prefs.defaultQuality === "1080" ||
-      prefs.defaultQuality === "720" ||
-      prefs.defaultQuality === "480"
-        ? prefs.defaultQuality
-        : "1080";
-    const audioQ =
-      prefs.defaultQuality === "320" ||
-      prefs.defaultQuality === "192" ||
-      prefs.defaultQuality === "128"
-        ? prefs.defaultQuality
-        : "192";
-    return detectMediaFromUrl(url, videoQ, audioQ);
-  }, [url, prefs.defaultQuality]);
+    return detectMediaFromUrl(url, prefs.videoQuality, prefs.audioQuality);
+  }, [url, prefs.videoQuality, prefs.audioQuality]);
 
   const effectiveFormat: DownloadFormat = overrideFormat ?? detected?.format ?? "mp4";
   const canToggleAudioVideo = detected && detected.format !== "direct";
@@ -93,18 +85,34 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
 
   const handlePaste = async () => {
     try {
+      // On Android Super Shell, read directly from native ClipboardManager (never blocked by WebView)
+      if (!isDesktop) {
+        const nativeText = await readNativeMobileClipboard();
+        if (nativeText !== null) {
+          const clip = nativeText.trim();
+          if (!clip) {
+            toast({ variant: "info", title: "Pano boş" });
+            return;
+          }
+          handleUrlChange(clip);
+          triggerNativeHaptic();
+          return;
+        }
+      }
+
       const clip = (await navigator.clipboard.readText()).trim();
       if (!clip) {
         toast({ variant: "info", title: "Pano boş" });
         return;
       }
       handleUrlChange(clip);
+      triggerNativeHaptic();
     } catch {
       inputRef.current?.focus();
       toast({
         variant: "info",
         title: "Klavyeden yapıştır",
-        description: "Android panoya doğrudan erişimi kısıtladı — alana dokunup yapıştırabilirsin."
+        description: "Alana dokunup klavye önerisinden yapıştırabilirsin."
       });
     }
   };
@@ -138,15 +146,8 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
 
       const finalQuality =
         finalFormat === "mp3" || finalFormat === "m4a"
-          ? prefs.defaultQuality === "320" || prefs.defaultQuality === "192" || prefs.defaultQuality === "128"
-            ? prefs.defaultQuality
-            : "192"
-          : prefs.defaultQuality === "best" ||
-              prefs.defaultQuality === "1080" ||
-              prefs.defaultQuality === "720" ||
-              prefs.defaultQuality === "480"
-            ? prefs.defaultQuality
-            : "1080";
+          ? prefs.audioQuality
+          : prefs.videoQuality;
 
       const res = await downloaderActions.startDownload({
         url: trimmed,
@@ -160,6 +161,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
       });
 
       if (res.ok) {
+        triggerNativeHaptic();
         toast({
           variant: "success",
           title: "Google Drive'a indiriliyor",
@@ -175,10 +177,14 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
     }
   };
 
-  const activeCount = jobs.filter(
-    (j) => j.status === "queued" || j.status === "downloading" || j.status === "processing"
-  ).length;
-  const finishedCount = jobs.length - activeCount;
+  const liveJobs = jobs.filter(
+    (j) =>
+      j.status === "queued" ||
+      j.status === "downloading" ||
+      j.status === "processing" ||
+      j.status === "error"
+  );
+  const errorCount = liveJobs.filter((j) => j.status === "error").length;
   const canDownload = Boolean(detected) && !submitting && (!isDesktop || driveMountedOnDesktop);
 
   return (
@@ -205,10 +211,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
             variant="ghost"
             size="sm"
             leftIcon={<Settings2 size={14} />}
-            onClick={() => {
-              onClose();
-              navigateTo("settings", "downloader");
-            }}
+            onClick={() => openApp("settings", "downloader")}
           >
             Ayarlar & Geçmiş
           </Button>
@@ -318,106 +321,67 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
           )}
         </div>
 
-        {/* Compact Live Queue */}
-        {jobs.length > 0 && (
+        {/* Only Active / Error Downloads (Completed history lives in Ayarlar -> Hızlı İndirici) */}
+        {liveJobs.length > 0 && (
           <div className="dl-modal-queue">
             <div className="dl-modal-queue-head">
               <span>
-                {activeCount > 0 ? `${activeCount} aktif indirme` : `${jobs.length} son indirme`}
+                {liveJobs.length === 1 ? "Aktif indirme" : `${liveJobs.length} aktif indirme`}
               </span>
-              {finishedCount > 0 && (
+              {errorCount > 0 && (
                 <Button
                   variant="ghost"
                   size="sm"
                   leftIcon={<Trash2 size={12} />}
                   onClick={() => downloaderActions.clearFinishedJobs()}
                 >
-                  Temizle
+                  Hataları Temizle
                 </Button>
               )}
             </div>
 
             <ScrollArea className="dl-modal-queue-scroll">
               <div className="dl-modal-queue-list">
-                {jobs.slice(0, 8).map((job) => {
-                const isRunning =
-                  job.status === "queued" || job.status === "downloading" || job.status === "processing";
-                const badge =
-                  job.status === "completed"
-                    ? { variant: "success" as const, label: "Drive'da" }
-                    : job.status === "error"
+                {liveJobs.map((job) => {
+                  const isRunning =
+                    job.status === "queued" || job.status === "downloading" || job.status === "processing";
+                  const badge =
+                    job.status === "error"
                       ? { variant: "danger" as const, label: "Hata" }
-                      : job.status === "canceled"
-                        ? { variant: "neutral" as const, label: "İptal" }
-                        : { variant: "accent" as const, label: `%${job.percent}` };
+                      : { variant: "accent" as const, label: `%${job.percent}` };
 
-                return (
-                  <div key={job.id} className="dl-modal-job">
-                    <div className="dl-job-main">
-                      <strong className="dl-job-title">{job.title}</strong>
-                      {isRunning && (
-                        <div className="dl-job-progress">
-                          <Progress value={job.percent} showValue={false} />
-                          <div className="dl-job-stats">
-                            <span>{job.speed || "Bağlanıyor..."}</span>
-                            {job.eta && <span>{job.eta}</span>}
+                  return (
+                    <div key={job.id} className="dl-modal-job">
+                      <div className="dl-job-main">
+                        <strong className="dl-job-title">{job.title}</strong>
+                        {isRunning && (
+                          <div className="dl-job-progress">
+                            <Progress value={job.percent} showValue={false} />
+                            <div className="dl-job-stats">
+                              <span>{job.speed || "Bağlanıyor..."}</span>
+                              {job.eta && <span>{job.eta}</span>}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                      {job.status === "completed" && job.fileSizeBytes ? (
-                        <div className="dl-job-stats">
-                          <span>{formatBytes(job.fileSizeBytes)}</span>
-                        </div>
-                      ) : null}
-                      {job.status === "error" && job.error && (
-                        <div className="dl-job-error">{job.error}</div>
-                      )}
-                    </div>
+                        )}
+                        {job.status === "error" && job.error && (
+                          <div className="dl-job-error">{job.error}</div>
+                        )}
+                      </div>
 
-                    <div className="dl-job-right">
-                      <Badge variant={badge.variant} dot>
-                        {badge.label}
-                      </Badge>
-                      {isRunning ? (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label="İptal et"
-                          onClick={() => void downloaderActions.cancelJob(job.id)}
-                        >
-                          <X size={14} />
-                        </button>
-                      ) : (
-                        <>
-                          {job.status === "completed" && isDesktop && job.filePath ? (
-                            <Tooltip content="Klasörde göster" placement="top">
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                aria-label="Klasörde göster"
-                                onClick={() => void ecosystemServices.downloader.showInFolder(job.filePath!)}
-                              >
-                                <FolderOpen size={14} />
-                              </button>
-                            </Tooltip>
-                          ) : job.status === "completed" ? (
-                            <Tooltip content="Google Drive'da aç" placement="top">
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                aria-label="Google Drive'da aç"
-                                onClick={() =>
-                                  window.open(
-                                    job.driveWebViewLink || getDriveOpenUrl(job.title),
-                                    "_blank",
-                                    "noopener,noreferrer"
-                                  )
-                                }
-                              >
-                                <ExternalLink size={14} />
-                              </button>
-                            </Tooltip>
-                          ) : null}
+                      <div className="dl-job-right">
+                        <Badge variant={badge.variant} dot>
+                          {badge.label}
+                        </Badge>
+                        {isRunning ? (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label="İptal et"
+                            onClick={() => void downloaderActions.cancelJob(job.id)}
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : (
                           <button
                             type="button"
                             className="icon-btn"
@@ -426,12 +390,11 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                           >
                             <X size={14} />
                           </button>
-                        </>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
               </div>
             </ScrollArea>
           </div>

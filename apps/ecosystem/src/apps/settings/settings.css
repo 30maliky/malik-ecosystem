@@ -237,17 +237,16 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .stg-head {
-    padding: 12px 14px;
+    padding: 14px;
   }
 
   .stg-section-head,
   .stg-body,
   .stg-app-row,
   .stg-kv-cell {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding: 13px 14px;
   }
 
   .stg-section-head .ui-btn {

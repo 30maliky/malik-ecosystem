@@ -26,8 +26,8 @@ import {
 export interface DownloaderPrefs {
   outputDir: string;
   driveRoot: string | null;
-  defaultFormat: DownloadFormat;
-  defaultQuality: DownloadQuality;
+  videoQuality: "best" | "1080" | "720" | "480";
+  audioQuality: "320" | "192" | "128";
   subtitles: boolean;
 }
 
@@ -59,6 +59,7 @@ export interface DownloadItem {
 export interface DownloaderStoreState {
   ready: boolean;
   nativeMobileReady: boolean;
+  incomingSharedUrl: string | null;
   tools: DownloaderToolStatus;
   prefs: DownloaderPrefs;
   jobs: DownloadItem[];
@@ -72,8 +73,8 @@ const VIRTUAL_DRIVE_LABEL = `Google Drive / ${DRIVE_SUBFOLDER_NAME}`;
 const DEFAULT_PREFS: DownloaderPrefs = {
   outputDir: "",
   driveRoot: null,
-  defaultFormat: "mp4",
-  defaultQuality: "1080",
+  videoQuality: "1080",
+  audioQuality: "192",
   subtitles: false
 };
 
@@ -88,6 +89,7 @@ const DEFAULT_TOOLS: DownloaderToolStatus = {
 let state: DownloaderStoreState = {
   ready: false,
   nativeMobileReady: false,
+  incomingSharedUrl: null,
   tools: { ...DEFAULT_TOOLS },
   prefs: { ...DEFAULT_PREFS },
   jobs: [],
@@ -519,6 +521,10 @@ export function useDownloaderStore(): DownloaderStoreState {
 }
 
 export const downloaderActions = {
+  setIncomingSharedUrl(url: string | null) {
+    setState({ incomingSharedUrl: url });
+  },
+
   async refreshTools() {
     const tools = await ecosystemServices.downloader.checkTools();
     setState({ tools });

@@ -377,13 +377,23 @@ svg.lucide {
 }
 
 .ui-toast-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 2px 5px;
   border-radius: 6px;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.ui-toast-close svg {
+  display: block;
 }
 
 .ui-toast-close:hover {
@@ -1247,13 +1257,23 @@ svg.lucide {
 }
 
 .ui-select-clear {
+  width: 22px;
+  height: 22px;
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
-  padding: 2px 5px;
   border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.ui-select-clear svg {
+  display: block;
 }
 
 .ui-select-clear:hover {
@@ -1917,50 +1937,6 @@ svg.lucide {
 }
 
 @media (max-width: 560px) {
-
-  /* Compact, refined mobile Toasts */
-  .ui-toast-stack {
-    width: min(300px, calc(100vw - 24px));
-    gap: 6px;
-  }
-
-  .ui-toast-top-left,
-  .ui-toast-top-right,
-  .ui-toast-top-center {
-    top: 10px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-
-  .ui-toast-bottom-left,
-  .ui-toast-bottom-right,
-  .ui-toast-bottom-center {
-    bottom: 10px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-
-  .ui-toast {
-    padding: 9px 11px;
-    gap: 8px;
-    border-radius: 11px;
-  }
-
-  .ui-toast-title {
-    font-size: 0.8rem;
-  }
-
-  .ui-toast-description {
-    font-size: 0.73rem;
-    line-height: 1.35;
-  }
-
-  .ui-toast-progress {
-    height: 2px;
-  }
-
   .ui-form {
     gap: 14px;
   }
@@ -3201,15 +3177,20 @@ svg.lucide {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .ui-settings-row {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 13px 14px;
   }
 
   .ui-settings-row-control {
+    width: 100%;
+  }
+
+  .ui-settings-row-control .ui-select,
+  .ui-settings-row-control .ui-select-trigger {
     width: 100%;
   }
 
@@ -4211,15 +4192,25 @@ svg.lucide {
 
 @media (max-width: 640px) {
   .ui-stat-grid.is-cols-4,
-  .ui-stat-grid.is-cols-3,
   .ui-stat-grid.is-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-stat-grid.is-cols-3 {
     grid-template-columns: 1fr;
   }
   .ui-stat-cell {
-    border-right: none;
+    padding: 12px 13px;
+    border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
-  .ui-stat-cell:last-child {
+  .ui-stat-grid.is-cols-4 .ui-stat-cell:nth-child(2n),
+  .ui-stat-grid.is-cols-2 .ui-stat-cell:nth-child(2n),
+  .ui-stat-grid.is-cols-3 .ui-stat-cell {
+    border-right: none;
+  }
+  .ui-stat-grid.is-cols-4 .ui-stat-cell:nth-last-child(-n+2),
+  .ui-stat-grid.is-cols-2 .ui-stat-cell:nth-last-child(-n+2),
+  .ui-stat-grid.is-cols-3 .ui-stat-cell:last-child {
     border-bottom: none;
   }
 }
@@ -4814,8 +4805,8 @@ svg.lucide {
   .ui-page-header {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-    padding: 16px;
+    gap: 10px;
+    padding: 14px 16px;
   }
 
   .ui-page-header-copy {
@@ -4825,7 +4816,12 @@ svg.lucide {
 
   .ui-page-header-aside {
     align-items: flex-start;
+    align-self: stretch;
     width: 100%;
+  }
+
+  .ui-page-header-badges {
+    justify-content: flex-start;
   }
 
   .ui-page-header-actions {
@@ -4839,15 +4835,14 @@ svg.lucide {
     border-radius: 13px;
   }
 
-  .ui-section-card-head,
-  .ui-section-card-body {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
   .ui-section-card-head {
+    padding: 13px 14px;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .ui-section-card-body {
+    padding: 14px;
   }
 
   .ui-form-row {
@@ -4891,6 +4886,17 @@ svg.lucide {
     min-height: 40px;
     flex-wrap: wrap;
     gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .ui-table-search {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .ui-table th,
+  .ui-table td {
+    padding: 10px 12px;
   }
 
   .ui-table-scroll {

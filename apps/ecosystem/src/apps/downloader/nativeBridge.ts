@@ -18,8 +18,24 @@ export interface NativeDownloadResult {
   driveWebViewLink?: string;
 }
 
+export interface NativeShellInfo {
+  available: boolean;
+  nativeShellVersion: number;
+}
+
+export interface ApkUpdateProgressPayload {
+  phase: "downloading" | "applying";
+  percent: number;
+}
+
 interface NativeDownloaderCapacitorPlugin {
-  isAvailable(): Promise<{ available: boolean }>;
+  isAvailable(): Promise<{ available: boolean; nativeShellVersion?: number }>;
+  getShellInfo(): Promise<{ available: boolean; nativeShellVersion?: number }>;
+  readClipboard(): Promise<{ text?: string }>;
+  hapticTap(): Promise<void>;
+  consumeSharedUrl(): Promise<{ url?: string }>;
+  updateYtDlp(): Promise<{ ok: boolean; status?: string; error?: string }>;
+  downloadAndInstallApk(options: { url: string }): Promise<{ ok: boolean }>;
   requestDriveToken(): Promise<{ accessToken: string }>;
   downloadToDrive(options: {
     id: string;
@@ -35,6 +51,14 @@ interface NativeDownloaderCapacitorPlugin {
     eventName: "nativeDownloadProgress",
     listenerFunc: (data: NativeDownloadProgressPayload) => void
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "sharedUrlReceived",
+    listenerFunc: (data: { url?: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "apkUpdateProgress",
+    listenerFunc: (data: ApkUpdateProgressPayload) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const NativeDownloader = registerPlugin<NativeDownloaderCapacitorPlugin>("NativeDownloader");
@@ -47,6 +71,112 @@ export async function isNativeMobileDownloaderAvailable(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function getNativeShellInfo(): Promise<NativeShellInfo> {
+  if (!Capacitor.isNativePlatform()) {
+    return { available: false, nativeShellVersion: 0 };
+  }
+  try {
+    const res = await NativeDownloader.getShellInfo();
+    return {
+      available: Boolean(res?.available),
+      nativeShellVersion: Number(res?.nativeShellVersion || 1)
+    };
+  } catch {
+    try {
+      const legacy = await NativeDownloader.isAvailable();
+      return {
+        available: Boolean(legacy?.available),
+        nativeShellVersion: Number(legacy?.nativeShellVersion || 1)
+      };
+    } catch {
+      return { available: false, nativeShellVersion: 0 };
+    }
+  }
+}
+
+export async function readNativeMobileClipboard(): Promise<string | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const res = await NativeDownloader.readClipboard();
+    return typeof res?.text === "string" ? res.text : "";
+  } catch {
+    return null;
+  }
+}
+
+export function triggerNativeHaptic(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void NativeDownloader.hapticTap().catch(() => undefined);
+}
+
+export async function consumeNativeSharedUrl(): Promise<string | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const res = await NativeDownloader.consumeSharedUrl();
+    const url = (res?.url || "").trim();
+    return /^https?:\/\//i.test(url) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeNativeSharedUrl(handler: (url: string) => void): () => void {
+  if (!Capacitor.isNativePlatform()) return () => undefined;
+  let removed = false;
+  let handle: PluginListenerHandle | null = null;
+  void NativeDownloader.addListener("sharedUrlReceived", (data) => {
+    const url = (data?.url || "").trim();
+    if (!removed && /^https?:\/\//i.test(url)) {
+      handler(url);
+    }
+  })
+    .then((h) => {
+      handle = h;
+      if (removed) void h.remove();
+    })
+    .catch(() => undefined);
+  return () => {
+    removed = true;
+    if (handle) void handle.remove();
+  };
+}
+
+export async function updateNativeYtDlpSilently(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    const res = await NativeDownloader.updateYtDlp();
+    return Boolean(res?.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function downloadAndInstallNativeApk(url: string): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  const res = await NativeDownloader.downloadAndInstallApk({ url });
+  return Boolean(res?.ok);
+}
+
+export function subscribeApkUpdateProgress(
+  handler: (evt: ApkUpdateProgressPayload) => void
+): () => void {
+  if (!Capacitor.isNativePlatform()) return () => undefined;
+  let removed = false;
+  let handle: PluginListenerHandle | null = null;
+  void NativeDownloader.addListener("apkUpdateProgress", (data) => {
+    if (!removed) handler(data);
+  })
+    .then((h) => {
+      handle = h;
+      if (removed) void h.remove();
+    })
+    .catch(() => undefined);
+  return () => {
+    removed = true;
+    if (handle) void handle.remove();
+  };
 }
 
 export async function requestMobileDriveAccessToken(): Promise<string> {

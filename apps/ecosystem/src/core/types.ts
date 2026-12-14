@@ -145,6 +145,7 @@ export type EcosystemHubKind = "page" | "tool";
 export interface ToolModalProps {
   open: boolean;
   onClose: () => void;
+  openApp: (appId: string, routeId?: string) => void;
   ctx: AppRuntimeContext;
 }
 

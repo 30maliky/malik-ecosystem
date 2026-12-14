@@ -26,7 +26,13 @@ import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
 import { cloudSync, initCloudSync, useCloudSyncState } from "./core/cloudSync";
 import { subscribeCloudHubContent } from "./core/contentSync";
-import { startDownloaderCloudSync } from "./apps/downloader/store";
+import { downloaderActions, startDownloaderCloudSync } from "./apps/downloader/store";
+import {
+  consumeNativeSharedUrl,
+  subscribeNativeSharedUrl,
+  updateNativeYtDlpSilently
+} from "./apps/downloader/nativeBridge";
+import { idbGetPref, idbSetPref } from "./core/idbStorage";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
@@ -37,7 +43,15 @@ import {
   useShortcuts,
   type ShortcutMap
 } from "./core/shortcuts";
-import { applyPendingMobileOta, initDesktopUpdate, initMobileOta, useMobileOtaState, type MobileOtaState } from "./lib/mobileOta";
+import {
+  applyPendingMobileOta,
+  confirmAndDownloadUpdate,
+  dismissAvailableUpdate,
+  initDesktopUpdate,
+  initMobileOta,
+  useMobileOtaState,
+  type MobileOtaState
+} from "./lib/mobileOta";
 import { BrandMark } from "./components/brand/BrandMark";
 import { getClientRuntime } from "./lib/runtime";
 import {
@@ -126,6 +140,7 @@ function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
 }
 
 function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
+  const isAvailable = ota.phase === "available";
   const isDownloading = ota.phase === "downloading";
   const isApplying = ota.phase === "applying";
 
@@ -139,7 +154,7 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               <BrandMark size={38} className="auth-gate-logo" />
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">Otomatik Güncelleme</span>
+                <span className="auth-gate-brand-sub">Güncelleme Merkezi</span>
               </div>
             </div>
             {ota.version && <span className="auth-gate-foot-ver">{ota.version}</span>}
@@ -148,29 +163,35 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
           <div className="auth-gate-body">
             <div className="auth-gate-heading">
               <span className="auth-gate-kicker">
-                {isApplying
-                  ? "UYGULANIYOR"
-                  : isDownloading
-                    ? "İNDİRİLİYOR"
-                    : "KONTROL EDİLİYOR"}
+                {isAvailable
+                  ? "YENİ SÜRÜM MEVCUT"
+                  : isApplying
+                    ? "UYGULANIYOR"
+                    : isDownloading
+                      ? "İNDİRİLİYOR"
+                      : "KONTROL EDİLİYOR"}
               </span>
               <h1 className="auth-gate-title">
-                {isApplying
-                  ? ota.kind === "desktop"
-                    ? "Yeniden başlatılıyor..."
-                    : "Yeni sürüm başlatılıyor..."
-                  : isDownloading
-                    ? "Güncelleme indiriliyor"
-                    : "Güncellemeler kontrol ediliyor"}
+                {isAvailable
+                  ? "Yeni güncelleme hazır"
+                  : isApplying
+                    ? ota.kind === "desktop"
+                      ? "Yeniden başlatılıyor..."
+                      : "Yeni sürüm başlatılıyor..."
+                    : isDownloading
+                      ? "Güncelleme indiriliyor"
+                      : "Güncellemeler kontrol ediliyor"}
               </h1>
               <p className="auth-gate-desc">
-                {isDownloading
-                  ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
-                  : isApplying
-                    ? "Yeni sürüm uygulanıyor, lütfen bekle."
-                    : "En güncel ekosistem sürümü doğrulanıyor..."}
+                {isAvailable
+                  ? "Onay verdiğinde güncelleme indirilip otomatik olarak uygulanacak."
+                  : isDownloading
+                    ? "Güncelleme tamamlanınca uygulama otomatik olarak yenilenecek."
+                    : isApplying
+                      ? "Yeni sürüm uygulanıyor, lütfen bekle."
+                      : "En güncel ekosistem sürümü doğrulanıyor..."}
               </p>
-              {ota.notes && (isDownloading || isApplying) && (
+              {ota.notes && (isAvailable || isDownloading || isApplying) && (
                 <div className="ota-notes">
                   <span className="ota-notes-label">YENİLİKLER</span>
                   <p className="ota-notes-text">{ota.notes}</p>
@@ -178,28 +199,47 @@ function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
               )}
             </div>
 
-            <div className="ota-progress-wrap">
-              <div className="ota-progress-track">
-                <div
-                  className={`ota-progress-fill${!isDownloading && !isApplying ? " is-indeterminate" : ""}`}
-                  style={
-                    isDownloading || isApplying ? { width: `${ota.percent}%` } : undefined
-                  }
-                />
+            {isAvailable ? (
+              <div className="ota-actions">
+                <button
+                  type="button"
+                  className="ota-btn-primary"
+                  onClick={() => void confirmAndDownloadUpdate()}
+                >
+                  Şimdi Güncelle
+                </button>
+                <button
+                  type="button"
+                  className="ota-btn-secondary"
+                  onClick={() => dismissAvailableUpdate()}
+                >
+                  Daha Sonra
+                </button>
               </div>
-              <div className="ota-progress-meta">
-                <span>
-                  {isApplying
-                    ? "Paket hazırlanıyor..."
-                    : isDownloading
-                      ? ota.kind === "desktop" ? "Kurulum paketi indiriliyor" : "OTA paketi indiriliyor"
-                      : "Sunucu kontrol ediliyor"}
-                </span>
-                {(isDownloading || isApplying) && (
-                  <span className="ota-progress-pct">%{ota.percent}</span>
-                )}
+            ) : (
+              <div className="ota-progress-wrap">
+                <div className="ota-progress-track">
+                  <div
+                    className={`ota-progress-fill${!isDownloading && !isApplying ? " is-indeterminate" : ""}`}
+                    style={
+                      isDownloading || isApplying ? { width: `${ota.percent}%` } : undefined
+                    }
+                  />
+                </div>
+                <div className="ota-progress-meta">
+                  <span>
+                    {isApplying
+                      ? "Paket hazırlanıyor..."
+                      : isDownloading
+                        ? ota.kind === "desktop" ? "Kurulum paketi indiriliyor" : "OTA paketi indiriliyor"
+                        : "Sunucu kontrol ediliyor"}
+                  </span>
+                  {(isDownloading || isApplying) && (
+                    <span className="ota-progress-pct">%{ota.percent}</span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
       </main>
@@ -231,7 +271,7 @@ function EcosystemAppInner() {
     (runtime.kind === "mobile" || runtime.kind === "desktop") && ota.phase === "checking";
   const isOtaDownloading =
     (runtime.kind === "mobile" || runtime.kind === "desktop") &&
-    (ota.phase === "downloading" || ota.phase === "applying");
+    (ota.phase === "available" || ota.phase === "downloading" || ota.phase === "applying");
   const needsAuthGate = cloud.authReady && !isAuthenticated;
   const needsInteractiveGate = isOtaDownloading || needsAuthGate;
 
@@ -484,6 +524,37 @@ function EcosystemAppInner() {
   useEffect(() => {
     if (!cloud.userUid) return undefined;
     return startDownloaderCloudSync(cloud.userUid, runtime.kind === "desktop");
+  }, [cloud.userUid, runtime.kind]);
+
+  // Android Share Target (Paylaş -> Malik Ecosystem) & weekly silent yt-dlp self-update
+  useEffect(() => {
+    if (runtime.kind !== "mobile" || !cloud.userUid) return undefined;
+
+    const openWithSharedUrl = (sharedUrl: string) => {
+      downloaderActions.setIncomingSharedUrl(sharedUrl);
+      setActiveToolId("downloader");
+    };
+
+    void consumeNativeSharedUrl().then((url) => {
+      if (url) openWithSharedUrl(url);
+    });
+    const unsubShare = subscribeNativeSharedUrl(openWithSharedUrl);
+
+    // Silent weekly yt-dlp update so YouTube/Instagram downloads stay working without APK updates
+    void idbGetPref<number>("ytdlp_last_updated_at")
+      .then((lastAt) => {
+        const weekMs = 7 * 24 * 60 * 60 * 1000;
+        if (!lastAt || Date.now() - lastAt > weekMs) {
+          void updateNativeYtDlpSilently().then((ok) => {
+            if (ok) void idbSetPref("ytdlp_last_updated_at", Date.now());
+          });
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      unsubShare();
+    };
   }, [cloud.userUid, runtime.kind]);
 
   useEffect(() => {
@@ -875,6 +946,10 @@ function EcosystemAppInner() {
       {activeToolApp?.renderModal?.({
         open: true,
         onClose: () => setActiveToolId(null),
+        openApp: (appId, routeId) => {
+          setActiveToolId(null);
+          openApp(appId, routeId);
+        },
         ctx: {
           appId: activeToolApp.id,
           routeId: activeToolApp.defaultRoute,

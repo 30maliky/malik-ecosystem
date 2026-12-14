@@ -74,17 +74,33 @@ jobs:
             SRC_ALIAS="$(keytool -list -keystore "$HOME/.android/raw.p12" -storepass android -storetype PKCS12 | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
             keytool -importkeystore \
               -srckeystore "$HOME/.android/raw.p12" -srcstoretype PKCS12 -srcstorepass android -srcalias "$SRC_ALIAS" \
-              -destkeystore "$HOME/.android/debug.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
+              -destkeystore "$HOME/.android/malik-persistent.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
+            cp "$HOME/.android/malik-persistent.keystore" "$HOME/.android/debug.keystore"
             rm -f "$HOME/.android/raw.p12"
-            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+            keytool -list -v -keystore "$HOME/.android/malik-persistent.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
           fi
 
       - name: Assemble Android APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
 
-      - name: Prepare APK filename
-        run: cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk MalikEcosystem.apk
+      - name: Prepare APK filename and android-manifest.json
+        run: |
+          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk MalikEcosystem.apk
+          SHELL_VER="$(node -e "import('./apps/mobile/scripts/configure-android-native.mjs').then(m => console.log(m.NATIVE_SHELL_VERSION || 1))")"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          node -e "
+            const fs = require('fs');
+            const manifest = {
+              nativeShellVersion: Number(process.argv[1]),
+              version: '0.1.0-' + process.argv[2],
+              apkUrl: 'https://github.com/30maliky/malik-ecosystem/releases/download/android-latest/MalikEcosystem.apk',
+              releasedAt: new Date().toISOString(),
+              notes: process.argv[3]
+            };
+            fs.writeFileSync('android-manifest.json', JSON.stringify(manifest, null, 2));
+          " "$SHELL_VER" "$SHORT_SHA" "$COMMIT_MSG"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -102,8 +118,8 @@ jobs:
           NOTES=$(printf 'Otomatik Android APK derlemesi.\n\n- **Commit:** `%s` — %s\n- **Tarih:** %s\n\nSabit imzalama anahtarı ile üretildiği için eski uygulamayı silmeden doğrudan üzerine kurabilirsiniz.' "$SHORT_SHA" "$COMMIT_MSG" "$BUILD_TIME")
 
           if gh release view android-latest >/dev/null 2>&1; then
-            gh release upload android-latest MalikEcosystem.apk --clobber
+            gh release upload android-latest MalikEcosystem.apk android-manifest.json --clobber
             gh release edit android-latest --title "Malik Ecosystem Android (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
           else
-            gh release create android-latest MalikEcosystem.apk --title "Malik Ecosystem Android (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create android-latest MalikEcosystem.apk android-manifest.json --title "Malik Ecosystem Android (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
           fi

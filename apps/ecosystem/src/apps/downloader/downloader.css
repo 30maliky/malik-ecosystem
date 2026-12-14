@@ -458,10 +458,13 @@
   .dl-modal-input-row > .ui-btn,
   .dl-modal-input-row > span {
     flex: 1 1 0;
+    display: flex;
   }
 
+  .dl-modal-input-row > span > .ui-btn,
   .dl-modal-dl-btn {
     width: 100%;
+    justify-content: center;
   }
 
   .dl-modal-job {

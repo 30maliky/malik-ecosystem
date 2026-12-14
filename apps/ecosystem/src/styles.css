@@ -94,21 +94,13 @@ body,
   transform: rotate(18deg);
 }
 
-/* Hide scrollbars cleanly everywhere so they occupy 0px while keeping smooth scroll */
-html,
-body,
-.nav-panel,
-.ui-modal-middle,
-.ui-select-list {
+/* Hide native OS scrollbars cleanly everywhere (Desktop & Android WebView) so only custom OverlayScrollbar / ScrollArea renders */
+* {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-.nav-panel::-webkit-scrollbar,
-.ui-modal-middle::-webkit-scrollbar,
-.ui-select-list::-webkit-scrollbar {
+*::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -265,13 +257,23 @@ body {
 }
 
 .search-clear-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
-  padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.search-clear-btn svg {
+  display: block;
 }
 
 .search-clear-btn:hover {
@@ -654,12 +656,16 @@ body {
 .icon-btn {
   width: 34px;
   height: 34px;
+  padding: 0;
   border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
@@ -1939,6 +1945,48 @@ body {
   color: var(--text-secondary);
 }
 
+.ota-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ota-btn-primary,
+.ota-btn-secondary {
+  flex: 1;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ota-btn-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #111110;
+}
+
+.ota-btn-primary:hover {
+  opacity: 0.92;
+}
+
+.ota-btn-secondary {
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+}
+
+.ota-btn-secondary:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
 .app-offline-pill {
   position: fixed;
   right: 16px;
@@ -2195,7 +2243,7 @@ body {
     width: 100%;
     max-width: 100%;
     gap: 0;
-    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 14px) 12px;
+    padding: calc(var(--mobile-safe-top) + 12px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
     overflow-x: clip;
   }
 
@@ -2233,8 +2281,8 @@ body {
   .shell-sidebar-inner {
     position: static;
     top: auto;
-    width: 100%;
-    max-width: 360px;
+    width: min(320px, calc(100% - 24px));
+    max-width: 340px;
     height: 100%;
     transform: none !important;
     border-radius: 14px;
@@ -2319,7 +2367,7 @@ body {
   .hub-shell {
     width: 100%;
     max-width: 100%;
-    padding: calc(var(--mobile-safe-top) + 10px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
+    padding: calc(var(--mobile-safe-top) + 12px) 12px calc(var(--mobile-safe-bottom) + 12px) 12px;
     gap: 12px;
   }
 
@@ -2334,23 +2382,25 @@ body {
   .hub-canvas {
     width: 100%;
     max-width: 100%;
-    padding: 4px 0 8px;
+    padding: 2px 0 6px;
     gap: 14px;
   }
 
-  .hub-apps-grid {
+  .hub-apps-grid,
+  .hub-tools-grid {
+    grid-template-columns: 1fr;
     gap: 10px;
   }
 
   .hub-card-3d {
-    min-height: 112px;
-    padding: 16px;
-    gap: 12px;
+    min-height: 104px;
+    padding: 14px 16px;
+    gap: 10px;
     border-radius: 14px;
   }
 
   .hub-card-title {
-    font-size: 1rem;
+    font-size: 0.98rem;
   }
 
   .hub-card-desc {
@@ -2361,6 +2411,16 @@ body {
   .hub-status-bar {
     margin-top: auto;
     border-radius: 13px;
+    flex-wrap: wrap;
+  }
+
+  .hub-status-seg {
+    padding: 0 12px;
+    min-height: 38px;
+  }
+
+  .hub-status-meta {
+    padding: 0 10px;
   }
 
   .auth-gate-shell {

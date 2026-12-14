@@ -2266,8 +2266,25 @@
 }
 
 @media (max-width: 680px) {
+  .fa-studio-steps,
   .fa-studio-steps.is-two {
     grid-template-columns: 1fr;
+  }
+
+  .fa-studio-step {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fa-studio-step:last-child {
+    border-bottom: none;
+  }
+
+  .fa-dash-lesson-row,
+  .fa-glossary-row {
+    padding: 12px 14px;
+    gap: 10px;
+    align-items: center;
   }
 
   /* Keep Prev | Dersi Tekrar Et | Next on ONE clean single row on mobile */

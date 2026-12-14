@@ -1205,13 +1205,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 0;
+  flex-shrink: 0;
   border-radius: 5px;
   border: none;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+}
+
+.bp-search-clear svg {
+  display: block;
 }
 
 .bp-search-clear:hover {
@@ -1937,9 +1944,15 @@
   .fz-hero {
     flex-direction: column;
     align-items: stretch;
-    padding: 16px 14px;
-    gap: 14px;
+    padding: 14px;
+    gap: 12px;
     border-radius: 14px;
+  }
+
+  .fz-hairline-row {
+    padding: 12px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .fz-hero-left {
@@ -2082,5 +2095,18 @@
   .bp-wiz-opt {
     min-height: 48px;
     padding: 12px 13px;
+  }
+
+  .bp-legend-row,
+  .fz-study-footer,
+  .fz-q-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fz-study-footer .ui-btn,
+  .fz-q-actions .ui-btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }
