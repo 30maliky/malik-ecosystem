@@ -314,7 +314,159 @@
   flex-shrink: 0;
 }
 
+/* Tool Modal */
+.dl-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dl-modal-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dl-modal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dl-modal-dl-btn {
+  flex-shrink: 0;
+}
+
+.dl-detect-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  flex-wrap: wrap;
+}
+
+.dl-detect-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dl-detect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.dl-detect-platform {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dl-detect-switch {
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.dl-detect-switch:hover {
+  background: var(--accent-soft);
+}
+
+.dl-modal-queue {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.dl-modal-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.dl-modal-queue-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.dl-modal-job {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dl-modal-job:last-child {
+  border-bottom: none;
+}
+
+.dl-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.dl-modal-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 @media (max-width: 680px) {
+  .dl-modal-input-row {
+    flex-wrap: wrap;
+  }
+
+  .dl-modal-input-row .dl-url-input {
+    flex: 1 1 100%;
+  }
+
+  .dl-modal-input-row > .ui-btn,
+  .dl-modal-input-row > span {
+    flex: 1 1 0;
+  }
+
+  .dl-modal-dl-btn {
+    width: 100%;
+  }
+
+  .dl-modal-job {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .dl-url-row {
     flex-direction: column;
     align-items: stretch;

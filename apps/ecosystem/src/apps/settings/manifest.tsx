@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { BookOpen, Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
+import { BookOpen, CloudDownload, Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
@@ -10,12 +10,14 @@ const loadDatabasePage = () => import("./pages/DatabasePage");
 const loadSystemPage = () => import("./pages/SystemPage");
 const loadShortcutsPage = () => import("./pages/ShortcutsPage");
 const loadFarscaSettingsPage = () => import("../farsca/pages/FarscaSettingsPage");
+const loadDownloaderSettingsPage = () => import("../downloader/pages/HistoryPage");
 
 const AppearancePage = lazy(async () => ({ default: (await loadAppearancePage()).AppearancePage }));
 const DatabasePage = lazy(async () => ({ default: (await loadDatabasePage()).DatabasePage }));
 const SystemPage = lazy(async () => ({ default: (await loadSystemPage()).SystemPage }));
 const ShortcutsPage = lazy(async () => ({ default: (await loadShortcutsPage()).ShortcutsPage }));
 const FarscaSettingsPage = lazy(async () => ({ default: (await loadFarscaSettingsPage()).FarscaSettingsPage }));
+const DownloaderSettingsPage = lazy(async () => ({ default: (await loadDownloaderSettingsPage()).HistoryPage }));
 
 const isMobileRuntime = getClientRuntime().kind === "mobile";
 
@@ -35,6 +37,12 @@ const SETTINGS_NAV_SECTIONS: EcosystemNavSection[] = [
         label: "Farsça Stüdyosu",
         description: "Yazı boyutu, seslendirme, hız ve çalışma tercihleri",
         icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      {
+        id: "downloader",
+        label: "Hızlı İndirici",
+        description: "İndirme geçmişi, varsayılan kalite, altyazı ve motor ayarları",
+        icon: <CloudDownload size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   },
@@ -89,13 +97,16 @@ const settingsApp: EcosystemAppDefinition = {
       loadDatabasePage(),
       loadSystemPage(),
       loadShortcutsPage(),
-      loadFarscaSettingsPage()
+      loadFarscaSettingsPage(),
+      loadDownloaderSettingsPage()
     ]);
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
       case "farsca":
         return <FarscaSettingsPage ctx={ctx} />;
+      case "downloader":
+        return <DownloaderSettingsPage ctx={ctx} />;
       case "database":
         return <DatabasePage ctx={ctx} />;
       case "system":

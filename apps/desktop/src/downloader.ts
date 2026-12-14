@@ -524,7 +524,14 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
   if (req.format === "direct" || looksLikeDirectFile(parsed)) {
     const ac = new AbortController();
     entry.abort = ac;
-    const rawName = req.title || decodeURIComponent(path.basename(parsed.pathname)) || `dosya-${Date.now()}`;
+    const baseFromUrl = decodeURIComponent(path.basename(parsed.pathname || ""));
+    const urlExt = path.extname(baseFromUrl).toLowerCase();
+    const queryFmt = (parsed.searchParams.get("format") || parsed.searchParams.get("ext") || "").toLowerCase();
+    const inferredExt = urlExt || (queryFmt && /^[a-z0-9]{2,5}$/.test(queryFmt) ? `.${queryFmt}` : "");
+    let rawName = req.title?.trim() || baseFromUrl || `dosya-${Date.now()}`;
+    if (inferredExt && !path.extname(rawName)) {
+      rawName = `${rawName}${inferredExt}`;
+    }
     const destPath = path.join(outDir, sanitizeFileName(rawName));
 
     void downloadFileStream(

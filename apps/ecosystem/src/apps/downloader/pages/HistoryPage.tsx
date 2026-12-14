@@ -32,6 +32,7 @@ import {
   useDownloaderStore,
   type DownloadItem
 } from "../store";
+import "../downloader.css";
 
 type HistoryRow = DownloadItem & Record<string, unknown>;
 
@@ -156,7 +157,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
               size="sm"
               leftIcon={<Download size={13} />}
               onClick={async () => {
-                await downloaderActions.startDownload({
+                const res = await downloaderActions.startDownload({
                   url: row.url,
                   title: row.title,
                   platform: row.platform,
@@ -166,7 +167,11 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                   subtitles: prefs.subtitles,
                   isDesktop
                 });
-                ctx.navigate("studio");
+                toast({
+                  variant: res.ok ? "success" : "danger",
+                  title: res.ok ? "Tekrar indiriliyor" : "İndirme başlatılamadı",
+                  description: res.ok ? row.title : res.error
+                });
               }}
             >
               Tekrar
@@ -181,15 +186,15 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
         )
       }
     ],
-    [ctx, isDesktop, prefs.subtitles, toast]
+    [isDesktop, prefs.subtitles, toast]
   );
 
   return (
     <div className="dl-page">
       <PageHeader
-        kicker="ARŞİV & DRIVE"
-        title="Geçmiş ve Ayarlar"
-        description="PC ve telefondan indirilen tüm dosyaların ortak Google Drive arşivi ve tercihleri."
+        kicker="ARAÇ AYARLARI"
+        title="Hızlı İndirici"
+        description="PC ve telefondan Google Drive'a indirilen dosyaların geçmişi, kalite ve altyazı tercihleri."
       />
 
       <DataTable<HistoryRow>
