@@ -257,6 +257,10 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
               <MathText text={row.title} />
             </strong>
             {row.subtitle && <span className="fz-q-table-preview">{row.subtitle}</span>}
+            <span className="fz-mobile-sub-meta">
+              {row.totalCount} soru · {row.correctCount}/{row.totalCount} doğru
+              {row.wrongCount > 0 ? ` · ${row.wrongCount} yanlış` : ""}
+            </span>
           </div>
         )
       },
@@ -588,7 +592,8 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
           </div>
         </section>
 
-        <DataTable<TopicQuestionRow>
+        <div className="fz-lobby-table">
+          <DataTable<TopicQuestionRow>
           data={topicRows}
           columns={columns}
           rowKey={(row) => row.id}
@@ -649,6 +654,7 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
               : "Antigravity'ye 'Bu konudan yeni bir soru yaz' dediğinde anında burada canlı olarak listelenir."
           }
         />
+        </div>
       </div>
     </MathGlossaryProvider>
   );

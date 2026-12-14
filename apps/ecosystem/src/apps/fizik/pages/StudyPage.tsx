@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, MathExpression, OutlineTree, PageHeader, SectionCard, SpecialTerm } from "@malik/ui";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, List } from "lucide-react";
 import type { AppRuntimeContext } from "../../../core/types";
 import { buildTopicGlossary, MathBlock, MathGlossaryProvider, MathText } from "../components/MathText";
 import { BigPictureStudio, hasNativeDecisionTree } from "../components/BigPictureStudio";
@@ -60,6 +60,7 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
   const topicGlossary = useMemo(() => buildTopicGlossary(topic), [topic]);
   const sections = useMemo(() => getTopicSections(topic), [topic]);
   const [activeSectionId, setActiveSectionId] = useState<string>("");
+  const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const stageTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -95,6 +96,7 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
 
   const selectSection = (id: string) => {
     setActiveSectionId(id);
+    setMobileRailOpen(false);
     let node: HTMLElement | null = stageTopRef.current?.parentElement ?? null;
     while (node) {
       const style = window.getComputedStyle(node);
@@ -196,28 +198,30 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
             case "compare":
               return (
                 <SectionCard key={block.id} title={<MathText text={block.title} />} noPadding>
-                  <table className="fz-compare-table">
-                    <thead>
-                      <tr>
-                        {block.headers.map((h, i) => (
-                          <th key={i}>
-                            <MathText text={h} />
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {block.rows.map((row, rIdx) => (
-                        <tr key={rIdx}>
-                          {row.map((cell, cIdx) => (
-                            <td key={cIdx}>
-                              <MathText text={cell} mathVariant={cIdx > 0 ? "pill" : "inline"} />
-                            </td>
+                  <div className="fz-table-scroll">
+                    <table className="fz-compare-table">
+                      <thead>
+                        <tr>
+                          {block.headers.map((h, i) => (
+                            <th key={i}>
+                              <MathText text={h} />
+                            </th>
                           ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {block.rows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {row.map((cell, cIdx) => (
+                              <td key={cIdx}>
+                                <MathText text={cell} mathVariant={cIdx > 0 ? "pill" : "inline"} />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </SectionCard>
               );
 
@@ -385,23 +389,44 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
         </div>
 
         {sections.length > 1 && (
-          <aside className="fz-study-rail" aria-label="Konu kısımları">
-            <OutlineTree
-              compact
-              title="Bu Konuda Ne Göreceğiz?"
-              badge={`${sections.length} Kısım`}
-              items={sections.map((sec, idx) => ({
-                id: sec.id,
-                label: <MathText text={sec.title} />,
-                status:
-                  sec.id === activeSection?.id
-                    ? "active"
-                    : idx > activeIdx
-                      ? "upcoming"
-                      : "default",
-                onClick: () => selectSection(sec.id)
-              }))}
-            />
+          <aside className={`fz-study-rail${mobileRailOpen ? " is-mobile-open" : ""}`} aria-label="Konu kısımları">
+            <button
+              type="button"
+              className="fz-rail-mobile-toggle"
+              aria-expanded={mobileRailOpen}
+              onClick={() => setMobileRailOpen((v) => !v)}
+            >
+              <span className="fz-rail-mobile-left">
+                <List size={15} strokeWidth={1.8} />
+                <span className="fz-rail-mobile-title">
+                  Kısım {activeIdx + 1}/{sections.length}: <MathText text={activeSection?.title || ""} />
+                </span>
+              </span>
+              <ChevronDown
+                size={15}
+                strokeWidth={1.8}
+                className={`fz-rail-mobile-chev${mobileRailOpen ? " is-open" : ""}`}
+              />
+            </button>
+
+            <div className="fz-rail-tree-wrap">
+              <OutlineTree
+                compact
+                title="Bu Konuda Ne Göreceğiz?"
+                badge={`${sections.length} Kısım`}
+                items={sections.map((sec, idx) => ({
+                  id: sec.id,
+                  label: <MathText text={sec.title} />,
+                  status:
+                    sec.id === activeSection?.id
+                      ? "active"
+                      : idx > activeIdx
+                        ? "upcoming"
+                        : "default",
+                  onClick: () => selectSection(sec.id)
+                }))}
+              />
+            </div>
           </aside>
         )}
       </div>

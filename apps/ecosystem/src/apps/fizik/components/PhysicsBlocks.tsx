@@ -207,13 +207,27 @@ function buildThemedSrcDoc(
       opacity: 0.92 !important;
     }
     @media (max-width: 620px) {
-      html, body { height: auto !important; }
+      html, body {
+        height: auto !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+      }
       .wrap {
         grid-template-columns: 1fr !important;
         height: auto !important;
       }
-      .stage { height: 240px !important; }
-      .panel { border-left: none !important; border-top: 1px solid var(--border) !important; }
+      .stage { height: 224px !important; }
+      .panel {
+        height: auto !important;
+        overflow: visible !important;
+        border-left: none !important;
+        border-top: 1px solid var(--border) !important;
+        padding: 12px !important;
+      }
+      button {
+        height: 38px !important;
+        font-size: 13px !important;
+      }
     }
   </style>`;
 
@@ -353,6 +367,9 @@ export function AnimationEmbed({
   const [poeDismissed, setPoeDismissed] = useState(false);
   const computeModalFitHeight = () => {
     if (typeof window === "undefined") return 420;
+    if (window.innerWidth <= 640) {
+      return Math.max(420, Math.min(640, window.innerHeight - 190));
+    }
     const reserve = caption ? 350 : 280;
     return Math.max(356, Math.min(440, window.innerHeight - reserve));
   };
@@ -381,7 +398,7 @@ export function AnimationEmbed({
         e.data.type === "fz-anim-height" &&
         typeof e.data.height === "number"
       ) {
-        const clamped = Math.max(160, Math.min(720, Math.ceil(e.data.height)));
+        const clamped = Math.max(180, Math.min(1100, Math.ceil(e.data.height)));
         if (e.data.id === inlineChannelId) {
           setInlineHeight(clamped);
         } else if (e.data.id === modalChannelId) {

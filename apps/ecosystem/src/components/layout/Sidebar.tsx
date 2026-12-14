@@ -94,7 +94,9 @@ export function Sidebar({
       });
     }
 
-    const hubApps = allApps.filter((item) => !item.hiddenFromHub);
+    const hubApps = allApps.filter(
+      (item) => !item.hiddenFromHub && !isAppDisabledOnRuntime(item, runtime)
+    );
     const pageApps = hubApps.filter((item) => item.kind !== "tool");
     const toolApps = hubApps.filter((item) => item.kind === "tool");
 
@@ -104,16 +106,14 @@ export function Sidebar({
         label: "Uygulamalar",
         items: pageApps.map((item) => {
           const idx = hubApps.findIndex((h) => h.id === item.id);
-          const disabled = isAppDisabledOnRuntime(item, runtime);
           return {
             id: item.id,
-            label: disabled ? `${item.name} (Masaüstü)` : item.name,
+            label: item.name,
             icon: item.icon,
             active: item.id === app.id,
-            disabled,
-            shortcut: !disabled && idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
             onSelect: () => {
-              if (!disabled && item.id !== app.id) onSelectApp(item.id);
+              if (item.id !== app.id) onSelectApp(item.id);
             }
           };
         })
@@ -126,15 +126,13 @@ export function Sidebar({
         label: "Araçlar & Kod",
         items: toolApps.map((item) => {
           const idx = hubApps.findIndex((h) => h.id === item.id);
-          const disabled = isAppDisabledOnRuntime(item, runtime);
           return {
             id: item.id,
-            label: disabled ? `${item.name} (Masaüstü)` : item.name,
+            label: item.name,
             icon: item.icon,
-            disabled,
-            shortcut: !disabled && idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
             onSelect: () => {
-              if (!disabled) onSelectApp(item.id);
+              onSelectApp(item.id);
             }
           };
         })

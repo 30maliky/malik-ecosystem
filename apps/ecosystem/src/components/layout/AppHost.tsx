@@ -222,6 +222,7 @@ export function AppHost({
   return (
     <AppShell
       sidebarOpen={sidebarOpen}
+      onCloseSidebar={() => onSidebarOpenChange(false)}
       sidebar={
         <Sidebar
           key={app.id}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Badge, Button, Input } from "@malik/ui";
 import {
   AlertTriangle,
@@ -89,6 +89,7 @@ export function BigPictureStudio({ file, title, caption }: BigPictureStudioProps
   const [wizHistory, setWizHistory] = useState<Array<{ node: string; label?: string }>>([
     { node: "start" }
   ]);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   const flatLeaves = useMemo(() => {
     if (!dataset) return [];
@@ -152,6 +153,11 @@ export function BigPictureStudio({ file, title, caption }: BigPictureStudioProps
     setActiveLeaf([bi, li]);
     setDiagnosedFromWizard(fromWizard);
     setMode("tree");
+    if (typeof window !== "undefined" && window.innerWidth <= 960) {
+      window.requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   };
 
   // Wizard state
@@ -382,7 +388,7 @@ export function BigPictureStudio({ file, title, caption }: BigPictureStudioProps
           </aside>
 
           {/* Right Detail Canvas */}
-          <div className="bp-detail">
+          <div ref={detailRef} className="bp-detail" style={{ scrollMarginTop: 72 }}>
             {diagnosedFromWizard && (
               <div className="bp-diagnosed-bar">
                 <div className="bp-diagnosed-left">

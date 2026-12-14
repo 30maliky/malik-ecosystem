@@ -197,6 +197,10 @@ export function FormulasPage() {
               <MathText text={row.title} />
             </strong>
             {row.subtitle && <span className="fz-q-table-preview">{row.subtitle}</span>}
+            <span className="fz-mobile-sub-meta">
+              {row.totalCount} formül · {row.masteredCount}/{row.totalCount} kalıcı
+              {row.dueCount > 0 ? ` · ${row.dueCount} bekliyor` : ""}
+            </span>
           </div>
         )
       },
@@ -460,7 +464,8 @@ export function FormulasPage() {
           </div>
         </section>
 
-        <DataTable<TopicFormulaRow>
+        <div className="fz-lobby-table">
+          <DataTable<TopicFormulaRow>
           data={topicRows}
           columns={columns}
           rowKey={(row) => row.id}
@@ -521,6 +526,7 @@ export function FormulasPage() {
               : "Konular eklendikçe formüller burada otomatik listelenir."
           }
         />
+        </div>
       </div>
     </MathGlossaryProvider>
   );
