@@ -410,11 +410,13 @@
   color: var(--text-muted);
 }
 
+.dl-modal-queue-scroll {
+  max-height: 240px;
+}
+
 .dl-modal-queue-list {
   display: flex;
   flex-direction: column;
-  max-height: 240px;
-  overflow-y: auto;
 }
 
 .dl-modal-job {

@@ -469,8 +469,23 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
         });
         setState({ jobs: merged });
       } else {
-        // Mobile is a pure live mirror of Firestore queue
-        setState({ jobs: remoteJobs });
+        // Mobile: merge remote jobs while keeping freshest local live progress for active on-device jobs
+        const localById = new Map(state.jobs.map((j) => [j.id, j]));
+        const merged: DownloadItem[] = remoteJobs.map((rj) => {
+          const local = localById.get(rj.id);
+          if (
+            local &&
+            local.handledBy === "mobile" &&
+            (local.status === "downloading" || local.status === "processing") &&
+            rj.status !== "canceled" &&
+            rj.status !== "completed" &&
+            rj.status !== "error"
+          ) {
+            return local.percent >= rj.percent ? local : rj;
+          }
+          return rj;
+        });
+        setState({ jobs: merged });
       }
     }
   });

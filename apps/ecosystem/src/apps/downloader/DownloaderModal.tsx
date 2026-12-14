@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
   Input,
   Modal,
   Progress,
+  ScrollArea,
   Tooltip,
   useToast
 } from "@malik/ui";
@@ -59,6 +60,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
   const [url, setUrl] = useState("");
   const [overrideFormat, setOverrideFormat] = useState<DownloadFormat | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const isDesktop = getClientRuntime().kind === "desktop";
   const driveMountedOnDesktop = isDesktop && Boolean(prefs.driveRoot) && isDrivePath(prefs.outputDir);
@@ -98,7 +100,12 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
       }
       handleUrlChange(clip);
     } catch {
-      toast({ variant: "warning", title: "Panodan okunamadı", description: "Linki doğrudan yapıştırabilirsin." });
+      inputRef.current?.focus();
+      toast({
+        variant: "info",
+        title: "Klavyeden yapıştır",
+        description: "Android panoya doğrudan erişimi kısıtladı — alana dokunup yapıştırabilirsin."
+      });
     }
   };
 
@@ -242,6 +249,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
           <div className="dl-modal-input-row">
             <div className="dl-url-input">
               <Input
+                ref={inputRef}
                 value={url}
                 onChange={(e) => handleUrlChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -329,8 +337,9 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
               )}
             </div>
 
-            <div className="dl-modal-queue-list">
-              {jobs.slice(0, 6).map((job) => {
+            <ScrollArea className="dl-modal-queue-scroll">
+              <div className="dl-modal-queue-list">
+                {jobs.slice(0, 8).map((job) => {
                 const isRunning =
                   job.status === "queued" || job.status === "downloading" || job.status === "processing";
                 const badge =
@@ -380,7 +389,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                         </button>
                       ) : (
                         <>
-                          {job.status === "completed" && isDesktop && job.filePath && (
+                          {job.status === "completed" && isDesktop && job.filePath ? (
                             <Tooltip content="Klasörde göster" placement="top">
                               <button
                                 type="button"
@@ -391,23 +400,24 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                                 <FolderOpen size={14} />
                               </button>
                             </Tooltip>
-                          )}
-                          {job.status === "completed" && !isDesktop && (
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              aria-label="Google Drive'da aç"
-                              onClick={() =>
-                                window.open(
-                                  job.driveWebViewLink || getDriveOpenUrl(job.title),
-                                  "_blank",
-                                  "noopener,noreferrer"
-                                )
-                              }
-                            >
-                              <ExternalLink size={14} />
-                            </button>
-                          )}
+                          ) : job.status === "completed" ? (
+                            <Tooltip content="Google Drive'da aç" placement="top">
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label="Google Drive'da aç"
+                                onClick={() =>
+                                  window.open(
+                                    job.driveWebViewLink || getDriveOpenUrl(job.title),
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                  )
+                                }
+                              >
+                                <ExternalLink size={14} />
+                              </button>
+                            </Tooltip>
+                          ) : null}
                           <button
                             type="button"
                             className="icon-btn"
@@ -422,7 +432,8 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                   </div>
                 );
               })}
-            </div>
+              </div>
+            </ScrollArea>
           </div>
         )}
       </div>
