@@ -718,6 +718,7 @@ function EcosystemAppInner() {
       setShortcutsSnapshot(next);
     }
     function onOpenCommandPalette() {
+      if (!isAuthenticated || isOtaDownloading) return;
       setCommandOpen((prev) => !prev);
     }
     window.addEventListener("malik:set-theme", onSetTheme);
@@ -750,14 +751,22 @@ function EcosystemAppInner() {
         return;
       }
 
-      if (hasOpenOverlay) return;
-
       const target = event.target as HTMLElement | null;
       const isTyping =
         target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement ||
         Boolean(target?.isContentEditable);
+
+      if (matchesShortcut(event, shortcuts.openShortcuts)) {
+        if (!shortcutsModalOpen && hasOpenOverlay) return;
+        if (isTyping && shortcuts.openShortcuts.length === 1) return;
+        event.preventDefault();
+        setShortcutsModalOpen((prev) => !prev);
+        return;
+      }
+
+      if (hasOpenOverlay) return;
 
       if (matchesShortcut(event, shortcuts.goHub)) {
         if (isTyping && shortcuts.goHub.length === 1) return;
@@ -770,14 +779,6 @@ function EcosystemAppInner() {
         if (isTyping && shortcuts.openSettings.length === 1) return;
         event.preventDefault();
         openApp("settings");
-        return;
-      }
-
-      if (matchesShortcut(event, shortcuts.openShortcuts)) {
-        if (!shortcutsModalOpen && hasOpenOverlay) return;
-        if (isTyping && shortcuts.openShortcuts.length === 1) return;
-        event.preventDefault();
-        setShortcutsModalOpen((prev) => !prev);
         return;
       }
 
@@ -964,37 +965,41 @@ function EcosystemAppInner() {
         />
       )}
 
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        items={commandItems}
-      />
+      {isAuthenticated && !isOtaDownloading && (
+        <>
+          <CommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            items={commandItems}
+          />
 
-      <ShortcutsModal
-        open={shortcutsModalOpen}
-        onClose={() => setShortcutsModalOpen(false)}
-        onCustomize={() => openApp("settings", "shortcuts")}
-      />
+          <ShortcutsModal
+            open={shortcutsModalOpen}
+            onClose={() => setShortcutsModalOpen(false)}
+            onCustomize={() => openApp("settings", "shortcuts")}
+          />
 
-      {activeToolApp?.renderModal?.({
-        open: true,
-        onClose: () => setActiveToolId(null),
-        openApp: (appId, routeId) => {
-          setActiveToolId(null);
-          openApp(appId, routeId);
-        },
-        ctx: {
-          appId: activeToolApp.id,
-          routeId: activeToolApp.defaultRoute,
-          navigate: () => undefined,
-          goToHub: () => {
-            setActiveToolId(null);
-            openHub();
-          },
-          runtime,
-          services: ecosystemServices
-        }
-      })}
+          {activeToolApp?.renderModal?.({
+            open: true,
+            onClose: () => setActiveToolId(null),
+            openApp: (appId, routeId) => {
+              setActiveToolId(null);
+              openApp(appId, routeId);
+            },
+            ctx: {
+              appId: activeToolApp.id,
+              routeId: activeToolApp.defaultRoute,
+              navigate: () => undefined,
+              goToHub: () => {
+                setActiveToolId(null);
+                openHub();
+              },
+              runtime,
+              services: ecosystemServices
+            }
+          })}
+        </>
+      )}
 
       {!isOnline && !offlineDismissed && !isOtaDownloading && (
         <div className="panel app-offline-pill" role="status" aria-live="polite">

@@ -84,6 +84,11 @@ export function AlphabetPage() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     drawingRef.current = true;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
     const rect = canvas.getBoundingClientRect();
     ctx.lineWidth = brushWidth;
     ctx.strokeStyle = "#FF9000";

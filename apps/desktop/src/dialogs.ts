@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { dialog, ipcMain, shell, type BrowserWindow } from "electron";
 
 interface FileFilter {
@@ -57,6 +58,12 @@ export function registerDialogIpc(getMainWindow: () => BrowserWindow | null): vo
 
   ipcMain.handle("shell:openPath", async (_event, targetPath: string) => {
     if (!targetPath || typeof targetPath !== "string") return "";
-    return shell.openPath(targetPath);
+    try {
+      const stat = fs.statSync(targetPath);
+      if (!stat.isDirectory()) return "Yalnızca klasörler açılabilir.";
+      return shell.openPath(targetPath);
+    } catch {
+      return "Hedef klasör bulunamadı.";
+    }
   });
 }

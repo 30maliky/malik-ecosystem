@@ -153,12 +153,17 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
       finish({ ok: false, error: `Motor isteği zaman aşımına uğradı (${timeoutMs}ms).` });
     }, timeoutMs);
 
+    const MAX_STDIO_BYTES = 5 * 1024 * 1024;
     child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+      if (stdout.length < MAX_STDIO_BYTES) {
+        stdout += chunk.toString("utf8");
+      }
     });
 
     child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
+      if (stderr.length < MAX_STDIO_BYTES) {
+        stderr += chunk.toString("utf8");
+      }
     });
 
     child.on("error", (err) => {

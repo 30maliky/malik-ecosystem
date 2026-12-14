@@ -121,7 +121,7 @@ svg.lucide {
 .ui-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 160;
   background: rgba(20, 20, 19, 0.46);
   backdrop-filter: blur(3px);
   display: grid;
@@ -3806,7 +3806,7 @@ svg.lucide {
 .ui-cmd-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 115;
+  z-index: 170;
   background: rgba(20, 20, 19, 0.46);
   backdrop-filter: blur(3px);
   display: flex;

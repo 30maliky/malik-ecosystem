@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -54,10 +54,12 @@ export function FormulasPage() {
     [topicList]
   );
 
-  const now = Date.now();
+  const nowRef = useRef(Date.now());
+  nowRef.current = Date.now();
+  const isRatingRef = useRef(false);
   const isDue = (id: string) => {
     const rec = progress.formulaCards[id];
-    return !rec || rec.dueAt <= now;
+    return !rec || rec.dueAt <= nowRef.current;
   };
   const isMastered = (id: string) => {
     const rec = progress.formulaCards[id];
@@ -66,7 +68,7 @@ export function FormulasPage() {
 
   const dueCount = useMemo(
     () => allFormulas.filter((f) => isDue(f.id)).length,
-    [allFormulas, progress.formulaCards, now]
+    [allFormulas, progress.formulaCards]
   );
 
   const masteredCount = useMemo(
@@ -100,10 +102,11 @@ export function FormulasPage() {
       });
     }
     return rows;
-  }, [topicList, progress.formulaCards, scope, now]);
+  }, [topicList, progress.formulaCards, scope]);
 
   const startPractice = (list: FormulaItem[], startIndex = 0) => {
     if (list.length === 0) return;
+    isRatingRef.current = false;
     setDeck(list);
     setCardIdx(Math.max(0, Math.min(list.length - 1, startIndex)));
     setRevealed(false);
@@ -113,11 +116,19 @@ export function FormulasPage() {
   const activeCard = mode === "practice" ? deck[cardIdx] : undefined;
 
   const rateCurrent = async (quality: 1 | 2 | 3 | 4) => {
-    if (!activeCard) return;
-    await fizikActions.reviewFormula(activeCard.id, quality);
-    if (cardIdx + 1 < deck.length) {
-      setRevealed(false);
-      setCardIdx((i) => i + 1);
+    if (!activeCard || isRatingRef.current) return;
+    isRatingRef.current = true;
+    try {
+      await fizikActions.reviewFormula(activeCard.id, quality);
+      if (cardIdx + 1 < deck.length) {
+        setRevealed(false);
+        setCardIdx((i) => i + 1);
+      } else {
+        setRevealed(false);
+        setMode("lobby");
+      }
+    } finally {
+      isRatingRef.current = false;
     }
   };
 

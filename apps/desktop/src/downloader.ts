@@ -249,13 +249,25 @@ async function downloadFileStream(
   let downloaded = 0;
   const startedAt = Date.now();
   let lastEmit = 0;
+  let streamErr: Error | null = null;
+  writer.on("error", (err) => {
+    streamErr = err;
+  });
 
   try {
     while (true) {
+      if (streamErr) throw streamErr;
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        writer.write(Buffer.from(value));
+        const ok = writer.write(Buffer.from(value));
+        if (!ok) {
+          await new Promise<void>((resolve, reject) => {
+            if (streamErr) return reject(streamErr);
+            writer.once("drain", resolve);
+            writer.once("error", reject);
+          });
+        }
         downloaded += value.byteLength;
         const now = Date.now();
         if (onProgress && now - lastEmit >= 160) {
@@ -274,9 +286,10 @@ async function downloadFileStream(
         }
       }
     }
+    if (streamErr) throw streamErr;
     await new Promise<void>((resolve, reject) => {
+      writer.once("error", reject);
       writer.end(() => resolve());
-      writer.on("error", reject);
     });
     fs.renameSync(tempPath, destPath);
     return downloaded;
@@ -524,7 +537,13 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
   if (req.format === "direct" || looksLikeDirectFile(parsed)) {
     const ac = new AbortController();
     entry.abort = ac;
-    const baseFromUrl = decodeURIComponent(path.basename(parsed.pathname || ""));
+    const rawBase = path.basename(parsed.pathname || "");
+    let baseFromUrl = rawBase;
+    try {
+      baseFromUrl = decodeURIComponent(rawBase);
+    } catch {
+      baseFromUrl = rawBase;
+    }
     const urlExt = path.extname(baseFromUrl).toLowerCase();
     const queryFmt = (parsed.searchParams.get("format") || parsed.searchParams.get("ext") || "").toLowerCase();
     const inferredExt = urlExt || (queryFmt && /^[a-z0-9]{2,5}$/.test(queryFmt) ? `.${queryFmt}` : "");
@@ -583,7 +602,9 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
     return { ok: false, error: "yt-dlp kurulu değil." };
   }
 
-  const stagingDir = path.join(getHubDir("downloader", true), "tmp", req.id);
+  const safeJobId = String(req.id || "").replace(/[^a-zA-Z0-9_-]/g, "") || `job-${Date.now()}`;
+  const tmpRoot = path.join(getHubDir("downloader", true), "tmp");
+  const stagingDir = path.join(tmpRoot, safeJobId);
   fs.mkdirSync(stagingDir, { recursive: true });
 
   const args = buildYtDlpArgs({ ...req, outputDir: outDir, url: parsed.toString() }, stagingDir, ffBin);

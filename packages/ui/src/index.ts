@@ -126,6 +126,7 @@ export {
 } from "./LayoutPrimitives.js";
 export { LogoLoader, type LogoLoaderProps } from "./LogoLoader.js";
 export { Modal, type ModalProps, type ModalVariant } from "./Modal.js";
+export { useBodyScrollLock } from "./useBodyScrollLock.js";
 export { OverlayScrollbar } from "./OverlayScrollbar.js";
 export {
   ColorSwatches,

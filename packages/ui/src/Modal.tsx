@@ -49,6 +49,11 @@ function DefaultModalIcon({ variant }: { variant: ModalVariant }) {
  * Reusable 3-section Box Modal (Top / Middle / Optional Bottom) with explicit
  * entering -> idle -> closing animation phases so shake feedback never replays entrance.
  */
+const modalStack: symbol[] = [];
+
+const handleBlockedDismissRefSymbol = Symbol;
+void handleBlockedDismissRefSymbol;
+
 export function Modal({
   open,
   title,
@@ -151,9 +156,14 @@ export function Modal({
 
   useEffect(() => {
     if (!open) return;
+    const modalId = Symbol("modal");
+    modalStack.push(modalId);
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (modalStack[modalStack.length - 1] !== modalId) return;
+
       if (event.key === "Escape") {
+        event.preventDefault();
         handleBlockedDismiss();
         return;
       }
@@ -170,10 +180,14 @@ export function Modal({
         }
         const first = focusables[0]!;
         const last = focusables[focusables.length - 1]!;
-        if (event.shiftKey && document.activeElement === first) {
+        const active = document.activeElement;
+        if (!boxRef.current.contains(active) || active === boxRef.current) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && active === first) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault();
           first.focus();
         }
@@ -181,7 +195,11 @@ export function Modal({
     }
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      const idx = modalStack.lastIndexOf(modalId);
+      if (idx >= 0) modalStack.splice(idx, 1);
+    };
   }, [open, handleBlockedDismiss]);
 
   if (phase === "closed") return null;

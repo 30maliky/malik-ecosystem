@@ -145,8 +145,14 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
               size="sm"
               leftIcon={<Copy size={13} />}
               onClick={() => {
-                void navigator.clipboard.writeText(row.url);
-                toast({ variant: "info", title: "Bağlantı kopyalandı", durationMs: 1500 });
+                void navigator.clipboard
+                  .writeText(row.url)
+                  .then(() => {
+                    toast({ variant: "info", title: "Bağlantı kopyalandı", durationMs: 1500 });
+                  })
+                  .catch(() => {
+                    toast({ variant: "warning", title: "Pano erişimi reddedildi" });
+                  });
               }}
             >
               Link
@@ -178,6 +184,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
             <Button
               variant="ghost"
               size="sm"
+              aria-label="Geçmişten sil"
               leftIcon={<Trash2 size={13} />}
               onClick={() => void downloaderActions.removeHistoryItem(row.id)}
             />

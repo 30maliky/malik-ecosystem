@@ -59,12 +59,14 @@ export function ShortcutsPage({ ctx }: ShortcutsPageProps) {
     const targetDef = SHORTCUT_DEFINITIONS.find((d) => d.id === id);
     const label = formatShortcutLabel(resolved);
 
-    // Check for same-group conflicts and inform the user clearly
+    // Check for conflicts within active overlapping groups (ecosystem + navigation overlap inside apps)
     if (targetDef) {
+      const globalGroups = new Set(["ecosystem", "navigation"]);
       const conflict = SHORTCUT_DEFINITIONS.find(
         (d) =>
           d.id !== id &&
-          d.group === targetDef.group &&
+          (d.group === targetDef.group ||
+            (globalGroups.has(d.group) && globalGroups.has(targetDef.group))) &&
           formatShortcutLabel(shortcuts[d.id]) === label
       );
       if (conflict) {

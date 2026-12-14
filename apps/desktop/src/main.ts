@@ -58,12 +58,26 @@ function startLocalStaticServer(distDir: string): Promise<string> {
           res.end("Method Not Allowed");
           return;
         }
+        const hostHeader = String(req.headers.host || "");
+        if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(hostHeader)) {
+          res.statusCode = 403;
+          res.end("Forbidden host");
+          return;
+        }
         let body = "";
+        let aborted = false;
         req.on("data", (chunk) => {
+          if (aborted) return;
           body += String(chunk);
-          if (body.length > 65536) req.destroy();
+          if (body.length > 65536) {
+            aborted = true;
+            res.statusCode = 413;
+            res.end("Payload too large");
+            req.destroy();
+          }
         });
         req.on("end", () => {
+          if (aborted) return;
           try {
             const payload = JSON.parse(body) as {
               state?: string;

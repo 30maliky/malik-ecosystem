@@ -101,7 +101,16 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
     setCloudBusy(true);
     await cloudSync.syncNow();
     setCloudBusy(false);
-    toast({ title: "Bulut senkronizasyonu tamamlandı", variant: "success" });
+    const latest = cloudSync.getState();
+    if (latest.status === "error") {
+      toast({
+        title: "Bulut senkronizasyonu başarısız",
+        description: latest.error || "İnternet bağlantını kontrol edip tekrar dene.",
+        variant: "danger"
+      });
+    } else {
+      toast({ title: "Bulut senkronizasyonu tamamlandı", variant: "success" });
+    }
   }
 
   async function handleCloudSignOut() {

@@ -85,10 +85,14 @@ jobs:
             gh release upload ota-latest "$BUNDLE_NAME" --clobber
             gh release upload ota-latest ota-manifest.json --clobber
             gh release edit ota-latest --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
-            # Prune old bundle ZIPs (keep only the newly uploaded bundle + ota-manifest.json)
-            for asset in $(gh release view ota-latest --json assets --jq '.assets[].name'); do
-              if [[ "$asset" == malik-ota-bundle*.zip && "$asset" != "$BUNDLE_NAME" ]]; then
-                gh release delete-asset ota-latest "$asset" --yes || true
+            # Prune old bundle ZIPs (keep the newest + 1 previous bundle for zero-downtime in-flight downloads)
+            kept=0
+            for asset in $(gh release view ota-latest --json assets --jq '.assets | sort_by(.updatedAt) | reverse | .[].name'); do
+              if [[ "$asset" == malik-ota-bundle*.zip ]]; then
+                kept=$((kept + 1))
+                if [[ "$asset" != "$BUNDLE_NAME" && "$kept" -gt 2 ]]; then
+                  gh release delete-asset ota-latest "$asset" --yes || true
+                fi
               fi
             done
           else

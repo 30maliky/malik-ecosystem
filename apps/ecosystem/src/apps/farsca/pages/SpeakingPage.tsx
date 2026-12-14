@@ -9,6 +9,7 @@ import {
   Tooltip,
   useToast
 } from "@malik/ui";
+import { stopPersianAudio } from "../audio";
 import { ecosystemServices } from "../../../core/services";
 import {
   curriculum,
@@ -146,6 +147,8 @@ export function SpeakingPage() {
   const testRecorderRef = useRef<MediaRecorder | null>(null);
   const testStreamRef = useRef<MediaStream | null>(null);
   const testTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const compareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const micBusyRef = useRef(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -199,22 +202,53 @@ export function SpeakingPage() {
     recordedUrlRef.current = recordedUrl;
   }, [recordedUrl]);
 
+  const cleanupActiveMedia = () => {
+    loopTokenRef.current += 1;
+    stopPersianAudio();
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (testTimerRef.current) {
+      clearTimeout(testTimerRef.current);
+      testTimerRef.current = null;
+    }
+    if (compareTimerRef.current) {
+      clearTimeout(compareTimerRef.current);
+      compareTimerRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.onstop = null;
+        mediaRecorderRef.current.stop();
+      } catch {
+        // ignore
+      }
+      mediaRecorderRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (testRecorderRef.current && testRecorderRef.current.state !== "inactive") {
+      try {
+        testRecorderRef.current.onstop = null;
+        testRecorderRef.current.stop();
+      } catch {
+        // ignore
+      }
+      testRecorderRef.current = null;
+    }
+    if (testStreamRef.current) {
+      testStreamRef.current.getTracks().forEach((t) => t.stop());
+      testStreamRef.current = null;
+    }
+    stopMeter();
+  };
+
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-        try {
-          mediaRecorderRef.current.onstop = null;
-          mediaRecorderRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
-      stopMeter();
+      cleanupActiveMedia();
       if (recordedUrlRef.current) URL.revokeObjectURL(recordedUrlRef.current);
     };
   }, []);
@@ -222,7 +256,8 @@ export function SpeakingPage() {
   if (!current) return null;
 
   const selectItem = (id: string) => {
-    loopTokenRef.current += 1;
+    cleanupActiveMedia();
+    setIsRecording(false);
     setIsLooping(false);
     setSpeechTest(null);
     setIsPlayingRec(false);
@@ -339,6 +374,7 @@ export function SpeakingPage() {
   const handleRepeatThree = async () => {
     if (isLooping) {
       loopTokenRef.current += 1;
+      stopPersianAudio();
       setIsLooping(false);
       return;
     }
@@ -485,12 +521,12 @@ export function SpeakingPage() {
 
   const handleCompare = async () => {
     await farscaActions.speak(current.fa);
-    setTimeout(() => {
+    if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
+    compareTimerRef.current = setTimeout(() => {
+      compareTimerRef.current = null;
       if (recordedAudioRef.current) {
         recordedAudioRef.current.currentTime = 0;
         void recordedAudioRef.current.play().then(() => setIsPlayingRec(true)).catch(() => undefined);
-      } else if (recordedUrl) {
-        void new Audio(recordedUrl).play().catch(() => undefined);
       }
     }, 350);
   };

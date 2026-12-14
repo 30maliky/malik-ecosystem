@@ -1,5 +1,5 @@
 import { type RefObject, useMemo } from "react";
-import { Home, Keyboard, LayoutGrid, Settings } from "lucide-react";
+import { ChevronDown, Home, Keyboard, LayoutGrid, Search, Settings, X } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -201,9 +201,7 @@ export function Sidebar({
                 }}
                 aria-label="Menüyü kapat"
               >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" width="13" height="13" aria-hidden="true">
-                  <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
-                </svg>
+                <X size={14} strokeWidth={1.8} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -227,10 +225,7 @@ export function Sidebar({
             placeholder={app.searchPlaceholder ?? `${app.name} içinde ara...`}
             aria-label={app.searchPlaceholder ?? `${app.name} içinde ara`}
             leftAddon={
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="search-icon">
-                <circle cx="9" cy="9" r="5.5" />
-                <path d="M13.5 13.5L17 17" strokeLinecap="round" />
-              </svg>
+              <Search size={15} strokeWidth={1.75} className="search-icon" aria-hidden="true" />
             }
             rightAddon={
               searchQuery ? (
@@ -240,12 +235,12 @@ export function Sidebar({
                   onClick={() => onSearchChange("")}
                   aria-label="Aramayı temizle"
                 >
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" width="11" height="11" aria-hidden="true">
-                    <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
-                  </svg>
+                  <X size={12} strokeWidth={1.9} aria-hidden="true" />
                 </button>
               ) : runtime.kind !== "mobile" ? (
-                <kbd className="kbd-hint sidebar-search-kbd">/</kbd>
+                <kbd className="kbd-hint sidebar-search-kbd">
+                  {formatShortcutLabel(shortcuts.focusSearch)}
+                </kbd>
               ) : undefined
             }
           />
@@ -268,18 +263,12 @@ export function Sidebar({
                       {!isOpen && (
                         <span className="nav-group-collapsed-count">{section.items.length}</span>
                       )}
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        width="12"
-                        height="12"
+                      <ChevronDown
+                        size={13}
+                        strokeWidth={1.8}
                         className={`nav-group-chevron ${isOpen ? "is-open" : ""}`}
                         aria-hidden="true"
-                      >
-                        <path d="M4.5 6.2L8 9.8l3.5-3.6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      />
                     </span>
                   </button>
 
@@ -319,12 +308,7 @@ export function Sidebar({
             {filteredSections.length === 0 && (
               <EmptyState
                 compact
-                icon={
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" width="18" height="18">
-                    <circle cx="9" cy="9" r="5.5" />
-                    <path d="M13.5 13.5L17 17" strokeLinecap="round" />
-                  </svg>
-                }
+                icon={<Search size={18} strokeWidth={1.7} aria-hidden="true" />}
                 title="Eşleşen sonuç yok"
                 description={`"${searchQuery}" için menüde kayıt bulunamadı.`}
                 action={

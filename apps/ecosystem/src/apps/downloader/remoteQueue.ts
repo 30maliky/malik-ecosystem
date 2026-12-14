@@ -96,7 +96,7 @@ export async function updateDesktopWorkerHeartbeat(status: {
   if (!ctx) return;
   try {
     await setDoc(
-      doc(ctx.db, "users", ctx.uid, "hubs", "downloaderWorker"),
+      doc(ctx.db, "users", ctx.uid, "settings", "downloaderWorker"),
       {
         desktopOnlineAt: Date.now(),
         driveReady: status.driveReady,
@@ -146,7 +146,7 @@ export function subscribeRemoteDownloader(
 
   try {
     const workerUnsub = onSnapshot(
-      doc(db, "users", uid, "hubs", "downloaderWorker"),
+      doc(db, "users", uid, "settings", "downloaderWorker"),
       (docSnap) => {
         if (!docSnap.exists()) {
           callbacks.onWorkerStatus(null);

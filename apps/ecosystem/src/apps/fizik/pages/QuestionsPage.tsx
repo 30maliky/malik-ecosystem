@@ -7,7 +7,7 @@ import {
   useToast,
   type DataTableColumn
 } from "@malik/ui";
-import { ArrowLeft, ArrowRight, Check, Eye, HelpCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, HelpCircle, RotateCcw } from "lucide-react";
 import { formatShortcutLabel, matchesShortcut, useShortcuts } from "../../../core/shortcuts";
 import type { AppRuntimeContext } from "../../../core/types";
 import { buildTopicGlossary, MathGlossaryProvider, MathText } from "../components/MathText";
@@ -133,23 +133,31 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
   const handlePickOption = (q: FizikQuestion, optIdx: number) => {
     if (picked !== null || gaveUp) return;
     setPicked(optIdx);
-    void fizikActions.saveQuestionAttempt(q.id, { pickedOption: optIdx, gaveUp: false }, true);
-    if (typeof q.correctOption === "number") {
-      const ok = optIdx === q.correctOption;
-      void recordSessionResult(q, ok ? "correct" : "wrong");
-    }
+    const status: QuestionStatus | undefined =
+      typeof q.correctOption === "number"
+        ? optIdx === q.correctOption
+          ? "correct"
+          : "wrong"
+        : undefined;
+    void fizikActions.submitQuestionAnswer(q.id, { pickedOption: optIdx, gaveUp: false }, status);
   };
 
   const handleGiveUp = (q: FizikQuestion) => {
     if (picked !== null || gaveUp) return;
     setGaveUp(true);
     setShowSolution(true);
-    void fizikActions.saveQuestionAttempt(
+    void fizikActions.submitQuestionAnswer(
       q.id,
       { pickedOption: null, gaveUp: true, showSolution: true },
-      true
+      "wrong"
     );
-    void recordSessionResult(q, "wrong");
+  };
+
+  const handleRetryQuestion = (q: FizikQuestion) => {
+    setPicked(null);
+    setGaveUp(false);
+    setShowSolution(false);
+    void fizikActions.clearQuestionAttempt(q.id);
   };
 
   const handleToggleSolution = (q: FizikQuestion) => {
@@ -443,7 +451,7 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
                       );
                     })}
                   </div>
-                  {!isAnswered && !currentStatus && (
+                  {!isAnswered && !currentStatus ? (
                     <div className="fz-actions">
                       <Button
                         variant="secondary"
@@ -454,7 +462,18 @@ export function QuestionsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
                         Çözemedim
                       </Button>
                     </div>
-                  )}
+                  ) : isAnswered ? (
+                    <div className="fz-actions">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<RotateCcw size={14} strokeWidth={1.8} />}
+                        onClick={() => handleRetryQuestion(current)}
+                      >
+                        Tekrar Dene
+                      </Button>
+                    </div>
+                  ) : null}
                 </>
               ) : !currentStatus ? (
                 <div className="fz-actions">

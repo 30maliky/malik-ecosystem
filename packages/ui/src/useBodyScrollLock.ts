@@ -4,24 +4,42 @@ let activeLockCount = 0;
 let lockedScrollY = 0;
 let lockedScrollX = 0;
 
+function findScrollableInsideOverlay(target: HTMLElement | null): HTMLElement | null {
+  if (!target) return null;
+  const overlay = target.closest(
+    '[role="dialog"], [role="menu"], .shell-sidebar'
+  ) as HTMLElement | null;
+  if (!overlay) return null;
+
+  let cur: HTMLElement | null = target;
+  while (cur && cur !== overlay.parentElement) {
+    if (cur.classList.contains("ui-scroll-viewport")) {
+      return cur;
+    }
+    const style = window.getComputedStyle(cur);
+    const oy = style.overflowY;
+    if ((oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight + 1) {
+      return cur;
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+}
+
 function handleWheel(event: WheelEvent) {
   const target = event.target as HTMLElement | null;
-  const scrollable = target?.closest(
-    '[role="dialog"] .ui-scroll-viewport, [role="menu"] .ui-scroll-viewport'
-  ) as HTMLElement | null;
+  const scrollable = findScrollableInsideOverlay(target);
 
   if (!scrollable) {
     event.preventDefault();
     return;
   }
 
-  // If the inner viewport doesn't actually overflow, block wheel completely
   if (scrollable.scrollHeight <= scrollable.clientHeight + 1) {
     event.preventDefault();
     return;
   }
 
-  // Prevent scroll chaining to the background document at inner scroll boundaries
   const atTop = scrollable.scrollTop <= 0 && event.deltaY < 0;
   const atBottom =
     scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 &&
@@ -33,9 +51,7 @@ function handleWheel(event: WheelEvent) {
 
 function handleTouchMove(event: TouchEvent) {
   const target = event.target as HTMLElement | null;
-  const scrollable = target?.closest(
-    '[role="dialog"] .ui-scroll-viewport, [role="menu"] .ui-scroll-viewport'
-  );
+  const scrollable = findScrollableInsideOverlay(target);
   if (!scrollable) {
     event.preventDefault();
   }

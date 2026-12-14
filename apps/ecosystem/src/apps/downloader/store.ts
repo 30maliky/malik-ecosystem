@@ -456,8 +456,9 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
           }
         }
 
-        // Merge remote jobs with any actively running local jobs (keep live local percent freshest)
+        // Merge remote jobs with any actively running local jobs (keep live local percent & un-echoed local starts)
         const localById = new Map(state.jobs.map((j) => [j.id, j]));
+        const remoteIds = new Set(remoteJobs.map((rj) => rj.id));
         const merged: DownloadItem[] = remoteJobs.map((rj) => {
           const local = localById.get(rj.id);
           if (
@@ -469,10 +470,19 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
           }
           return rj;
         });
+        for (const local of state.jobs) {
+          if (
+            !remoteIds.has(local.id) &&
+            (local.status === "queued" || local.status === "downloading" || local.status === "processing")
+          ) {
+            merged.unshift(local);
+          }
+        }
         setState({ jobs: merged });
       } else {
-        // Mobile: merge remote jobs while keeping freshest local live progress for active on-device jobs
+        // Mobile: merge remote jobs while keeping freshest local live progress & un-echoed local starts
         const localById = new Map(state.jobs.map((j) => [j.id, j]));
+        const remoteIds = new Set(remoteJobs.map((rj) => rj.id));
         const merged: DownloadItem[] = remoteJobs.map((rj) => {
           const local = localById.get(rj.id);
           if (
@@ -487,6 +497,14 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
           }
           return rj;
         });
+        for (const local of state.jobs) {
+          if (
+            !remoteIds.has(local.id) &&
+            (local.status === "queued" || local.status === "downloading" || local.status === "processing")
+          ) {
+            merged.unshift(local);
+          }
+        }
         setState({ jobs: merged });
       }
     }
@@ -556,6 +574,16 @@ export const downloaderActions = {
     isDesktop?: boolean;
   }): Promise<{ ok: boolean; error?: string }> {
     const isDesktop = params.isDesktop ?? currentRuntimeIsDesktop;
+    const normalizedUrl = params.url.trim();
+    const duplicate = state.jobs.find(
+      (j) =>
+        j.url.trim() === normalizedUrl &&
+        j.format === params.format &&
+        (j.status === "queued" || j.status === "downloading" || j.status === "processing")
+    );
+    if (duplicate) {
+      return { ok: false, error: "Bu bağlantı zaten aktif kuyrukta." };
+    }
     const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     // Mobile path: ALWAYS runs natively on-device (PC-free!) -> uploads directly to Google Drive -> deletes temp cache

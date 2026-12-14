@@ -85,7 +85,13 @@ function detectPlatformName(host: string): string {
 }
 
 function buildDirectFileName(url: URL, fallbackExt: string): string {
-  const seg = decodeURIComponent((url.pathname || "").split("/").filter(Boolean).pop() || "");
+  const rawSeg = (url.pathname || "").split("/").filter(Boolean).pop() || "";
+  let seg = rawSeg;
+  try {
+    seg = decodeURIComponent(rawSeg);
+  } catch {
+    seg = rawSeg;
+  }
   const cleanSeg = seg.replace(/[<>:"/\\|?*]+/g, "_").trim();
   if (cleanSeg) {
     if (fallbackExt && !cleanSeg.toLowerCase().endsWith(fallbackExt)) {

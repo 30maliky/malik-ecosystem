@@ -18,6 +18,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Music,
+  RotateCcw,
   Settings2,
   Trash2,
   Wrench,
@@ -382,14 +383,37 @@ export function DownloaderModal({ open, onClose, openApp }: ToolModalProps) {
                             <X size={14} />
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            aria-label="Kaldır"
-                            onClick={() => downloaderActions.removeJob(job.id)}
-                          >
-                            <X size={14} />
-                          </button>
+                          <>
+                            {job.status === "error" && (
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label="Tekrar dene"
+                                onClick={() => {
+                                  downloaderActions.removeJob(job.id);
+                                  void downloaderActions.startDownload({
+                                    url: job.url,
+                                    title: job.title,
+                                    platform: job.platform,
+                                    format: job.format,
+                                    quality: job.quality,
+                                    subtitles: prefs.subtitles,
+                                    isDesktop
+                                  });
+                                }}
+                              >
+                                <RotateCcw size={14} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label="Kaldır"
+                              onClick={() => downloaderActions.removeJob(job.id)}
+                            >
+                              <X size={14} />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>

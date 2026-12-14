@@ -467,16 +467,26 @@ async function ensureProfileAndMigrateLegacy(db: Firestore, user: User, deviceId
   }
 }
 
+let syncInFlight: Promise<void> | null = null;
+let legacyMigratedUid: string | null = null;
+
 async function performFullTwoWaySync(user: User): Promise<void> {
   if (!firestoreDb) return;
+  if (syncInFlight) return syncInFlight;
+
   const db = firestoreDb;
   const uid = user.uid;
-  const deviceId = await ensureDeviceId();
 
-  setState({ status: "syncing", error: null });
+  syncInFlight = (async () => {
+    const deviceId = await ensureDeviceId();
 
-  try {
-    await ensureProfileAndMigrateLegacy(db, user, deviceId);
+    setState({ status: "syncing", error: null });
+
+    try {
+      if (legacyMigratedUid !== uid) {
+        await ensureProfileAndMigrateLegacy(db, user, deviceId);
+        legacyMigratedUid = uid;
+      }
 
     // 1. Read structured remote Hubs (`users/{uid}/hubs/*`)
     const hubsSnap = await getDocs(collection(db, "users", uid, "hubs"));
@@ -624,12 +634,17 @@ async function performFullTwoWaySync(user: User): Promise<void> {
       syncedCount: Math.max(hubsSnap.size, syncedCount),
       error: null
     });
-  } catch (err) {
-    setState({
-      status: "error",
-      error: err instanceof Error ? err.message : "Senkronizasyon hatası."
-    });
-  }
+    } catch (err) {
+      setState({
+        status: "error",
+        error: err instanceof Error ? err.message : "Senkronizasyon hatası."
+      });
+    } finally {
+      syncInFlight = null;
+    }
+  })();
+
+  return syncInFlight;
 }
 
 function attachRealtimeListeners(uid: string) {
@@ -648,9 +663,21 @@ function attachRealtimeListeners(uid: string) {
 
         const appId = d.hub || change.doc.id;
         const entries = d.entries && typeof d.entries === "object" ? d.entries : {};
+        const entryTimestamps =
+          d.entryTimestamps && typeof d.entryTimestamps === "object" ? d.entryTimestamps : {};
+        const docUpdatedAt = typeof d.updatedAt === "number" ? d.updatedAt : 0;
 
         void (async () => {
+          const localEntries = await localListAppData(appId).catch(() => []);
+          const localTsMap = new Map<string, number>();
+          for (const le of localEntries) {
+            const ts = Date.parse(le.updatedAt);
+            localTsMap.set(le.key, Number.isFinite(ts) ? ts : 0);
+          }
           for (const [key, val] of Object.entries(entries)) {
+            const remoteTs = entryTimestamps[key] ?? docUpdatedAt;
+            const localTs = localTsMap.get(key) ?? 0;
+            if (remoteTs > 0 && localTs > remoteTs) continue;
             await withRemoteApply(() => localWriteAppData(appId, key, val));
             window.dispatchEvent(
               new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })

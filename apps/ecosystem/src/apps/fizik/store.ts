@@ -320,6 +320,47 @@ export const fizikActions = {
     await persistProgress(next);
   },
 
+  async submitQuestionAnswer(
+    questionId: string,
+    patch: Partial<QuestionAttemptState>,
+    status?: QuestionStatus
+  ) {
+    const prev = state.progress;
+    const current = prev.questionAttempts?.[questionId] || {};
+    const nextAttempt: QuestionAttemptState = {
+      ...current,
+      ...patch,
+      attempts: (current.attempts || 0) + 1,
+      updatedAt: new Date().toISOString()
+    };
+    const already = prev.questionStatus[questionId];
+    const next: FizikProgress = {
+      ...prev,
+      questionAttempts: {
+        ...(prev.questionAttempts || {}),
+        [questionId]: nextAttempt
+      },
+      ...(status
+        ? {
+            questionStatus: { ...prev.questionStatus, [questionId]: status },
+            stats: {
+              ...prev.stats,
+              questionsSolved: prev.stats.questionsSolved + (already ? 0 : 1),
+              questionsCorrect:
+                prev.stats.questionsCorrect +
+                (status === "correct" && already !== "correct"
+                  ? 1
+                  : status !== "correct" && already === "correct"
+                    ? -1
+                    : 0)
+            }
+          }
+        : {})
+    };
+    setState({ progress: next });
+    await persistProgress(next);
+  },
+
   async clearQuestionAttempt(questionId: string) {
     const prev = state.progress;
     const current = prev.questionAttempts?.[questionId];

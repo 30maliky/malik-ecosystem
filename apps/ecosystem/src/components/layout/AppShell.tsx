@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useBodyScrollLock } from "@malik/ui";
 
 interface AppShellProps {
   sidebarOpen: boolean;
@@ -10,25 +11,23 @@ interface AppShellProps {
 
 /**
  * Three-part floating App Shell (Sidebar + Topbar + Content).
- * Uses the same smooth horizontal push-slide transition on both Desktop and Mobile:
  * - Desktop (>860px): Sidebar slides into/out of the left edge alongside Content.
- * - Mobile (<=860px): Sidebar slides in at full viewport width, pushing Content off-screen
- *   and locking background scrolling until closed.
+ * - Mobile (<=860px): Fixed slide-over drawer with ref-counted background scroll lock.
  */
 export function AppShell({ sidebarOpen, onCloseSidebar, sidebar, topbar, children }: AppShellProps) {
-  useEffect(() => {
-    function syncBodyLock() {
-      const isMobile = window.innerWidth <= 860;
-      document.body.style.overflow = isMobile && sidebarOpen ? "hidden" : "";
-    }
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 860 : false
+  );
 
-    syncBodyLock();
-    window.addEventListener("resize", syncBodyLock);
-    return () => {
-      window.removeEventListener("resize", syncBodyLock);
-      document.body.style.overflow = "";
-    };
-  }, [sidebarOpen]);
+  useEffect(() => {
+    function onResize() {
+      setIsMobileViewport(window.innerWidth <= 860);
+    }
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useBodyScrollLock(isMobileViewport && sidebarOpen);
 
   return (
     <div className={`app-shell ${sidebarOpen ? "sidebar-open" : "sidebar-collapsed"}`}>

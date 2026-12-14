@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge, Button, Modal, Tooltip } from "@malik/ui";
 import { Maximize2, SlidersHorizontal } from "lucide-react";
 import { ecosystemServices } from "../../../core/services";
@@ -433,9 +433,13 @@ export function AnimationEmbed({
     [rawHtml, isDark, inlineChannelId]
   );
 
+  const initialModalHeightRef = useRef(modalHeight);
   const modalSrcDoc = useMemo(
-    () => (rawHtml ? buildThemedSrcDoc(rawHtml, isDark, modalChannelId, true, modalHeight) : ""),
-    [rawHtml, isDark, modalChannelId, modalHeight]
+    () =>
+      rawHtml
+        ? buildThemedSrcDoc(rawHtml, isDark, modalChannelId, true, initialModalHeightRef.current)
+        : "",
+    [rawHtml, isDark, modalChannelId]
   );
 
   return (

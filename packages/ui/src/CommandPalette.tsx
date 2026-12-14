@@ -66,13 +66,22 @@ export function CommandPalette({
     return Array.from(map.entries());
   }, [filtered]);
 
+  const flatGroupedItems = useMemo(
+    () => grouped.flatMap(([, list]) => list),
+    [grouped]
+  );
+
   useEffect(() => {
     if (!open) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
     setQuery("");
     setActiveIndex(0);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
+    return () => {
+      prevFocused?.focus?.();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -96,18 +105,22 @@ export function CommandPalette({
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+        setActiveIndex((prev) =>
+          flatGroupedItems.length > 0 ? (prev + 1) % flatGroupedItems.length : 0
+        );
         return;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
         setActiveIndex((prev) =>
-          filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
+          flatGroupedItems.length > 0
+            ? (prev - 1 + flatGroupedItems.length) % flatGroupedItems.length
+            : 0
         );
         return;
       }
       if (event.key === "Enter") {
-        const selected = filtered[activeIndex];
+        const selected = flatGroupedItems[activeIndex];
         if (selected) {
           event.preventDefault();
           onClose();
@@ -118,7 +131,7 @@ export function CommandPalette({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, filtered, activeIndex, onClose]);
+  }, [open, flatGroupedItems, activeIndex, onClose]);
 
   if (!open) return null;
 

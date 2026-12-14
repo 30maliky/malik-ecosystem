@@ -2,6 +2,7 @@ import { ecosystemServices } from "../../core/services";
 import type { PersianVoice } from "./types";
 
 let activeAudio: HTMLAudioElement | null = null;
+let activeAudioResolve: ((ok: boolean) => void) | null = null;
 let audioRequestId = 0;
 let ttsIpcMissing = false;
 let audioIndexPromise: Promise<Record<string, string>> | null = null;
@@ -31,12 +32,23 @@ export function sanitizeForTts(text: string): string {
   return clean;
 }
 
-export function stopPersianAudio(): void {
-  audioRequestId += 1;
+function releaseActiveAudio(result: boolean): void {
   if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
     activeAudio.pause();
     activeAudio = null;
   }
+  if (activeAudioResolve) {
+    const res = activeAudioResolve;
+    activeAudioResolve = null;
+    res(result);
+  }
+}
+
+export function stopPersianAudio(): void {
+  audioRequestId += 1;
+  releaseActiveAudio(false);
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -44,22 +56,22 @@ export function stopPersianAudio(): void {
 
 function playAudioSrc(src: string, rate: number): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
+    releaseActiveAudio(false);
     const audio = new Audio(src);
     audio.preload = "auto";
     audio.playbackRate = rate;
     activeAudio = audio;
-    audio.onended = () => {
-      if (activeAudio === audio) activeAudio = null;
-      resolve(true);
+    activeAudioResolve = resolve;
+    const finish = (ok: boolean) => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+        activeAudioResolve = null;
+      }
+      resolve(ok);
     };
-    audio.onerror = () => {
-      if (activeAudio === audio) activeAudio = null;
-      resolve(false);
-    };
-    audio.play().catch(() => {
-      if (activeAudio === audio) activeAudio = null;
-      resolve(false);
-    });
+    audio.onended = () => finish(true);
+    audio.onerror = () => finish(false);
+    audio.play().catch(() => finish(false));
   });
 }
 
@@ -77,10 +89,7 @@ export async function speakPersian(
   const rate = options?.rate ?? 1.0;
   const voice = options?.voice ?? "fa-IR-FaridNeural";
 
-  if (activeAudio) {
-    activeAudio.pause();
-    activeAudio = null;
-  }
+  releaseActiveAudio(false);
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
