@@ -59,22 +59,45 @@ function useFizikNavSections(): EcosystemNavSection[] {
   const { index, topics, progress } = useFizikStore();
 
   return useMemo(() => {
-    const groups = getGroupedUnits(index, topics);
-    const unitSections: EcosystemNavSection[] = groups
-      .filter((u) => u.topicIds.length > 0)
-      .map((unit) => ({
-        id: `unit:${unit.id}`,
-        label: unit.id === "__orphans__" ? "KONULAR" : `ÜNİTE ${unit.number} · ${unit.title.toUpperCase()}`,
-        items: unit.topicIds
-          .map((tid) => topics[tid])
-          .filter((t): t is NonNullable<typeof t> => Boolean(t))
-          .map((t) => ({
-            id: `topic:${t.id}`,
-            label: t.title,
-            description: t.summary.replace(/\$+/g, ""),
-            icon: <TopicIcon completed={isTopicCompleted(t, progress)} />
-          }))
-      }));
+    const groups = getGroupedUnits(index, topics).filter((u) => u.topicIds.length > 0);
+    const allSingleTopicUnits = groups.length > 0 && groups.every((u) => u.topicIds.length === 1);
+
+    if (allSingleTopicUnits) {
+      const flatTopics = groups
+        .flatMap((u) => u.topicIds)
+        .map((tid) => topics[tid])
+        .filter((t): t is NonNullable<typeof t> => Boolean(t))
+        .map((t) => ({
+          id: `topic:${t.id}`,
+          label: t.title,
+          description: t.summary.replace(/\$+/g, ""),
+          icon: <TopicIcon completed={isTopicCompleted(t, progress)} />
+        }));
+
+      return [
+        BASE_NAV_SECTIONS[0]!,
+        BASE_NAV_SECTIONS[1]!,
+        {
+          id: "topics",
+          label: "KONULAR",
+          items: flatTopics
+        }
+      ];
+    }
+
+    const unitSections: EcosystemNavSection[] = groups.map((unit) => ({
+      id: `unit:${unit.id}`,
+      label: unit.id === "__orphans__" ? "KONULAR" : `ÜNİTE ${unit.number} · ${unit.title.toUpperCase()}`,
+      items: unit.topicIds
+        .map((tid) => topics[tid])
+        .filter((t): t is NonNullable<typeof t> => Boolean(t))
+        .map((t) => ({
+          id: `topic:${t.id}`,
+          label: t.title,
+          description: t.summary.replace(/\$+/g, ""),
+          icon: <TopicIcon completed={isTopicCompleted(t, progress)} />
+        }))
+    }));
 
     return [BASE_NAV_SECTIONS[0]!, BASE_NAV_SECTIONS[1]!, ...unitSections];
   }, [index, topics, progress]);
