@@ -1410,16 +1410,22 @@ body {
 
   .hub-status-group.is-right {
     border-top: 1px solid var(--border);
-    justify-content: space-between;
+    justify-content: stretch;
     flex-wrap: nowrap;
   }
 
   .hub-status-meta {
+    flex: 1 1 auto;
+    justify-content: center;
     border-left: none;
     padding: 8px 10px;
     min-height: 36px;
     font-size: 0.71rem;
     min-width: 0;
+  }
+
+  .hub-status-meta + .hub-status-meta {
+    border-left: 1px solid var(--border);
   }
 
   .hub-status-meta:first-child {
@@ -2062,6 +2068,12 @@ body {
 :root {
   --mobile-safe-top: env(safe-area-inset-top, 0px);
   --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-runtime="mobile"] .hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 [data-runtime="mobile"] {

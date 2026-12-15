@@ -190,16 +190,18 @@ export function HubView({
           <span className="hub-brand-title">Malik Ecosystem</span>
         </div>
 
-        <button
-          type="button"
-          className="hub-cmd-trigger"
-          onClick={openCommandPalette}
-          aria-label="Komut paletini aç"
-        >
-          <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span className="hub-cmd-placeholder">Uygulama, sayfa veya komut ara...</span>
-          <kbd className="ui-tooltip-kbd">{formatShortcutLabel(shortcuts.commandPalette)}</kbd>
-        </button>
+        {runtime.kind !== "mobile" && (
+          <button
+            type="button"
+            className="hub-cmd-trigger"
+            onClick={openCommandPalette}
+            aria-label="Komut paletini aç"
+          >
+            <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span className="hub-cmd-placeholder">Uygulama, sayfa veya komut ara...</span>
+            <kbd className="ui-tooltip-kbd">{formatShortcutLabel(shortcuts.commandPalette)}</kbd>
+          </button>
+        )}
 
         <div className="hub-topbar-right">
           <Tooltip content="UI Kit (Tasarım Sistemi)" shortcut={shortcuts.openUiKit} placement="bottom">

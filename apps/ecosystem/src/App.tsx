@@ -714,7 +714,7 @@ function EcosystemAppInner() {
       setShortcutsSnapshot(next);
     }
     function onOpenCommandPalette() {
-      if (!isAuthenticated || isOtaDownloading) return;
+      if (runtime.kind === "mobile" || !isAuthenticated || isOtaDownloading) return;
       setCommandOpen((prev) => !prev);
     }
     window.addEventListener("malik:set-theme", onSetTheme);
@@ -729,7 +729,7 @@ function EcosystemAppInner() {
       window.removeEventListener("malik:shortcuts-changed", onShortcutsChanged);
       window.removeEventListener("malik:open-command-palette", onOpenCommandPalette);
     };
-  }, [theme, triggerThemeToggle]);
+  }, [theme, triggerThemeToggle, isAuthenticated, isOtaDownloading, runtime.kind]);
 
   // Global ecosystem shortcuts (fully customizable via Settings -> Klavye Kısayolları)
   useEffect(() => {
@@ -740,7 +740,7 @@ function EcosystemAppInner() {
           document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')
       );
 
-      if (matchesShortcut(event, shortcuts.commandPalette)) {
+      if (runtime.kind !== "mobile" && matchesShortcut(event, shortcuts.commandPalette)) {
         if (!commandOpen && hasOpenOverlay) return;
         event.preventDefault();
         setCommandOpen((prev) => !prev);
@@ -963,11 +963,13 @@ function EcosystemAppInner() {
 
       {isAuthenticated && !isOtaDownloading && (
         <>
-          <CommandPalette
-            open={commandOpen}
-            onClose={() => setCommandOpen(false)}
-            items={commandItems}
-          />
+          {runtime.kind !== "mobile" && (
+            <CommandPalette
+              open={commandOpen}
+              onClose={() => setCommandOpen(false)}
+              items={commandItems}
+            />
+          )}
 
           <ShortcutsModal
             open={shortcutsModalOpen}
