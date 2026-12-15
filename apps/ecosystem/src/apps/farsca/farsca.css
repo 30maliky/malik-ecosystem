@@ -424,13 +424,6 @@
 .fa-mem-seg-consolidating { background: var(--accent); }
 .fa-mem-seg-learning { background: var(--warning); }
 
-.fa-mem-legend {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
 .fa-dot {
   width: 7px;
   height: 7px;
@@ -445,45 +438,6 @@
 .fa-dot.is-warn { background: var(--warning); }
 .fa-dot.is-danger { background: var(--danger); }
 .fa-dot.is-muted { background: var(--border-strong); }
-
-/* ===== Quick Access / Interactive Deck Cards ===== */
-.fa-action-card {
-  width: 100%;
-  text-align: left;
-  padding: 18px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.fa-action-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-elevated);
-}
-
-.fa-action-card.is-accent {
-  border-color: var(--accent);
-}
-
-.fa-action-card.is-danger:hover {
-  border-color: var(--danger);
-}
-
-.fa-action-card.is-elevated {
-  background: var(--surface-elevated);
-  border-radius: 12px;
-}
-
-.fa-action-card.is-elevated:hover {
-  border-color: var(--accent);
-}
 
 .fa-action-card-title {
   font-size: 0.92rem;
@@ -1056,26 +1010,6 @@
   padding-top: 4px;
 }
 
-.fa-done-stage {
-  text-align: center;
-  padding: 36px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.fa-done-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .fa-quiz-opt {
   padding: 14px 16px;
   border-radius: 10px;
@@ -1183,15 +1117,6 @@
 }
 
 /* ===== Speaking Studio ===== */
-.fa-speak-target {
-  padding: 34px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
 .fa-eq-bars {
   display: flex;
   align-items: center;
@@ -1207,11 +1132,6 @@
   border-radius: 999px;
   background: var(--danger);
   transition: height 60ms linear;
-}
-
-.fa-audio-player {
-  flex: 1;
-  height: 34px;
 }
 
 /* ===== Responsive ===== */

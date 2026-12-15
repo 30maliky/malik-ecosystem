@@ -3,61 +3,10 @@
  * and the Electron desktop host (IPC storage, native dialogs, polyglot engines).
  */
 
-export interface AppNavItem {
-  id: string;
-  label: string;
-  description: string;
-  iconKey?: string;
-}
-
-export interface AppNavSection {
-  id: string;
-  label: string;
-  items: AppNavItem[];
-}
-
 export interface StorageEntryMeta {
   key: string;
   updatedAt: string;
   sizeBytes: number;
-}
-
-export interface HubDatabaseInfo {
-  appId: string;
-  dbPath: string;
-  sizeBytes: number;
-}
-
-export interface DatabaseInfo {
-  dbPath: string;
-  sizeBytes: number;
-  backupDir: string | null;
-  lastBackupAt: string | null;
-  hubDbs?: HubDatabaseInfo[];
-}
-
-export interface BackupResult {
-  ok: boolean;
-  filePath?: string;
-  error?: string;
-}
-
-export interface FileFilter {
-  name: string;
-  extensions: string[];
-}
-
-export interface OpenFileOptions {
-  title?: string;
-  multiple?: boolean;
-  filters?: FileFilter[];
-  defaultPath?: string;
-}
-
-export interface SaveFileOptions {
-  title?: string;
-  defaultPath?: string;
-  filters?: FileFilter[];
 }
 
 export interface EngineCallRequest {

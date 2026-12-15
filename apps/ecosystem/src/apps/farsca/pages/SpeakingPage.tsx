@@ -148,7 +148,6 @@ export function SpeakingPage() {
   const testStreamRef = useRef<MediaStream | null>(null);
   const testTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const compareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const micBusyRef = useRef(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);

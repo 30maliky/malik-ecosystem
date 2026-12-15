@@ -7,16 +7,12 @@
     "build": "npm run build --workspace=@malik/ecosystem && cap sync",
     "sync": "cap sync",
     "add:android": "cap add android",
-    "add:ios": "cap add ios",
     "open:android": "cap open android",
-    "open:ios": "cap open ios",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^7.0.0",
     "@capacitor/android": "^7.1.0",
-    "@capacitor/app": "^7.0.0",
-    "@capacitor/browser": "^7.0.0",
     "@capacitor/core": "^7.1.0",
     "@capgo/capacitor-updater": "^7.53.0"
   },

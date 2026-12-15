@@ -461,13 +461,6 @@
   overflow: hidden;
 }
 
-.fz-lab-modal-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .fz-lab-modal-caption {
   margin: 0;
   font-size: 0.8rem;
@@ -737,13 +730,6 @@
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--text-secondary);
-}
-
-.fz-fcard-vars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 4px;
 }
 
 /* ===== SM-2 Active Study Stage ===== */

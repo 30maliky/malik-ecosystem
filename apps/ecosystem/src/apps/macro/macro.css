@@ -246,10 +246,3 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
-
-.mc-footnote {
-  margin: 0;
-  font-size: 0.73rem;
-  line-height: 1.48;
-  color: var(--text-muted);
-}

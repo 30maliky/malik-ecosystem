@@ -36,25 +36,6 @@ export function Form({ onSubmit, children, className = "" }: FormProps) {
   );
 }
 
-/* ===== Form Section ===== */
-export interface FormSectionProps {
-  title: string;
-  description?: string;
-  children: ReactNode;
-}
-
-export function FormSection({ title, description, children }: FormSectionProps) {
-  return (
-    <fieldset className="ui-form-section">
-      <div className="ui-form-section-head">
-        <legend className="ui-form-section-title">{title}</legend>
-        {description && <p className="ui-form-section-desc">{description}</p>}
-      </div>
-      <div className="ui-form-section-body">{children}</div>
-    </fieldset>
-  );
-}
-
 /* ===== Form Row (Responsive 2 or 3 columns) ===== */
 export interface FormRowProps {
   columns?: 2 | 3;

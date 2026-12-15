@@ -143,13 +143,6 @@
   }
 }
 
-.dl-url-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 /* Tool Modal */
 .dl-modal-body {
   display: flex;

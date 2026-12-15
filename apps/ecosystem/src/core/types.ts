@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import type {
-  BackupResult,
-  DatabaseInfo,
   DownloaderToolStatus,
   DownloadJobRequest,
   DownloadProgressEvent,
@@ -11,8 +9,6 @@ import type {
   MediaInspectResult,
   MouseMacroConfig,
   MouseMacroStatus,
-  OpenFileOptions,
-  SaveFileOptions,
   StorageEntryMeta
 } from "@malik/shared";
 import type { ClientRuntime } from "../lib/runtime";
@@ -43,16 +39,9 @@ export interface EcosystemServices {
   storage: {
     read: <T = unknown>(appId: string, key: string) => Promise<T | null>;
     write: (appId: string, key: string, data: unknown) => Promise<boolean>;
-    delete: (appId: string, key: string) => Promise<boolean>;
     list: (appId: string) => Promise<StorageEntryMeta[]>;
   };
-  files: {
-    getPath: (file: File) => string | null;
-  };
   dialog: {
-    openFile: (options?: OpenFileOptions) => Promise<string[]>;
-    saveFile: (options?: SaveFileOptions) => Promise<string | null>;
-    openFolder: (title?: string) => Promise<string | null>;
     openPath: (targetPath: string) => Promise<string>;
   };
   engine: {

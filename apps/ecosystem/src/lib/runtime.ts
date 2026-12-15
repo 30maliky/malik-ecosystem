@@ -1,6 +1,4 @@
 import type {
-  BackupResult,
-  DatabaseInfo,
   DownloaderToolStatus,
   DownloadJobRequest,
   DownloadProgressEvent,
@@ -10,8 +8,6 @@ import type {
   MediaInspectResult,
   MouseMacroConfig,
   MouseMacroStatus,
-  OpenFileOptions,
-  SaveFileOptions,
   StorageEntryMeta
 } from "@malik/shared";
 
@@ -71,16 +67,9 @@ interface DesktopBridge {
   storage?: {
     read: <T = unknown>(appId: string, key: string) => Promise<T | null>;
     write: (appId: string, key: string, data: unknown) => Promise<{ ok: boolean }>;
-    delete: (appId: string, key: string) => Promise<{ ok: boolean }>;
     list: (appId: string) => Promise<StorageEntryMeta[]>;
   };
-  files?: {
-    getPath: (file: File) => string;
-  };
   dialog?: {
-    openFile: (options?: OpenFileOptions) => Promise<string[]>;
-    saveFile: (options?: SaveFileOptions) => Promise<string | null>;
-    openFolder: (title?: string) => Promise<string | null>;
     openPath: (targetPath: string) => Promise<string>;
   };
   engine?: {

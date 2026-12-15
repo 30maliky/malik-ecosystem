@@ -17,7 +17,6 @@ import {
   getAllStudyCards,
   getCardStage,
   getWeakItems,
-  getWordDisplay,
   isCardDue,
   previewIntervalLabel,
   useFarscaStore
@@ -37,10 +36,8 @@ import {
   shuffle,
   type ActiveQuiz,
   type BuilderQuestion,
-  type BuilderTile,
   type QueuedCard,
-  type QuizMode,
-  type QuizResultItem
+  type QuizMode
 } from "./practice/types";
 import { generateQuizQuestions } from "./practice/quizGenerators";
 

@@ -40,8 +40,6 @@ export interface AnimationPredict {
   revealNote: string;
 }
 
-export type MistakeTag = "fbd" | "law" | "sign" | "algebra" | "concept";
-
 export type LessonBlock =
   | {
       id: string;

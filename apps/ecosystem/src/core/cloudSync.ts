@@ -33,7 +33,6 @@ import {
 } from "firebase/firestore";
 import { getAllApps } from "./registry";
 import {
-  idbDeleteAppData,
   idbGetPref,
   idbListAppData,
   idbReadAppData,
@@ -254,14 +253,6 @@ async function localWriteAppData(appId: string, key: string, data: unknown): Pro
     return;
   }
   await idbWriteAppData(appId, key, data);
-}
-
-async function localDeleteAppData(appId: string, key: string): Promise<void> {
-  if (window.malikDesktop?.storage) {
-    await window.malikDesktop.storage.delete(appId, key);
-    return;
-  }
-  await idbDeleteAppData(appId, key);
 }
 
 async function localListAppData(appId: string) {

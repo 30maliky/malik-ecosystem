@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookmarkPlus,
-  Check,
   Mic,
   Play,
   RotateCw,
@@ -55,8 +54,4 @@ export function UndoIcon({ size = 14 }: { size?: number }) {
 
 export function TrashIcon({ size = 14 }: { size?: number }) {
   return <Trash2 size={size} strokeWidth={1.8} aria-hidden="true" />;
-}
-
-export function CheckIcon({ size = 15 }: { size?: number }) {
-  return <Check size={size} strokeWidth={2} aria-hidden="true" />;
 }

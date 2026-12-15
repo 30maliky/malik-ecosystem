@@ -643,64 +643,10 @@ svg.lucide {
 }
 
 /* ===== Shared UI Kit: Form System ===== */
-.form-showcase {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
 .ui-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.ui-form-section {
-  min-width: 0;
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0;
-  margin: 0;
-  background: var(--surface-elevated);
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.ui-form-section-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 15px 18px 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.ui-form-section-title {
-  font-size: 0.92rem;
-  font-weight: 650;
-  color: var(--text);
-  padding: 0;
-}
-
-.ui-form-section-desc {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.ui-form-section-body {
-  padding: 16px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.ui-form-section-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .ui-form-row {
@@ -2574,25 +2520,6 @@ svg.lucide {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-}
-
-.ui-table-pagesize-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 9px;
-}
-
-.ui-table-bulkbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-elevated);
 }
 
 .ui-table-bulk-count {

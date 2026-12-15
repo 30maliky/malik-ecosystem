@@ -22,12 +22,6 @@ export const DEFAULT_RIGHT_CHANNEL: MacroChannelConfig = {
   maxCps: 14
 };
 
-export const DEFAULT_MACRO_CONFIG: MouseMacroConfig = {
-  left: { ...DEFAULT_LEFT_CHANNEL },
-  right: { ...DEFAULT_RIGHT_CHANNEL },
-  beepEnabled: true
-};
-
 export interface MacroStoreState {
   ready: boolean;
   running: boolean;

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
 import type { MouseMacroConfig, MouseMacroStatus } from "@malik/shared";
 
 interface DesktopUpdateStatus {
@@ -87,24 +87,12 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       ipcRenderer.invoke("storage:read", appId, key) as Promise<T | null>,
     write: (appId: string, key: string, data: unknown) =>
       ipcRenderer.invoke("storage:write", appId, key, data) as Promise<{ ok: boolean }>,
-    delete: (appId: string, key: string) =>
-      ipcRenderer.invoke("storage:delete", appId, key) as Promise<{ ok: boolean }>,
     list: (appId: string) =>
       ipcRenderer.invoke("storage:list", appId) as Promise<
         Array<{ key: string; updatedAt: string; sizeBytes: number }>
       >
   },
-  files: {
-    /** Returns the absolute disk path of a dropped/selected File (needed by Python/CLI engines). */
-    getPath: (file: File) => webUtils.getPathForFile(file)
-  },
   dialog: {
-    openFile: (options?: Record<string, unknown>) =>
-      ipcRenderer.invoke("dialog:openFile", options) as Promise<string[]>,
-    saveFile: (options?: Record<string, unknown>) =>
-      ipcRenderer.invoke("dialog:saveFile", options) as Promise<string | null>,
-    openFolder: (title?: string) =>
-      ipcRenderer.invoke("dialog:openFolder", title) as Promise<string | null>,
     openPath: (targetPath: string) =>
       ipcRenderer.invoke("shell:openPath", targetPath) as Promise<string>
   },

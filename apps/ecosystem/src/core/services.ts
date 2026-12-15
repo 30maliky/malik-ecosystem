@@ -1,11 +1,7 @@
 import type {
-  BackupResult,
-  DatabaseInfo,
   EngineCallRequest,
   EngineCallResponse,
   EngineHealth,
-  OpenFileOptions,
-  SaveFileOptions,
   StorageEntryMeta
 } from "@malik/shared";
 import { cloudSync } from "./cloudSync";
@@ -16,7 +12,6 @@ import {
   readCachedCloudFizik
 } from "./contentSync";
 import {
-  idbDeleteAppData,
   idbGetPref,
   idbListAppData,
   idbReadAppData,
@@ -99,18 +94,6 @@ export const ecosystemServices: EcosystemServices = {
       return ok;
     },
 
-    async delete(appId: string, key: string): Promise<boolean> {
-      let ok = false;
-      if (window.malikDesktop?.storage) {
-        const res = await window.malikDesktop.storage.delete(appId, key);
-        ok = res.ok;
-      } else {
-        ok = await idbDeleteAppData(appId, key);
-      }
-      if (ok) cloudSync.notifyLocalAppDataDelete(appId, key);
-      return ok;
-    },
-
     async list(appId: string): Promise<StorageEntryMeta[]> {
       if (window.malikDesktop?.storage) {
         return window.malikDesktop.storage.list(appId);
@@ -119,41 +102,7 @@ export const ecosystemServices: EcosystemServices = {
     }
   },
 
-  files: {
-    getPath(file: File): string | null {
-      if (window.malikDesktop?.files) {
-        try {
-          return window.malikDesktop.files.getPath(file) || null;
-        } catch {
-          return null;
-        }
-      }
-      return null;
-    }
-  },
-
   dialog: {
-    async openFile(options?: OpenFileOptions): Promise<string[]> {
-      if (window.malikDesktop?.dialog) {
-        return window.malikDesktop.dialog.openFile(options);
-      }
-      return [];
-    },
-
-    async saveFile(options?: SaveFileOptions): Promise<string | null> {
-      if (window.malikDesktop?.dialog) {
-        return window.malikDesktop.dialog.saveFile(options);
-      }
-      return null;
-    },
-
-    async openFolder(title?: string): Promise<string | null> {
-      if (window.malikDesktop?.dialog) {
-        return window.malikDesktop.dialog.openFolder(title);
-      }
-      return null;
-    },
-
     async openPath(targetPath: string): Promise<string> {
       if (window.malikDesktop?.dialog) {
         return window.malikDesktop.dialog.openPath(targetPath);

@@ -256,13 +256,6 @@ function writeAppData(appId: string, key: string, value: unknown): void {
   flushHubDb(appId);
 }
 
-function deleteAppData(appId: string, key: string): void {
-  const hdb = ensureHubDb(appId);
-  if (!hdb) return;
-  hdb.run("DELETE FROM hub_data WHERE key = ?", [key]);
-  flushHubDb(appId);
-}
-
 function listAppData(appId: string): Array<{ key: string; updatedAt: string; sizeBytes: number }> {
   const safeId = sanitizeAppId(appId);
   const target = getHubDbPath(safeId);
@@ -293,28 +286,6 @@ function listAppData(appId: string): Array<{ key: string; updatedAt: string; siz
     stmt.free();
   }
   return results;
-}
-
-function listHubDatabases(): Array<{ appId: string; dbPath: string; sizeBytes: number }> {
-  const dir = getHubsDbDir();
-  const list: Array<{ appId: string; dbPath: string; sizeBytes: number }> = [];
-  try {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const appId = sanitizeAppId(entry.name);
-      const dbFile = path.join(dir, entry.name, `${appId}.db`);
-      if (!fs.existsSync(dbFile)) continue;
-      const stat = fs.statSync(dbFile);
-      list.push({
-        appId,
-        dbPath: dbFile,
-        sizeBytes: stat.size
-      });
-    }
-  } catch {
-    // ignore
-  }
-  return list.sort((a, b) => a.appId.localeCompare(b.appId));
 }
 
 function detectGoogleDrivePaths(): {
@@ -362,10 +333,6 @@ export function registerDatabaseIpc(): void {
   ipcMain.handle("storage:read", (_event, appId: string, key: string) => readAppData(appId, key));
   ipcMain.handle("storage:write", (_event, appId: string, key: string, data: unknown) => {
     writeAppData(appId, key, data);
-    return { ok: true };
-  });
-  ipcMain.handle("storage:delete", (_event, appId: string, key: string) => {
-    deleteAppData(appId, key);
     return { ok: true };
   });
   ipcMain.handle("storage:list", (_event, appId: string) => listAppData(appId));

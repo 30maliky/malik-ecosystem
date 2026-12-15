@@ -324,7 +324,7 @@ function setupEcosystemIpc() {
 
   const getWindow = () => mainWindow;
   registerDatabaseIpc();
-  registerDialogIpc(getWindow);
+  registerDialogIpc();
   registerEngineIpc();
   registerTtsIpc();
   registerFarscaCurriculumIpc(getWindow);
