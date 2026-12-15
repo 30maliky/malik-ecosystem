@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, MathExpression, OutlineTree, PageHeader, SectionCard, SpecialTerm } from "@malik/ui";
 import { ArrowLeft, ArrowRight, ChevronDown, List } from "lucide-react";
+import { ecosystemServices } from "../../../core/services";
 import type { AppRuntimeContext } from "../../../core/types";
 import { buildTopicGlossary, MathBlock, MathGlossaryProvider, MathText } from "../components/MathText";
 import { BigPictureStudio, hasNativeDecisionTree } from "../components/BigPictureStudio";
@@ -62,16 +63,38 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
   const [activeSectionId, setActiveSectionId] = useState<string>("");
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const stageTopRef = useRef<HTMLDivElement | null>(null);
+  const savedSectionsRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
-    if (sections.length === 0) {
+    const currentTopicId = topic?.id;
+    if (!currentTopicId || sections.length === 0) {
       setActiveSectionId("");
       return;
     }
-    if (!sections.some((s) => s.id === activeSectionId)) {
-      setActiveSectionId(sections[0]!.id);
-    }
-  }, [topic?.id, sections, activeSectionId]);
+    let cancelled = false;
+    void ecosystemServices.db
+      .getPref<Record<string, string>>("fizik-last-sections")
+      .then((savedMap) => {
+        if (cancelled) return;
+        if (savedMap && typeof savedMap === "object") {
+          savedSectionsRef.current = savedMap;
+        }
+        const preferred = savedSectionsRef.current[currentTopicId];
+        if (preferred && sections.some((s) => s.id === preferred)) {
+          setActiveSectionId(preferred);
+        } else if (!sections.some((s) => s.id === activeSectionId)) {
+          setActiveSectionId(sections[0]!.id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !sections.some((s) => s.id === activeSectionId)) {
+          setActiveSectionId(sections[0]!.id);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [topic?.id, sections]);
 
   if (!topic) {
     return (
@@ -96,6 +119,10 @@ export function StudyPage({ ctx, topicId }: { ctx: AppRuntimeContext; topicId?: 
 
   const selectSection = (id: string) => {
     setActiveSectionId(id);
+    if (topic?.id) {
+      savedSectionsRef.current = { ...savedSectionsRef.current, [topic.id]: id };
+      void ecosystemServices.db.setPref("fizik-last-sections", savedSectionsRef.current);
+    }
     setMobileRailOpen(false);
     let node: HTMLElement | null = stageTopRef.current?.parentElement ?? null;
     while (node) {

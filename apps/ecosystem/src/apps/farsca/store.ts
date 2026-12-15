@@ -276,16 +276,34 @@ export async function ensureFarscaInitialized(): Promise<void> {
   if (initStarted) return;
   initStarted = true;
   try {
-    const [saved] = await Promise.all([
+    const [saved, savedContext] = await Promise.all([
       ecosystemServices.storage.read<ProgressData>(STORAGE_APP_ID, STORAGE_PROGRESS_KEY),
+      ecosystemServices.db
+        .getPref<{
+          selectedLessonId?: string;
+          selectedLetterId?: string;
+          selectedDialogueId?: string;
+        }>("farsca-last-context")
+        .catch(() => null),
       hydrateExternalCurriculum()
     ]);
+    const ctxPatch: Partial<FarscaStoreState> = {};
+    if (savedContext?.selectedLessonId && curriculum.lessons.some((l) => l.id === savedContext.selectedLessonId)) {
+      ctxPatch.selectedLessonId = savedContext.selectedLessonId;
+    }
+    if (savedContext?.selectedLetterId && curriculum.letters.some((l) => l.id === savedContext.selectedLetterId)) {
+      ctxPatch.selectedLetterId = savedContext.selectedLetterId;
+    }
+    if (savedContext?.selectedDialogueId && curriculum.dialogues.some((d) => d.id === savedContext.selectedDialogueId)) {
+      ctxPatch.selectedDialogueId = savedContext.selectedDialogueId;
+    }
     if (saved) {
       const normalized = normalizeProgress(saved);
       setState({
         ready: true,
         progress: normalized,
-        register: normalized.settings.defaultRegister
+        register: normalized.settings.defaultRegister,
+        ...ctxPatch
       });
     } else {
       // First run inside Malik Ecosystem: migrate Malik's real progress.json into malik.db
@@ -293,7 +311,8 @@ export async function ensureFarscaInitialized(): Promise<void> {
       setState({
         ready: true,
         progress: seedNormalized,
-        register: seedNormalized.settings.defaultRegister
+        register: seedNormalized.settings.defaultRegister,
+        ...ctxPatch
       });
     }
   } catch {
@@ -320,22 +339,40 @@ export function useFarscaStore(): FarscaStoreState {
 export const farscaActions = {
   setRegister(register: RegisterMode) {
     setState({ register });
+    void farscaActions.updateSettings({ defaultRegister: register });
   },
 
   toggleRegister() {
-    setState({ register: storeState.register === "spoken" ? "formal" : "spoken" });
+    const next: RegisterMode = storeState.register === "spoken" ? "formal" : "spoken";
+    setState({ register: next });
+    void farscaActions.updateSettings({ defaultRegister: next });
   },
 
   setSelectedLesson(lessonId: string) {
     setState({ selectedLessonId: lessonId });
+    void ecosystemServices.db.setPref("farsca-last-context", {
+      selectedLessonId: lessonId,
+      selectedLetterId: storeState.selectedLetterId,
+      selectedDialogueId: storeState.selectedDialogueId
+    });
   },
 
   setSelectedLetter(letterId: string) {
     setState({ selectedLetterId: letterId });
+    void ecosystemServices.db.setPref("farsca-last-context", {
+      selectedLessonId: storeState.selectedLessonId,
+      selectedLetterId: letterId,
+      selectedDialogueId: storeState.selectedDialogueId
+    });
   },
 
   setSelectedDialogue(dialogueId: string) {
     setState({ selectedDialogueId: dialogueId });
+    void ecosystemServices.db.setPref("farsca-last-context", {
+      selectedLessonId: storeState.selectedLessonId,
+      selectedLetterId: storeState.selectedLetterId,
+      selectedDialogueId: dialogueId
+    });
   },
 
   setSrsDirection(direction: SrsDirection) {

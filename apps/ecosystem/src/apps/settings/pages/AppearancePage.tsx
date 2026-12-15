@@ -78,13 +78,24 @@ export function AppearancePage({ ctx }: AppearancePageProps) {
     function onCloseToTrayChanged(e: Event) {
       setCloseToTray(Boolean((e as CustomEvent<boolean>).detail));
     }
+    function onCloudPrefUpdated(e: Event) {
+      const detail = (e as CustomEvent<{ key?: string; value?: unknown }>).detail;
+      if (!detail?.key) return;
+      if (detail.key === "startup-behavior" && (detail.value === "hub" || detail.value === "last-app")) {
+        setStartup(detail.value);
+      } else if (detail.key === "transitions-enabled" && typeof detail.value === "boolean") {
+        setTransitions(detail.value);
+      }
+    }
     window.addEventListener("malik:sidebar-changed", onSidebarChanged);
     window.addEventListener("malik:close-to-tray-changed", onCloseToTrayChanged);
+    window.addEventListener("malik:cloud-pref-updated", onCloudPrefUpdated);
 
     return () => {
       observer.disconnect();
       window.removeEventListener("malik:sidebar-changed", onSidebarChanged);
       window.removeEventListener("malik:close-to-tray-changed", onCloseToTrayChanged);
+      window.removeEventListener("malik:cloud-pref-updated", onCloudPrefUpdated);
     };
   }, [ctx.services.db, ctx.services.system]);
 

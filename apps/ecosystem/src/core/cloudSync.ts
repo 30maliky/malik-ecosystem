@@ -78,8 +78,7 @@ const SYNCABLE_PREFS = new Set([
   "theme",
   "transitions-enabled",
   "custom-shortcuts",
-  "startup-behavior",
-  "last-app-id"
+  "startup-behavior"
 ]);
 
 const PREF_FIREBASE_CONFIG = "firebase-config";

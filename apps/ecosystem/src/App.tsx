@@ -319,7 +319,15 @@ function EcosystemAppInner() {
   const [loaderKey, setLoaderKey] = useState(0);
   const [location, setLocation] = useState<ParsedLocation>(() => parseLocation());
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => window.innerWidth > 860);
+  const initialDesktopSidebar =
+    typeof window.malikDesktop?.initialSidebarOpen === "boolean"
+      ? window.malikDesktop.initialSidebarOpen
+      : true;
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    window.innerWidth > 860 ? initialDesktopSidebar : false
+  );
+  const desktopSidebarPrefRef = useRef<boolean>(initialDesktopSidebar);
+  const lastAppIdRef = useRef<string | null>(location.appId);
   const [transitionsEnabled, setTransitionsEnabled] = useState(true);
   const transitionsEnabledRef = useRef(true);
   const shortcuts = useShortcuts();
@@ -357,22 +365,40 @@ function EcosystemAppInner() {
     setLoaderPhase("playing");
   }, []);
 
+  useEffect(() => {
+    lastAppIdRef.current = location.appId;
+  }, [location.appId]);
+
   // Keep clean URL synchronized with browser Back/Forward navigation
   useEffect(() => {
     return subscribeLocation((next) => {
+      if (lastAppIdRef.current !== next.appId && transitionsEnabledRef.current) {
+        setLoaderKey((k) => k + 1);
+        setLoaderPhase("playing");
+      }
       startTransition(() => {
-        setLocation((prev) => {
-          if (prev.appId !== next.appId && transitionsEnabledRef.current) {
-            setLoaderKey((k) => k + 1);
-            setLoaderPhase("playing");
-          }
-          return next;
-        });
+        setLocation(next);
       });
     });
   }, []);
 
-  // Hydrate theme, sidebar and menu-group preferences ONCE at startup from local SQLite database.
+  // Prevent mobile drawer from popping open when shrinking a desktop window across 860px
+  useEffect(() => {
+    let wasDesktop = window.innerWidth > 860;
+    function onResize() {
+      const isDesktopNow = window.innerWidth > 860;
+      if (wasDesktop && !isDesktopNow) {
+        setSidebarOpen(false);
+      } else if (!wasDesktop && isDesktopNow) {
+        setSidebarOpen(desktopSidebarPrefRef.current);
+      }
+      wasDesktop = isDesktopNow;
+    }
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Hydrate theme, sidebar and menu-group preferences ONCE at startup from local database.
   // Keeping them in App state means switching Hub <-> apps never resets or flashes them.
   useEffect(() => {
     void ecosystemServices.db.getPref<ThemeMode>("theme").then((saved) => {
@@ -381,13 +407,14 @@ function EcosystemAppInner() {
       }
     });
 
-    if (window.innerWidth > 860) {
-      void ecosystemServices.db.getPref<boolean>("sidebar-open").then((saved) => {
-        if (typeof saved === "boolean") {
+    void ecosystemServices.db.getPref<boolean>("sidebar-open").then((saved) => {
+      if (typeof saved === "boolean") {
+        desktopSidebarPrefRef.current = saved;
+        if (window.innerWidth > 860) {
           setSidebarOpen(saved);
         }
-      });
-    }
+      }
+    });
 
     void ecosystemServices.db.getPref<boolean>("transitions-enabled").then((saved) => {
       if (typeof saved === "boolean") {
@@ -399,29 +426,43 @@ function EcosystemAppInner() {
       .getPref<Partial<ShortcutMap>>("custom-shortcuts")
       .then((saved) => setShortcutsSnapshot(saved));
 
-    // Startup behavior: optionally reopen last visited app when starting at Hub
+    // Startup behavior: optionally reopen last visited app + exact route on this device
     if (parseLocation().appId === null) {
       void Promise.all([
         ecosystemServices.db.getPref<"hub" | "last-app">("startup-behavior"),
+        ecosystemServices.db.getPref<{ appId?: string; routeId?: string | null }>("last-location"),
         ecosystemServices.db.getPref<string>("last-app-id")
-      ]).then(([behavior, lastId]) => {
-        if (behavior === "last-app" && lastId && getAppById(lastId)) {
-          const target = getAppById(lastId)!;
-          navigateTo(target.id, target.defaultRoute, true);
-          setLocation({ appId: target.id, routeId: target.defaultRoute });
+      ]).then(([behavior, lastLoc, legacyLastId]) => {
+        const targetId = lastLoc?.appId || legacyLastId;
+        if (behavior === "last-app" && targetId) {
+          const target = getAppById(targetId);
+          if (target && target.kind !== "tool" && !isAppDisabledOnRuntime(target, runtime)) {
+            const targetRoute = lastLoc?.routeId || target.defaultRoute;
+            navigateTo(target.id, targetRoute, true);
+            setLocation({ appId: target.id, routeId: targetRoute });
+          }
         }
       });
     }
 
-    for (const app of apps) {
-      void ecosystemServices.db
-        .getPref<Record<string, boolean>>(`nav-collapsed:${app.id}`)
-        .then((saved) => {
-          if (saved && typeof saved === "object") {
-            setNavCollapsed((prev) => ({ ...prev, [app.id]: saved }));
-          }
-        });
-    }
+    void Promise.all(
+      apps.map(async (app) => {
+        const saved = await ecosystemServices.db.getPref<Record<string, boolean>>(
+          `nav-collapsed:${app.id}`
+        );
+        return [app.id, saved] as const;
+      })
+    ).then((entries) => {
+      const merged: Record<string, Record<string, boolean>> = {};
+      for (const [id, saved] of entries) {
+        if (saved && typeof saved === "object") {
+          merged[id] = saved;
+        }
+      }
+      if (Object.keys(merged).length > 0) {
+        setNavCollapsed((prev) => ({ ...prev, ...merged }));
+      }
+    });
 
     void initCloudSync();
 
@@ -445,6 +486,7 @@ function EcosystemAppInner() {
     setSidebarOpen(next);
     window.dispatchEvent(new CustomEvent("malik:sidebar-changed", { detail: next }));
     if (window.innerWidth > 860) {
+      desktopSidebarPrefRef.current = next;
       void ecosystemServices.db.setPref("sidebar-open", next);
     }
   }, []);
@@ -501,7 +543,10 @@ function EcosystemAppInner() {
         setLocation({ appId: target.id, routeId: resolvedRoute });
       });
       if (target.id !== "settings") {
-        void ecosystemServices.db.setPref("last-app-id", target.id);
+        void ecosystemServices.db.setPref("last-location", {
+          appId: target.id,
+          routeId: resolvedRoute
+        });
       }
     },
     [handleSidebarOpenChange, location.appId, runtime, triggerTransitionLoader]

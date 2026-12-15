@@ -28,6 +28,7 @@ export interface DesktopUpdateStatus {
 interface DesktopBridge {
   platform: string;
   initialTheme?: "light" | "dark";
+  initialSidebarOpen?: boolean;
   auth?: {
     signInWithGoogleExternal: () => Promise<{
       ok: boolean;

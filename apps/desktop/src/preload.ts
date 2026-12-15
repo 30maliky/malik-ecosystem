@@ -10,6 +10,8 @@ interface DesktopUpdateStatus {
 
 const themeArg = process.argv.find((arg) => arg.startsWith("--malik-theme="));
 const initialTheme = themeArg?.endsWith("dark") ? "dark" : "light";
+const sidebarArg = process.argv.find((arg) => arg.startsWith("--malik-sidebar-open="));
+const initialSidebarOpen = sidebarArg ? sidebarArg.endsWith("true") : true;
 
 /**
  * Secure preload bridge exposing minimal desktop metadata, local SQLite database IPC,
@@ -18,6 +20,7 @@ const initialTheme = themeArg?.endsWith("dark") ? "dark" : "light";
 contextBridge.exposeInMainWorld("malikDesktop", {
   platform: process.platform,
   initialTheme,
+  initialSidebarOpen,
   auth: {
     signInWithGoogleExternal: () =>
       ipcRenderer.invoke("auth:googleExternal") as Promise<{

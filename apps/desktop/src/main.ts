@@ -577,6 +577,7 @@ function createMainWindow(): BrowserWindow {
 
   const savedBounds = loadWindowState();
   const savedTheme = getPreference<string>("theme") === "dark" ? "dark" : "light";
+  const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
 
   const window = new BrowserWindow({
     width: savedBounds.width,
@@ -593,7 +594,10 @@ function createMainWindow(): BrowserWindow {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      additionalArguments: [`--malik-theme=${savedTheme}`],
+      additionalArguments: [
+        `--malik-theme=${savedTheme}`,
+        `--malik-sidebar-open=${savedSidebarOpen ? "true" : "false"}`
+      ],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true

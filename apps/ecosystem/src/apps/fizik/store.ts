@@ -167,13 +167,15 @@ export async function ensureFizikInitialized(): Promise<void> {
   if (initStarted) return;
   initStarted = true;
   try {
-    const [saved] = await Promise.all([
+    const [saved, lastTopicId] = await Promise.all([
       ecosystemServices.storage.read<FizikProgress>(STORAGE_APP_ID, STORAGE_KEY),
+      ecosystemServices.db.getPref<string>("fizik-last-topic").catch(() => null),
       loadFromDisk(false)
     ]);
     setState({
       ready: true,
-      progress: normalizeProgress(saved)
+      progress: normalizeProgress(saved),
+      ...(lastTopicId && state.topics[lastTopicId] ? { selectedTopicId: lastTopicId } : {})
     });
   } catch {
     setState({ ready: true });
@@ -268,6 +270,7 @@ export function isTopicCompleted(topic: FizikTopic | undefined, progress: FizikP
 export const fizikActions = {
   selectTopic(topicId: string) {
     setState({ selectedTopicId: topicId });
+    void ecosystemServices.db.setPref("fizik-last-topic", topicId);
   },
 
   async reloadWorkspace() {
