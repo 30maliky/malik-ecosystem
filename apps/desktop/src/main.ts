@@ -323,7 +323,7 @@ function setupEcosystemIpc() {
   ecosystemIpcWired = true;
 
   const getWindow = () => mainWindow;
-  registerDatabaseIpc(getWindow);
+  registerDatabaseIpc();
   registerDialogIpc(getWindow);
   registerEngineIpc();
   registerTtsIpc();

@@ -35,7 +35,7 @@ interface NativeDownloaderCapacitorPlugin {
   hapticTap(): Promise<void>;
   consumeSharedUrl(): Promise<{ url?: string }>;
   updateYtDlp(): Promise<{ ok: boolean; status?: string; error?: string }>;
-  downloadAndInstallApk(options: { url: string }): Promise<{ ok: boolean }>;
+  downloadAndInstallApk(options: { url: string; checksum?: string }): Promise<{ ok: boolean }>;
   requestDriveToken(): Promise<{ accessToken: string }>;
   downloadToDrive(options: {
     id: string;
@@ -153,9 +153,12 @@ export async function updateNativeYtDlpSilently(): Promise<boolean> {
   }
 }
 
-export async function downloadAndInstallNativeApk(url: string): Promise<boolean> {
+export async function downloadAndInstallNativeApk(
+  url: string,
+  checksum?: string
+): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
-  const res = await NativeDownloader.downloadAndInstallApk({ url });
+  const res = await NativeDownloader.downloadAndInstallApk({ url, checksum });
   return Boolean(res?.ok);
 }
 

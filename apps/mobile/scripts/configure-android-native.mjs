@@ -192,6 +192,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -369,11 +370,20 @@ public class NativeDownloaderPlugin extends Plugin {
         });
     }
 
+    @Override
+    protected void handleOnDestroy() {
+        if (activeInstance == this) activeInstance = null;
+        executor.shutdownNow();
+        super.handleOnDestroy();
+    }
+
     @PluginMethod
     public void downloadAndInstallApk(PluginCall call) {
         final String apkUrl = call.getString("url", "");
-        if (apkUrl == null || !apkUrl.startsWith("https://")) {
-            call.reject("Geçersiz APK bağlantısı.");
+        final String expectedChecksum = call.getString("checksum", "");
+        if (apkUrl == null || (!apkUrl.startsWith("https://github.com/30maliky/malik-ecosystem/")
+                && !apkUrl.startsWith("https://objects.githubusercontent.com/"))) {
+            call.reject("Yalnızca resmi Malik Ecosystem APK bağlantıları kabul edilir.");
             return;
         }
         executor.execute(() -> {
@@ -394,6 +404,7 @@ public class NativeDownloaderPlugin extends Plugin {
                     throw new Exception("APK indirilemedi (HTTP " + code + ").");
                 }
                 long total = conn.getContentLengthLong();
+                MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
                 try (InputStream in = new BufferedInputStream(conn.getInputStream());
                      OutputStream out = new FileOutputStream(outApk)) {
                     byte[] buf = new byte[65536];
@@ -402,6 +413,7 @@ public class NativeDownloaderPlugin extends Plugin {
                     int read;
                     while ((read = in.read(buf)) != -1) {
                         out.write(buf, 0, read);
+                        sha256.update(buf, 0, read);
                         written += read;
                         long now = System.currentTimeMillis();
                         if (now - lastEmit > 350) {
@@ -411,6 +423,18 @@ public class NativeDownloaderPlugin extends Plugin {
                         }
                     }
                     out.flush();
+                }
+
+                if (expectedChecksum != null && !expectedChecksum.trim().isEmpty()) {
+                    byte[] digest = sha256.digest();
+                    StringBuilder hex = new StringBuilder(digest.length * 2);
+                    for (byte b : digest) {
+                        hex.append(String.format("%02x", b));
+                    }
+                    if (!hex.toString().equalsIgnoreCase(expectedChecksum.trim())) {
+                        outApk.delete();
+                        throw new Exception("APK SHA-256 bütünlük doğrulaması başarısız oldu.");
+                    }
                 }
 
                 emitApkProgress("applying", 100);
@@ -513,7 +537,9 @@ public class NativeDownloaderPlugin extends Plugin {
         canceledJobs.remove(id);
 
         executor.execute(() -> {
-            File tempDir = new File(new File(getContext().getCacheDir(), "malik_dl"), id);
+            String safeId = id.replaceAll("[^a-zA-Z0-9_-]", "");
+            if (safeId.isEmpty()) safeId = "dl_" + System.currentTimeMillis();
+            File tempDir = new File(new File(getContext().getCacheDir(), "malik_dl"), safeId);
             try {
                 if (!tempDir.exists()) tempDir.mkdirs();
 
@@ -567,6 +593,9 @@ public class NativeDownloaderPlugin extends Plugin {
     }
 
     private File downloadDirectFile(String id, String urlStr, File tempDir) throws Exception {
+        if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
+            throw new Exception("Yalnızca HTTP/HTTPS bağlantıları desteklenir.");
+        }
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(30000);
@@ -670,7 +699,7 @@ public class NativeDownloaderPlugin extends Plugin {
     }
 
     private String findOrCreateDriveFolder(String accessToken, String folderName) throws Exception {
-        String safeName = folderName.replace("'", "\\\\'");
+        String safeName = folderName.replace("\\\\", "\\\\\\\\").replace("'", "\\\\'");
         String q = "name='" + safeName + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents";
         String searchUrl = "https://www.googleapis.com/drive/v3/files?q="
             + URLEncoder.encode(q, "UTF-8")

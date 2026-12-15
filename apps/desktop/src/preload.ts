@@ -75,35 +75,11 @@ contextBridge.exposeInMainWorld("malikDesktop", {
     getPref: <T = unknown>(key: string) => ipcRenderer.invoke("db:getPref", key) as Promise<T | null>,
     setPref: (key: string, value: unknown) =>
       ipcRenderer.invoke("db:setPref", key, value) as Promise<{ ok: boolean }>,
-    info: () =>
-      ipcRenderer.invoke("db:info") as Promise<{
-        dbPath: string;
-        sizeBytes: number;
-        backupDir: string | null;
-        lastBackupAt: string | null;
-      }>,
-    pickBackupDir: () =>
-      ipcRenderer.invoke("db:pickBackupDir") as Promise<{ changed: boolean; path: string | null }>,
-    backupNow: () =>
-      ipcRenderer.invoke("db:backupNow") as Promise<{ ok: boolean; filePath?: string; error?: string }>,
     detectGoogleDrive: () =>
       ipcRenderer.invoke("db:detectGoogleDrive") as Promise<{
         found: boolean;
         rootPath: string | null;
         suggestedBackupDir: string | null;
-      }>,
-    connectGoogleDrive: () =>
-      ipcRenderer.invoke("db:connectGoogleDrive") as Promise<{
-        ok: boolean;
-        filePath?: string;
-        error?: string;
-      }>,
-    restoreBackup: () =>
-      ipcRenderer.invoke("db:restoreBackup") as Promise<{
-        ok: boolean;
-        canceled?: boolean;
-        filePath?: string;
-        error?: string;
       }>
   },
   storage: {

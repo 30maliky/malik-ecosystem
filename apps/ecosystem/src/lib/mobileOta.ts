@@ -19,6 +19,7 @@ interface AndroidShellManifest {
   nativeShellVersion: number;
   version: string;
   apkUrl: string;
+  checksum?: string;
   releasedAt?: string;
   notes?: string;
 }
@@ -190,7 +191,10 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
         percent: 2,
         error: null
       });
-      await downloadAndInstallNativeApk(withCacheBust(apkManifest.apkUrl, { v: apkManifest.version }));
+      await downloadAndInstallNativeApk(
+        withCacheBust(apkManifest.apkUrl, { v: apkManifest.version }),
+        apkManifest.checksum
+      );
       setOtaState({ phase: "done", percent: 100, error: null });
     } catch (err) {
       setOtaState({
@@ -322,6 +326,7 @@ export async function checkMobileOtaUpdate(
                   nativeShellVersion: apkRemote.nativeShellVersion,
                   version: ver,
                   apkUrl: apkRemote.apkUrl,
+                  checksum: typeof apkRemote.checksum === "string" ? apkRemote.checksum : undefined,
                   notes: apkRemote.notes || "Yeni Android sistem özellikleri (tek dokunuşla güncellenir)."
                 };
                 pendingRemoteManifest = null;

@@ -62,20 +62,10 @@ interface DesktopBridge {
   db?: {
     getPref: <T = unknown>(key: string) => Promise<T | null>;
     setPref: (key: string, value: unknown) => Promise<{ ok: boolean }>;
-    info: () => Promise<DatabaseInfo>;
-    pickBackupDir: () => Promise<{ changed: boolean; path: string | null }>;
-    backupNow: () => Promise<BackupResult>;
     detectGoogleDrive?: () => Promise<{
       found: boolean;
       rootPath: string | null;
       suggestedBackupDir: string | null;
-    }>;
-    connectGoogleDrive?: () => Promise<BackupResult>;
-    restoreBackup?: () => Promise<{
-      ok: boolean;
-      canceled?: boolean;
-      filePath?: string;
-      error?: string;
     }>;
   };
   storage?: {

@@ -34,20 +34,10 @@ export interface EcosystemServices {
   db: {
     getPref: <T = unknown>(key: string) => Promise<T | null>;
     setPref: (key: string, value: unknown) => Promise<boolean>;
-    info: () => Promise<DatabaseInfo | null>;
-    pickBackupDir: () => Promise<{ changed: boolean; path: string | null }>;
-    backupNow: () => Promise<BackupResult>;
     detectGoogleDrive: () => Promise<{
       found: boolean;
       rootPath: string | null;
       suggestedBackupDir: string | null;
-    }>;
-    connectGoogleDrive: () => Promise<BackupResult>;
-    restoreBackup: () => Promise<{
-      ok: boolean;
-      canceled?: boolean;
-      filePath?: string;
-      error?: string;
     }>;
   };
   storage: {

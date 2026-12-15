@@ -87,6 +87,7 @@ jobs:
       - name: Prepare APK filename and android-manifest.json
         run: |
           cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk MalikEcosystem.apk
+          APK_SHA256="$(sha256sum MalikEcosystem.apk | awk '{print $1}')"
           SHELL_VER="$(node -e "import('./apps/mobile/scripts/configure-android-native.mjs').then(m => console.log(m.NATIVE_SHELL_VERSION || 1))")"
           SHORT_SHA="${GITHUB_SHA::7}"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
@@ -96,11 +97,12 @@ jobs:
               nativeShellVersion: Number(process.argv[1]),
               version: '0.1.0-' + process.argv[2],
               apkUrl: 'https://github.com/30maliky/malik-ecosystem/releases/download/android-latest/MalikEcosystem.apk',
+              checksum: process.argv[4],
               releasedAt: new Date().toISOString(),
               notes: process.argv[3]
             };
             fs.writeFileSync('android-manifest.json', JSON.stringify(manifest, null, 2));
-          " "$SHELL_VER" "$SHORT_SHA" "$COMMIT_MSG"
+          " "$SHELL_VER" "$SHORT_SHA" "$COMMIT_MSG" "$APK_SHA256"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

@@ -1,36 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
-import { app, dialog, ipcMain, type BrowserWindow } from "electron";
+import { app, ipcMain } from "electron";
 import { sanitizeHubId } from "./security.js";
-
-interface EcosystemDbConfig {
-  backupDir?: string;
-  lastBackupAt?: string;
-}
 
 let SQLRuntime: SqlJsStatic | null = null;
 let ecosystemDb: Database | null = null;
 let dbFilePath = "";
 const hubDbs = new Map<string, Database>();
-
-function getConfigPath(): string {
-  return path.join(app.getPath("userData"), "ecosystem-config.json");
-}
-
-function readConfig(): EcosystemDbConfig {
-  try {
-    return JSON.parse(fs.readFileSync(getConfigPath(), "utf8")) as EcosystemDbConfig;
-  } catch {
-    return {};
-  }
-}
-
-function writeConfig(next: EcosystemDbConfig): void {
-  const cfgPath = getConfigPath();
-  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
-  fs.writeFileSync(cfgPath, JSON.stringify(next, null, 2), "utf8");
-}
 
 export function getEcosystemRootDir(): string {
   const dir = path.join(app.getPath("documents"), "MalikEcosystem");
@@ -373,62 +350,7 @@ function detectGoogleDrivePaths(): {
   return { found: false, rootPath: null, suggestedBackupDir: null };
 }
 
-function getDatabaseInfo() {
-  const target = getDatabasePath();
-  const cfg = readConfig();
-  const sizeBytes = fs.existsSync(target) ? fs.statSync(target).size : 0;
-  return {
-    dbPath: target,
-    sizeBytes,
-    backupDir: cfg.backupDir ?? null,
-    lastBackupAt: cfg.lastBackupAt ?? null,
-    hubDbs: listHubDatabases()
-  };
-}
-
-function copyDirRecursive(src: string, dest: string, skipDirs = new Set(["audio-cache", "tmp"])): void {
-  if (!fs.existsSync(src)) return;
-  fs.mkdirSync(dest, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (entry.isDirectory() && skipDirs.has(entry.name)) continue;
-    const s = path.join(src, entry.name);
-    const d = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDirRecursive(s, d, skipDirs);
-    } else if (!entry.name.endsWith(".tmp") && !entry.name.endsWith(".bak")) {
-      fs.copyFileSync(s, d);
-    }
-  }
-}
-
-function createBackupInDir(backupDir: string): { ok: boolean; filePath?: string; error?: string } {
-  if (!ecosystemDb) return { ok: false, error: "Veritabanı henüz başlatılmadı." };
-  try {
-    fs.mkdirSync(backupDir, { recursive: true });
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    const snapshotDir = path.join(backupDir, `malik-backup-${stamp}`);
-    fs.mkdirSync(snapshotDir, { recursive: true });
-
-    // Flush all open Hub DBs to disk before snapshotting
-    for (const appId of hubDbs.keys()) {
-      flushHubDb(appId);
-    }
-
-    // 1. Ecosystem DB (malik.db)
-    writeBufferAtomic(path.join(snapshotDir, "malik.db"), Buffer.from(ecosystemDb.export()));
-
-    // 2. All self-contained Hub folders (hubs/<hub>/: DB + live topics/curriculum/animations/media; skips audio-cache)
-    copyDirRecursive(getHubsDbDir(), path.join(snapshotDir, "hubs"));
-
-    const cfg = readConfig();
-    writeConfig({ ...cfg, backupDir, lastBackupAt: new Date().toISOString() });
-    return { ok: true, filePath: snapshotDir };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Yedekleme başarısız." };
-  }
-}
-
-export function registerDatabaseIpc(getMainWindow: () => BrowserWindow | null): void {
+export function registerDatabaseIpc(): void {
   // Ecosystem preferences (`malik.db`)
   ipcMain.handle("db:getPref", (_event, key: string) => getPreference(key));
   ipcMain.handle("db:setPref", (_event, key: string, value: unknown) => {
@@ -436,7 +358,7 @@ export function registerDatabaseIpc(getMainWindow: () => BrowserWindow | null): 
     return { ok: true };
   });
 
-  // Per-Hub isolated SQLite databases (`hubs/<appId>.db`)
+  // Per-Hub isolated SQLite local cache (`hubs/<appId>.db`)
   ipcMain.handle("storage:read", (_event, appId: string, key: string) => readAppData(appId, key));
   ipcMain.handle("storage:write", (_event, appId: string, key: string, data: unknown) => {
     writeAppData(appId, key, data);
@@ -448,159 +370,13 @@ export function registerDatabaseIpc(getMainWindow: () => BrowserWindow | null): 
   });
   ipcMain.handle("storage:list", (_event, appId: string) => listAppData(appId));
 
-  // Database info & Google Drive / local backup management
-  ipcMain.handle("db:info", () => getDatabaseInfo());
-
-  ipcMain.handle("db:pickBackupDir", async () => {
-    const win = getMainWindow();
-    const cfg = readConfig();
-    const res = await dialog.showOpenDialog(win ?? undefined!, {
-      title: "Yedekleme Klasörünü Seç (ör. Google Drive klasörün)",
-      defaultPath: cfg.backupDir || getEcosystemRootDir(),
-      properties: ["openDirectory", "createDirectory"]
-    });
-    if (res.canceled || res.filePaths.length === 0) {
-      return { changed: false, path: cfg.backupDir ?? null };
-    }
-    const chosen = res.filePaths[0]!;
-    writeConfig({ ...cfg, backupDir: chosen });
-    return { changed: true, path: chosen };
-  });
-
-  ipcMain.handle("db:backupNow", async () => {
-    const cfg = readConfig();
-    let targetDir = cfg.backupDir;
-    if (!targetDir) {
-      const win = getMainWindow();
-      const res = await dialog.showOpenDialog(win ?? undefined!, {
-        title: "Yedekleme Klasörünü Seç (ör. Google Drive klasörün)",
-        defaultPath: getEcosystemRootDir(),
-        properties: ["openDirectory", "createDirectory"]
-      });
-      if (res.canceled || res.filePaths.length === 0) {
-        return { ok: false, error: "Yedekleme iptal edildi." };
-      }
-      targetDir = res.filePaths[0]!;
-    }
-    return createBackupInDir(targetDir);
-  });
-
+  // Local Google Drive sync folder detection (used by Smart Downloader)
   ipcMain.handle("db:detectGoogleDrive", () => detectGoogleDrivePaths());
-
-  ipcMain.handle("db:connectGoogleDrive", () => {
-    const detected = detectGoogleDrivePaths();
-    if (!detected.found || !detected.suggestedBackupDir) {
-      return { ok: false, error: "Bilgisayarda Google Drive klasörü bulunamadı." };
-    }
-    return createBackupInDir(detected.suggestedBackupDir);
-  });
-
-  ipcMain.handle("db:restoreBackup", async () => {
-    const win = getMainWindow();
-    const cfg = readConfig();
-    const res = await dialog.showOpenDialog(win ?? undefined!, {
-      title: "Geri Yüklenecek Veritabanı Yedeğini Seç (.db)",
-      defaultPath: cfg.backupDir || getEcosystemRootDir(),
-      filters: [{ name: "SQLite Veritabanı", extensions: ["db", "sqlite"] }],
-      properties: ["openFile"]
-    });
-    if (res.canceled || res.filePaths.length === 0) {
-      return { ok: false, canceled: true };
-    }
-    const chosen = res.filePaths[0]!;
-    try {
-      const buf = fs.readFileSync(chosen);
-      const header = buf.subarray(0, 16).toString("utf8");
-      if (!header.startsWith("SQLite format 3")) {
-        return { ok: false, error: "Seçilen dosya geçerli bir SQLite 3 veritabanı değil." };
-      }
-
-      if (!SQLRuntime) {
-        const wasmPath = require.resolve("sql.js/dist/sql-wasm.wasm");
-        SQLRuntime = await initSqlJs({ locateFile: () => wasmPath });
-      }
-      const nextDb = new SQLRuntime.Database(buf);
-
-      const checkStmt = nextDb.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('preferences', 'app_data', 'hub_data')"
-      );
-      const foundTables: string[] = [];
-      try {
-        while (checkStmt.step()) {
-          const row = checkStmt.getAsObject() as { name?: string };
-          if (row.name) foundTables.push(row.name);
-        }
-      } finally {
-        checkStmt.free();
-      }
-
-      if (foundTables.length === 0) {
-        nextDb.close();
-        return {
-          ok: false,
-          error: "Seçilen .db dosyası geçerli bir Malik Ecosystem yedeği değil."
-        };
-      }
-
-      // If it's a single Hub DB (`hub_data`), restore it into `hubs/<name>.db`
-      if (foundTables.includes("hub_data") && !foundTables.includes("preferences")) {
-        const hubId = sanitizeAppId(path.basename(chosen, path.extname(chosen)));
-        const targetHub = getHubDbPath(hubId);
-        if (fs.existsSync(targetHub)) {
-          fs.copyFileSync(targetHub, `${targetHub}.before-restore.bak`);
-        }
-        writeBufferAtomic(targetHub, Buffer.from(nextDb.export()));
-        const old = hubDbs.get(hubId);
-        if (old) {
-          try {
-            old.close();
-          } catch {
-            // ignore
-          }
-        }
-        hubDbs.set(hubId, nextDb);
-        return { ok: true, filePath: chosen };
-      }
-
-      // Otherwise restore Ecosystem DB (`malik.db`)
-      nextDb.run(`
-        CREATE TABLE IF NOT EXISTS preferences (
-          key TEXT PRIMARY KEY,
-          value_json TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        );
-      `);
-      const target = getDatabasePath();
-      if (fs.existsSync(target)) {
-        fs.copyFileSync(target, `${target}.before-restore.bak`);
-      }
-      writeBufferAtomic(target, Buffer.from(nextDb.export()));
-      if (ecosystemDb) {
-        try {
-          ecosystemDb.close();
-        } catch {
-          // ignore
-        }
-      }
-      ecosystemDb = nextDb;
-      return { ok: true, filePath: chosen };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Yedek geri yüklenemedi."
-      };
-    }
-  });
 }
 
 export function closeDatabase(): void {
   if (!ecosystemDb) return;
   try {
-    const autoBackup = getPreference<boolean>("auto-backup-on-close");
-    const cfg = readConfig();
-    if (autoBackup && cfg.backupDir) {
-      createBackupInDir(cfg.backupDir);
-    }
     flushEcosystemDb();
     ecosystemDb.close();
     for (const [appId, hdb] of hubDbs.entries()) {

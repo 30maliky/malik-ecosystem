@@ -99,6 +99,7 @@ jobs:
           npx --yes @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#141413' --splashBackgroundColorDark '#141413'
           npx cap sync android
           node scripts/configure-android-splash.mjs
+          node scripts/configure-android-native.mjs
       - name: Restore persistent debug keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -109,7 +110,8 @@ jobs:
             SRC_ALIAS="$(keytool -list -keystore "$HOME/.android/raw.p12" -storepass android -storetype PKCS12 | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
             keytool -importkeystore \
               -srckeystore "$HOME/.android/raw.p12" -srcstoretype PKCS12 -srcstorepass android -srcalias "$SRC_ALIAS" \
-              -destkeystore "$HOME/.android/debug.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
+              -destkeystore "$HOME/.android/malik-persistent.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
+            cp "$HOME/.android/malik-persistent.keystore" "$HOME/.android/debug.keystore"
             rm -f "$HOME/.android/raw.p12"
           fi
       - name: Assemble Android APK

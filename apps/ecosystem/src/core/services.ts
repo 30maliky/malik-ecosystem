@@ -71,55 +71,11 @@ export const ecosystemServices: EcosystemServices = {
       return ok;
     },
 
-    async info(): Promise<DatabaseInfo | null> {
-      if (window.malikDesktop?.db) {
-        return window.malikDesktop.db.info();
-      }
-      return null;
-    },
-
-    async pickBackupDir(): Promise<{ changed: boolean; path: string | null }> {
-      if (window.malikDesktop?.db) {
-        return window.malikDesktop.db.pickBackupDir();
-      }
-      return { changed: false, path: null };
-    },
-
-    async backupNow(): Promise<BackupResult> {
-      if (window.malikDesktop?.db) {
-        return window.malikDesktop.db.backupNow();
-      }
-      return {
-        ok: false,
-        error: "Veritabanı yedekleme yalnızca Masaüstü (Electron) istemcisinde çalışır."
-      };
-    },
-
     async detectGoogleDrive() {
       if (window.malikDesktop?.db?.detectGoogleDrive) {
         return window.malikDesktop.db.detectGoogleDrive();
       }
       return { found: false, rootPath: null, suggestedBackupDir: null };
-    },
-
-    async connectGoogleDrive(): Promise<BackupResult> {
-      if (window.malikDesktop?.db?.connectGoogleDrive) {
-        return window.malikDesktop.db.connectGoogleDrive();
-      }
-      return {
-        ok: false,
-        error: "Google Drive bağlantısı yalnızca Masaüstü (Electron) istemcisinde çalışır."
-      };
-    },
-
-    async restoreBackup() {
-      if (window.malikDesktop?.db?.restoreBackup) {
-        return window.malikDesktop.db.restoreBackup();
-      }
-      return {
-        ok: false,
-        error: "Yedek geri yükleme yalnızca Masaüstü (Electron) istemcisinde çalışır."
-      };
     }
   },
 
