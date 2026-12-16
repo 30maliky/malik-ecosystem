@@ -1252,6 +1252,300 @@
   text-overflow: ellipsis;
 }
 
+/* ===== Aero61Lab3D Split Stage & Telemetry ===== */
+.aero-lab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) 290px;
+  min-height: 360px;
+}
+
+.aero-lab.is-modal .aero-lab-body {
+  min-height: 520px;
+}
+
+.aero-lab-stage {
+  position: relative;
+  min-height: 360px;
+  background: #0c0e13;
+  overflow: hidden;
+}
+
+.aero-lab.is-modal .aero-lab-stage {
+  min-height: 520px;
+}
+
+.aero-lab-canvas-host {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  cursor: grab;
+}
+
+.aero-lab.is-modal .aero-lab-canvas-host {
+  min-height: 520px;
+}
+
+.aero-lab-controls {
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.aero-ctrl-section-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
+
+.aero-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aero-tele-cell {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aero-tele-lbl {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.aero-tele-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.aero-tele-val.is-accent {
+  color: var(--accent-text);
+}
+
+.aero-station-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aero-station-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.aero-experiment-box {
+  margin-top: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aero-experiment-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-text);
+}
+
+.aero-experiment-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+.aero-3d-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 14, 19, 0.82);
+  color: #f3f5f8;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 4;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.aero-3d-tag:hover,
+.aero-3d-tag.is-selected {
+  border-color: var(--accent);
+  background: rgba(24, 18, 10, 0.92);
+}
+
+.aero-3d-tag-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(255, 144, 0, 0.16);
+}
+
+.aero-hover-tooltip {
+  position: absolute;
+  max-width: 240px;
+  padding: 9px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(12, 14, 19, 0.94);
+  color: #f3f5f8;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.aero-hover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  margin-bottom: 4px;
+}
+
+.aero-hover-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.aero-hover-role {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #b7c0d0;
+}
+
+.aero-stage-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(12, 14, 19, 0.78);
+  color: #9ba5b7;
+  font-size: 0.68rem;
+  pointer-events: none;
+}
+
+.aero-part-legend {
+  border-top: 1px solid var(--border);
+  background: var(--surface-elevated);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aero-legend-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aero-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.aero-legend-pill:hover,
+.aero-legend-pill.is-active {
+  border-color: var(--accent);
+}
+
+.aero-legend-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.aero-legend-detail {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aero-legend-detail-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.aero-legend-en {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.aero-legend-detail-body {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 /* ===== Responsive (Tablet & Mobile) ===== */
 @media (max-width: 1080px) {
   .aero-study-split {
@@ -1297,11 +1591,13 @@
     border-top: 1px solid var(--border);
   }
 
-  .aero-lab-split {
+  .aero-lab-split,
+  .aero-lab-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .aero-lab-rail {
+  .aero-lab-rail,
+  .aero-lab-controls {
     border-left: none;
     border-top: 1px solid var(--border);
     max-height: none;

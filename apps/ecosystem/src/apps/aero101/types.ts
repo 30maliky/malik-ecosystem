@@ -28,6 +28,15 @@ export interface Engine3DPreset {
   highlightStation?: EngineStationId;
 }
 
+export type Aero61SceneId = "atmosphere" | "pitot" | "venturi" | "magnus";
+
+export interface Aero61Preset {
+  scene: Aero61SceneId;
+  title: string;
+  caption: string;
+  experimentPrompt?: string;
+}
+
 export interface AeroTermItem {
   term: string;
   meaning: string;
@@ -66,6 +75,10 @@ export type AeroBlock =
   | {
       type: "diagram3d";
       preset: Engine3DPreset;
+    }
+  | {
+      type: "aero3d";
+      preset: Aero61Preset;
     }
   | {
       type: "checkpoint";

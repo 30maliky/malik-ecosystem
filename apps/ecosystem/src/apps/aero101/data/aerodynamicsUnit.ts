@@ -70,6 +70,23 @@ export const AERODYNAMICS_SECTIONS: AeroSection[] = [
         ]
       },
       {
+        type: "aero3d",
+        preset: {
+          scene: "atmosphere",
+          title: "3D Atmosfer Katmanları, Gaz Bileşimi & Kabin Basınçlandırma",
+          caption:
+            "İrtifa sürgüsünü 0 km'den 20 km'ye kaydırarak ISA basıncının (p), sıcaklığının (T), yoğunluğunun (ρ), ses hızının (a) ve kabin basınçlandırma sınırının canlı değişimini izle.",
+          experimentPrompt:
+            "İrtifayı 0 km'den 11 km (Tropopoz) seviyesine çıkar: dış basıncın 1013 mbar'dan ~226 mbar'a düştüğünü, sıcaklığın −6.5 K/km azalarak 216.65 K'de sabitlendiğini ve uçağın kabin uyarısının turuncuya döndüğünü gözlemle."
+        }
+      },
+      {
+        type: "callout",
+        tone: "info",
+        title: "Ekstra Derinlik: ISA Sıcaklık Azalma Oranı (Lapse Rate) ve Ses Hızı",
+        body: "Uluslararası Standart Atmosfer (ISA) modelinde 0–11 km arası **Troposfer** katmanında sıcaklık her 1 km'de **6.5 K** düşer (288.15 K → 216.65 K). 11–20 km arası **Alt Stratosfer / Tropopoz** bölgesinde ise sıcaklık **216.65 K (−56.5 °C)** olarak sabit kalır. Ses hızı a = √(γRT) yalnızca sıcaklığa bağlı olduğundan deniz seviyesinde ~340 m/s iken 11 km seyir irtifasında ~295 m/s'ye iner; bu yüzden aynı gerçek hızda (TAS) yüksek irtifada Mach sayısı daha büyük çıkar!"
+      },
+      {
         type: "steps",
         title: "Üç Basınç Türü ve Pitot–Statik Tüp",
         items: [
@@ -92,6 +109,30 @@ export const AERODYNAMICS_SECTIONS: AeroSection[] = [
       },
       {
         type: "formula",
+        label: "Pitot–Statik Tüp Hız Denklemi (Sıkıştırılamaz Akış, M < 0.3)",
+        latex: "q = p_0 - p = \\frac{1}{2}\\rho V^2 \\quad \\Longrightarrow \\quad V = \\sqrt{\\frac{2\\,(p_0 - p)}{\\rho}}",
+        intuition:
+          "Uçak kokpitindeki hava hızı göstergesi (Airspeed Indicator) doğrudan p₀ − p farkını ölçer. Hız 2 katına çıkarsa dinamik basınç q tam 4 katına çıkar! Mach 0.3 (~100 m/s) üzerinde havanın sıkıştırılabilirliği devreye girdiği için düzeltilmiş (izentropik) Pitot denklemi kullanılır.",
+        variables: [
+          { symbol: "p_0", meaning: "Durma (Stagnation) basıncı — burun deliği", unit: "Pa" },
+          { symbol: "p", meaning: "Statik basınç — yan delikler (static taps)", unit: "Pa" },
+          { symbol: "q", meaning: "Dinamik basınç (birim hacimdeki kinetik enerji)", unit: "Pa" },
+          { symbol: "V", meaning: "Bağıl hava hızı (airspeed)", unit: "m/s" }
+        ]
+      },
+      {
+        type: "aero3d",
+        preset: {
+          scene: "pitot",
+          title: "3D Pitot–Statik Tüp & Diferansiyel Manometre Laboratuvarı",
+          caption:
+            "Kesit görünümünü aç/kapa, hava hızını (V∞) artır ve merkez akış çizgisinin burun ucundaki Durma Noktası'nda (V = 0) kinetik enerjisini basınca çevirmesini izle.",
+          experimentPrompt:
+            "Hava hızını 80 m/s'den 160 m/s'ye (2 katına) çıkar: dinamik basıncın (q) ve alttaki turuncu manometre sütununun yaklaşık 4 kat büyüdüğünü gör!"
+        }
+      },
+      {
+        type: "formula",
         label: "Bernoulli Denklemi & Süreklilik Denklemi",
         latex: "p + \\frac{1}{2}\\rho V^2 + \\rho g h = \\text{sabit} \\qquad , \\qquad \\dot{m} = \\rho v A = \\text{sabit}",
         intuition:
@@ -102,6 +143,17 @@ export const AERODYNAMICS_SECTIONS: AeroSection[] = [
           { symbol: "\\rho g h", meaning: "Yükseklik (potansiyel) terimi", unit: "Pa" },
           { symbol: "\\dot{m}", meaning: "Kütlesel debi", unit: "kg/s" }
         ]
+      },
+      {
+        type: "aero3d",
+        preset: {
+          scene: "venturi",
+          title: "3D Süreklilik & Bernoulli Akış Tüneli (Venturi / Genişleyen Kanal)",
+          caption:
+            "Dar boğazda (A₂) parçacıkların hızlanıp turuncuya döndüğünü ve üstündeki piezometre basınç sütununun nasıl alçaldığını canlı gözlemle.",
+          experimentPrompt:
+            "Boğaz kesit oranını %80'den %35'e düşür: v₂ hızının ters orantıyla fırladığını, buna karşılık p₂ statik basıncının ve orta sıvı sütununun sertçe düştüğünü (V↑ ⇒ p↓) doğrula."
+        }
       },
       {
         type: "compare",
@@ -129,6 +181,17 @@ export const AERODYNAMICS_SECTIONS: AeroSection[] = [
             "O tarafta basınç düşer → top alçak basınç yönüne sapar (falso)"
           ]
         ]
+      },
+      {
+        type: "aero3d",
+        preset: {
+          scene: "magnus",
+          title: "3D Bernoulli & Magnus Etkisi — Dönen Topta Basınç Farkı ve Falso",
+          caption:
+            "Topun dönüş hızını ve yönünü (Backspin ↔ Topspin) değiştirerek hızlı/yavaş akış taraflarının ve sapma kuvveti okunun nasıl yön değiştirdiğini incele.",
+          experimentPrompt:
+            "Spin sürgüsünü +80% (Backspin) değerinden −80% (Topspin) değerine kaydır: alçak basınç bölgesinin ve Magnus kuvveti okunun anında yukarıdan aşağıya döndüğünü gözlemle."
+        }
       },
       {
         type: "checkpoint",

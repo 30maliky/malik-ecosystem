@@ -124,7 +124,9 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               items={unit.sections.map((sec) => {
                 const qStats = getSectionQuestionStats(sec.id, progress);
                 const isDone = isSectionCompleted(sec.id, progress);
-                const has3d = sec.blocks.some((b) => b.type === "diagram3d");
+                const has3d = sec.blocks.some(
+                  (b) => b.type === "diagram3d" || b.type === "aero3d"
+                );
                 return {
                   id: sec.id,
                   label: sec.title,

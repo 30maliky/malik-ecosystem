@@ -31,6 +31,10 @@ const Engine3DLab = lazy(async () => ({
   default: (await import("../components/Engine3DLab")).Engine3DLab
 }));
 
+const Aero61Lab3D = lazy(async () => ({
+  default: (await import("../components/Aero61Lab3D")).Aero61Lab3D
+}));
+
 function AeroBlockRenderer({
   block,
   checkpointAnswers
@@ -152,6 +156,25 @@ function AeroBlockRenderer({
               initialHighlightStation={block.preset.highlightStation}
               allowEngineSwitch={false}
               compact={true}
+              title={block.preset.title}
+              caption={block.preset.caption}
+              experimentPrompt={block.preset.experimentPrompt}
+            />
+          </Suspense>
+        </section>
+      );
+
+    case "aero3d":
+      return (
+        <section className="aero-inline-3d">
+          <Suspense
+            fallback={
+              <div className="aero-3d-fallback">3D Three.js akışkanlar mekaniği sahnesi hazırlanıyor...</div>
+            }
+          >
+            <Aero61Lab3D
+              key={`${block.preset.scene}-${block.preset.title}`}
+              scene={block.preset.scene}
               title={block.preset.title}
               caption={block.preset.caption}
               experimentPrompt={block.preset.experimentPrompt}
