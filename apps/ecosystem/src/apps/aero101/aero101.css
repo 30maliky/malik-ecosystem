@@ -1,0 +1,1044 @@
+/* ===== AERO 101 Hub Styles (Design-System Compliant: Zero Shadows, Hairline Borders, #FF9000 Accent) ===== */
+
+.aero-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.aero-muted {
+  color: var(--text-secondary);
+}
+
+.aero-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Dashboard Section Grid */
+.aero-progress-wrap {
+  margin-bottom: 16px;
+}
+
+.aero-section-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aero-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 10px);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.aero-section-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.aero-section-card.is-done {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+.aero-section-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aero-section-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.aero-section-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aero-done-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.aero-section-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aero-section-card-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.aero-section-card-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.aero-section-card-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* Quick Access */
+.aero-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aero-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 10px);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.aero-quick-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.aero-quick-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated, var(--bg-page));
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.aero-quick-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.aero-quick-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.aero-quick-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.aero-quick-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* ===== Three.js 3D Propulsion Lab ===== */
+.aero-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.aero-lab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aero-lab-head-copy {
+  flex: 1;
+  min-width: 220px;
+}
+
+.aero-lab-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.aero-lab-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.aero-lab-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.aero-lab-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.aero-engine-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aero-engine-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.aero-engine-tab:hover {
+  border-color: var(--border-strong, var(--text-muted));
+}
+
+.aero-engine-tab.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-page));
+}
+
+.aero-engine-tab-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.aero-engine-tab-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.aero-viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+.aero-lab.is-compact .aero-viewport-wrap {
+  height: 320px;
+}
+
+.aero-viewport-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.aero-viewport-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 9px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.aero-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aero-telemetry-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-page);
+}
+
+.aero-telemetry-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.aero-telemetry-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.aero-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.aero-sliders-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.aero-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aero-slider-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.aero-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Station Inspector */
+.aero-stations-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.aero-stations-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.aero-station-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aero-station-pill {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.aero-station-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.aero-station-pill.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-page));
+}
+
+.aero-station-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-page);
+}
+
+.aero-station-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.aero-station-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.aero-station-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aero-bar-row {
+  display: grid;
+  grid-template-columns: 110px minmax(80px, 1fr) 180px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.aero-bar-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.aero-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.aero-bar-fill {
+  height: 100%;
+  background: var(--text-primary);
+  border-radius: 999px;
+}
+
+.aero-bar-fill.is-accent {
+  background: var(--accent);
+}
+
+.aero-bar-note {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+/* Lab Page Station Reference */
+.aero-station-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aero-station-ref-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-page);
+}
+
+.aero-station-ref-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aero-station-ref-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.aero-zone-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.aero-zone-tag.is-hot {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  color: var(--accent);
+}
+
+.aero-station-ref-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.aero-station-mini-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ===== Study Page ===== */
+.aero-mobile-map {
+  display: none;
+}
+
+.aero-study-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 20px;
+  align-items: start;
+}
+
+.aero-study-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.aero-study-aside {
+  position: sticky;
+  top: 16px;
+}
+
+.aero-aside-card {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-surface);
+}
+
+.aero-aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.aero-takeaways {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.aero-blocks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aero-text-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aero-para {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--text-primary);
+}
+
+.aero-callout {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.aero-callout-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: var(--text-primary);
+}
+
+.aero-callout-body {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.aero-formula-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aero-formula-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.aero-formula-math {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-page);
+  overflow-x: auto;
+}
+
+.aero-formula-vars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.aero-formula-var {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-page);
+  font-size: 12.5px;
+}
+
+.aero-formula-sym {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.aero-formula-meaning {
+  flex: 1;
+  color: var(--text-secondary);
+}
+
+.aero-formula-unit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.aero-formula-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Comparison Table */
+.aero-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.aero-table-title {
+  padding: 12px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.aero-table-scroll {
+  overflow-x: auto;
+}
+
+.aero-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.aero-table th,
+.aero-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.aero-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  white-space: nowrap;
+}
+
+.aero-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Steps Card */
+.aero-steps-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.aero-steps-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.aero-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aero-step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-page);
+}
+
+.aero-step-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.aero-step-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.aero-step-detail {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.aero-3d-fallback {
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Checkpoints & Quiz */
+.aero-checkpoint {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aero-checkpoint-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.aero-checkpoint-prompt,
+.aero-quiz-prompt {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.aero-quiz-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aero-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aero-quiz-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aero-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.aero-quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 13.5px;
+  line-height: 1.45;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.aero-quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.aero-quiz-option.is-correct {
+  border-color: #22c55e;
+  background: color-mix(in srgb, #22c55e 10%, var(--bg-page));
+}
+
+.aero-quiz-option.is-wrong {
+  border-color: #ef4444;
+  background: color-mix(in srgb, #ef4444 10%, var(--bg-page));
+}
+
+.aero-option-letter {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.aero-option-text {
+  flex: 1;
+}
+
+.aero-opt-icon.is-ok {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+.aero-opt-icon.is-bad {
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+.aero-quiz-explain {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-page);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.aero-quiz-explain.is-ok {
+  border-left-color: #22c55e;
+}
+
+.aero-quiz-explain.is-bad {
+  border-left-color: #ef4444;
+}
+
+.aero-bottom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ===== Responsive (Tablet & Mobile) ===== */
+@media (max-width: 1024px) {
+  .aero-section-grid,
+  .aero-station-ref-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aero-engine-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .aero-study-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aero-study-aside {
+    display: none;
+  }
+
+  .aero-mobile-map {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .aero-mobile-map-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .aero-chevron {
+    transition: transform 150ms ease;
+  }
+
+  .aero-chevron.is-open {
+    transform: rotate(180deg);
+  }
+
+  .aero-mobile-map-body {
+    padding: 8px 12px 12px;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 680px) {
+  .aero-section-grid,
+  .aero-quick-grid,
+  .aero-station-ref-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aero-engine-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aero-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aero-viewport-wrap {
+    height: 290px;
+  }
+
+  .aero-lab.is-compact .aero-viewport-wrap {
+    height: 260px;
+  }
+
+  .aero-bar-row {
+    grid-template-columns: 92px minmax(60px, 1fr);
+  }
+
+  .aero-bar-note {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .aero-step-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .aero-bottom-nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
