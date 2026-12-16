@@ -18,6 +18,8 @@ export interface Engine3DPreset {
   engine: EngineModel3DId;
   title: string;
   caption: string;
+  /** Predict-Observe-Explain prompt guiding what to test in 3D */
+  experimentPrompt?: string;
   cutaway?: boolean;
   afterburner?: boolean;
   reverser?: boolean;
@@ -26,14 +28,20 @@ export interface Engine3DPreset {
   highlightStation?: EngineStationId;
 }
 
+export interface AeroTermItem {
+  term: string;
+  meaning: string;
+}
+
 export type AeroBlock =
   | {
-      type: "text";
+      type: "concept";
+      title?: string;
       paragraphs: string[];
     }
   | {
       type: "callout";
-      tone: "info" | "accent" | "warning" | "tip";
+      tone: "info" | "accent" | "warning";
       title: string;
       body: string;
     }
@@ -41,19 +49,19 @@ export type AeroBlock =
       type: "formula";
       label: string;
       latex: string;
-      note?: string;
-      variables?: Array<{ symbol: string; meaning: string; unit?: string }>;
+      intuition: string;
+      variables: Array<{ symbol: string; meaning: string; unit?: string }>;
     }
   | {
       type: "compare";
-      title?: string;
+      title: string;
       columns: string[];
       rows: string[][];
     }
   | {
       type: "steps";
       title: string;
-      items: Array<{ title: string; detail: string; badge?: string }>;
+      items: Array<{ badge: string; title: string; detail: string }>;
     }
   | {
       type: "diagram3d";
@@ -75,13 +83,23 @@ export interface AeroSection {
   englishTitle: string;
   slideRange: string;
   summary: string;
-  keyTakeaways: string[];
+  whyLearn: string;
+  examFocus: string[];
+  terms: AeroTermItem[];
   blocks: AeroBlock[];
 }
+
+export type AeroQuestionType =
+  | "İstasyon Profili"
+  | "Karşılaştırma & Neden?"
+  | "Sayısal & Oran"
+  | "Mekanizma & Tuzak"
+  | "Görev–Motor Seçimi";
 
 export interface AeroQuestion {
   id: string;
   sectionId: string;
+  questionType: AeroQuestionType;
   difficulty: "temel" | "orta" | "sınav";
   prompt: string;
   options: string[];

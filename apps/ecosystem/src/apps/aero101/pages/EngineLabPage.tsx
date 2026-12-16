@@ -1,14 +1,14 @@
-import { PageHeader, SectionCard } from "@malik/ui";
+import { Badge, PageHeader, SectionCard } from "@malik/ui";
 import { Engine3DLab } from "../components/Engine3DLab";
 import { TURBOJET_STATIONS } from "../data/enginesUnit";
 
 export function EngineLabPage() {
   return (
-    <div className="page-shell aero-page">
+    <div className="aero-page">
       <PageHeader
-        kicker="AERO 101 · THREE.JS WEBGL STÜDYOSU"
+        kicker="AERO 101 · THREE.JS 3D STÜDYOSU"
         title="3D Motor Laboratuvarı"
-        description="Bölüm 7'deki tüm temel uçak motoru mimarilerini gerçek zamanlı 3D kesit, patlatılmış görünüm, baypas oranı, itki tersleyici, art yakıcı ve VTOL vektörleme ile incele."
+        description="6 temel uçak motoru mimarisini gerçek zamanlı kesit, patlatılmış görünüm, baypas oranı, thrust reverser, art yakıcı ve VTOL vektörleme ile incele."
       />
 
       <Engine3DLab
@@ -22,24 +22,38 @@ export function EngineLabPage() {
       <SectionCard
         title="Tek Şaftlı Turbojet İstasyon Referansı (Slayt 14)"
         description="Hava girişinden egzoz çıkışına kadar Toplam Basınç, Sıcaklık ve Eksenel Hızın fiziksel değişimi."
+        noPadding
       >
-        <div className="aero-station-ref-grid">
-          {TURBOJET_STATIONS.map((st) => (
-            <div key={st.id} className="aero-station-ref-card">
-              <div className="aero-station-ref-top">
-                <span className="aero-station-ref-name">{st.label}</span>
-                <span className={`aero-zone-tag ${st.zone === "Sıcak Bölge" ? "is-hot" : ""}`}>
-                  {st.zone}
-                </span>
-              </div>
-              <p className="aero-station-ref-desc">{st.description}</p>
-              <div className="aero-station-mini-metrics">
-                <span>P: {st.pressureTrend}</span>
-                <span>T: {st.temperatureTrend}</span>
-                <span>V: {st.velocityTrend}</span>
-              </div>
-            </div>
-          ))}
+        <div className="aero-table-scroll">
+          <table className="aero-table">
+            <thead>
+              <tr>
+                <th>İstasyon</th>
+                <th>Bölge</th>
+                <th>Toplam Basınç</th>
+                <th>Sıcaklık</th>
+                <th>Eksenel Hız</th>
+              </tr>
+            </thead>
+            <tbody>
+              {TURBOJET_STATIONS.map((st) => (
+                <tr key={st.id}>
+                  <td>
+                    <strong>{st.label}</strong>{" "}
+                    <span className="aero-muted">({st.english})</span>
+                  </td>
+                  <td>
+                    <Badge variant={st.zone === "Sıcak Bölge" ? "accent" : "neutral"}>
+                      {st.zone}
+                    </Badge>
+                  </td>
+                  <td>{st.pressureTrend}</td>
+                  <td>{st.temperatureTrend}</td>
+                  <td>{st.velocityTrend}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </SectionCard>
     </div>

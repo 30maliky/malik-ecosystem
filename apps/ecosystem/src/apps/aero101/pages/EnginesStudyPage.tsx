@@ -5,15 +5,16 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  Sparkles
+  Sparkles,
+  Target
 } from "lucide-react";
 import {
+  Badge,
   Button,
   MathExpression,
   OutlineTree,
-  PageHeader,
   RichText,
-  SectionCard
+  SpecialTerm
 } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
 import { ENGINES_META, ENGINES_SECTIONS } from "../data/enginesUnit";
@@ -24,14 +25,6 @@ const Engine3DLab = lazy(async () => ({
   default: (await import("../components/Engine3DLab")).Engine3DLab
 }));
 
-function renderParagraph(text: string, key: number) {
-  return (
-    <p key={key} className="aero-para">
-      <RichText text={text} />
-    </p>
-  );
-}
-
 function AeroBlockRenderer({
   block,
   checkpointAnswers
@@ -40,31 +33,40 @@ function AeroBlockRenderer({
   checkpointAnswers: Record<string, number>;
 }) {
   switch (block.type) {
-    case "text":
+    case "concept":
       return (
-        <div className="aero-text-block">
-          {block.paragraphs.map((p, idx) => renderParagraph(p, idx))}
-        </div>
+        <section className="aero-block-concept">
+          {block.title && <h2 className="aero-block-title">{block.title}</h2>}
+          {block.paragraphs.map((p, idx) => (
+            <p key={idx} className="aero-prose">
+              <RichText text={p} />
+            </p>
+          ))}
+        </section>
       );
 
     case "callout":
       return (
-        <div className={`aero-callout is-${block.tone}`}>
+        <aside className={`aero-callout is-${block.tone}`}>
           <div className="aero-callout-title">{block.title}</div>
           <div className="aero-callout-body">
             <RichText text={block.body} />
           </div>
-        </div>
+        </aside>
       );
 
     case "formula":
       return (
-        <div className="aero-formula-card">
-          <div className="aero-formula-label">{block.label}</div>
-          <div className="aero-formula-math">
+        <div className="aero-block-formula">
+          <div className="aero-formula-head">
+            <span className="aero-formula-title">{block.label}</span>
+            <Badge variant="accent">Formül</Badge>
+          </div>
+          <div className="aero-formula-stage">
             <MathExpression latex={block.latex} display />
           </div>
-          {block.variables && block.variables.length > 0 && (
+          <p className="aero-formula-intuition">{block.intuition}</p>
+          {block.variables.length > 0 && (
             <div className="aero-formula-vars">
               {block.variables.map((v, i) => (
                 <div key={i} className="aero-formula-var">
@@ -77,14 +79,13 @@ function AeroBlockRenderer({
               ))}
             </div>
           )}
-          {block.note && <p className="aero-formula-note">{block.note}</p>}
         </div>
       );
 
     case "compare":
       return (
-        <div className="aero-table-wrap">
-          {block.title && <div className="aero-table-title">{block.title}</div>}
+        <div className="aero-block-table">
+          <div className="aero-table-head">{block.title}</div>
           <div className="aero-table-scroll">
             <table className="aero-table">
               <thead>
@@ -110,12 +111,12 @@ function AeroBlockRenderer({
 
     case "steps":
       return (
-        <div className="aero-steps-card">
-          <div className="aero-steps-title">{block.title}</div>
-          <div className="aero-steps-list">
+        <div className="aero-block-steps">
+          <h3 className="aero-steps-title">{block.title}</h3>
+          <div className="aero-hairline-list is-bordered">
             {block.items.map((item, idx) => (
-              <div key={idx} className="aero-step-row">
-                <div className="aero-step-badge">{item.badge || String(idx + 1)}</div>
+              <div key={idx} className="aero-step-item">
+                <span className="aero-step-badge">{item.badge}</span>
                 <div className="aero-step-copy">
                   <div className="aero-step-name">{item.title}</div>
                   <div className="aero-step-detail">{item.detail}</div>
@@ -131,9 +132,7 @@ function AeroBlockRenderer({
         <div className="aero-inline-3d">
           <Suspense
             fallback={
-              <div className="aero-3d-fallback">
-                3D Three.js motor sahnesi yükleniyor...
-              </div>
+              <div className="aero-3d-fallback">3D Three.js motor sahnesi hazırlanıyor...</div>
             }
           >
             <Engine3DLab
@@ -149,6 +148,7 @@ function AeroBlockRenderer({
               compact={true}
               title={block.preset.title}
               caption={block.preset.caption}
+              experimentPrompt={block.preset.experimentPrompt}
             />
           </Suspense>
         </div>
@@ -187,7 +187,7 @@ function AeroBlockRenderer({
           </div>
           {answered && (
             <div className={`aero-quiz-explain ${isCorrect ? "is-ok" : "is-bad"}`}>
-              <strong>{isCorrect ? "Doğru · " : "Not · "}</strong>
+              <strong>{isCorrect ? "Doğru · " : "Açıklama · "}</strong>
               {block.explanation}
             </div>
           )}
@@ -212,7 +212,6 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const isCompleted = progress.completedSections.includes(section.id);
 
-  // Scroll to top when switching section
   useEffect(() => {
     const main = document.querySelector(".main-scroll-area");
     if (main) main.scrollTop = 0;
@@ -239,24 +238,8 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
   );
 
   return (
-    <div className="page-shell aero-page">
-      <PageHeader
-        kicker={`${ENGINES_META.courseCode} · BÖLÜM 7 ENGINES · ${section.slideRange}`}
-        title={`${section.number} · ${section.title}`}
-        description={section.englishTitle}
-        actions={
-          <Button
-            size="sm"
-            variant={isCompleted ? "secondary" : "primary"}
-            onClick={() => aeroActions.toggleSectionCompleted(section.id)}
-          >
-            {isCompleted ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-            {isCompleted ? "Tamamlandı" : "Tamamlandı İşaretle"}
-          </Button>
-        }
-      />
-
-      {/* Mobile collapsible section map */}
+    <div className="aero-page">
+      {/* Mobile Collapsible Section Map */}
       <div className="aero-mobile-map">
         <button
           type="button"
@@ -265,12 +248,9 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
           aria-expanded={mobileMapOpen}
         >
           <span>
-            Bölüm Haritası ({currentIdx + 1}/{ENGINES_SECTIONS.length})
+            Bölüm 7 Haritası ({currentIdx + 1}/{ENGINES_SECTIONS.length})
           </span>
-          <ChevronDown
-            size={16}
-            className={`aero-chevron ${mobileMapOpen ? "is-open" : ""}`}
-          />
+          <ChevronDown size={16} className={`aero-chevron ${mobileMapOpen ? "is-open" : ""}`} />
         </button>
         {mobileMapOpen && (
           <div className="aero-mobile-map-body">
@@ -284,18 +264,60 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
         )}
       </div>
 
-      <div className="aero-study-layout">
-        {/* Main study column */}
-        <div className="aero-study-main">
-          <SectionCard title="Kilit Çıkarımlar">
-            <ul className="aero-takeaways">
-              {section.keyTakeaways.map((t, i) => (
-                <li key={i}>{t}</li>
-              ))}
-            </ul>
-          </SectionCard>
+      <div className="aero-study-split">
+        {/* Single Clean Editorial Canvas (Matches Fizik StudyPage) */}
+        <article className="aero-lesson-canvas">
+          <header className="aero-lesson-head">
+            <div className="aero-lesson-meta">
+              <span className="aero-kicker">
+                {ENGINES_META.courseCode} · BÖLÜM 7 · {section.slideRange}
+              </span>
+              <Button
+                size="sm"
+                variant={isCompleted ? "secondary" : "primary"}
+                onClick={() => aeroActions.toggleSectionCompleted(section.id)}
+              >
+                {isCompleted ? <CheckCircle2 size={14} /> : <Circle size={14} />}
+                {isCompleted ? "Tamamlandı" : "Tamamlandı İşaretle"}
+              </Button>
+            </div>
+            <h1 className="aero-lesson-title">
+              {section.number} · {section.title}
+            </h1>
+            <p className="aero-lesson-sub">{section.englishTitle}</p>
 
-          <div className="aero-blocks-stack">
+            {/* Interactive @malik/ui SpecialTerm Glossary Pills */}
+            {section.terms.length > 0 && (
+              <div className="aero-terms-row">
+                {section.terms.map((item) => (
+                  <SpecialTerm key={item.term} meaning={item.meaning} kind="term">
+                    {item.term}
+                  </SpecialTerm>
+                ))}
+              </div>
+            )}
+          </header>
+
+          {/* Why Learn + Exam Focus Strip (No Box-itis — Clean Editorial Hairline Grid) */}
+          <div className="aero-pedagogy-strip">
+            <div className="aero-pedagogy-col">
+              <span className="aero-pedagogy-lbl">Neden Öğreniyoruz?</span>
+              <p className="aero-pedagogy-text">{section.whyLearn}</p>
+            </div>
+            <div className="aero-pedagogy-col">
+              <span className="aero-pedagogy-lbl is-accent">
+                <Target size={12} strokeWidth={2} />
+                Sınavda Ne Sorulabilir?
+              </span>
+              <ul className="aero-exam-list">
+                {section.examFocus.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="aero-blocks-flow">
             {section.blocks.map((block, idx) => (
               <AeroBlockRenderer
                 key={`${section.id}-${idx}`}
@@ -305,8 +327,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
             ))}
           </div>
 
-          {/* Bottom navigation */}
-          <div className="aero-bottom-nav">
+          <footer className="aero-bottom-nav">
             <Button
               variant="secondary"
               disabled={!prevSection}
@@ -339,19 +360,17 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
                 </>
               )}
             </Button>
-          </div>
-        </div>
+          </footer>
+        </article>
 
-        {/* Desktop sticky outline */}
-        <aside className="aero-study-aside">
-          <div className="aero-aside-card">
-            <OutlineTree
-              title="Bölüm 7 · Engines"
-              badge={`${progress.completedSections.length}/${ENGINES_SECTIONS.length}`}
-              items={outlineItems}
-              compact
-            />
-          </div>
+        {/* Desktop Sticky Outline Rail */}
+        <aside className="aero-study-rail">
+          <OutlineTree
+            title="Bölüm 7 · Engines"
+            badge={`${progress.completedSections.length}/${ENGINES_SECTIONS.length}`}
+            items={outlineItems}
+            compact
+          />
         </aside>
       </div>
     </div>

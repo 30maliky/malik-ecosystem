@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
+  Compass,
   Eye,
   Flame,
   Layers,
@@ -9,7 +10,7 @@ import {
   RotateCcw,
   Wind
 } from "lucide-react";
-import { Badge, Button, Modal, RangeSlider, SegmentedControl, Tooltip } from "@malik/ui";
+import { Badge, Button, Modal, Progress, RangeSlider, SegmentedControl, Tooltip } from "@malik/ui";
 import { ENGINE_3D_CATALOG, TURBOJET_STATIONS } from "../data/enginesUnit";
 import type { EngineModel3DId, EngineStationId } from "../types";
 
@@ -25,6 +26,7 @@ export interface Engine3DLabProps {
   compact?: boolean;
   title?: string;
   caption?: string;
+  experimentPrompt?: string;
 }
 
 interface DynamicSceneRefs {
@@ -801,7 +803,8 @@ export function Engine3DLab({
   allowEngineSwitch = true,
   compact = false,
   title,
-  caption
+  caption,
+  experimentPrompt
 }: Engine3DLabProps) {
   const [engine, setEngine] = useState<EngineModel3DId>(initialEngine);
   const [throttle, setThrottle] = useState(65);
@@ -1281,7 +1284,7 @@ export function Engine3DLab({
 
   const stageContent = (
     <div className={`aero-lab ${compact && !fullscreen ? "is-compact" : ""}`}>
-      {/* Header strip */}
+      {/* Slim Header Bar */}
       <div className="aero-lab-head">
         <div className="aero-lab-head-copy">
           <div className="aero-lab-title-row">
@@ -1289,7 +1292,7 @@ export function Engine3DLab({
             <Badge variant="accent">Three.js 3D</Badge>
             <Badge variant="neutral">{activeCatalog.speedRegime}</Badge>
           </div>
-          <p className="aero-lab-caption">{caption || activeCatalog.summary}</p>
+          {caption && <p className="aero-lab-caption">{caption}</p>}
         </div>
 
         <div className="aero-lab-head-actions">
@@ -1332,207 +1335,208 @@ export function Engine3DLab({
         </div>
       </div>
 
-      {/* Engine selector strip (when enabled) */}
+      {/* Engine selector via @malik/ui SegmentedControl */}
       {allowEngineSwitch && (
-        <div className="aero-engine-tabs" role="tablist" aria-label="Motor Mimarisi Seçimi">
-          {ENGINE_3D_CATALOG.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={engine === item.id}
-              className={`aero-engine-tab ${engine === item.id ? "is-active" : ""}`}
-              onClick={() => {
-                setEngine(item.id);
-                setSelectedStation(null);
-              }}
-            >
-              <span className="aero-engine-tab-name">{item.shortLabel}</span>
-              <span className="aero-engine-tab-sub">{item.category}</span>
-            </button>
-          ))}
+        <div className="aero-lab-switcher">
+          <SegmentedControl
+            value={engine}
+            onChange={(val) => {
+              setEngine(val as EngineModel3DId);
+              setSelectedStation(null);
+            }}
+            options={ENGINE_3D_CATALOG.map((item) => ({
+              value: item.id,
+              label: item.shortLabel
+            }))}
+          />
         </div>
       )}
 
-      {/* 3D WebGL Viewport */}
-      <div className="aero-viewport-wrap">
-        <div ref={canvasHostRef} className="aero-viewport-canvas" />
-        <div className="aero-viewport-hint">Sürükle: Döndür · Tekerlek / İki Parmak: Yakınlaştır</div>
-      </div>
+      {/* Optional Predict-Observe-Explain (POE) Prompt */}
+      {experimentPrompt && (
+        <div className="aero-poe-bar">
+          <Compass size={14} strokeWidth={1.85} className="aero-poe-icon" />
+          <span>{experimentPrompt}</span>
+        </div>
+      )}
 
-      {/* Telemetry Strip */}
-      <div className="aero-telemetry-grid">
-        <div className="aero-telemetry-cell">
-          <span className="aero-telemetry-label">Şaft Devri</span>
-          <span className="aero-telemetry-value">{telemetry.rpm}</span>
+      {/* Split Studio Body: Left 3D WebGL Canvas + Right Control & Telemetry Rail */}
+      <div className="aero-lab-split">
+        <div className="aero-viewport-wrap">
+          <div ref={canvasHostRef} className="aero-viewport-canvas" />
+          <div className="aero-viewport-hint">Sürükle: Döndür · Yakınlaştır</div>
+          <div className="aero-viewport-hud">
+            <span>{telemetry.rpm}</span>
+            <span>EGT {telemetry.egt}</span>
+            <span>{telemetry.bypassThrust}</span>
+          </div>
         </div>
-        <div className="aero-telemetry-cell">
-          <span className="aero-telemetry-label">Egzoz Sıcaklığı</span>
-          <span className="aero-telemetry-value">{telemetry.egt}</span>
-        </div>
-        <div className="aero-telemetry-cell">
-          <span className="aero-telemetry-label">İtki Dağılımı</span>
-          <span className="aero-telemetry-value">{telemetry.bypassThrust}</span>
-        </div>
-        <div className="aero-telemetry-cell">
-          <span className="aero-telemetry-label">Akustik Profil</span>
-          <span className="aero-telemetry-value">{telemetry.noiseLabel}</span>
-        </div>
-      </div>
 
-      {/* Controls Grid */}
-      <div className="aero-controls-panel">
-        <div className="aero-sliders-row">
-          <div className="aero-slider-item">
-            <span className="aero-slider-label">Gaz / İtki (Throttle)</span>
-            <RangeSlider
-              value={throttle}
-              min={0}
-              max={100}
-              step={1}
-              unit="%"
-              onChange={(v) => setThrottle(v)}
-            />
-          </div>
-          <div className="aero-slider-item">
-            <span className="aero-slider-label">Patlatılmış Görünüm (Exploded)</span>
-            <RangeSlider
-              value={exploded}
-              min={0}
-              max={100}
-              step={1}
-              unit="%"
-              onChange={(v) => setExploded(v)}
-            />
-          </div>
-          {engine === "turbofan" && (
+        <div className="aero-lab-rail">
+          <div className="aero-rail-section">
             <div className="aero-slider-item">
-              <span className="aero-slider-label">Baypas Oranı (BPR)</span>
+              <span className="aero-slider-label">Gaz / İtki (Throttle)</span>
               <RangeSlider
-                value={bypassRatio}
-                min={5}
-                max={12}
-                step={1}
-                unit=":1"
-                onChange={(v) => setBypassRatio(v)}
-              />
-            </div>
-          )}
-          {engine === "vtol" && (
-            <div className="aero-slider-item">
-              <span className="aero-slider-label">Vektör Açısı (Seyir → Hover)</span>
-              <RangeSlider
-                value={vtolAngle}
+                value={throttle}
                 min={0}
-                max={90}
+                max={100}
                 step={1}
-                unit="°"
-                onChange={(v) => setVtolAngle(v)}
+                unit="%"
+                onChange={(v) => setThrottle(v)}
               />
             </div>
-          )}
-        </div>
 
-        <div className="aero-toggles-row">
-          <Button
-            size="sm"
-            variant={cutaway ? "primary" : "secondary"}
-            onClick={() => setCutaway((v) => !v)}
-          >
-            <Eye size={14} strokeWidth={1.75} />
-            Kesit (Cutaway)
-          </Button>
-          <Button
-            size="sm"
-            variant={showAirflow ? "primary" : "secondary"}
-            onClick={() => setShowAirflow((v) => !v)}
-          >
-            <Wind size={14} strokeWidth={1.75} />
-            Hava Akışı
-          </Button>
-          {engine === "turbofan" && (
-            <Button
-              size="sm"
-              variant={reverser ? "primary" : "secondary"}
-              onClick={() => setReverser((v) => !v)}
-            >
-              <Layers size={14} strokeWidth={1.75} />
-              Thrust Reverser
-            </Button>
-          )}
-          {engine === "turbojet" && (
-            <Button
-              size="sm"
-              variant={afterburner ? "primary" : "secondary"}
-              onClick={() => setAfterburner((v) => !v)}
-            >
-              <Flame size={14} strokeWidth={1.75} />
-              Afterburner (Art Yakıcı)
-            </Button>
+            <div className="aero-slider-item">
+              <span className="aero-slider-label">Patlatılmış (Exploded)</span>
+              <RangeSlider
+                value={exploded}
+                min={0}
+                max={100}
+                step={1}
+                unit="%"
+                onChange={(v) => setExploded(v)}
+              />
+            </div>
+
+            {engine === "turbofan" && (
+              <div className="aero-slider-item">
+                <span className="aero-slider-label">Baypas Oranı (BPR)</span>
+                <RangeSlider
+                  value={bypassRatio}
+                  min={5}
+                  max={12}
+                  step={1}
+                  unit=":1"
+                  onChange={(v) => setBypassRatio(v)}
+                />
+              </div>
+            )}
+
+            {engine === "vtol" && (
+              <div className="aero-slider-item">
+                <span className="aero-slider-label">Vektör Açısı (0°–90°)</span>
+                <RangeSlider
+                  value={vtolAngle}
+                  min={0}
+                  max={90}
+                  step={1}
+                  unit="°"
+                  onChange={(v) => setVtolAngle(v)}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="aero-rail-section">
+            <div className="aero-toggles-row">
+              <Button
+                size="sm"
+                variant={cutaway ? "primary" : "secondary"}
+                onClick={() => setCutaway((v) => !v)}
+              >
+                <Eye size={13} strokeWidth={1.75} />
+                Kesit
+              </Button>
+              <Button
+                size="sm"
+                variant={showAirflow ? "primary" : "secondary"}
+                onClick={() => setShowAirflow((v) => !v)}
+              >
+                <Wind size={13} strokeWidth={1.75} />
+                Akış
+              </Button>
+              {engine === "turbofan" && (
+                <Button
+                  size="sm"
+                  variant={reverser ? "primary" : "secondary"}
+                  onClick={() => setReverser((v) => !v)}
+                >
+                  <Layers size={13} strokeWidth={1.75} />
+                  Reverser
+                </Button>
+              )}
+              {engine === "turbojet" && (
+                <Button
+                  size="sm"
+                  variant={afterburner ? "primary" : "secondary"}
+                  onClick={() => setAfterburner((v) => !v)}
+                >
+                  <Flame size={13} strokeWidth={1.75} />
+                  Afterburner
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="aero-rail-section aero-rail-meta">
+            <div className="aero-rail-kv">
+              <span>Akustik</span>
+              <strong>{telemetry.noiseLabel}</strong>
+            </div>
+            <div className="aero-rail-kv">
+              <span>İtki Kaynağı</span>
+              <strong>{activeCatalog.thrustSource}</strong>
+            </div>
+          </div>
+
+          {(engine === "turbofan" || engine === "turbojet") && (
+            <div className="aero-rail-section">
+              <span className="aero-slider-label">İstasyon Profili (Slayt 14)</span>
+              <div className="aero-toggles-row">
+                {TURBOJET_STATIONS.filter((st) => engine === "turbofan" || st.id !== "fan").map(
+                  (st) => (
+                    <Button
+                      key={st.id}
+                      size="sm"
+                      variant={selectedStation === st.id ? "primary" : "secondary"}
+                      onClick={() =>
+                        setSelectedStation((prev) => (prev === st.id ? null : st.id))
+                      }
+                    >
+                      {st.label}
+                    </Button>
+                  )
+                )}
+              </div>
+
+              {activeStationInfo && (
+                <div className="aero-station-detail">
+                  <div className="aero-station-detail-top">
+                    <strong>{activeStationInfo.label}</strong>
+                    <Badge variant={activeStationInfo.zone === "Sıcak Bölge" ? "accent" : "neutral"}>
+                      {activeStationInfo.zone}
+                    </Badge>
+                  </div>
+                  <p className="aero-station-desc">{activeStationInfo.description}</p>
+                  <div className="aero-station-bars">
+                    <div className="aero-bar-item">
+                      <div className="aero-bar-head">
+                        <span>Basınç</span>
+                        <span>{activeStationInfo.pressureTrend}</span>
+                      </div>
+                      <Progress value={activeStationInfo.pressureLevel} />
+                    </div>
+                    <div className="aero-bar-item">
+                      <div className="aero-bar-head">
+                        <span>Sıcaklık</span>
+                        <span>{activeStationInfo.temperatureTrend}</span>
+                      </div>
+                      <Progress value={activeStationInfo.temperatureLevel} variant="warning" />
+                    </div>
+                    <div className="aero-bar-item">
+                      <div className="aero-bar-head">
+                        <span>Eksenel Hız</span>
+                        <span>{activeStationInfo.velocityTrend}</span>
+                      </div>
+                      <Progress value={activeStationInfo.velocityLevel} />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
-
-      {/* Interactive Station Profile (Slide 14) for Turbofan & Turbojet */}
-      {(engine === "turbofan" || engine === "turbojet") && (
-        <div className="aero-stations-box">
-          <div className="aero-stations-head">
-            <span className="aero-stations-title">İstasyon Profili (Slayt 14) — İncelemek için seç:</span>
-          </div>
-          <div className="aero-station-pills">
-            {TURBOJET_STATIONS.filter((st) => engine === "turbofan" || st.id !== "fan").map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                className={`aero-station-pill ${selectedStation === st.id ? "is-active" : ""}`}
-                onClick={() =>
-                  setSelectedStation((prev) => (prev === st.id ? null : st.id))
-                }
-              >
-                {st.label}
-              </button>
-            ))}
-          </div>
-
-          {activeStationInfo && (
-            <div className="aero-station-detail">
-              <div className="aero-station-detail-top">
-                <div>
-                  <strong>{activeStationInfo.label}</strong>{" "}
-                  <span className="aero-muted">· {activeStationInfo.english}</span>
-                </div>
-                <Badge variant={activeStationInfo.zone === "Sıcak Bölge" ? "accent" : "neutral"}>
-                  {activeStationInfo.zone}
-                </Badge>
-              </div>
-              <p className="aero-station-desc">{activeStationInfo.description}</p>
-              <div className="aero-station-bars">
-                <div className="aero-bar-row">
-                  <span className="aero-bar-label">Toplam Basınç</span>
-                  <div className="aero-bar-track">
-                    <div className="aero-bar-fill" style={{ width: `${activeStationInfo.pressureLevel}%` }} />
-                  </div>
-                  <span className="aero-bar-note">{activeStationInfo.pressureTrend}</span>
-                </div>
-                <div className="aero-bar-row">
-                  <span className="aero-bar-label">Sıcaklık</span>
-                  <div className="aero-bar-track">
-                    <div className="aero-bar-fill is-accent" style={{ width: `${activeStationInfo.temperatureLevel}%` }} />
-                  </div>
-                  <span className="aero-bar-note">{activeStationInfo.temperatureTrend}</span>
-                </div>
-                <div className="aero-bar-row">
-                  <span className="aero-bar-label">Eksenel Hız</span>
-                  <div className="aero-bar-track">
-                    <div className="aero-bar-fill" style={{ width: `${activeStationInfo.velocityLevel}%` }} />
-                  </div>
-                  <span className="aero-bar-note">{activeStationInfo.velocityTrend}</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 

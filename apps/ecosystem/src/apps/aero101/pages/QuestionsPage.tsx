@@ -12,7 +12,7 @@ export function QuestionsPage() {
 
   const sectionMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const s of ENGINES_SECTIONS) map.set(s.id, `${s.number} ${s.title}`);
+    for (const s of ENGINES_SECTIONS) map.set(s.id, `${s.number} · ${s.title}`);
     return map;
   }, []);
 
@@ -29,11 +29,17 @@ export function QuestionsPage() {
   const wrongCount = Object.values(progress.questionStatus).filter((s) => s === "wrong").length;
 
   return (
-    <div className="page-shell aero-page">
+    <div className="aero-page">
       <PageHeader
         kicker="AERO 101 · BÖLÜM 7 ENGINES"
         title="Soru Atölyesi"
-        description="Ders slaytlarındaki kritik kavramları ve sınav odaklı karşılaştırmaları test et. Yanlış yaptıklarını filtreleyip tekrar çözebilirsin."
+        description="5 sınav soru tipini (İstasyon Profili, Karşılaştırma, Sayısal Oran, Mekanizma Tuzağı ve Görev–Motor Seçimi) kapsayan çözümlü testler."
+        badges={
+          <>
+            <Badge variant="accent">Doğru: {correctCount}/{ENGINES_QUESTIONS.length}</Badge>
+            {wrongCount > 0 && <Badge variant="danger">Tekrar: {wrongCount}</Badge>}
+          </>
+        }
         actions={
           <SegmentedControl
             value={filter}
@@ -47,19 +53,16 @@ export function QuestionsPage() {
         }
       />
 
-      <div className="aero-quiz-summary">
-        <Badge variant="accent">Doğru: {correctCount}/{ENGINES_QUESTIONS.length}</Badge>
-        {wrongCount > 0 && <Badge variant="neutral">Tekrar Gerekli: {wrongCount}</Badge>}
-      </div>
-
       {filteredQuestions.length === 0 ? (
-        <SectionCard title="Bu filtrede soru yok">
-          <p className="aero-muted">
-            {filter === "wrong"
+        <SectionCard
+          empty
+          emptyTitle="Bu filtrede soru yok"
+          emptyDescription={
+            filter === "wrong"
               ? "Harika! Yanlış işaretlediğin soru bulunmuyor."
-              : "Tüm soruları tamamladın."}
-          </p>
-        </SectionCard>
+              : "Tüm soruları çözdün."
+          }
+        />
       ) : (
         <div className="aero-quiz-list">
           {filteredQuestions.map((q, idx) => {
@@ -70,7 +73,7 @@ export function QuestionsPage() {
             return (
               <SectionCard
                 key={q.id}
-                title={`Soru ${idx + 1}`}
+                title={`Soru ${idx + 1} · ${q.questionType}`}
                 description={sectionMap.get(q.sectionId) ?? ""}
                 action={
                   <div className="aero-quiz-badges">

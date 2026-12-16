@@ -1,5 +1,5 @@
-import { ArrowRight, BookOpen, Box, CheckCircle2, HelpCircle } from "lucide-react";
-import { Badge, Button, PageHeader, Progress, SectionCard, StatGrid } from "@malik/ui";
+import { ArrowRight, BookOpen, Box } from "lucide-react";
+import { Badge, Button, OutlineTree, SectionCard } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
 import { ENGINES_META, ENGINES_QUESTIONS, ENGINES_SECTIONS, ENGINE_3D_CATALOG } from "../data/enginesUnit";
 import { aeroActions, useAeroStore } from "../store";
@@ -9,149 +9,153 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const totalSections = ENGINES_SECTIONS.length;
   const completedCount = progress.completedSections.length;
-  const completionPct = Math.round((completedCount / Math.max(totalSections, 1)) * 100);
+  const overallPct = Math.round((completedCount / Math.max(totalSections, 1)) * 100);
 
-  const totalQuestions = ENGINES_QUESTIONS.length;
-  const correctQuestions = Object.values(progress.questionStatus).filter((s) => s === "correct").length;
-  const wrongQuestions = Object.values(progress.questionStatus).filter((s) => s === "wrong").length;
+  const solvedCount = Object.keys(progress.questionStatus).length;
+  const wrongQuestions = ENGINES_QUESTIONS.filter(
+    (q) => progress.questionStatus[q.id] === "wrong"
+  );
+
+  const ringRadius = 23;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (overallPct / 100) * ringCirc;
 
   const activeSection =
     ENGINES_SECTIONS.find((s) => s.id === activeSectionId) ?? ENGINES_SECTIONS[0]!;
 
   return (
-    <div className="page-shell aero-page">
-      <PageHeader
-        kicker={`${ENGINES_META.courseCode} · ${ENGINES_META.instructor}`}
-        title={`Bölüm ${ENGINES_META.unitNumber}: ${ENGINES_META.unitTitle}`}
-        description={`Drive'daki ${ENGINES_META.sourceFile} (${ENGINES_META.slideCount} slayt) ders notlarından hazırlanan etkileşimli 3D Three.js motor laboratuvarı, konu anlatımı ve sınav soru atölyesi.`}
-        actions={
+    <div className="aero-page">
+      {/* Fizik-aligned Editorial Hero Strip */}
+      <section className="aero-hero" aria-label="AERO 101 durumu">
+        <div className="aero-hero-left">
+          <div className="aero-ring-wrap" aria-label={`Tamamlanma %${overallPct}`}>
+            <svg width="56" height="56" className="aero-ring-svg">
+              <circle cx="28" cy="28" r={ringRadius} strokeWidth="4.5" className="aero-ring-track" />
+              <circle
+                cx="28"
+                cy="28"
+                r={ringRadius}
+                strokeWidth="4.5"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={ringOffset}
+                className="aero-ring-fill"
+              />
+            </svg>
+            <span className="aero-ring-pct">%{overallPct}</span>
+          </div>
+          <div className="aero-hero-copy">
+            <h1 className="aero-hero-title">
+              {ENGINES_META.courseCode} — Bölüm {ENGINES_META.unitNumber}: {ENGINES_META.unitTitle}
+            </h1>
+            <p className="aero-hero-sub">
+              {ENGINES_META.instructor} · {ENGINES_META.sourceFile} ({ENGINES_META.slideCount} slayt)
+            </p>
+          </div>
+        </div>
+
+        <div className="aero-hero-right">
+          <div className="aero-capsule">
+            <div className="aero-cap-cell">
+              <span className="aero-cap-lbl">Kısım</span>
+              <span className="aero-cap-val is-accent">
+                {completedCount}/{totalSections}
+              </span>
+            </div>
+            <div className="aero-cap-cell">
+              <span className="aero-cap-lbl">Soru</span>
+              <span className="aero-cap-val is-ok">
+                {solvedCount}/{ENGINES_QUESTIONS.length}
+              </span>
+            </div>
+            <div className="aero-cap-cell">
+              <span className="aero-cap-lbl">3D Model</span>
+              <span className="aero-cap-val">{ENGINE_3D_CATALOG.length}</span>
+            </div>
+          </div>
+
           <div className="aero-hero-actions">
             <Button
               variant="primary"
+              size="sm"
               onClick={() => {
                 aeroActions.setActiveSection(activeSection.id);
                 ctx.navigate("study");
               }}
             >
-              <BookOpen size={15} strokeWidth={1.75} />
+              <BookOpen size={14} strokeWidth={1.75} />
               Konuya Devam Et
             </Button>
-            <Button variant="secondary" onClick={() => ctx.navigate("lab")}>
-              <Box size={15} strokeWidth={1.75} />
-              3D Motor Laboratuvarı
+            <Button variant="secondary" size="sm" onClick={() => ctx.navigate("lab")}>
+              <Box size={14} strokeWidth={1.75} />
+              3D Laboratuvar
             </Button>
           </div>
-        }
-      />
-
-      <StatGrid
-        items={[
-          {
-            id: "sections",
-            label: "Bölüm İlerlemesi",
-            value: `${completedCount}/${totalSections}`,
-            meta: `%${completionPct} tamamlandı`
-          },
-          {
-            id: "models3d",
-            label: "3D Motor Modeli",
-            value: String(ENGINE_3D_CATALOG.length),
-            meta: "Three.js canlı WebGL kesit"
-          },
-          {
-            id: "questions",
-            label: "Soru Başarısı",
-            value: `${correctQuestions}/${totalQuestions}`,
-            meta: wrongQuestions > 0 ? `${wrongQuestions} tekrar bekliyor` : "Sınav hazır"
-          },
-          {
-            id: "slides",
-            label: "Kaynak Kapsamı",
-            value: `${ENGINES_META.slideCount} slayt`,
-            meta: "L07-Engines.pdf"
-          }
-        ]}
-      />
-
-      <SectionCard
-        title="Bölüm 7: Engines — Ders Haritası"
-        description="Tüm başlıklar GTU AERO 101 slayt sırasına göre 9 yapılandırılmış kısımda toplandı."
-        action={<Badge variant="accent">%{completionPct}</Badge>}
-      >
-        <div className="aero-progress-wrap">
-          <Progress value={completionPct} />
         </div>
+      </section>
 
-        <div className="aero-section-grid">
-          {ENGINES_SECTIONS.map((sec) => {
-            const done = progress.completedSections.includes(sec.id);
+      {/* Architectural Roadmap using @malik/ui OutlineTree */}
+      <SectionCard
+        title="Ünite 7: Engines — Ders Yol Haritası"
+        description="Tüm 75 slayt sınav soru tiplerine ve 3D deneylere göre 6 yapılandırılmış kısımda toplandı."
+      >
+        <OutlineTree
+          title={`Bölüm 7 · ${ENGINES_META.unitTitle}`}
+          badge={`${completedCount}/${totalSections} Kısım`}
+          items={ENGINES_SECTIONS.map((sec) => {
+            const isDone = progress.completedSections.includes(sec.id);
             const has3d = sec.blocks.some((b) => b.type === "diagram3d");
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                className={`aero-section-card ${done ? "is-done" : ""}`}
-                onClick={() => {
-                  aeroActions.setActiveSection(sec.id);
-                  ctx.navigate("study");
-                }}
-              >
-                <div className="aero-section-card-top">
-                  <span className="aero-section-num">{sec.number}</span>
-                  <div className="aero-section-badges">
-                    {has3d && <Badge variant="accent">3D</Badge>}
-                    {done && (
-                      <span className="aero-done-icon" aria-label="Tamamlandı">
-                        <CheckCircle2 size={15} strokeWidth={2} />
-                      </span>
-                    )}
-                  </div>
+            return {
+              id: sec.id,
+              label: `${sec.number} · ${sec.title}`,
+              description: `${sec.slideRange} — ${sec.summary}`,
+              status: isDone ? "done" : sec.id === activeSectionId ? "active" : "upcoming",
+              meta: (
+                <div className="aero-outline-badges">
+                  {has3d && <Badge variant="neutral">3D</Badge>}
+                  <Badge variant={isDone ? "success" : "accent"} dot>
+                    {isDone ? "Tamamlandı" : "Çalış"}
+                  </Badge>
                 </div>
-                <div className="aero-section-card-title">{sec.title}</div>
-                <div className="aero-section-card-sub">{sec.slideRange} · {sec.englishTitle}</div>
-                <p className="aero-section-card-desc">{sec.summary}</p>
-                <div className="aero-section-card-foot">
-                  <span>Çalış</span>
-                  <ArrowRight size={14} strokeWidth={1.75} />
-                </div>
-              </button>
-            );
+              ),
+              onClick: () => {
+                aeroActions.setActiveSection(sec.id);
+                ctx.navigate("study");
+              }
+            };
           })}
-        </div>
+        />
       </SectionCard>
 
-      <SectionCard
-        title="Hızlı Erişim"
-        description="İnteraktif 3D laboratuvar veya AERO 101 sınav soruları ile pekiştir."
-      >
-        <div className="aero-quick-grid">
-          <button type="button" className="aero-quick-card" onClick={() => ctx.navigate("lab")}>
-            <div className="aero-quick-icon">
-              <Box size={18} strokeWidth={1.75} />
-            </div>
-            <div className="aero-quick-copy">
-              <div className="aero-quick-title">3D Motor Laboratuvarı (Three.js)</div>
-              <div className="aero-quick-desc">
-                Turbofan, Turbojet + Afterburner, Turboprop, Ramjet, Roket ve VTOL lülelerini 360° kesit, patlatılmış görünüm ve canlı hava akışıyla incele.
-              </div>
-            </div>
-            <ArrowRight size={16} className="aero-quick-arrow" />
-          </button>
-
-          <button type="button" className="aero-quick-card" onClick={() => ctx.navigate("questions")}>
-            <div className="aero-quick-icon">
-              <HelpCircle size={18} strokeWidth={1.75} />
-            </div>
-            <div className="aero-quick-copy">
-              <div className="aero-quick-title">Soru Atölyesi ({totalQuestions} Soru)</div>
-              <div className="aero-quick-desc">
-                İstasyon profilleri, BPR, thrust reverser, art yakıcı, gürültü bastırma ve VTOL C.G. dengesi üzerine adım adım çözümlü testler.
-              </div>
-            </div>
-            <ArrowRight size={16} className="aero-quick-arrow" />
-          </button>
-        </div>
-      </SectionCard>
+      {/* Wrong Questions Review List (Matches Fizik Dashboard) */}
+      {wrongQuestions.length > 0 && (
+        <SectionCard
+          title={`Tekrar Gereken Sorular (${wrongQuestions.length})`}
+          description="Yanlış işaretlenen sınav soruları"
+          action={
+            <Button variant="danger" size="sm" onClick={() => ctx.navigate("questions")}>
+              Soru Atölyesine Git
+            </Button>
+          }
+          noPadding
+        >
+          <div className="aero-hairline-list">
+            {wrongQuestions.slice(0, 5).map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                className="aero-hairline-row"
+                onClick={() => ctx.navigate("questions")}
+              >
+                <div className="aero-hairline-copy">
+                  <span className="aero-hairline-title">{q.prompt}</span>
+                  <span className="aero-hairline-sub">{q.questionType}</span>
+                </div>
+                <ArrowRight size={15} className="aero-hairline-arrow" />
+              </button>
+            ))}
+          </div>
+        </SectionCard>
+      )}
     </div>
   );
 }
