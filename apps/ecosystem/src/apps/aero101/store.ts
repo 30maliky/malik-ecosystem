@@ -212,6 +212,18 @@ export const aeroActions = {
   }
 };
 
+export function getSectionQuestionStats(sectionId: string, progress: AeroProgress) {
+  const qs = ENGINES_QUESTIONS.filter((q) => q.sectionId === sectionId);
+  const solved = qs.filter((q) => q.id in progress.questionStatus).length;
+  const correct = qs.filter((q) => progress.questionStatus[q.id] === "correct").length;
+  return { total: qs.length, solved, correct };
+}
+
+export function isSectionCompleted(sectionId: string, progress: AeroProgress): boolean {
+  const { total, solved } = getSectionQuestionStats(sectionId, progress);
+  return total > 0 && solved >= total;
+}
+
 export function useAeroStore(): AeroStoreState {
   if (!initStarted) {
     void initAeroStore();

@@ -20,7 +20,7 @@ export function EngineLabPage() {
       />
 
       <SectionCard
-        title="Tek Şaftlı Turbojet İstasyon Referansı (Slayt 14)"
+        title="Tek Şaftlı Turbojet İstasyon Referansı"
         description="Hava girişinden egzoz çıkışına kadar Toplam Basınç, Sıcaklık ve Eksenel Hızın fiziksel değişimi."
         noPadding
       >

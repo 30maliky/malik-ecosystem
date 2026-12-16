@@ -2,9 +2,8 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
-  Circle,
+  HelpCircle,
   Sparkles,
   Target
 } from "lucide-react";
@@ -18,7 +17,12 @@ import {
 } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
 import { ENGINES_META, ENGINES_SECTIONS } from "../data/enginesUnit";
-import { aeroActions, useAeroStore } from "../store";
+import {
+  aeroActions,
+  getSectionQuestionStats,
+  isSectionCompleted,
+  useAeroStore
+} from "../store";
 import type { AeroBlock } from "../types";
 
 const Engine3DLab = lazy(async () => ({
@@ -57,7 +61,7 @@ function AeroBlockRenderer({
 
     case "formula":
       return (
-        <div className="aero-block-formula">
+        <section className="aero-card-block aero-block-formula">
           <div className="aero-formula-head">
             <span className="aero-formula-title">{block.label}</span>
             <Badge variant="accent">Formül</Badge>
@@ -79,12 +83,12 @@ function AeroBlockRenderer({
               ))}
             </div>
           )}
-        </div>
+        </section>
       );
 
     case "compare":
       return (
-        <div className="aero-block-table">
+        <section className="aero-block-table">
           <div className="aero-table-head">{block.title}</div>
           <div className="aero-table-scroll">
             <table className="aero-table">
@@ -106,12 +110,12 @@ function AeroBlockRenderer({
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       );
 
     case "steps":
       return (
-        <div className="aero-block-steps">
+        <section className="aero-block-steps">
           <h3 className="aero-steps-title">{block.title}</h3>
           <div className="aero-hairline-list is-bordered">
             {block.items.map((item, idx) => (
@@ -124,12 +128,12 @@ function AeroBlockRenderer({
               </div>
             ))}
           </div>
-        </div>
+        </section>
       );
 
     case "diagram3d":
       return (
-        <div className="aero-inline-3d">
+        <section className="aero-inline-3d">
           <Suspense
             fallback={
               <div className="aero-3d-fallback">3D Three.js motor sahnesi hazırlanıyor...</div>
@@ -151,7 +155,7 @@ function AeroBlockRenderer({
               experimentPrompt={block.preset.experimentPrompt}
             />
           </Suspense>
-        </div>
+        </section>
       );
 
     case "checkpoint": {
@@ -159,7 +163,7 @@ function AeroBlockRenderer({
       const answered = chosen !== undefined;
       const isCorrect = chosen === block.correctIndex;
       return (
-        <div className="aero-checkpoint">
+        <section className="aero-checkpoint">
           <div className="aero-checkpoint-head">
             <Sparkles size={14} strokeWidth={1.85} />
             <span>Hızlı Kontrol</span>
@@ -191,7 +195,7 @@ function AeroBlockRenderer({
               {block.explanation}
             </div>
           )}
-        </div>
+        </section>
       );
     }
   }
@@ -210,7 +214,11 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
   const nextSection =
     currentIdx < ENGINES_SECTIONS.length - 1 ? ENGINES_SECTIONS[currentIdx + 1] : null;
 
-  const isCompleted = progress.completedSections.includes(section.id);
+  const qStats = getSectionQuestionStats(section.id, progress);
+  const isCompleted = isSectionCompleted(section.id, progress);
+  const totalCompletedSections = ENGINES_SECTIONS.filter((s) =>
+    isSectionCompleted(s.id, progress)
+  ).length;
 
   useEffect(() => {
     const main = document.querySelector(".main-scroll-area");
@@ -221,12 +229,11 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
     () =>
       ENGINES_SECTIONS.map((s) => ({
         id: s.id,
-        label: `${s.number} ${s.title}`,
-        meta: s.slideRange,
+        label: s.shortTitle,
         status:
           s.id === section.id
             ? ("active" as const)
-            : progress.completedSections.includes(s.id)
+            : isSectionCompleted(s.id, progress)
               ? ("done" as const)
               : ("default" as const),
         onClick: () => {
@@ -234,7 +241,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
           setMobileMapOpen(false);
         }
       })),
-    [progress.completedSections, section.id]
+    [progress, section.id]
   );
 
   return (
@@ -256,7 +263,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
           <div className="aero-mobile-map-body">
             <OutlineTree
               title="Bölüm 7 · Engines"
-              badge={`${progress.completedSections.length}/${ENGINES_SECTIONS.length}`}
+              badge={`${totalCompletedSections}/${ENGINES_SECTIONS.length}`}
               items={outlineItems}
               compact
             />
@@ -265,28 +272,37 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
       </div>
 
       <div className="aero-study-split">
-        {/* Single Clean Editorial Canvas (Matches Fizik StudyPage) */}
-        <article className="aero-lesson-canvas">
+        {/* Frameless Editorial Flow — Plain prose sits directly on --bg; important sections sit in clean surface cards */}
+        <article className="aero-lesson-flow">
           <header className="aero-lesson-head">
             <div className="aero-lesson-meta">
               <span className="aero-kicker">
-                {ENGINES_META.courseCode} · BÖLÜM 7 · {section.slideRange}
+                {ENGINES_META.courseCode} · BÖLÜM {ENGINES_META.unitNumber}: ENGINES
               </span>
-              <Button
-                size="sm"
-                variant={isCompleted ? "secondary" : "primary"}
-                onClick={() => aeroActions.toggleSectionCompleted(section.id)}
-              >
-                {isCompleted ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-                {isCompleted ? "Tamamlandı" : "Tamamlandı İşaretle"}
-              </Button>
+              <div className="aero-lesson-status">
+                <Badge variant={isCompleted ? "success" : "neutral"} dot>
+                  {isCompleted
+                    ? "Tamamlandı"
+                    : `${qStats.solved}/${qStats.total} soru çözüldü`}
+                </Badge>
+                {!isCompleted && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => ctx.navigate("questions")}
+                  >
+                    <HelpCircle size={13} strokeWidth={1.75} />
+                    Soruları Çöz
+                  </Button>
+                )}
+              </div>
             </div>
+
             <h1 className="aero-lesson-title">
               {section.number} · {section.title}
             </h1>
             <p className="aero-lesson-sub">{section.englishTitle}</p>
 
-            {/* Interactive @malik/ui SpecialTerm Glossary Pills */}
             {section.terms.length > 0 && (
               <div className="aero-terms-row">
                 {section.terms.map((item) => (
@@ -298,8 +314,8 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
             )}
           </header>
 
-          {/* Why Learn + Exam Focus Strip (No Box-itis — Clean Editorial Hairline Grid) */}
-          <div className="aero-pedagogy-strip">
+          {/* Standalone Important Card: Why Learn + Exam Focus */}
+          <section className="aero-pedagogy-strip">
             <div className="aero-pedagogy-col">
               <span className="aero-pedagogy-lbl">Neden Öğreniyoruz?</span>
               <p className="aero-pedagogy-text">{section.whyLearn}</p>
@@ -315,7 +331,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
                 ))}
               </ul>
             </div>
-          </div>
+          </section>
 
           <div className="aero-blocks-flow">
             {section.blocks.map((block, idx) => (
@@ -338,9 +354,8 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
             </Button>
 
             <Button
-              variant={isCompleted ? "secondary" : "primary"}
+              variant="primary"
               onClick={() => {
-                aeroActions.markSectionCompleted(section.id);
                 if (nextSection) {
                   aeroActions.setActiveSection(nextSection.id);
                 } else {
@@ -350,7 +365,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
             >
               {nextSection ? (
                 <>
-                  Tamamla & İlerle
+                  Sonraki Kısım
                   <ArrowRight size={14} strokeWidth={1.75} />
                 </>
               ) : (
@@ -367,7 +382,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
         <aside className="aero-study-rail">
           <OutlineTree
             title="Bölüm 7 · Engines"
-            badge={`${progress.completedSections.length}/${ENGINES_SECTIONS.length}`}
+            badge={`${totalCompletedSections}/${ENGINES_SECTIONS.length}`}
             items={outlineItems}
             compact
           />

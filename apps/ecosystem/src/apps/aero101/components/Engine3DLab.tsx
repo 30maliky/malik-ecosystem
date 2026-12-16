@@ -1481,7 +1481,7 @@ export function Engine3DLab({
 
           {(engine === "turbofan" || engine === "turbojet") && (
             <div className="aero-rail-section">
-              <span className="aero-slider-label">İstasyon Profili (Slayt 14)</span>
+              <span className="aero-slider-label">İstasyon Profili (P · T · V)</span>
               <div className="aero-toggles-row">
                 {TURBOJET_STATIONS.filter((st) => engine === "turbofan" || st.id !== "fan").map(
                   (st) => (

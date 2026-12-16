@@ -1,14 +1,26 @@
 import { ArrowRight, BookOpen, Box } from "lucide-react";
 import { Badge, Button, OutlineTree, SectionCard } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
-import { ENGINES_META, ENGINES_QUESTIONS, ENGINES_SECTIONS, ENGINE_3D_CATALOG } from "../data/enginesUnit";
-import { aeroActions, useAeroStore } from "../store";
+import {
+  ENGINES_META,
+  ENGINES_QUESTIONS,
+  ENGINES_SECTIONS,
+  ENGINE_3D_CATALOG
+} from "../data/enginesUnit";
+import {
+  aeroActions,
+  getSectionQuestionStats,
+  isSectionCompleted,
+  useAeroStore
+} from "../store";
 
 export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { progress, activeSectionId } = useAeroStore();
 
   const totalSections = ENGINES_SECTIONS.length;
-  const completedCount = progress.completedSections.length;
+  const completedCount = ENGINES_SECTIONS.filter((s) =>
+    isSectionCompleted(s.id, progress)
+  ).length;
   const overallPct = Math.round((completedCount / Math.max(totalSections, 1)) * 100);
 
   const solvedCount = Object.keys(progress.questionStatus).length;
@@ -25,7 +37,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="aero-page">
-      {/* Fizik-aligned Editorial Hero Strip */}
+      {/* Editorial Hero Strip */}
       <section className="aero-hero" aria-label="AERO 101 durumu">
         <div className="aero-hero-left">
           <div className="aero-ring-wrap" aria-label={`Tamamlanma %${overallPct}`}>
@@ -48,7 +60,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               {ENGINES_META.courseCode} — Bölüm {ENGINES_META.unitNumber}: {ENGINES_META.unitTitle}
             </h1>
             <p className="aero-hero-sub">
-              {ENGINES_META.instructor} · {ENGINES_META.sourceFile} ({ENGINES_META.slideCount} slayt)
+              {ENGINES_META.instructor} · {totalSections} kısım · {ENGINES_QUESTIONS.length} sınav sorusu · {ENGINE_3D_CATALOG.length} interaktif 3D model
             </p>
           </div>
         </div>
@@ -96,24 +108,25 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
       {/* Architectural Roadmap using @malik/ui OutlineTree */}
       <SectionCard
         title="Ünite 7: Engines — Ders Yol Haritası"
-        description="Tüm 75 slayt sınav soru tiplerine ve 3D deneylere göre 6 yapılandırılmış kısımda toplandı."
+        description="Her kısım, kendisine ait tüm sınav soruları çözüldüğünde otomatik olarak tamamlanır."
       >
         <OutlineTree
           title={`Bölüm 7 · ${ENGINES_META.unitTitle}`}
           badge={`${completedCount}/${totalSections} Kısım`}
           items={ENGINES_SECTIONS.map((sec) => {
-            const isDone = progress.completedSections.includes(sec.id);
+            const qStats = getSectionQuestionStats(sec.id, progress);
+            const isDone = isSectionCompleted(sec.id, progress);
             const has3d = sec.blocks.some((b) => b.type === "diagram3d");
             return {
               id: sec.id,
-              label: `${sec.number} · ${sec.title}`,
-              description: `${sec.slideRange} — ${sec.summary}`,
+              label: sec.title,
+              description: `${qStats.solved}/${qStats.total} soru · ${sec.summary}`,
               status: isDone ? "done" : sec.id === activeSectionId ? "active" : "upcoming",
               meta: (
                 <div className="aero-outline-badges">
                   {has3d && <Badge variant="neutral">3D</Badge>}
                   <Badge variant={isDone ? "success" : "accent"} dot>
-                    {isDone ? "Tamamlandı" : "Çalış"}
+                    {isDone ? "Tamamlandı" : `${qStats.solved}/${qStats.total}`}
                   </Badge>
                 </div>
               ),
@@ -126,7 +139,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
         />
       </SectionCard>
 
-      {/* Wrong Questions Review List (Matches Fizik Dashboard) */}
+      {/* Wrong Questions Review List */}
       {wrongQuestions.length > 0 && (
         <SectionCard
           title={`Tekrar Gereken Sorular (${wrongQuestions.length})`}

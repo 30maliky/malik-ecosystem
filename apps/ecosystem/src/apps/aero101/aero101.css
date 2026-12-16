@@ -224,19 +224,16 @@
 
 .aero-study-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 256px;
+  gap: 24px;
   align-items: start;
 }
 
-.aero-lesson-canvas {
+/* Frameless editorial column: plain prose sits directly on --bg */
+.aero-lesson-flow {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 24px 26px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
   min-width: 0;
 }
 
@@ -253,6 +250,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.aero-lesson-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -286,13 +290,13 @@
   margin-top: 6px;
 }
 
-/* Why Learn + Exam Focus Editorial Strip */
+/* Why Learn + Exam Focus — Standalone Highlight Card */
 .aero-pedagogy-strip {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-elevated);
+  border-radius: 14px;
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -369,11 +373,11 @@
 }
 
 .aero-callout {
-  padding: 14px 16px;
+  padding: 16px 18px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
-  border-radius: 10px;
-  background: var(--surface-elevated);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .aero-callout-title {
@@ -389,12 +393,12 @@
   color: var(--text-muted);
 }
 
-/* Formula Block */
+/* Formula Block — Standalone Highlight Card */
 .aero-block-formula {
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-elevated);
-  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -416,8 +420,8 @@
 .aero-formula-stage {
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--surface-elevated);
   overflow-x: auto;
 }
 
@@ -441,7 +445,7 @@
   padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--surface-elevated);
   font-size: 0.82rem;
 }
 
@@ -461,10 +465,10 @@
   color: var(--text-muted);
 }
 
-/* Tables */
+/* Tables — Standalone Card */
 .aero-block-table {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface);
   overflow: hidden;
 }
@@ -835,10 +839,10 @@
 
 /* ===== Checkpoints & Questions ===== */
 .aero-checkpoint {
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-elevated);
+  border-radius: 14px;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1019,8 +1023,7 @@
 }
 
 @media (max-width: 680px) {
-  .aero-lesson-canvas {
-    padding: 16px;
+  .aero-lesson-flow {
     gap: 18px;
   }
 

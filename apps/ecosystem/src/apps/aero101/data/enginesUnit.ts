@@ -188,9 +188,9 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "classification-piston",
     number: "7.1",
+    shortTitle: "Pistonlu Motorlar",
     title: "Motor Sınıflandırması ve Pistonlu Motorlar",
     englishTitle: "Engine Classification & Reciprocating Engines",
-    slideRange: "Slayt 2–8",
     summary:
       "Uçak motorlarının iki temel ailesi (pistonlu vs. jet), 4 zamanlı kesikli çevrim ve silindir mimarileri.",
     whyLearn:
@@ -269,15 +269,15 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "jet-principles-components",
     number: "7.2",
+    shortTitle: "Jet İtki ve 5 Bileşen",
     title: "Jet İtki Prensibi, 5 Bileşen ve İstasyon Profili",
     englishTitle: "Jet Propulsion, 5 Core Components & Station Profile",
-    slideRange: "Slayt 9–18",
     summary:
-      "Newton'un 3. yasası, soğuk/sıcak bölge ayrımı, aksiyal vs. santrifüj kompresör ve Slayt 14 basınç–sıcaklık–hız profili.",
+      "Newton'un 3. yasası, soğuk/sıcak bölge ayrımı, aksiyal vs. santrifüj kompresör ve eksenel basınç–sıcaklık–hız profili.",
     whyLearn:
       "Tüm gaz türbinli motorlar (turbojet, turbofan, turboprop, turboshaft) aynı 5 çekirdek bileşenden türetilir. Bu 5 istasyonda basınç, sıcaklık ve hızın nasıl değiştiğini bilmek sınavın en kritik sorusunu garantiler.",
     examFocus: [
-      "Slayt 14 profili: Basınç nerede zirve yapar (Kompresör çıkışı), Sıcaklık nerede (Yanma odası), Hız nerede (Egzoz lülesi)?",
+      "İstasyon profili: Basınç nerede zirve yapar (Kompresör çıkışı), Sıcaklık nerede (Yanma odası), Hız nerede (Egzoz lülesi)?",
       "Soğuk Bölge (Intake + Compressor) vs. Sıcak Bölge (Combustor + Turbine + Exhaust).",
       "Aksiyal kompresör (akış mile paralel) vs. Santrifüj kompresör (akış mile dik) farkı."
     ],
@@ -322,7 +322,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       {
         type: "callout",
         tone: "accent",
-        title: "Slayt 14 Sınav Grafiği — Tek Şaftlı Turbojet Özeti",
+        title: "Tek Şaftlı Turbojet İstasyon Profili Özeti",
         body: "**Toplam Basınç** kompresör çıkışında zirveye ulaşır. **Sıcaklık** yanma odasında (~2000 °C alev) zirve yapar, seyreltme havası ve türbinle düşer. **Eksenel Hız** ise kompresör/yanmada sakin kalıp **egzoz lülesinde** keskin sıçrama yapar."
       },
       {
@@ -355,9 +355,9 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "gas-turbine-family",
     number: "7.3",
+    shortTitle: "Gaz Türbinli Aile",
     title: "Gaz Türbinli Aile: Turbofan, Turboprop, Propfan, Turboshaft",
     englishTitle: "Turbojet, Turbofan, Turboprop, Propfan & Turboshaft",
-    slideRange: "Slayt 19–29, 33",
     summary:
       "Baypas Oranı (BPR), çift şaftlı (LP/HP) turbofan mimarisi, açık pervanenin düşük-hız verimi ve helikopter turboshaft farkı.",
     whyLearn:
@@ -366,7 +366,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       "Modern ticari turbofanlarda BPR = 5:1 – 12:1 ve soğuk fanın itki payı %70–%85.",
       "Turbofan neden aynı itkideki turbojetten hem daha verimli hem daha sessizdir?",
       "Turboprop itki payı (%80–%90 pervane) ve Propfan (unducted fan) farkı.",
-      "Propeller (yalnızca thrust) vs. Rotor (lift + propulsion + control) farkı (Slayt 33)."
+      "Propeller (yalnızca thrust) vs. Rotor (lift + propulsion + control) farkı."
     ],
     terms: [
       { term: "Bypass Ratio (BPR)", meaning: "Çekirdeği baypas eden soğuk hava debisinin çekirdek debisine oranı." },
@@ -400,7 +400,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       {
         type: "callout",
         tone: "info",
-        title: "Slayt 33 Sınav Ayrımı: Pervane (Propeller) vs. Rotor",
+        title: "Temel Ayrım: Pervane (Propeller) vs. Rotor",
         body: "**Pervane** yalnızca ileri yönlü **itki (thrust)** üretir; uçağı sabit kanatlar taşır. **Rotor** ise helikopterde hem **dikey taşıma (lift / hover)**, hem **ileri itki** hem de **uçuş kontrolünü** birlikte sağlar."
       },
       {
@@ -428,9 +428,9 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "ramjet-scramjet-rocket",
     number: "7.4",
+    shortTitle: "Ramjet, Scramjet & Roket",
     title: "Döner Parçasız ve Atmosfer Dışı İtki: Ramjet, Scramjet, Roket",
     englishTitle: "Ramjet, Scramjet & Rocket Engines",
-    slideRange: "Slayt 30–35",
     summary:
       "Kompresörsüz–türbinsiz ram sıkıştırma, süpersonik yanmalı scramjet ve oksitleyicisini kendi taşıyan uzay roketleri.",
     whyLearn:
@@ -457,7 +457,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       },
       {
         type: "steps",
-        title: "Roket Yakıt (Propellant) Tipleri (Slayt 35)",
+        title: "Roket Yakıt (Propellant) Tipleri",
         items: [
           {
             badge: "Sıvı",
@@ -505,9 +505,9 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "performance-acoustics",
     number: "7.5",
+    shortTitle: "Reverser, AB & Gürültü",
     title: "Thrust Reversers, Afterburners ve Gürültü Bastırma",
     englishTitle: "Thrust Reversers, Afterburners & Noise Suppression",
-    slideRange: "Slayt 36–50",
     summary:
       "İnişte itki tersleme mekanizmaları, savaş uçaklarında türbin sonrası art yakma ve chevron + akustik astarla gürültü azaltma.",
     whyLearn:
@@ -525,7 +525,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
     blocks: [
       {
         type: "compare",
-        title: "3 İtki Tersleyici (Thrust Reverser) Mekanizması (Slayt 38)",
+        title: "3 İtki Tersleyici (Thrust Reverser) Mekanizması",
         columns: ["Tip", "Yönlendirilen Akış", "Çalışma Prensibi"],
         rows: [
           ["Clamshell Doors", "Sıcak egzoz akışı", "İç kanaldaki kapaklar kapanır, sıcak gazı yan/ön yönlendiricilerden dışarı atar."],
@@ -537,7 +537,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
         type: "concept",
         title: "Art Yakıcı (Afterburner) ve Gürültü Bastırma",
         paragraphs: [
-          "Savaş uçaklarında (örn. **TUSAŞ KAAN**, F-16, MiG-29) daha büyük ve ağır bir motor takmak yerine **türbin ile değişken lüle arasına** ek yakıt püskürtülür. Egzozdaki yanmamış oksijen yanarak gaz sıcaklığını ve çıkış hızını sıçratır; 50.000 ft tırmanış süresi dramatik biçimde kısalır (Slayt 42), ancak yüksek yakıt tüketimi nedeniyle yalnızca kısa süreler kullanılır.",
+          "Savaş uçaklarında (örn. **TUSAŞ KAAN**, F-16, MiG-29) daha büyük ve ağır bir motor takmak yerine **türbin ile değişken lüle arasına** ek yakıt püskürtülür. Egzozdaki yanmamış oksijen yanarak gaz sıcaklığını ve çıkış hızını sıçratır; 50.000 ft tırmanış süresi dramatik biçimde kısalır, ancak yüksek yakıt tüketimi nedeniyle yalnızca kısa süreler kullanılır.",
           "Motor gürültüsünün ana kaynağı yüksek hızlı egzoz jeti ile durgun hava arasındaki **kayma hareketidir (shearing action, 10D–30D)**. Bunu bastırmak için (1) **Yüksek BPR** ile çıkış hızı düşürülür, (2) **Chevron (testere dişli) lüleler** ile sıcak–soğuk karışım hızlandırılır, (3) Kaporta içine **Akustik Astar (Perforated Facesheet + Honeycomb + Solid Backing Sheet)** döşenir."
         ]
       },
@@ -571,15 +571,15 @@ export const ENGINES_SECTIONS: AeroSection[] = [
   {
     id: "vtol-stol-placement",
     number: "7.6",
+    shortTitle: "VTOL / STOL & Yerleşim",
     title: "VTOL / STOL, Pervane Aerodinamiği ve Motor Yerleşimi",
     englishTitle: "VTOL / STOL, Propellers & Engine Locations",
-    slideRange: "Slayt 51–74",
     summary:
       "4 VTOL yöntemi, Ağırlık Merkezi (C.G.) denge zorunluluğu, 5 vektörel lüle tipi, burulmuş pervane kanatları ve motor yerleşimi.",
     whyLearn:
       "Motoru tek başına tasarlamak yetmez — uçağa **nereye** ve **nasıl** yerleştirdiğin ağırlık merkezini, kabin gürültüsünü, bakımı, sürüklemeyi ve dikey iniş dengesini doğrudan belirler.",
     examFocus: [
-      "Slayt 59 C.G. Kuralı: Dikey hover'da net itki vektörü Ağırlık Merkezinden (C.G.) geçmelidir.",
+      "C.G. Denge Kuralı: Dikey hover'da net itki vektörü Ağırlık Merkezinden (C.G.) geçmelidir.",
       "4 VTOL yöntemi ve 5 vektörel lüle tipi (Vectoring Flaps, Bucket, Rotating 3-Bearing, Ventral, Elbow).",
       "Pervane kanatları neden kökten uca burulmuştur (kök açısı yüksek, uç açısı düşük)?",
       "Tractor vs. Pusher pervane ve Podded vs. Buried motor yerleşimi ödünleşimleri."
@@ -592,7 +592,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
     blocks: [
       {
         type: "steps",
-        title: "4 VTOL / STOL Güçlendirilmiş Taşıma Yöntemi (Slayt 54–69)",
+        title: "4 VTOL / STOL Güçlendirilmiş Taşıma Yöntemi",
         items: [
           {
             badge: "Yöntem 1",
@@ -619,7 +619,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       {
         type: "callout",
         tone: "warning",
-        title: "Kritik Denge Kuralı (Slayt 59) + 5 Vektörel Lüle Tipi (Slayt 63)",
+        title: "Kritik Denge Kuralı ve 5 Vektörel Lüle Tipi",
         body: "Hover sırasında aerodinamik kuyruk/kanat yüzeyleri etkisizdir; toplam dikey kuvvet **tam C.G. üzerinden** geçmelidir. Beş vektörel lüle tipi: **Vectoring Flaps**, **Bucket (Clamshell)**, **Rotating (3-Bearing Swivel)**, **Ventral** ve **Elbow**."
       },
       {
@@ -635,7 +635,7 @@ export const ENGINES_SECTIONS: AeroSection[] = [
       },
       {
         type: "compare",
-        title: "Pervane ve Motor Yerleşimi Ödünleşimleri (Slayt 70–74)",
+        title: "Pervane ve Motor Yerleşimi Ödünleşimleri",
         columns: ["Konfigürasyon", "Temel Avantajlar", "Ödünleşimler (Trade-offs)"],
         rows: [
           ["Tractor (Önde Pervane)", "Mükemmel motor soğutması, pervane temiz havada çalışır.", "Pervane akışı gövdede sürükleme ve kabin gürültüsü yaratabilir."],
@@ -680,6 +680,22 @@ export const ENGINES_QUESTIONS: AeroQuestion[] = [
       "Pistonlu motorların temel avantajları ucuz olmaları ve düşük hızlarda az yakıt tüketmeleridir; dezavantajları ağırlık, titreşim, gürültü ve yüksek hızda verim kaybıdır."
   },
   {
+    id: "q-eng-01b",
+    sectionId: "classification-piston",
+    questionType: "Mekanizma & Tuzak",
+    difficulty: "temel",
+    prompt: "Dört zamanlı bir pistonlu motorun çalışma sırası aşağıdakilerden hangisidir?",
+    options: [
+      "Emme → Sıkıştırma → Yanma → Egzoz",
+      "Sıkıştırma → Emme → Egzoz → Yanma",
+      "Yanma → Emme → Sıkıştırma → Egzoz",
+      "Emme → Yanma → Sıkıştırma → Egzoz"
+    ],
+    correctIndex: 0,
+    explanation:
+      "Dört zamanlı çevrim sırasıyla Emme (Intake), Sıkıştırma (Compression), Yanma/Güç (Combustion) ve Egzoz (Exhaust) stroklarından oluşur."
+  },
+  {
     id: "q-eng-02",
     sectionId: "jet-principles-components",
     questionType: "İstasyon Profili",
@@ -700,7 +716,7 @@ export const ENGINES_QUESTIONS: AeroQuestion[] = [
     sectionId: "jet-principles-components",
     questionType: "İstasyon Profili",
     difficulty: "sınav",
-    prompt: "Tek şaftlı eksenel akışlı bir turbojette (Slayt 14 profili) sırasıyla Toplam Basınç, Sıcaklık ve Eksenel Hız hangi istasyonlarda tepe (maksimum) değerine ulaşır?",
+    prompt: "Tek şaftlı eksenel akışlı bir turbojette sırasıyla Toplam Basınç, Sıcaklık ve Eksenel Hız hangi istasyonlarda tepe (maksimum) değerine ulaşır?",
     options: [
       "Kompresör çıkışı — Yanma odası — Egzoz lülesi çıkışı",
       "Giriş — Türbin — Kompresör",
@@ -770,7 +786,7 @@ export const ENGINES_QUESTIONS: AeroQuestion[] = [
     sectionId: "gas-turbine-family",
     questionType: "Mekanizma & Tuzak",
     difficulty: "orta",
-    prompt: "Slayt 33'e göre sabit kanatlı uçaktaki pervane (propeller) ile helikopterdeki rotor arasındaki temel fark nedir?",
+    prompt: "Sabit kanatlı uçaktaki pervane (propeller) ile helikopterdeki rotor arasındaki temel fark nedir?",
     options: [
       "Pervane yalnızca ileri itki (thrust) üretir; rotor ise dikey taşıma (lift/hover), ileri itki ve uçuş kontrolünü birlikte sağlar.",
       "Pervane türbinle dönemez, rotor yalnızca pistonlu motorla döner.",
@@ -850,7 +866,7 @@ export const ENGINES_QUESTIONS: AeroQuestion[] = [
     sectionId: "performance-acoustics",
     questionType: "Sayısal & Oran",
     difficulty: "orta",
-    prompt: "Kaporta içi sesi sönümleyen Akustik Astar (Acoustic Liner, Slayt 50) hangi üç temel katmandan oluşur?",
+    prompt: "Kaporta içi sesi sönümleyen Akustik Astar (Acoustic Liner) hangi üç temel katmandan oluşur?",
     options: [
       "Delikli ön yüzey (Perforated Facesheet) + Bal peteği (Honeycomb) + Kapalı arka levha (Solid Backing)",
       "Alev tutucu + Türbin kanadı + Chevron diş",

@@ -79,9 +79,9 @@ export type AeroBlock =
 export interface AeroSection {
   id: string;
   number: string;
+  shortTitle: string;
   title: string;
   englishTitle: string;
-  slideRange: string;
   summary: string;
   whyLearn: string;
   examFocus: string[];

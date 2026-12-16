@@ -42,7 +42,7 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
       {
         id: "study",
         label: "Bölüm 7: Engines",
-        description: "L07-Engines.pdf (75 slayt) — Pistonlu, Turbofan, Ramjet, Roket ve VTOL",
+        description: "Pistonlu, Turbofan, Turboprop, Ramjet, Roket ve VTOL konu anlatımı",
         icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
