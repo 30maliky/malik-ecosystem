@@ -3,7 +3,7 @@
     "title": "Farsça Stüdyosu",
     "subtitle": "Sıfırdan 6 Ayda Akıcı Farsça — Kişisel Öğrenme Merkezi",
     "version": "2.0.0",
-    "lastUpdated": "2026-12-05",
+    "lastUpdated": "2026-12-16",
     "totalAlphabetCount": 32
   },
   "lessons": [
@@ -352,6 +352,42 @@
         "sahr",
         "otaq",
         "pancare"
+      ]
+    },
+    {
+      "id": "ders-11",
+      "number": 11,
+      "title": "Sahiplik ve 'Var / Yok': داشتن (dāştan)",
+      "date": "2026-12-16",
+      "relatedLessons": [
+        "ders-4",
+        "ders-10"
+      ],
+      "summary": "Farsçanın ikinci temel fiili داشتن (sahip olmak), olumsuz نـ (nadāram = yok), sessiz و (خواهر) kuralı ve 8 temel günlük kelime.",
+      "grammarNotes": [
+        {
+          "title": "داشتن (dāştan — Sahip Olmak) Çekimi ve Günlük Konuşma",
+          "body": "Farsçada '...var' demek için داشتن (sahip olmak) fiilinin şimdiki zaman kökü دار (dār) kullanılır: من دارم (dāram), تو داری (dāri), او دارد (dārad — konuşmada داره dāre), ما داریم (dārim), شما دارید (dārid — konuşmada دارین dārin), آن‌ها دارند (dārand — konuşmada دارن dāran). Önemli istisna: داشتن fiili şimdiki zamanda می (mi-) öneki ALMAZ!"
+        },
+        {
+          "title": "Olumsuz Yapma: نـ (na-) Öneki ile 'Yok' Demek",
+          "body": "Fiilin başına نـ (na-) getirerek anında olumsuz yapılır: ندارم (nadāram = yok / sahip değilim), نداری (nadāri), ندارد / نداره (nadārad / nadāre). Örnek: من وقت ندارم (Vaktim yok), پول ندارم (Param yok)."
+        },
+        {
+          "title": "Sessiz و (Vāv-e Ma'dule) Kuralı: خواهر (xāhar)",
+          "body": "Farsçada خو + ا (x + v + ā) yan yana geldiğinde aradaki و okunmaz: خواهر (xāhar = kız kardeş). Yazılışta و mutlaka yazılır ama konuşmada 'xāhar' (günlükte 'xāher') diye telaffuz edilir."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "yek",
+        "se",
+        "madar",
+        "baradar",
+        "xahar",
+        "vaqt",
+        "pul",
+        "soal"
       ]
     }
   ],
@@ -2203,6 +2239,138 @@
       ],
       "category": "Eşya",
       "note": "Türkçedeki pencere kelimesiyle aynıdır; Farsçada پ (p) ve ج (c) ile yazılır."
+    },
+    {
+      "id": "yek",
+      "lessonId": "ders-11",
+      "fa": "یک",
+      "translit": "yek",
+      "spokenFa": "یه",
+      "spokenTranslit": "ye",
+      "tr": "Bir",
+      "letters": [
+        "ی",
+        "ک"
+      ],
+      "category": "Sayı",
+      "note": "Yazı dilinde یک (yek), günlük konuşmada belgisiz 'bir' anlamında neredeyse her zaman یه (ye) olarak söylenir: یه کتاب (bir kitap)."
+    },
+    {
+      "id": "se",
+      "lessonId": "ders-11",
+      "fa": "سه",
+      "translit": "se",
+      "spokenFa": "سه",
+      "spokenTranslit": "se",
+      "tr": "Üç",
+      "letters": [
+        "س",
+        "ه"
+      ],
+      "category": "Sayı",
+      "note": "Sondaki ه (he) harfi -e sesi verir (Ders 6 kuralı). Artık 1-2-3 saymayı biliyoruz: یک (yek), دو (do), سه (se)."
+    },
+    {
+      "id": "madar",
+      "lessonId": "ders-11",
+      "fa": "مادر",
+      "translit": "mādar",
+      "spokenFa": "مادر",
+      "spokenTranslit": "mādar",
+      "tr": "Anne",
+      "letters": [
+        "م",
+        "ا",
+        "د",
+        "ر"
+      ],
+      "category": "Aile",
+      "note": "Resmi ve edebi 'anne' kelimesi; günlük konuşmada مامان (māmān) da çok yaygındır. Ders 4'teki پدر (pedar = baba) ile çift oluşturur."
+    },
+    {
+      "id": "baradar",
+      "lessonId": "ders-11",
+      "fa": "برادر",
+      "translit": "barādar",
+      "spokenFa": "برادر",
+      "spokenTranslit": "barādar",
+      "tr": "Erkek Kardeş",
+      "letters": [
+        "ب",
+        "ر",
+        "ا",
+        "د",
+        "ر"
+      ],
+      "category": "Aile",
+      "note": "Türkçedeki 'birader' kelimesinin tam kaynağıdır; yazılışı ve okunuşu oldukça kolaydır."
+    },
+    {
+      "id": "xahar",
+      "lessonId": "ders-11",
+      "fa": "خواهر",
+      "translit": "xāhar",
+      "spokenFa": "خواهر",
+      "spokenTranslit": "xāher",
+      "tr": "Kız Kardeş",
+      "letters": [
+        "خ",
+        "و",
+        "ا",
+        "ه",
+        "ر"
+      ],
+      "category": "Aile",
+      "note": "Sessiz و kuralının en meşhur örneğidir: خو + ا birleşiminde و okunmaz, 'xāhar' şeklinde okunur."
+    },
+    {
+      "id": "vaqt",
+      "lessonId": "ders-11",
+      "fa": "وقت",
+      "translit": "vaqt",
+      "spokenFa": "وقت",
+      "spokenTranslit": "vaxt",
+      "tr": "Vakit / Zaman",
+      "letters": [
+        "و",
+        "ق",
+        "ت"
+      ],
+      "category": "Zaman",
+      "note": "Türkçedeki 'vakit' kelimesiyle aynıdır. Günlük konuşmada ق harfi ت önünde yumuşayıp 'vaxt' gibi duyulabilir: وقت ندارم (vaxt nadāram = vaktim yok)."
+    },
+    {
+      "id": "pul",
+      "lessonId": "ders-11",
+      "fa": "پول",
+      "translit": "pul",
+      "spokenFa": "پول",
+      "spokenTranslit": "pul",
+      "tr": "Para",
+      "letters": [
+        "پ",
+        "و",
+        "ل"
+      ],
+      "category": "Günlük",
+      "note": "Farsçanın پ (p) harfiyle başlar ve و burada uzun 'u' sesi verir. Türkçedeki 'pul' (eski para/posta pulu) kelimesiyle ortaktır."
+    },
+    {
+      "id": "soal",
+      "lessonId": "ders-11",
+      "fa": "سؤال",
+      "translit": "soāl",
+      "spokenFa": "سوال",
+      "spokenTranslit": "soāl",
+      "tr": "Soru",
+      "letters": [
+        "س",
+        "و",
+        "ا",
+        "ل"
+      ],
+      "category": "Günlük",
+      "note": "Türkçedeki 'sual' kelimesidir. یک سؤال دارم (yek soāl dāram / ye soāl dāram = bir sorum var) en sık kullanılan kalıplardandır."
     }
   ],
   "sentences": [
@@ -2479,6 +2647,73 @@
         "اتاق",
         "کوچک",
         "است"
+      ]
+    },
+    {
+      "id": "s20",
+      "lessonId": "ders-11",
+      "fa": "من یک کتابِ خوب دارم.",
+      "translit": "Man yek ketāb-e xub dāram.",
+      "spokenFa": "من یه کتابِ خوب دارم.",
+      "spokenTranslit": "Man ye ketāb-e xub dāram.",
+      "tr": "Benim iyi bir kitabım var.",
+      "tokens": [
+        "من",
+        "یک",
+        "کتابِ",
+        "خوب",
+        "دارم"
+      ]
+    },
+    {
+      "id": "s21",
+      "lessonId": "ders-11",
+      "fa": "ما یک خانهٔ بزرگ داریم.",
+      "translit": "Mā yek xāne-ye bozorg dārim.",
+      "spokenFa": "ما یه خونهٔ بزرگ داریم.",
+      "spokenTranslit": "Mā ye xune-ye bozorg dārim.",
+      "tr": "Bizim büyük bir evimiz var.",
+      "tokens": [
+        "ما",
+        "یک",
+        "خانهٔ",
+        "بزرگ",
+        "داریم"
+      ]
+    },
+    {
+      "id": "s22",
+      "lessonId": "ders-11",
+      "fa": "من یک برادر و دو خواهر دارم.",
+      "translit": "Man yek barādar va do xāhar dāram.",
+      "spokenFa": "من یه برادر و دو تا خواهر دارم.",
+      "spokenTranslit": "Man ye barādar o do tā xāher dāram.",
+      "tr": "Benim bir erkek kardeşim ve iki kız kardeşim var.",
+      "tokens": [
+        "من",
+        "یک",
+        "برادر",
+        "و",
+        "دو",
+        "خواهر",
+        "دارم"
+      ]
+    },
+    {
+      "id": "s23",
+      "lessonId": "ders-11",
+      "fa": "من وقت ندارم، اما یک سؤال دارم.",
+      "translit": "Man vaqt nadāram, ammā yek soāl dāram.",
+      "spokenFa": "من وقت ندارم، ولی یه سوال دارم.",
+      "spokenTranslit": "Man vaxt nadāram, vali ye soāl dāram.",
+      "tr": "Vaktim yok, ama bir sorum var.",
+      "tokens": [
+        "من",
+        "وقت",
+        "ندارم",
+        "یک",
+        "سؤال",
+        "دارم"
       ]
     }
   ],
@@ -2970,6 +3205,134 @@
           ]
         }
       ]
+    },
+    {
+      "id": "dlg-7",
+      "lessonId": "ders-11",
+      "title": "Aile ve Bir Sorum Var",
+      "level": "Ders 1–11 Kelimeleri (داشتن)",
+      "description": "داشتن (sahip olmak) fiili, sayılar, aile bireyleri ve وقت/سؤال kalıplarını birleştiren günlük diyalog.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام دوستِ من! یک سؤال دارم: تو برادر و خواهر داری؟",
+          "spokenFa": "سلام دوستِ من! یه سوال دارم: تو برادر و خواهر داری؟",
+          "translit": "Salām dust-e man! Yek soāl dāram: to barādar va xāhar dāri?",
+          "tr": "Merhaba dostum! Bir sorum var: Senin erkek ve kız kardeşin var mı?",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "دوستِ",
+              "wordId": "dust"
+            },
+            {
+              "surface": "من",
+              "wordId": "man"
+            },
+            {
+              "surface": "یک",
+              "wordId": "yek"
+            },
+            {
+              "surface": "سؤال",
+              "wordId": "soal"
+            },
+            {
+              "surface": "تو",
+              "wordId": "to"
+            },
+            {
+              "surface": "برادر",
+              "wordId": "baradar"
+            },
+            {
+              "surface": "خواهر",
+              "wordId": "xahar"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "بله! من دو برادر و یک خواهر دارم. مادر و پدرِ ما در شهرِ بزرگ هستند.",
+          "spokenFa": "آره! من دو تا برادر و یه خواهر دارم. مادر و پدرِ ما تو شهرِ بزرگن.",
+          "translit": "Bale! Man do barādar va yek xāhar dāram. Mādar va pedar-e mā dar şahr-e bozorg hastand.",
+          "tr": "Evet! Benim iki erkek kardeşim ve bir kız kardeşim var. Annemiz ve babamız büyük şehirde.",
+          "wordRefs": [
+            {
+              "surface": "من",
+              "wordId": "man"
+            },
+            {
+              "surface": "دو",
+              "wordId": "do"
+            },
+            {
+              "surface": "برادر",
+              "wordId": "baradar"
+            },
+            {
+              "surface": "یک",
+              "wordId": "yek"
+            },
+            {
+              "surface": "خواهر",
+              "wordId": "xahar"
+            },
+            {
+              "surface": "مادر",
+              "wordId": "madar"
+            },
+            {
+              "surface": "پدرِ",
+              "wordId": "pedar"
+            },
+            {
+              "surface": "ما",
+              "wordId": "ma"
+            },
+            {
+              "surface": "شهرِ",
+              "wordId": "sahr"
+            },
+            {
+              "surface": "بزرگ",
+              "wordId": "bozorg"
+            }
+          ]
+        },
+        {
+          "speaker": "A",
+          "fa": "عالی است! وقت داری؟ چایِ گرم داریم.",
+          "spokenFa": "عالیه! وقت داری؟ چایِ گرم داریم.",
+          "translit": "Āli ast! Vaqt dāri? Çāy-e garm dārim.",
+          "tr": "Harika! Vaktin var mı? Sıcak çayımız var.",
+          "wordRefs": [
+            {
+              "surface": "عالی",
+              "wordId": "ali"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "وقت",
+              "wordId": "vaqt"
+            },
+            {
+              "surface": "چایِ",
+              "wordId": "cay"
+            },
+            {
+              "surface": "گرم",
+              "wordId": "garm"
+            }
+          ]
+        }
+      ]
     }
   ],
   "verbs": [
@@ -3110,6 +3473,148 @@
               "spokenTranslit": "budan",
               "exampleFa": "آن‌ها دور بودند.",
               "exampleTr": "Onlar uzaktaydı."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dastan",
+      "lessonId": "ders-11",
+      "infinitiveFa": "داشتن",
+      "infinitiveTranslit": "dāştan",
+      "meaning": "Sahip Olmak (Var / Yok)",
+      "presentStem": "دار (dār)",
+      "pastStem": "داشت (dāşt)",
+      "note": "Farsçada '...var' demek için kullanılır. Önemli istisna: Şimdiki zamanda می (mi-) öneki ALMAZ! Olumsuzu başına نـ (na-) getirilerek yapılır: ندارم (yok).",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Sahip Olmak)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "دارم",
+              "translit": "dāram",
+              "spokenFa": "دارم",
+              "spokenTranslit": "dāram",
+              "exampleFa": "من یک کتاب دارم.",
+              "exampleTr": "Benim bir kitabım var."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "داری",
+              "translit": "dāri",
+              "spokenFa": "داری",
+              "spokenTranslit": "dāri",
+              "exampleFa": "تو وقت داری؟",
+              "exampleTr": "Senin vaktin var mı?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "دارد",
+              "translit": "dārad",
+              "spokenFa": "داره",
+              "spokenTranslit": "dāre",
+              "exampleFa": "او دو برادر دارد.",
+              "exampleTr": "Onun iki erkek kardeşi var."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "داریم",
+              "translit": "dārim",
+              "spokenFa": "داریم",
+              "spokenTranslit": "dārim",
+              "exampleFa": "ما یک خانهٔ بزرگ داریم.",
+              "exampleTr": "Bizim büyük bir evimiz var."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "دارید",
+              "translit": "dārid",
+              "spokenFa": "دارین",
+              "spokenTranslit": "dārin",
+              "exampleFa": "شما سؤال دارید؟",
+              "exampleTr": "Sizin sorunuz var mı?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "دارند",
+              "translit": "dārand",
+              "spokenFa": "دارن",
+              "spokenTranslit": "dāran",
+              "exampleFa": "آن‌ها سه اتاق دارند.",
+              "exampleTr": "Onların üç odası var."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Vardı)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "داشتم",
+              "translit": "dāştam",
+              "spokenFa": "داشتم",
+              "spokenTranslit": "dāştam",
+              "exampleFa": "من وقت داشتم.",
+              "exampleTr": "Benim vaktim vardı."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "داشتی",
+              "translit": "dāşti",
+              "spokenFa": "داشتی",
+              "spokenTranslit": "dāşti",
+              "exampleFa": "تو پول داشتی.",
+              "exampleTr": "Senin paran vardı."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "داشت",
+              "translit": "dāşt",
+              "spokenFa": "داشت",
+              "spokenTranslit": "dāşt",
+              "exampleFa": "او یک دوستِ خوب داشت.",
+              "exampleTr": "Onun iyi bir dostu vardı."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "داشتیم",
+              "translit": "dāştim",
+              "spokenFa": "داشتیم",
+              "spokenTranslit": "dāştim",
+              "exampleFa": "ما یک باغِ قشنگ داشتیم.",
+              "exampleTr": "Bizim güzel bir bahçemiz vardı."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "داشتید",
+              "translit": "dāştid",
+              "spokenFa": "داشتین",
+              "spokenTranslit": "dāştin",
+              "exampleFa": "شما سؤال داشتید.",
+              "exampleTr": "Sizin sorunuz vardı."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "داشتند",
+              "translit": "dāştand",
+              "spokenFa": "داشتن",
+              "spokenTranslit": "dāştan",
+              "exampleFa": "آن‌ها خانهٔ بزرگ داشتند.",
+              "exampleTr": "Onların büyük evi vardı."
             }
           ]
         }
