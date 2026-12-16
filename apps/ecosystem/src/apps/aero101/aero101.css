@@ -156,6 +156,12 @@
   gap: 6px;
 }
 
+.aero-units-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* ===== Hairline Lists ===== */
 .aero-hairline-list {
   display: flex;

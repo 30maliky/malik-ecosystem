@@ -14,12 +14,14 @@ import {
   Progress,
   type DataTableColumn
 } from "@malik/ui";
-import { ENGINES_QUESTIONS, ENGINES_SECTIONS } from "../data/enginesUnit";
+import { AERO_UNITS, ALL_AERO_QUESTIONS, ALL_AERO_SECTIONS } from "../data/units";
 import { aeroActions, useAeroStore } from "../store";
 import type { AeroQuestion } from "../types";
 
 type SectionQuestionRow = {
   id: string;
+  unitId: "engines" | "ethics";
+  unitBadge: string;
   orderNum: number;
   title: string;
   subtitle: string;
@@ -30,26 +32,28 @@ type SectionQuestionRow = {
   activeQuestions: AeroQuestion[];
 } & Record<string, unknown>;
 
+type QuestionScope = "all" | "engines" | "ethics" | "wrong";
+
 export function QuestionsPage() {
   const { progress } = useAeroStore();
 
   const [mode, setMode] = useState<"lobby" | "solve">("lobby");
-  const [scope, setScope] = useState<"all" | "wrong">("all");
+  const [scope, setScope] = useState<QuestionScope>("all");
   const [queue, setQueue] = useState<AeroQuestion[]>([]);
   const [idx, setIdx] = useState(0);
 
   const sectionMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const s of ENGINES_SECTIONS) map.set(s.id, `${s.number} · ${s.title}`);
+    for (const s of ALL_AERO_SECTIONS) map.set(s.id, `${s.number} · ${s.title}`);
     return map;
   }, []);
 
-  const totalCount = ENGINES_QUESTIONS.length;
-  const correctCount = ENGINES_QUESTIONS.filter(
+  const totalCount = ALL_AERO_QUESTIONS.length;
+  const correctCount = ALL_AERO_QUESTIONS.filter(
     (q) => progress.questionStatus[q.id] === "correct"
   ).length;
   const wrongQuestions = useMemo(
-    () => ENGINES_QUESTIONS.filter((q) => progress.questionStatus[q.id] === "wrong"),
+    () => ALL_AERO_QUESTIONS.filter((q) => progress.questionStatus[q.id] === "wrong"),
     [progress.questionStatus]
   );
   const wrongCount = wrongQuestions.length;
@@ -68,23 +72,29 @@ export function QuestionsPage() {
   const sectionRows = useMemo<SectionQuestionRow[]>(() => {
     let seq = 0;
     const rows: SectionQuestionRow[] = [];
-    for (const sec of ENGINES_SECTIONS) {
-      const qs = ENGINES_QUESTIONS.filter((q) => q.sectionId === sec.id);
-      if (qs.length === 0) continue;
-      const wrongQs = qs.filter((q) => progress.questionStatus[q.id] === "wrong");
-      const activeQuestions = scope === "wrong" ? wrongQs : qs;
-      if (scope === "wrong" && activeQuestions.length === 0) continue;
-      rows.push({
-        id: sec.id,
-        orderNum: ++seq,
-        title: `${sec.number} · ${sec.title}`,
-        subtitle: sec.englishTitle,
-        totalCount: qs.length,
-        solvedCount: qs.filter((q) => q.id in progress.questionStatus).length,
-        correctCount: qs.filter((q) => progress.questionStatus[q.id] === "correct").length,
-        wrongCount: wrongQs.length,
-        activeQuestions
-      });
+    for (const unit of AERO_UNITS) {
+      if (scope === "engines" && unit.id !== "engines") continue;
+      if (scope === "ethics" && unit.id !== "ethics") continue;
+      for (const sec of unit.sections) {
+        const qs = unit.questions.filter((q) => q.sectionId === sec.id);
+        if (qs.length === 0) continue;
+        const wrongQs = qs.filter((q) => progress.questionStatus[q.id] === "wrong");
+        const activeQuestions = scope === "wrong" ? wrongQs : qs;
+        if (scope === "wrong" && activeQuestions.length === 0) continue;
+        rows.push({
+          id: sec.id,
+          unitId: unit.id,
+          unitBadge: `Bölüm ${unit.number}`,
+          orderNum: ++seq,
+          title: `${sec.number} · ${sec.title}`,
+          subtitle: sec.englishTitle,
+          totalCount: qs.length,
+          solvedCount: qs.filter((q) => q.id in progress.questionStatus).length,
+          correctCount: qs.filter((q) => progress.questionStatus[q.id] === "correct").length,
+          wrongCount: wrongQs.length,
+          activeQuestions
+        });
+      }
     }
     return rows;
   }, [progress.questionStatus, scope]);
@@ -105,6 +115,17 @@ export function QuestionsPage() {
         width: "52px",
         sortable: true,
         render: (row) => <span className="aero-table-num">{String(row.orderNum).padStart(2, "0")}</span>
+      },
+      {
+        key: "unitBadge",
+        header: "Ünite",
+        width: "100px",
+        sortable: true,
+        render: (row) => (
+          <Badge variant={row.unitId === "ethics" ? "accent" : "neutral"}>
+            {row.unitBadge}
+          </Badge>
+        )
       },
       {
         key: "title",
@@ -356,7 +377,7 @@ export function QuestionsPage() {
             <span className="aero-ring-pct">%{accuracyPct}</span>
           </div>
           <div className="aero-hero-copy">
-            <h1 className="aero-hero-title">Soru Atölyesi — Bölüm 7: Engines</h1>
+            <h1 className="aero-hero-title">Soru Atölyesi — AERO 101</h1>
             <p className="aero-hero-sub">
               Bir satıra tıklayarak o kısmın sorularını tek tek çöz; tüm sorular çözüldüğünde kısım otomatik tamamlanır.
             </p>
@@ -386,7 +407,7 @@ export function QuestionsPage() {
               variant="primary"
               size="sm"
               leftIcon={<Play size={13} strokeWidth={1.9} />}
-              onClick={() => startSession(ENGINES_QUESTIONS)}
+              onClick={() => startSession(ALL_AERO_QUESTIONS)}
             >
               Tümünü Çöz
             </Button>
@@ -415,9 +436,11 @@ export function QuestionsPage() {
         }}
         toggle={{
           value: scope,
-          onChange: (val) => setScope(val as "all" | "wrong"),
+          onChange: (val) => setScope(val as QuestionScope),
           options: [
-            { value: "all", label: `Tümü (${ENGINES_SECTIONS.length})` },
+            { value: "all", label: `Tümü (${ALL_AERO_SECTIONS.length})` },
+            { value: "engines", label: "Bölüm 7 · Engines" },
+            { value: "ethics", label: "Bölüm 8 · Ethics" },
             { value: "wrong", label: `Yanlışlarım (${wrongCount})` }
           ]
         }}

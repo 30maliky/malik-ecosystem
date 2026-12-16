@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { BookOpen, Box, HelpCircle, Home } from "lucide-react";
+import { BookOpen, Box, HelpCircle, Home, Scale } from "lucide-react";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
 import { AeroLogo } from "./logo";
 import "./aero101.css";
@@ -24,7 +24,7 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
       {
         id: "dashboard",
         label: "Genel Bakış",
-        description: "Bölüm 7: Engines ilerlemesi, 9 alt başlık haritası ve hızlı erişim",
+        description: "AERO 101 ünite ilerlemesi, kısım haritası ve hızlı erişim",
         icon: <Home size={16} strokeWidth={1.7} className="nav-icon" />
       },
       {
@@ -42,7 +42,7 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
       {
         id: "questions",
         label: "Soru Atölyesi",
-        description: "Bölüm 7 sınav odaklı çoktan seçmeli sorular ve adım adım açıklamalar",
+        description: "Bölüm 7 ve Bölüm 8 sınav odaklı çoktan seçmeli sorular ve adım adım açıklamalar",
         icon: <HelpCircle size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
@@ -52,10 +52,16 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
     label: "ÜNİTELER",
     items: [
       {
-        id: "study",
+        id: "unit:engines",
         label: "Bölüm 7: Engines",
         description: "Pistonlu, Turbofan, Turboprop, Ramjet, Roket ve VTOL konu anlatımı",
         icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      {
+        id: "unit:ethics",
+        label: "Bölüm 8: Ethics",
+        description: "Etik–ahlak–hukuk, NSPE kuralları, Challenger & Columbia ve GTÜ akademik dürüstlük",
+        icon: <Scale size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   }
@@ -66,7 +72,7 @@ const aero101App: EcosystemAppDefinition = {
   name: "AERO 101",
   subtitle: "Uçak Mühendisliğine Giriş",
   description:
-    "Bölüm 7: Engines (Uçak Motorları) — Three.js 3D etkileşimli motor laboratuvarı, konu anlatımı ve soru atölyesi",
+    "Bölüm 7: Engines (Three.js 3D Motor Laboratuvarı) ve Bölüm 8: Ethics — konu anlatımı ve soru atölyesi",
   order: 3,
   searchPlaceholder: "Motor, ünite veya sayfa ara...",
   icon: <AeroLogo size={18} />,
@@ -80,9 +86,12 @@ const aero101App: EcosystemAppDefinition = {
     ]);
   },
   renderPage(routeId, ctx) {
+    if (routeId.startsWith("unit:")) {
+      return <EnginesStudyPage ctx={ctx} unitId={routeId.slice(5)} />;
+    }
     switch (routeId) {
       case "study":
-        return <EnginesStudyPage ctx={ctx} />;
+        return <EnginesStudyPage ctx={ctx} unitId="engines" />;
       case "lab":
         return <EngineLabPage />;
       case "questions":

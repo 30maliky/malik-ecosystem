@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ecosystemServices } from "../../core/services";
-import { ENGINES_QUESTIONS, ENGINES_SECTIONS } from "./data/enginesUnit";
+import { ALL_AERO_QUESTIONS, ALL_AERO_SECTIONS } from "./data/units";
 import type { AeroProgress, AeroQuestionStatus } from "./types";
 
 const STORAGE_APP_ID = "aero101";
@@ -49,7 +49,7 @@ export interface AeroStoreState {
   progress: AeroProgress;
 }
 
-const DEFAULT_SECTION_ID = ENGINES_SECTIONS[0]?.id ?? "classification-piston";
+const DEFAULT_SECTION_ID = ALL_AERO_SECTIONS[0]?.id ?? "classification-piston";
 
 let state: AeroStoreState = {
   ready: false,
@@ -88,7 +88,7 @@ export async function initAeroStore(): Promise<void> {
     ]);
 
     const validSection =
-      savedSection && ENGINES_SECTIONS.some((s) => s.id === savedSection)
+      savedSection && ALL_AERO_SECTIONS.some((s) => s.id === savedSection)
         ? savedSection
         : DEFAULT_SECTION_ID;
 
@@ -104,7 +104,7 @@ export async function initAeroStore(): Promise<void> {
 
 export const aeroActions = {
   setActiveSection(sectionId: string) {
-    if (!ENGINES_SECTIONS.some((s) => s.id === sectionId)) return;
+    if (!ALL_AERO_SECTIONS.some((s) => s.id === sectionId)) return;
     if (state.activeSectionId !== sectionId) {
       setState({ activeSectionId: sectionId });
     }
@@ -147,7 +147,7 @@ export const aeroActions = {
   },
 
   answerQuestion(questionId: string, optionIndex: number) {
-    const question = ENGINES_QUESTIONS.find((q) => q.id === questionId);
+    const question = ALL_AERO_QUESTIONS.find((q) => q.id === questionId);
     if (!question) return;
 
     const cur = state.progress;
@@ -213,7 +213,7 @@ export const aeroActions = {
 };
 
 export function getSectionQuestionStats(sectionId: string, progress: AeroProgress) {
-  const qs = ENGINES_QUESTIONS.filter((q) => q.sectionId === sectionId);
+  const qs = ALL_AERO_QUESTIONS.filter((q) => q.sectionId === sectionId);
   const solved = qs.filter((q) => q.id in progress.questionStatus).length;
   const correct = qs.filter((q) => progress.questionStatus[q.id] === "correct").length;
   return { total: qs.length, solved, correct };

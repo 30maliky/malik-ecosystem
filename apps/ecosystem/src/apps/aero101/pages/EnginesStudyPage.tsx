@@ -17,7 +17,8 @@ import {
   SpecialTerm
 } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
-import { ENGINES_META, ENGINES_SECTIONS } from "../data/enginesUnit";
+import { ENGINES_META } from "../data/enginesUnit";
+import { getAeroUnit } from "../data/units";
 import {
   aeroActions,
   getSectionQuestionStats,
@@ -202,22 +203,37 @@ function AeroBlockRenderer({
   }
 }
 
-export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
+export function EnginesStudyPage({
+  ctx,
+  unitId = "engines"
+}: {
+  ctx: AppRuntimeContext;
+  unitId?: string;
+}) {
   const { activeSectionId, progress } = useAeroStore();
   const [mobileMapOpen, setMobileMapOpen] = useState(false);
 
+  const unit = getAeroUnit(unitId);
+  const sections = unit.sections;
+
+  // Ensure active section belongs to the currently opened unit
+  useEffect(() => {
+    if (!sections.some((s) => s.id === activeSectionId) && sections[0]) {
+      aeroActions.setActiveSection(sections[0].id);
+    }
+  }, [unit.id, activeSectionId, sections]);
+
   const currentIdx = Math.max(
     0,
-    ENGINES_SECTIONS.findIndex((s) => s.id === activeSectionId)
+    sections.findIndex((s) => s.id === activeSectionId)
   );
-  const section = ENGINES_SECTIONS[currentIdx] ?? ENGINES_SECTIONS[0]!;
-  const prevSection = currentIdx > 0 ? ENGINES_SECTIONS[currentIdx - 1] : null;
-  const nextSection =
-    currentIdx < ENGINES_SECTIONS.length - 1 ? ENGINES_SECTIONS[currentIdx + 1] : null;
+  const section = sections[currentIdx] ?? sections[0]!;
+  const prevSection = currentIdx > 0 ? sections[currentIdx - 1] : null;
+  const nextSection = currentIdx < sections.length - 1 ? sections[currentIdx + 1] : null;
 
   const qStats = getSectionQuestionStats(section.id, progress);
   const isCompleted = isSectionCompleted(section.id, progress);
-  const totalCompletedSections = ENGINES_SECTIONS.filter((s) =>
+  const totalCompletedSections = sections.filter((s) =>
     isSectionCompleted(s.id, progress)
   ).length;
 
@@ -228,7 +244,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const outlineItems = useMemo(
     () =>
-      ENGINES_SECTIONS.map((s) => ({
+      sections.map((s) => ({
         id: s.id,
         label: s.shortTitle,
         status:
@@ -242,7 +258,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
           setMobileMapOpen(false);
         }
       })),
-    [progress, section.id]
+    [progress, section.id, sections]
   );
 
   return (
@@ -256,15 +272,15 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
           aria-expanded={mobileMapOpen}
         >
           <span>
-            Bölüm 7 Haritası ({currentIdx + 1}/{ENGINES_SECTIONS.length})
+            {unit.shortTitle} Haritası ({currentIdx + 1}/{sections.length})
           </span>
           <ChevronDown size={16} className={`aero-chevron ${mobileMapOpen ? "is-open" : ""}`} />
         </button>
         {mobileMapOpen && (
           <div className="aero-mobile-map-body">
             <OutlineTree
-              title="Bölüm 7 · Engines"
-              badge={`${totalCompletedSections}/${ENGINES_SECTIONS.length}`}
+              title={unit.shortTitle}
+              badge={`${totalCompletedSections}/${sections.length}`}
               items={outlineItems}
               compact
             />
@@ -276,7 +292,7 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
         {/* Frameless Editorial Flow — Plain prose sits directly on --bg; important sections sit in clean surface cards */}
         <article className="aero-lesson-flow">
           <PageHeader
-            kicker={`${ENGINES_META.courseCode} · BÖLÜM ${ENGINES_META.unitNumber}: ENGINES`}
+            kicker={`${ENGINES_META.courseCode} · ${unit.shortTitle.toUpperCase()}`}
             title={`${section.number} · ${section.title}`}
             description={section.englishTitle}
             badges={
@@ -377,8 +393,8 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
         {/* Desktop Sticky Outline Rail */}
         <aside className="aero-study-rail">
           <OutlineTree
-            title="Bölüm 7 · Engines"
-            badge={`${totalCompletedSections}/${ENGINES_SECTIONS.length}`}
+            title={unit.shortTitle}
+            badge={`${totalCompletedSections}/${sections.length}`}
             items={outlineItems}
             compact
           />

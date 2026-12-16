@@ -89,12 +89,32 @@ export interface AeroSection {
   blocks: AeroBlock[];
 }
 
+export type AeroUnitId = "engines" | "ethics";
+
 export type AeroQuestionType =
   | "İstasyon Profili"
   | "Karşılaştırma & Neden?"
   | "Sayısal & Oran"
   | "Mekanizma & Tuzak"
-  | "Görev–Motor Seçimi";
+  | "Görev–Motor Seçimi"
+  | "Kavram & Matris"
+  | "NSPE & İlkeler"
+  | "Etik İkilem"
+  | "Vaka Analizi"
+  | "Akademik Dürüstlük";
+
+export interface AeroUnit {
+  id: AeroUnitId;
+  routeId: "study" | "ethics";
+  number: number;
+  title: string;
+  englishTitle: string;
+  subtitle: string;
+  courseCode: string;
+  instructor: string;
+  sections: AeroSection[];
+  questions: AeroQuestion[];
+}
 
 export interface AeroQuestion {
   id: string;

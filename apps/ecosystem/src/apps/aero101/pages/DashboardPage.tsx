@@ -1,12 +1,13 @@
 import { ArrowRight, BookOpen, Box } from "lucide-react";
 import { Badge, Button, OutlineTree, SectionCard } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
+import { ENGINES_META, ENGINE_3D_CATALOG } from "../data/enginesUnit";
 import {
-  ENGINES_META,
-  ENGINES_QUESTIONS,
-  ENGINES_SECTIONS,
-  ENGINE_3D_CATALOG
-} from "../data/enginesUnit";
+  AERO_UNITS,
+  ALL_AERO_QUESTIONS,
+  ALL_AERO_SECTIONS,
+  getUnitBySectionId
+} from "../data/units";
 import {
   aeroActions,
   getSectionQuestionStats,
@@ -17,14 +18,14 @@ import {
 export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { progress, activeSectionId } = useAeroStore();
 
-  const totalSections = ENGINES_SECTIONS.length;
-  const completedCount = ENGINES_SECTIONS.filter((s) =>
+  const totalSections = ALL_AERO_SECTIONS.length;
+  const completedCount = ALL_AERO_SECTIONS.filter((s) =>
     isSectionCompleted(s.id, progress)
   ).length;
   const overallPct = Math.round((completedCount / Math.max(totalSections, 1)) * 100);
 
   const solvedCount = Object.keys(progress.questionStatus).length;
-  const wrongQuestions = ENGINES_QUESTIONS.filter(
+  const wrongQuestions = ALL_AERO_QUESTIONS.filter(
     (q) => progress.questionStatus[q.id] === "wrong"
   );
 
@@ -33,7 +34,8 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
   const ringOffset = ringCirc - (overallPct / 100) * ringCirc;
 
   const activeSection =
-    ENGINES_SECTIONS.find((s) => s.id === activeSectionId) ?? ENGINES_SECTIONS[0]!;
+    ALL_AERO_SECTIONS.find((s) => s.id === activeSectionId) ?? ALL_AERO_SECTIONS[0]!;
+  const activeUnit = getUnitBySectionId(activeSection.id);
 
   return (
     <div className="aero-page">
@@ -57,10 +59,10 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           </div>
           <div className="aero-hero-copy">
             <h1 className="aero-hero-title">
-              {ENGINES_META.courseCode} — Bölüm {ENGINES_META.unitNumber}: {ENGINES_META.unitTitle}
+              {ENGINES_META.courseCode} — Uçak Mühendisliğine Giriş
             </h1>
             <p className="aero-hero-sub">
-              {ENGINES_META.instructor} · {totalSections} kısım · {ENGINES_QUESTIONS.length} sınav sorusu · {ENGINE_3D_CATALOG.length} interaktif 3D model
+              {AERO_UNITS.length} ünite · {totalSections} kısım · {ALL_AERO_QUESTIONS.length} sınav sorusu · {ENGINE_3D_CATALOG.length} interaktif 3D model
             </p>
           </div>
         </div>
@@ -76,7 +78,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             <div className="aero-cap-cell">
               <span className="aero-cap-lbl">Soru</span>
               <span className="aero-cap-val is-ok">
-                {solvedCount}/{ENGINES_QUESTIONS.length}
+                {solvedCount}/{ALL_AERO_QUESTIONS.length}
               </span>
             </div>
             <div className="aero-cap-cell">
@@ -91,7 +93,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               size="sm"
               onClick={() => {
                 aeroActions.setActiveSection(activeSection.id);
-                ctx.navigate("study");
+                ctx.navigate(`unit:${activeUnit.id}`);
               }}
             >
               <BookOpen size={14} strokeWidth={1.75} />
@@ -105,39 +107,47 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
         </div>
       </section>
 
-      {/* Architectural Roadmap using @malik/ui OutlineTree */}
-      <SectionCard
-        title="Ünite 7: Engines — Ders Yol Haritası"
-        description="Her kısım, kendisine ait tüm sınav soruları çözüldüğünde otomatik olarak tamamlanır."
-      >
-        <OutlineTree
-          title={`Bölüm 7 · ${ENGINES_META.unitTitle}`}
-          badge={`${completedCount}/${totalSections} Kısım`}
-          items={ENGINES_SECTIONS.map((sec) => {
-            const qStats = getSectionQuestionStats(sec.id, progress);
-            const isDone = isSectionCompleted(sec.id, progress);
-            const has3d = sec.blocks.some((b) => b.type === "diagram3d");
-            return {
-              id: sec.id,
-              label: sec.title,
-              description: `${qStats.solved}/${qStats.total} soru · ${sec.summary}`,
-              status: isDone ? "done" : sec.id === activeSectionId ? "active" : "upcoming",
-              meta: (
-                <div className="aero-outline-badges">
-                  {has3d && <Badge variant="neutral">3D</Badge>}
-                  <Badge variant={isDone ? "success" : "accent"} dot>
-                    {isDone ? "Tamamlandı" : `${qStats.solved}/${qStats.total}`}
-                  </Badge>
-                </div>
-              ),
-              onClick: () => {
-                aeroActions.setActiveSection(sec.id);
-                ctx.navigate("study");
-              }
-            };
-          })}
-        />
-      </SectionCard>
+      {/* Architectural Unit Roadmaps using @malik/ui OutlineTree */}
+      {AERO_UNITS.map((unit) => {
+        const unitCompleted = unit.sections.filter((s) =>
+          isSectionCompleted(s.id, progress)
+        ).length;
+        return (
+          <SectionCard
+            key={unit.id}
+            title={`Ünite ${unit.number}: ${unit.title}`}
+            description={unit.description}
+          >
+            <OutlineTree
+              title={unit.shortTitle}
+              badge={`${unitCompleted}/${unit.sections.length} Kısım`}
+              items={unit.sections.map((sec) => {
+                const qStats = getSectionQuestionStats(sec.id, progress);
+                const isDone = isSectionCompleted(sec.id, progress);
+                const has3d = sec.blocks.some((b) => b.type === "diagram3d");
+                return {
+                  id: sec.id,
+                  label: sec.title,
+                  description: `${qStats.solved}/${qStats.total} soru · ${sec.summary}`,
+                  status: isDone ? "done" : sec.id === activeSectionId ? "active" : "upcoming",
+                  meta: (
+                    <div className="aero-outline-badges">
+                      {has3d && <Badge variant="neutral">3D</Badge>}
+                      <Badge variant={isDone ? "success" : "accent"} dot>
+                        {isDone ? "Tamamlandı" : `${qStats.solved}/${qStats.total}`}
+                      </Badge>
+                    </div>
+                  ),
+                  onClick: () => {
+                    aeroActions.setActiveSection(sec.id);
+                    ctx.navigate(`unit:${unit.id}`);
+                  }
+                };
+              })}
+            />
+          </SectionCard>
+        );
+      })}
 
       {/* Wrong Questions Review List */}
       {wrongQuestions.length > 0 && (
