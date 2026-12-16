@@ -36,18 +36,6 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
     ]
   },
   {
-    id: "units",
-    label: "ÜNİTELER",
-    items: [
-      {
-        id: "study",
-        label: "Bölüm 7: Engines",
-        description: "Pistonlu, Turbofan, Turboprop, Ramjet, Roket ve VTOL konu anlatımı",
-        icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
-      }
-    ]
-  },
-  {
     id: "practice",
     label: "PRATİK",
     items: [
@@ -56,6 +44,18 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
         label: "Soru Atölyesi",
         description: "Bölüm 7 sınav odaklı çoktan seçmeli sorular ve adım adım açıklamalar",
         icon: <HelpCircle size={16} strokeWidth={1.7} className="nav-icon" />
+      }
+    ]
+  },
+  {
+    id: "units",
+    label: "ÜNİTELER",
+    items: [
+      {
+        id: "study",
+        label: "Bölüm 7: Engines",
+        description: "Pistonlu, Turbofan, Turboprop, Ramjet, Roket ve VTOL konu anlatımı",
+        icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
   }

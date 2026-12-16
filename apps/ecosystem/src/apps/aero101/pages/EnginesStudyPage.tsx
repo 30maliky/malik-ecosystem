@@ -12,6 +12,7 @@ import {
   Button,
   MathExpression,
   OutlineTree,
+  PageHeader,
   RichText,
   SpecialTerm
 } from "@malik/ui";
@@ -274,45 +275,40 @@ export function EnginesStudyPage({ ctx }: { ctx: AppRuntimeContext }) {
       <div className="aero-study-split">
         {/* Frameless Editorial Flow — Plain prose sits directly on --bg; important sections sit in clean surface cards */}
         <article className="aero-lesson-flow">
-          <header className="aero-lesson-head">
-            <div className="aero-lesson-meta">
-              <span className="aero-kicker">
-                {ENGINES_META.courseCode} · BÖLÜM {ENGINES_META.unitNumber}: ENGINES
-              </span>
-              <div className="aero-lesson-status">
-                <Badge variant={isCompleted ? "success" : "neutral"} dot>
-                  {isCompleted
-                    ? "Tamamlandı"
-                    : `${qStats.solved}/${qStats.total} soru çözüldü`}
-                </Badge>
-                {!isCompleted && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => ctx.navigate("questions")}
-                  >
-                    <HelpCircle size={13} strokeWidth={1.75} />
-                    Soruları Çöz
-                  </Button>
-                )}
-              </div>
+          <PageHeader
+            kicker={`${ENGINES_META.courseCode} · BÖLÜM ${ENGINES_META.unitNumber}: ENGINES`}
+            title={`${section.number} · ${section.title}`}
+            description={section.englishTitle}
+            badges={
+              <Badge variant={isCompleted ? "success" : "neutral"} dot>
+                {isCompleted
+                  ? "Tamamlandı"
+                  : `${qStats.solved}/${qStats.total} soru çözüldü`}
+              </Badge>
+            }
+            actions={
+              !isCompleted ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => ctx.navigate("questions")}
+                >
+                  <HelpCircle size={13} strokeWidth={1.75} />
+                  Soruları Çöz
+                </Button>
+              ) : undefined
+            }
+          />
+
+          {section.terms.length > 0 && (
+            <div className="aero-terms-row">
+              {section.terms.map((item) => (
+                <SpecialTerm key={item.term} meaning={item.meaning} kind="term">
+                  {item.term}
+                </SpecialTerm>
+              ))}
             </div>
-
-            <h1 className="aero-lesson-title">
-              {section.number} · {section.title}
-            </h1>
-            <p className="aero-lesson-sub">{section.englishTitle}</p>
-
-            {section.terms.length > 0 && (
-              <div className="aero-terms-row">
-                {section.terms.map((item) => (
-                  <SpecialTerm key={item.term} meaning={item.meaning} kind="term">
-                    {item.term}
-                  </SpecialTerm>
-                ))}
-              </div>
-            )}
-          </header>
+          )}
 
           {/* Standalone Important Card: Why Learn + Exam Focus */}
           <section className="aero-pedagogy-strip">
