@@ -89,9 +89,14 @@ export interface AeroSection {
   blocks: AeroBlock[];
 }
 
-export type AeroUnitId = "engines" | "ethics";
+export type AeroUnitId = "aerodynamics" | "engines" | "ethics";
 
 export type AeroQuestionType =
+  | "Akış & Bernoulli"
+  | "Aerostatik & Kuvvetler"
+  | "Airfoil & Stall"
+  | "Kanat Konfigürasyonu"
+  | "Kontrol & Helikopter"
   | "İstasyon Profili"
   | "Karşılaştırma & Neden?"
   | "Sayısal & Oran"
@@ -105,7 +110,7 @@ export type AeroQuestionType =
 
 export interface AeroUnit {
   id: AeroUnitId;
-  routeId: "study" | "ethics";
+  routeId: "aerodynamics" | "study" | "ethics";
   number: number;
   title: string;
   englishTitle: string;

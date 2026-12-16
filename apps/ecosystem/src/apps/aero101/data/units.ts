@@ -1,9 +1,14 @@
+import {
+  AERODYNAMICS_META,
+  AERODYNAMICS_QUESTIONS,
+  AERODYNAMICS_SECTIONS
+} from "./aerodynamicsUnit";
 import { ENGINES_META, ENGINES_QUESTIONS, ENGINES_SECTIONS } from "./enginesUnit";
 import { ETHICS_META, ETHICS_QUESTIONS, ETHICS_SECTIONS } from "./ethicsUnit";
-import type { AeroQuestion, AeroSection } from "../types";
+import type { AeroQuestion, AeroSection, AeroUnitId } from "../types";
 
 export interface AeroUnitDefinition {
-  id: "engines" | "ethics";
+  id: AeroUnitId;
   number: number;
   title: string;
   shortTitle: string;
@@ -14,6 +19,16 @@ export interface AeroUnitDefinition {
 }
 
 export const AERO_UNITS: AeroUnitDefinition[] = [
+  {
+    id: "aerodynamics",
+    number: AERODYNAMICS_META.unitNumber,
+    title: `${AERODYNAMICS_META.unitTitle} (Aerodinamik ve Kanatlar)`,
+    shortTitle: "Bölüm 6: Aerodynamics",
+    englishTitle: "Aerodynamics & Wings",
+    description: AERODYNAMICS_META.unitSubtitle,
+    sections: AERODYNAMICS_SECTIONS,
+    questions: AERODYNAMICS_QUESTIONS
+  },
   {
     id: "engines",
     number: ENGINES_META.unitNumber,

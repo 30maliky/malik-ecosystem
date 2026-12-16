@@ -16,11 +16,11 @@ import {
 } from "@malik/ui";
 import { AERO_UNITS, ALL_AERO_QUESTIONS, ALL_AERO_SECTIONS } from "../data/units";
 import { aeroActions, useAeroStore } from "../store";
-import type { AeroQuestion } from "../types";
+import type { AeroQuestion, AeroUnitId } from "../types";
 
 type SectionQuestionRow = {
   id: string;
-  unitId: "engines" | "ethics";
+  unitId: AeroUnitId;
   unitBadge: string;
   orderNum: number;
   title: string;
@@ -32,7 +32,7 @@ type SectionQuestionRow = {
   activeQuestions: AeroQuestion[];
 } & Record<string, unknown>;
 
-type QuestionScope = "all" | "engines" | "ethics" | "wrong";
+type QuestionScope = "all" | AeroUnitId | "wrong";
 
 export function QuestionsPage() {
   const { progress } = useAeroStore();
@@ -73,8 +73,7 @@ export function QuestionsPage() {
     let seq = 0;
     const rows: SectionQuestionRow[] = [];
     for (const unit of AERO_UNITS) {
-      if (scope === "engines" && unit.id !== "engines") continue;
-      if (scope === "ethics" && unit.id !== "ethics") continue;
+      if (scope !== "all" && scope !== "wrong" && unit.id !== scope) continue;
       for (const sec of unit.sections) {
         const qs = unit.questions.filter((q) => q.sectionId === sec.id);
         if (qs.length === 0) continue;
@@ -432,15 +431,17 @@ export function QuestionsPage() {
         searchPlaceholder="Kısım ara..."
         searchFilter={(row, rawQuery) => {
           const needle = rawQuery.toLowerCase();
-          return `${row.title} ${row.subtitle}`.toLowerCase().includes(needle);
+          return `${row.unitBadge} ${row.title} ${row.subtitle}`.toLowerCase().includes(needle);
         }}
         toggle={{
           value: scope,
           onChange: (val) => setScope(val as QuestionScope),
           options: [
             { value: "all", label: `Tümü (${ALL_AERO_SECTIONS.length})` },
-            { value: "engines", label: "Bölüm 7 · Engines" },
-            { value: "ethics", label: "Bölüm 8 · Ethics" },
+            ...AERO_UNITS.map((u) => ({
+              value: u.id,
+              label: `Bölüm ${u.number}`
+            })),
             { value: "wrong", label: `Yanlışlarım (${wrongCount})` }
           ]
         }}

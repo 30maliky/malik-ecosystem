@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { BookOpen, Box, HelpCircle, Home, Scale } from "lucide-react";
+import { BookOpen, Box, HelpCircle, Home, Scale, Wind } from "lucide-react";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
 import { AeroLogo } from "./logo";
 import "./aero101.css";
@@ -42,7 +42,7 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
       {
         id: "questions",
         label: "Soru Atölyesi",
-        description: "Bölüm 7 ve Bölüm 8 sınav odaklı çoktan seçmeli sorular ve adım adım açıklamalar",
+        description: "Bölüm 6, 7 ve 8 sınav odaklı çoktan seçmeli sorular ve adım adım açıklamalar",
         icon: <HelpCircle size={16} strokeWidth={1.7} className="nav-icon" />
       }
     ]
@@ -51,6 +51,12 @@ const NAV_SECTIONS: EcosystemNavSection[] = [
     id: "units",
     label: "ÜNİTELER",
     items: [
+      {
+        id: "unit:aerodynamics",
+        label: "Bölüm 6: Aerodynamics",
+        description: "Atmosfer, Bernoulli, Airfoil, kanat konfigürasyonları, kontrol yüzeyleri ve helikopterler",
+        icon: <Wind size={16} strokeWidth={1.7} className="nav-icon" />
+      },
       {
         id: "unit:engines",
         label: "Bölüm 7: Engines",
@@ -72,7 +78,7 @@ const aero101App: EcosystemAppDefinition = {
   name: "AERO 101",
   subtitle: "Uçak Mühendisliğine Giriş",
   description:
-    "Bölüm 7: Engines (Three.js 3D Motor Laboratuvarı) ve Bölüm 8: Ethics — konu anlatımı ve soru atölyesi",
+    "Bölüm 6: Aerodynamics, Bölüm 7: Engines (3D Motor Laboratuvarı) ve Bölüm 8: Ethics — konu anlatımı ve soru atölyesi",
   order: 3,
   searchPlaceholder: "Motor, ünite veya sayfa ara...",
   icon: <AeroLogo size={18} />,
