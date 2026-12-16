@@ -485,6 +485,39 @@
         "komak",
         "asan"
       ]
+    },
+    {
+      "id": "ders-15",
+      "number": 15,
+      "title": "Bileşik Fiillerin Motoru: کردن (Yapmak) ve گفتن (Söylemek)",
+      "date": "2026-12-16",
+      "relatedLessons": [
+        "ders-12",
+        "ders-13",
+        "ders-14"
+      ],
+      "summary": "Farsçadaki yüzlerce bileşik fiili üreten کردن (kardan = yapmak), günlük sohbetin kalbi گفتن (goftan = söylemek) ve 8 iletişim kelimesi.",
+      "grammarNotes": [
+        {
+          "title": "کردن (kardan — Yapmak): Tek Fiille Yüzlerce Eylem!",
+          "body": "Farsçada çoğu eylem bir isim + کردن (yapmak) şeklinde kurulur: کار کردن (çalışmak), کمک کردن (yardım etmek), صحبت کردن (konuşmak), شروع کردن (başlamak), تمام کردن (bitirmek). Şimdiki zaman kökü کن (kon): کار می‌کنم (kār mikonam = çalışıyorum), کمک می‌کنم (komak mikonam = yardım ediyorum)."
+        },
+        {
+          "title": "گفتن (goftan — Söylemek): Yazıda می‌گویم, Konuşmada می‌گم",
+          "body": "گفتن fiilinin şimdiki zaman kökü گو (gu) olup günlük konuşmada çok kısalır: می‌گویم → می‌گم (migam = söylüyorum), می‌گویی → می‌گی (migi), می‌گوید → می‌گه (mige). Geçmiş zamanı çok düzenlidir: گفتم (goftam = söyledim), گفتی (gofti), گفت (goft)."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "sohbat",
+        "shoru",
+        "tamam",
+        "esm",
+        "telefon",
+        "payam",
+        "dorost",
+        "qalat"
+      ]
     }
   ],
   "letters": [
@@ -2888,6 +2921,140 @@
       ],
       "category": "Sıfat",
       "note": "Konuşma dilinde ا + ن dönüşümüyle آسون (āsun) olur: فارسی آسان است → فارسی آسونه (Farsça kolaydır!)."
+    },
+    {
+      "id": "sohbat",
+      "lessonId": "ders-15",
+      "fa": "صحبت",
+      "translit": "sohbat",
+      "spokenFa": "صحبت",
+      "spokenTranslit": "sohbat",
+      "tr": "Sohbet / Konuşma",
+      "letters": [
+        "ص",
+        "ح",
+        "ب",
+        "ت"
+      ],
+      "category": "İletişim",
+      "note": "صحبت کردن (sohbat kardan) = konuşmak. فارسی صحبت می‌کنم (Farsça konuşuyorum)."
+    },
+    {
+      "id": "shoru",
+      "lessonId": "ders-15",
+      "fa": "شروع",
+      "translit": "şoru'",
+      "spokenFa": "شروع",
+      "spokenTranslit": "şoru",
+      "tr": "Başlangıç",
+      "letters": [
+        "ش",
+        "ر",
+        "و",
+        "ع"
+      ],
+      "category": "Günlük",
+      "note": "شروع کردن (şoru kardan) = başlamak: الان درس را شروع می‌کنیم (Şimdi derse başlıyoruz)."
+    },
+    {
+      "id": "tamam",
+      "lessonId": "ders-15",
+      "fa": "تمام",
+      "translit": "tamām",
+      "spokenFa": "تموم",
+      "spokenTranslit": "tamum",
+      "tr": "Tamam / Bitiş",
+      "letters": [
+        "ت",
+        "م",
+        "ا",
+        "م"
+      ],
+      "category": "Günlük",
+      "note": "Konuşmada تموم (tamum) olur. تمام کردن = bitirmek: کار را تموم کردم (İşi bitirdim)."
+    },
+    {
+      "id": "esm",
+      "lessonId": "ders-15",
+      "fa": "اسم",
+      "translit": "esm",
+      "spokenFa": "اسم",
+      "spokenTranslit": "esm",
+      "tr": "İsim / Ad",
+      "letters": [
+        "ا",
+        "س",
+        "م"
+      ],
+      "category": "İletişim",
+      "note": "اسمِ شما چیست؟ (İsminiz nedir?) — günlük konuşmada اسمت چیه؟ (Esmet çiye? = Adın ne?)."
+    },
+    {
+      "id": "telefon",
+      "lessonId": "ders-15",
+      "fa": "تلفن",
+      "translit": "telefon",
+      "spokenFa": "تلفن",
+      "spokenTranslit": "telefon",
+      "tr": "Telefon",
+      "letters": [
+        "ت",
+        "ل",
+        "ف",
+        "ن"
+      ],
+      "category": "İletişim",
+      "note": "تلفن کردن (telefon kardan) = telefon etmek / aramak: فردا به تو تلفن می‌کنم (Yarın seni arıyorum)."
+    },
+    {
+      "id": "payam",
+      "lessonId": "ders-15",
+      "fa": "پیام",
+      "translit": "payām",
+      "spokenFa": "پیام",
+      "spokenTranslit": "payām",
+      "tr": "Mesaj",
+      "letters": [
+        "پ",
+        "ی",
+        "ا",
+        "م"
+      ],
+      "category": "İletişim",
+      "note": "پ (p) harfiyle başlar. پیامِ تو را خواندم (Mesajını okudum)."
+    },
+    {
+      "id": "dorost",
+      "lessonId": "ders-15",
+      "fa": "درست",
+      "translit": "dorost",
+      "spokenFa": "درست",
+      "spokenTranslit": "dorost",
+      "tr": "Doğru / Düzgün",
+      "letters": [
+        "د",
+        "ر",
+        "س",
+        "ت"
+      ],
+      "category": "Sıfat",
+      "note": "درست است → درسته (doroste = doğrudur). Ayrıca درست کردن (yapmak/hazırlamak): چای درست می‌کنم (Çay demliyorum)."
+    },
+    {
+      "id": "qalat",
+      "lessonId": "ders-15",
+      "fa": "غلط",
+      "translit": "qalat",
+      "spokenFa": "غلط",
+      "spokenTranslit": "qalat",
+      "tr": "Yanlış / Hatalı",
+      "letters": [
+        "غ",
+        "ل",
+        "ط"
+      ],
+      "category": "Sıfat",
+      "note": "Ders 8 (غ) ve Ders 9 (ط) harflerinin harika bir tekrarı! درست (doğru) kelimesinin zıddıdır."
     }
   ],
   "sentences": [
@@ -3421,6 +3588,75 @@
         "من",
         "کمک",
         "کنی"
+      ]
+    },
+    {
+      "id": "s36",
+      "lessonId": "ders-15",
+      "fa": "من فارسی صحبت می‌کنم.",
+      "translit": "Man fārsi sohbat mikonam.",
+      "spokenFa": "من فارسی صحبت می‌کنم.",
+      "spokenTranslit": "Man fārsi sohbat mikonam.",
+      "tr": "Ben Farsça konuşuyorum.",
+      "tokens": [
+        "من",
+        "فارسی",
+        "صحبت",
+        "می‌کنم"
+      ]
+    },
+    {
+      "id": "s37",
+      "lessonId": "ders-15",
+      "fa": "الان کار را شروع می‌کنیم و فردا تمام می‌کنیم.",
+      "translit": "Alān kār rā şoru' mikonim va fardā tamām mikonim.",
+      "spokenFa": "الان کارو شروع می‌کنیم و فردا تموم می‌کنیم.",
+      "spokenTranslit": "Alān kār-o şoru mikonim o fardā tamum mikonim.",
+      "tr": "Şimdi işe başlıyoruz ve yarın bitiriyoruz.",
+      "tokens": [
+        "الان",
+        "کار",
+        "را",
+        "شروع",
+        "می‌کنیم",
+        "فردا",
+        "تمام",
+        "می‌کنیم"
+      ]
+    },
+    {
+      "id": "s38",
+      "lessonId": "ders-15",
+      "fa": "دوستِ من می‌گوید این درست است.",
+      "translit": "Dust-e man miguyad in dorost ast.",
+      "spokenFa": "دوستِ من می‌گه این درسته.",
+      "spokenTranslit": "Dust-e man mige in doroste.",
+      "tr": "Dostum bunun doğru olduğunu söylüyor.",
+      "tokens": [
+        "دوستِ",
+        "من",
+        "می‌گوید",
+        "این",
+        "درست",
+        "است"
+      ]
+    },
+    {
+      "id": "s39",
+      "lessonId": "ders-15",
+      "fa": "دیروز پیامِ تو را خواندم و به تو تلفن کردم.",
+      "translit": "Diruz payām-e to rā xāndam va be to telefon kardam.",
+      "spokenFa": "دیروز پیامِ تو رو خوندم و بهت تلفن کردم.",
+      "spokenTranslit": "Diruz payām-e to-ro xundam o behet telefon kardam.",
+      "tr": "Dün mesajını okudum ve seni aradım.",
+      "tokens": [
+        "دیروز",
+        "پیامِ",
+        "تو",
+        "را",
+        "خواندم",
+        "تلفن",
+        "کردم"
       ]
     }
   ],
@@ -4209,6 +4445,89 @@
             {
               "surface": "کی",
               "wordId": "key"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-11",
+      "lessonId": "ders-15",
+      "title": "Mesaj ve Telefon Planı",
+      "level": "Ders 1–15 Kelimeleri (کردن / گفتن)",
+      "description": "کردن (yapmak), گفتن (söylemek) ve پیام / تلفن / شروع / تمام kalıplarıyla günlük sohbet.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام! پیامِ من را خواندی؟ الان درس را شروع می‌کنیم.",
+          "spokenFa": "سلام! پیامِ منو خوندی؟ الان درسو شروع می‌کنیم.",
+          "translit": "Salām! Payām-e man rā xāndi? Alān dars rā şoru' mikonim.",
+          "tr": "Merhaba! Mesajımı okudun mu? Şimdi derse başlıyoruz.",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "پیامِ",
+              "wordId": "payam"
+            },
+            {
+              "surface": "من",
+              "wordId": "man"
+            },
+            {
+              "surface": "الان",
+              "wordId": "alan"
+            },
+            {
+              "surface": "درس",
+              "wordId": "dars"
+            },
+            {
+              "surface": "شروع",
+              "wordId": "shoru"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "بله، درست است! من کار را تمام کردم و الان به تو تلفن می‌کنم.",
+          "spokenFa": "آره، درسته! من کارو تموم کردم و الان بهت تلفن می‌کنم.",
+          "translit": "Bale, dorost ast! Man kār rā tamām kardam va alān be to telefon mikonam.",
+          "tr": "Evet, doğru! Ben işi bitirdim ve şimdi seni arıyorum.",
+          "wordRefs": [
+            {
+              "surface": "درست",
+              "wordId": "dorost"
+            },
+            {
+              "surface": "است",
+              "wordId": "ast"
+            },
+            {
+              "surface": "من",
+              "wordId": "man"
+            },
+            {
+              "surface": "کار",
+              "wordId": "kar"
+            },
+            {
+              "surface": "تمام",
+              "wordId": "tamam"
+            },
+            {
+              "surface": "الان",
+              "wordId": "alan"
+            },
+            {
+              "surface": "تو",
+              "wordId": "to"
+            },
+            {
+              "surface": "تلفن",
+              "wordId": "telefon"
             }
           ]
         }
@@ -5347,6 +5666,290 @@
               "spokenTranslit": "tunestan",
               "exampleFa": "آن‌ها دیروز توانستند بیایند.",
               "exampleTr": "Onlar dün gelebildiler."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kardan",
+      "lessonId": "ders-15",
+      "infinitiveFa": "کردن",
+      "infinitiveTranslit": "kardan",
+      "meaning": "Yapmak (Bileşik Fiil Motoru)",
+      "presentStem": "کن (kon)",
+      "pastStem": "کرد (kard)",
+      "note": "Farsçanın en üretken fiilidir: کار کردن (çalışmak), کمک کردن (yardım etmek), صحبت کردن (konuşmak), شروع کردن (başlamak).",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Yapıyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌کنم",
+              "translit": "mikonam",
+              "spokenFa": "می‌کنم",
+              "spokenTranslit": "mikonam",
+              "exampleFa": "من کار می‌کنم.",
+              "exampleTr": "Ben çalışıyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌کنی",
+              "translit": "mikoni",
+              "spokenFa": "می‌کنی",
+              "spokenTranslit": "mikoni",
+              "exampleFa": "تو فارسی صحبت می‌کنی؟",
+              "exampleTr": "Sen Farsça konuşuyor musun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌کند",
+              "translit": "mikonad",
+              "spokenFa": "می‌کنه",
+              "spokenTranslit": "mikone",
+              "exampleFa": "او به ما کمک می‌کند.",
+              "exampleTr": "O bize yardım ediyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌کنیم",
+              "translit": "mikonim",
+              "spokenFa": "می‌کنیم",
+              "spokenTranslit": "mikonim",
+              "exampleFa": "ما درس را شروع می‌کنیم.",
+              "exampleTr": "Biz derse başlıyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌کنید",
+              "translit": "mikonid",
+              "spokenFa": "می‌کنین",
+              "spokenTranslit": "mikonin",
+              "exampleFa": "شما چه کار می‌کنید؟",
+              "exampleTr": "Siz ne yapıyorsunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌کنند",
+              "translit": "mikonand",
+              "spokenFa": "می‌کنن",
+              "spokenTranslit": "mikonan",
+              "exampleFa": "آن‌ها کار را تمام می‌کنند.",
+              "exampleTr": "Onlar işi bitiriyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Yaptı)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "کردم",
+              "translit": "kardam",
+              "spokenFa": "کردم",
+              "spokenTranslit": "kardam",
+              "exampleFa": "کار را تمام کردم.",
+              "exampleTr": "İşi bitirdim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "کردی",
+              "translit": "kardi",
+              "spokenFa": "کردی",
+              "spokenTranslit": "kardi",
+              "exampleFa": "به من تلفن کردی؟",
+              "exampleTr": "Beni aradın mı?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "کرد",
+              "translit": "kard",
+              "spokenFa": "کرد",
+              "spokenTranslit": "kard",
+              "exampleFa": "او خیلی کمک کرد.",
+              "exampleTr": "O çok yardım etti."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "کردیم",
+              "translit": "kardim",
+              "spokenFa": "کردیم",
+              "spokenTranslit": "kardim",
+              "exampleFa": "با هم صحبت کردیم.",
+              "exampleTr": "Birlikte sohbet ettik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "کردید",
+              "translit": "kardid",
+              "spokenFa": "کردین",
+              "spokenTranslit": "kardin",
+              "exampleFa": "شما چای درست کردید.",
+              "exampleTr": "Siz çay hazırladınız."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "کردند",
+              "translit": "kardand",
+              "spokenFa": "کردن",
+              "spokenTranslit": "kardan",
+              "exampleFa": "آن‌ها دیروز کار کردند.",
+              "exampleTr": "Onlar dün çalıştılar."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "goftan",
+      "lessonId": "ders-15",
+      "infinitiveFa": "گفتن",
+      "infinitiveTranslit": "goftan",
+      "meaning": "Söylemek / Demek",
+      "presentStem": "گو (gu) · konuşmada گ (g)",
+      "pastStem": "گفت (goft)",
+      "note": "Günlük konuşmada می‌گویم → می‌گم (migam), می‌گوید → می‌گه (mige) şeklinde kısalır.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Söylüyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌گویم",
+              "translit": "miguyam",
+              "spokenFa": "می‌گم",
+              "spokenTranslit": "migam",
+              "exampleFa": "من درست می‌گویم.",
+              "exampleTr": "Ben doğru söylüyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌گویی",
+              "translit": "miguyi",
+              "spokenFa": "می‌گی",
+              "spokenTranslit": "migi",
+              "exampleFa": "تو چه می‌گویی؟",
+              "exampleTr": "Sen ne diyorsun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌گوید",
+              "translit": "miguyad",
+              "spokenFa": "می‌گه",
+              "spokenTranslit": "mige",
+              "exampleFa": "او می‌گوید فردا می‌آید.",
+              "exampleTr": "O yarın geleceğini söylüyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌گوییم",
+              "translit": "miguyim",
+              "spokenFa": "می‌گیم",
+              "spokenTranslit": "migim",
+              "exampleFa": "ما سلام می‌گوییم.",
+              "exampleTr": "Biz selam söylüyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌گویید",
+              "translit": "miguyid",
+              "spokenFa": "می‌گین",
+              "spokenTranslit": "migin",
+              "exampleFa": "شما درست می‌گویید.",
+              "exampleTr": "Siz doğru söylüyorsunuz."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌گویند",
+              "translit": "miguyand",
+              "spokenFa": "می‌گن",
+              "spokenTranslit": "migan",
+              "exampleFa": "آن‌ها می‌گویند فارسی آسان است.",
+              "exampleTr": "Onlar Farsçanın kolay olduğunu söylüyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Söyledi)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "گفتم",
+              "translit": "goftam",
+              "spokenFa": "گفتم",
+              "spokenTranslit": "goftam",
+              "exampleFa": "به او گفتم.",
+              "exampleTr": "Ona söyledim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "گفتی",
+              "translit": "gofti",
+              "spokenFa": "گفتی",
+              "spokenTranslit": "gofti",
+              "exampleFa": "تو خیلی خوب گفتی.",
+              "exampleTr": "Sen çok güzel söyledin."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "گفت",
+              "translit": "goft",
+              "spokenFa": "گفت",
+              "spokenTranslit": "goft",
+              "exampleFa": "دوستِ من گفت فردا می‌رویم.",
+              "exampleTr": "Dostum yarın gideceğimizi söyledi."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "گفتیم",
+              "translit": "goftim",
+              "spokenFa": "گفتیم",
+              "spokenTranslit": "goftim",
+              "exampleFa": "ما درست گفتیم.",
+              "exampleTr": "Biz doğru söyledik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "گفتید",
+              "translit": "goftid",
+              "spokenFa": "گفتین",
+              "spokenTranslit": "goftin",
+              "exampleFa": "شما چه گفتید؟",
+              "exampleTr": "Siz ne dediniz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "گفتند",
+              "translit": "goftand",
+              "spokenFa": "گفتن",
+              "spokenTranslit": "goftan",
+              "exampleFa": "آن‌ها سلام گفتند.",
+              "exampleTr": "Onlar selam söylediler."
             }
           ]
         }
