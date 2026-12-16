@@ -389,6 +389,102 @@
         "pul",
         "soal"
       ]
+    },
+    {
+      "id": "ders-12",
+      "number": 12,
+      "title": "Şimdiki Zamanın Anahtarı: می‌ (mi-) + رفتن ve آمدن",
+      "date": "2026-12-16",
+      "relatedLessons": [
+        "ders-10",
+        "ders-11"
+      ],
+      "summary": "Farsçada şimdiki/geniş zaman kurma (می‌ + kök + kişi eki), yönelme edatları (به / از), رفتن (gitmek), آمدن (gelmek) ve 8 yer/zaman kelimesi.",
+      "grammarNotes": [
+        {
+          "title": "Şimdiki Zaman Formülü: می‌ + Geniş Zaman Kökü + Kişi Eki",
+          "body": "Farsçada fiillerin çoğu şimdiki ve geniş zamanda aynı kalıpla çekilir: می‌ (mi-) + kök + kişi eki (-am, -i, -ad, -im, -id, -and). Örnek: رفتن (gitmek, kök رو) → می‌روم (mi-ravam, konuşmada می‌رم miram = gidiyorum). آمدن (gelmek, kök آ) → می‌آیم (mi-āyam, konuşmada میام miyām = geliyorum)."
+        },
+        {
+          "title": "Yönelme ve Ayrılma: به (-e/-a) ve از (-den/-dan)",
+          "body": "Bir yere giderken به (be), bir yerden gelirken از (az) edatı kullanılır: به دانشگاه می‌روم (Üniversiteye gidiyorum), از خانه می‌آیم (Evden geliyorum). Günlük konuşmada به çoğu zaman yutulur: می‌رم دانشگاه (miram dāneşgāh)."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "daneshgah",
+        "madrese",
+        "kar",
+        "bazar",
+        "emruz",
+        "farda",
+        "diruz",
+        "havapeyma"
+      ]
+    },
+    {
+      "id": "ders-13",
+      "number": 13,
+      "title": "Belirtme Eki (را) ve Günlük Eylemler: خوردن ve خواندن",
+      "date": "2026-12-16",
+      "relatedLessons": [
+        "ders-11",
+        "ders-12"
+      ],
+      "summary": "Belirli nesneleri işaretleyen را (konuşmada -ro/-o) eki, hem yemek hem içmek anlamına gelen خوردن, okumak/ders çalışmak anlamına gelen خواندن ve 8 günlük kelime.",
+      "grammarNotes": [
+        {
+          "title": "Belirtme Eki را (-i / -ı / -u / -ü): Yazıda را, Konuşmada ـرو / ـو",
+          "body": "Farsçada belirli bir nesneyi göstermek için nesnenin hemen arkasına را (rā) gelir: این کتاب را می‌خوانم (Bu kitabı okuyorum). Günlük konuşmada sessizden sonra -o, sesliden sonra -ro olur: این کتابو می‌خونم (in ketāb-o mixunam), غذا رو می‌خورم (qazā-ro mixoram)."
+        },
+        {
+          "title": "خوردن (Hem Yemek Hem İçmek) ve خواندن (Okumak / Çalışmak)",
+          "body": "Farsçada yemek de içmek de günlük dilde خوردن (xordan) ile söylenir: چای می‌خورم (Çay içiyorum), غذا می‌خورم (Yemek yiyorum). خواندن (xāndan) ise hem okumak hem ders çalışmak demektir: درس می‌خوانم → درس می‌خونم (Ders çalışıyorum)."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "dars",
+        "sobhane",
+        "nahar",
+        "sam",
+        "shirin",
+        "resturan",
+        "kafe",
+        "ruzname"
+      ]
+    },
+    {
+      "id": "ders-14",
+      "number": 14,
+      "title": "İstek, Yetenek ve Sorular: خواستن ve توانستن",
+      "date": "2026-12-16",
+      "relatedLessons": [
+        "ders-12",
+        "ders-13"
+      ],
+      "summary": "خواستن (istemek) ve توانستن (yapabilmek) ile iki fiilli cümle kurma (بـ istek kipi), temel soru kelimeleri (کجا، کی، چرا، چطور) ve 8 yüksek frekanslı kelime.",
+      "grammarNotes": [
+        {
+          "title": "İki Fiilli Cümle: می‌خواهم / می‌توانم + بـ (be-) İstek Kipi",
+          "body": "Farsçada 'gitmek istiyorum' veya 'okuyabiliyorum' derken ikinci fiil mastar değil, بـ (be-) ile çekimli istek kipi olur: می‌خواهم بروم (konuşmada می‌خوام برم = mixām beram = gitmek istiyorum), می‌توانم فارسی بخوانم (می‌تونم فارسی بخونم = mitunam fārsi bexunam = Farsça okuyabiliyorum)."
+        },
+        {
+          "title": "4 Temel Soru Kelimesi: کجا، کی، چرا، چطور",
+          "body": "Farsçada soru kelimesi genellikle cümlenin fiilden hemen önceki yerine konur: کجا می‌روی؟ (Kocā miravi? / Kocā miri? = Nereye gidiyorsun?), کی می‌آیی؟ (Key miyāi? = Ne zaman geliyorsun?), چرا؟ (Çerā? = Neden?), چطوری؟ (Çetori? = Nasılsın?)."
+        }
+      ],
+      "letterIds": [],
+      "wordIds": [
+        "koja",
+        "key",
+        "cera",
+        "cetor",
+        "hamise",
+        "alan",
+        "komak",
+        "asan"
+      ]
     }
   ],
   "letters": [
@@ -2371,6 +2467,427 @@
       ],
       "category": "Günlük",
       "note": "Türkçedeki 'sual' kelimesidir. یک سؤال دارم (yek soāl dāram / ye soāl dāram = bir sorum var) en sık kullanılan kalıplardandır."
+    },
+    {
+      "id": "daneshgah",
+      "lessonId": "ders-12",
+      "fa": "دانشگاه",
+      "translit": "dāneşgāh",
+      "spokenFa": "دانشگاه",
+      "spokenTranslit": "dāneşgāh",
+      "tr": "Üniversite",
+      "letters": [
+        "د",
+        "ا",
+        "ن",
+        "ش",
+        "گ",
+        "ا",
+        "ه"
+      ],
+      "category": "Yer",
+      "note": "دانش (bilgi) + گاه (yer) = 'bilgi yeri' yani üniversite. گ (g) harfine dikkat!"
+    },
+    {
+      "id": "madrese",
+      "lessonId": "ders-12",
+      "fa": "مدرسه",
+      "translit": "madrese",
+      "spokenFa": "مدرسه",
+      "spokenTranslit": "madrese",
+      "tr": "Okul",
+      "letters": [
+        "م",
+        "د",
+        "ر",
+        "س",
+        "ه"
+      ],
+      "category": "Yer",
+      "note": "Türkçedeki 'medrese' ile aynı köktendir; Farsçada modern 'okul' anlamında kullanılır."
+    },
+    {
+      "id": "kar",
+      "lessonId": "ders-12",
+      "fa": "کار",
+      "translit": "kār",
+      "spokenFa": "کار",
+      "spokenTranslit": "kār",
+      "tr": "İş",
+      "letters": [
+        "ک",
+        "ا",
+        "ر"
+      ],
+      "category": "Günlük",
+      "note": "Çok sık kullanılır: سرِ کار می‌رم (İşe gidiyorum), کار دارم (İşim var)."
+    },
+    {
+      "id": "bazar",
+      "lessonId": "ders-12",
+      "fa": "بازار",
+      "translit": "bāzār",
+      "spokenFa": "بازار",
+      "spokenTranslit": "bāzār",
+      "tr": "Çarşı / Pazar",
+      "letters": [
+        "ب",
+        "ا",
+        "ز",
+        "ا",
+        "ر"
+      ],
+      "category": "Yer",
+      "note": "Türkçeye ve dünyaya (bazaar) Farsçadan geçmiş en meşhur kelimelerdendir."
+    },
+    {
+      "id": "emruz",
+      "lessonId": "ders-12",
+      "fa": "امروز",
+      "translit": "emruz",
+      "spokenFa": "امروز",
+      "spokenTranslit": "emruz",
+      "tr": "Bugün",
+      "letters": [
+        "ا",
+        "م",
+        "ر",
+        "و",
+        "ز"
+      ],
+      "category": "Zaman",
+      "note": "ام (bu) + روز (gün) = bugün. و harfi burada uzun 'u' sesi verir."
+    },
+    {
+      "id": "farda",
+      "lessonId": "ders-12",
+      "fa": "فردا",
+      "translit": "fardā",
+      "spokenFa": "فردا",
+      "spokenTranslit": "fardā",
+      "tr": "Yarın",
+      "letters": [
+        "ف",
+        "ر",
+        "د",
+        "ا"
+      ],
+      "category": "Zaman",
+      "note": "Farsçada gelecek planlar için şimdiki zamanla birlikte sık kullanılır: فردا می‌رم دانشگاه (Yarın üniversiteye gidiyorum)."
+    },
+    {
+      "id": "diruz",
+      "lessonId": "ders-12",
+      "fa": "دیروز",
+      "translit": "diruz",
+      "spokenFa": "دیروز",
+      "spokenTranslit": "diruz",
+      "tr": "Dün",
+      "letters": [
+        "د",
+        "ی",
+        "ر",
+        "و",
+        "ز"
+      ],
+      "category": "Zaman",
+      "note": "ی uzun 'i', و uzun 'u' sesi verir. Geçmiş zaman cümlelerinin vazgeçilmez zaman zarfıdır."
+    },
+    {
+      "id": "havapeyma",
+      "lessonId": "ders-12",
+      "fa": "هواپیما",
+      "translit": "havāpeymā",
+      "spokenFa": "هواپیما",
+      "spokenTranslit": "havāpeymā",
+      "tr": "Uçak",
+      "letters": [
+        "ه",
+        "و",
+        "ا",
+        "پ",
+        "ی",
+        "م",
+        "ا"
+      ],
+      "category": "Ulaşım",
+      "note": "هوا (hava) + پیما (ölçen/aşan) = havayı aşan, yani uçak!"
+    },
+    {
+      "id": "dars",
+      "lessonId": "ders-13",
+      "fa": "درس",
+      "translit": "dars",
+      "spokenFa": "درس",
+      "spokenTranslit": "dars",
+      "tr": "Ders",
+      "letters": [
+        "د",
+        "ر",
+        "س"
+      ],
+      "category": "Eğitim",
+      "note": "Türkçeyle birebir aynı. درس می‌خوانم (dars mixānam / mixunam) = ders çalışıyorum."
+    },
+    {
+      "id": "sobhane",
+      "lessonId": "ders-13",
+      "fa": "صبحانه",
+      "translit": "sobhāne",
+      "spokenFa": "صبحونه",
+      "spokenTranslit": "sobhune",
+      "tr": "Kahvaltı",
+      "letters": [
+        "ص",
+        "ب",
+        "ح",
+        "ا",
+        "ن",
+        "ه"
+      ],
+      "category": "Yiyecek",
+      "note": "Ders 8'deki صبح (sabah) kelimesinden türetilmiştir. Konuşmada ا + ن birleşimi -un olur (sobhune)."
+    },
+    {
+      "id": "nahar",
+      "lessonId": "ders-13",
+      "fa": "ناهار",
+      "translit": "nāhār",
+      "spokenFa": "ناهار",
+      "spokenTranslit": "nāhār",
+      "tr": "Öğle Yemeği",
+      "letters": [
+        "ن",
+        "ا",
+        "ه",
+        "ا",
+        "ر"
+      ],
+      "category": "Yiyecek",
+      "note": "Öğle yemeği: ناهار می‌خوریم (Öğle yemeği yiyoruz)."
+    },
+    {
+      "id": "sam",
+      "lessonId": "ders-13",
+      "fa": "شام",
+      "translit": "şām",
+      "spokenFa": "شام",
+      "spokenTranslit": "şām",
+      "tr": "Akşam Yemeği",
+      "letters": [
+        "ش",
+        "ا",
+        "م"
+      ],
+      "category": "Yiyecek",
+      "note": "Kısa ve net: شام چی می‌خوریم؟ (Akşam yemeğinde ne yiyoruz?)."
+    },
+    {
+      "id": "shirin",
+      "lessonId": "ders-13",
+      "fa": "شیرین",
+      "translit": "şirin",
+      "spokenFa": "شیرین",
+      "spokenTranslit": "şirin",
+      "tr": "Tatlı / Şirin",
+      "letters": [
+        "ش",
+        "ی",
+        "ر",
+        "ی",
+        "ن"
+      ],
+      "category": "Sıfat",
+      "note": "Türkçedeki 'şirin' kelimesi Farsçadan gelir; Farsçada özellikle tat olarak 'tatlı' (چایِ شیرین = tatlı çay) demektir."
+    },
+    {
+      "id": "resturan",
+      "lessonId": "ders-13",
+      "fa": "رستوران",
+      "translit": "resturān",
+      "spokenFa": "رستوران",
+      "spokenTranslit": "resturān",
+      "tr": "Restoran",
+      "letters": [
+        "ر",
+        "س",
+        "ت",
+        "و",
+        "ر",
+        "ا",
+        "ن"
+      ],
+      "category": "Yer",
+      "note": "Günlük hayatta çok sık kullanılır: به رستوران می‌رویم (Restorana gidiyoruz)."
+    },
+    {
+      "id": "kafe",
+      "lessonId": "ders-13",
+      "fa": "کافه",
+      "translit": "kāfe",
+      "spokenFa": "کافه",
+      "spokenTranslit": "kāfe",
+      "tr": "Kafe",
+      "letters": [
+        "ک",
+        "ا",
+        "ف",
+        "ه"
+      ],
+      "category": "Yer",
+      "note": "Sondaki ه yine -e sesi verir: در کافه قهوه می‌خورم (Kafede kahve içiyorum)."
+    },
+    {
+      "id": "ruzname",
+      "lessonId": "ders-13",
+      "fa": "روزنامه",
+      "translit": "ruznāme",
+      "spokenFa": "روزنامه",
+      "spokenTranslit": "ruznāme",
+      "tr": "Gazete",
+      "letters": [
+        "ر",
+        "و",
+        "ز",
+        "ن",
+        "ا",
+        "م",
+        "ه"
+      ],
+      "category": "Eşya",
+      "note": "روز (gün) + نامه (mektup/yazı, Ders 6) = günlük yazı, yani gazete!"
+    },
+    {
+      "id": "koja",
+      "lessonId": "ders-14",
+      "fa": "کجا",
+      "translit": "kocā",
+      "spokenFa": "کجا",
+      "spokenTranslit": "kocā",
+      "tr": "Nerede / Nereye",
+      "letters": [
+        "ک",
+        "ج",
+        "ا"
+      ],
+      "category": "Soru",
+      "note": "En sık kullanılan soru kelimesidir: کجا می‌ری؟ (Nereye gidiyorsun?), کجا هستی؟ (Neredesin?)."
+    },
+    {
+      "id": "key",
+      "lessonId": "ders-14",
+      "fa": "کی",
+      "translit": "key",
+      "spokenFa": "کی",
+      "spokenTranslit": "key",
+      "tr": "Ne Zaman",
+      "letters": [
+        "ک",
+        "ی"
+      ],
+      "category": "Soru",
+      "note": "Dikkat: کی 'key' okunursa 'ne zaman', 'ki' okunursa 'kim' anlamına gelir (bağlamdan hemen anlaşılır)."
+    },
+    {
+      "id": "cera",
+      "lessonId": "ders-14",
+      "fa": "چرا",
+      "translit": "çerā",
+      "spokenFa": "چرا",
+      "spokenTranslit": "çerā",
+      "tr": "Neden / Niçin",
+      "letters": [
+        "چ",
+        "ر",
+        "ا"
+      ],
+      "category": "Soru",
+      "note": "چ (ç) harfiyle başlar: چرا نمی‌آیی؟ (Neden gelmiyorsun?)."
+    },
+    {
+      "id": "cetor",
+      "lessonId": "ders-14",
+      "fa": "چطور",
+      "translit": "çetor",
+      "spokenFa": "چطور",
+      "spokenTranslit": "çetor",
+      "tr": "Nasıl",
+      "letters": [
+        "چ",
+        "ط",
+        "و",
+        "ر"
+      ],
+      "category": "Soru",
+      "note": "Ders 9'daki ط harfiyle yazılır. چطوری؟ (Çetori? = Nasılsın?) günlük selamlaşmanın kalbidir."
+    },
+    {
+      "id": "hamise",
+      "lessonId": "ders-14",
+      "fa": "همیشه",
+      "translit": "hamişe",
+      "spokenFa": "همیشه",
+      "spokenTranslit": "hamişe",
+      "tr": "Her Zaman",
+      "letters": [
+        "ه",
+        "م",
+        "ی",
+        "ش",
+        "ه"
+      ],
+      "category": "Zaman",
+      "note": "Başta ه (h) sesi verirken sonda ه (-e) sesi verir! İki görevini tek kelimede gör."
+    },
+    {
+      "id": "alan",
+      "lessonId": "ders-14",
+      "fa": "الان",
+      "translit": "alān",
+      "spokenFa": "الان",
+      "spokenTranslit": "alān",
+      "tr": "Şimdi",
+      "letters": [
+        "ا",
+        "ل",
+        "ا",
+        "ن"
+      ],
+      "category": "Zaman",
+      "note": "Günlük konuşmada 'şu an / şimdi' demenin en yaygın yolu: الان می‌آم (Şimdi geliyorum)."
+    },
+    {
+      "id": "komak",
+      "lessonId": "ders-14",
+      "fa": "کمک",
+      "translit": "komak",
+      "spokenFa": "کمک",
+      "spokenTranslit": "komak",
+      "tr": "Yardım",
+      "letters": [
+        "ک",
+        "م",
+        "ک"
+      ],
+      "category": "Günlük",
+      "note": "می‌توانی کمک کنی؟ (Yardım edebilir misin?) kalıbıyla hayat kurtarır."
+    },
+    {
+      "id": "asan",
+      "lessonId": "ders-14",
+      "fa": "آسان",
+      "translit": "āsān",
+      "spokenFa": "آسون",
+      "spokenTranslit": "āsun",
+      "tr": "Kolay",
+      "letters": [
+        "آ",
+        "س",
+        "ا",
+        "ن"
+      ],
+      "category": "Sıfat",
+      "note": "Konuşma dilinde ا + ن dönüşümüyle آسون (āsun) olur: فارسی آسان است → فارسی آسونه (Farsça kolaydır!)."
     }
   ],
   "sentences": [
@@ -2714,6 +3231,196 @@
         "یک",
         "سؤال",
         "دارم"
+      ]
+    },
+    {
+      "id": "s24",
+      "lessonId": "ders-12",
+      "fa": "من امروز به دانشگاه می‌روم.",
+      "translit": "Man emruz be dāneşgāh miravam.",
+      "spokenFa": "من امروز می‌رم دانشگاه.",
+      "spokenTranslit": "Man emruz miram dāneşgāh.",
+      "tr": "Ben bugün üniversiteye gidiyorum.",
+      "tokens": [
+        "من",
+        "امروز",
+        "به",
+        "دانشگاه",
+        "می‌روم"
+      ]
+    },
+    {
+      "id": "s25",
+      "lessonId": "ders-12",
+      "fa": "دوستِ من فردا از ایران می‌آید.",
+      "translit": "Dust-e man fardā az Irān miyāyad.",
+      "spokenFa": "دوستِ من فردا از ایران میاد.",
+      "spokenTranslit": "Dust-e man fardā az Irān miyād.",
+      "tr": "Dostum yarın İran'dan geliyor.",
+      "tokens": [
+        "دوستِ",
+        "من",
+        "فردا",
+        "از",
+        "ایران",
+        "می‌آید"
+      ]
+    },
+    {
+      "id": "s26",
+      "lessonId": "ders-12",
+      "fa": "دیروز به بازار رفتیم.",
+      "translit": "Diruz be bāzār raftim.",
+      "spokenFa": "دیروز رفتیم بازار.",
+      "spokenTranslit": "Diruz raftim bāzār.",
+      "tr": "Dün çarşıya gittik.",
+      "tokens": [
+        "دیروز",
+        "به",
+        "بازار",
+        "رفتیم"
+      ]
+    },
+    {
+      "id": "s27",
+      "lessonId": "ders-12",
+      "fa": "هواپیما امروز می‌آید.",
+      "translit": "Havāpeymā emruz miyāyad.",
+      "spokenFa": "هواپیما امروز میاد.",
+      "spokenTranslit": "Havāpeymā emruz miyād.",
+      "tr": "Uçak bugün geliyor.",
+      "tokens": [
+        "هواپیما",
+        "امروز",
+        "می‌آید"
+      ]
+    },
+    {
+      "id": "s28",
+      "lessonId": "ders-13",
+      "fa": "من هر صبح صبحانه می‌خورم.",
+      "translit": "Man har sobh sobhāne mixoram.",
+      "spokenFa": "من هر صبح صبحونه می‌خورم.",
+      "spokenTranslit": "Man har sobh sobhune mixoram.",
+      "tr": "Ben her sabah kahvaltı yaparım.",
+      "tokens": [
+        "من",
+        "صبح",
+        "صبحانه",
+        "می‌خورم"
+      ]
+    },
+    {
+      "id": "s29",
+      "lessonId": "ders-13",
+      "fa": "این کتابِ فارسی را می‌خوانم.",
+      "translit": "In ketāb-e fārsi rā mixānam.",
+      "spokenFa": "این کتابِ فارسی رو می‌خونم.",
+      "spokenTranslit": "In ketāb-e fārsi-ro mixunam.",
+      "tr": "Bu Farsça kitabı okuyorum.",
+      "tokens": [
+        "این",
+        "کتابِ",
+        "فارسی",
+        "را",
+        "می‌خوانم"
+      ]
+    },
+    {
+      "id": "s30",
+      "lessonId": "ders-13",
+      "fa": "ما در رستوران ناهار می‌خوریم.",
+      "translit": "Mā dar resturān nāhār mixorim.",
+      "spokenFa": "ما تو رستوران ناهار می‌خوریم.",
+      "spokenTranslit": "Mā tu resturān nāhār mixorim.",
+      "tr": "Biz restoranda öğle yemeği yiyoruz.",
+      "tokens": [
+        "ما",
+        "در",
+        "رستوران",
+        "ناهار",
+        "می‌خوریم"
+      ]
+    },
+    {
+      "id": "s31",
+      "lessonId": "ders-13",
+      "fa": "در کافه چایِ شیرین می‌خورم و روزنامه می‌خوانم.",
+      "translit": "Dar kāfe çāy-e şirin mixoram va ruznāme mixānam.",
+      "spokenFa": "تو کافه چایِ شیرین می‌خورم و روزنامه می‌خونم.",
+      "spokenTranslit": "Tu kāfe çāy-e şirin mixoram o ruznāme mixunam.",
+      "tr": "Kafede tatlı çay içiyorum ve gazete okuyorum.",
+      "tokens": [
+        "در",
+        "کافه",
+        "چایِ",
+        "شیرین",
+        "می‌خورم",
+        "روزنامه",
+        "می‌خوانم"
+      ]
+    },
+    {
+      "id": "s32",
+      "lessonId": "ders-14",
+      "fa": "الان کجا می‌خواهی بروی؟",
+      "translit": "Alān kocā mixāhi beravi?",
+      "spokenFa": "الان کجا می‌خوای بری؟",
+      "spokenTranslit": "Alān kocā mixāy beri?",
+      "tr": "Şimdi nereye gitmek istiyorsun?",
+      "tokens": [
+        "الان",
+        "کجا",
+        "می‌خواهی",
+        "بروی"
+      ]
+    },
+    {
+      "id": "s33",
+      "lessonId": "ders-14",
+      "fa": "من می‌توانم فارسی بخوانم.",
+      "translit": "Man mitavānam fārsi bexānam.",
+      "spokenFa": "من می‌تونم فارسی بخونم.",
+      "spokenTranslit": "Man mitunam fārsi bexunam.",
+      "tr": "Ben Farsça okuyabiliyorum.",
+      "tokens": [
+        "من",
+        "می‌توانم",
+        "فارسی",
+        "بخوانم"
+      ]
+    },
+    {
+      "id": "s34",
+      "lessonId": "ders-14",
+      "fa": "چرا همیشه درس می‌خوانی؟ چون آسان است!",
+      "translit": "Çerā hamişe dars mixāni? Çon āsān ast!",
+      "spokenFa": "چرا همیشه درس می‌خونی؟ چون آسونه!",
+      "spokenTranslit": "Çerā hamişe dars mixuni? Çon āsune!",
+      "tr": "Neden her zaman ders çalışıyorsun? Çünkü kolay!",
+      "tokens": [
+        "چرا",
+        "همیشه",
+        "درس",
+        "می‌خوانی",
+        "آسان",
+        "است"
+      ]
+    },
+    {
+      "id": "s35",
+      "lessonId": "ders-14",
+      "fa": "می‌توانی به من کمک کنی؟",
+      "translit": "Mitavāni be man komak koni?",
+      "spokenFa": "می‌تونی به من کمک کنی؟",
+      "spokenTranslit": "Mituni be man komak koni?",
+      "tr": "Bana yardım edebilir misin?",
+      "tokens": [
+        "می‌توانی",
+        "به",
+        "من",
+        "کمک",
+        "کنی"
       ]
     }
   ],
@@ -3333,6 +4040,179 @@
           ]
         }
       ]
+    },
+    {
+      "id": "dlg-8",
+      "lessonId": "ders-12",
+      "title": "Üniversiteye Gidiyorum",
+      "level": "Ders 1–12 Kelimeleri (رفتن / آمدن)",
+      "description": "می‌ şimdiki zaman öneki, رفتن/آمدن fiilleri ve امروز/فردا zaman zarflarıyla günlük sohbet.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام! امروز به دانشگاه می‌روی؟",
+          "spokenFa": "سلام! امروز می‌ری دانشگاه؟",
+          "translit": "Salām! Emruz be dāneşgāh miravi?",
+          "tr": "Merhaba! Bugün üniversiteye gidiyor musun?",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "امروز",
+              "wordId": "emruz"
+            },
+            {
+              "surface": "دانشگاه",
+              "wordId": "daneshgah"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "بله، الان از خانه می‌آیم و به دانشگاه می‌روم. فردا به بازار می‌رویم؟",
+          "spokenFa": "آره، الان از خونه میام و می‌رم دانشگاه. فردا می‌ریم بازار؟",
+          "translit": "Bale, alān az xāne miyāyam va be dāneşgāh miravam. Fardā be bāzār miravim?",
+          "tr": "Evet, şimdi evden geliyorum ve üniversiteye gidiyorum. Yarın çarşıya gidelim mi?",
+          "wordRefs": [
+            {
+              "surface": "الان",
+              "wordId": "alan"
+            },
+            {
+              "surface": "خانه",
+              "wordId": "xane"
+            },
+            {
+              "surface": "دانشگاه",
+              "wordId": "daneshgah"
+            },
+            {
+              "surface": "فردا",
+              "wordId": "farda"
+            },
+            {
+              "surface": "بازار",
+              "wordId": "bazar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-9",
+      "lessonId": "ders-13",
+      "title": "Kafede Kahve ve Ders",
+      "level": "Ders 1–13 Kelimeleri (خوردن / خواندن)",
+      "description": "Belirtme eki را (-ro/-o), خوردن ve خواندن fiilleriyle kafe sohbeti.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "در کافه هستی؟ چایِ شیرین می‌خوری یا قهوه؟",
+          "spokenFa": "تو کافه هستی؟ چایِ شیرین می‌خوری یا قهوه؟",
+          "translit": "Dar kāfe hasti? Çāy-e şirin mixori yā qahve?",
+          "tr": "Kafede misin? Tatlı çay mı içiyorsun yoksa kahve mi?",
+          "wordRefs": [
+            {
+              "surface": "کافه",
+              "wordId": "kafe"
+            },
+            {
+              "surface": "چایِ",
+              "wordId": "cay"
+            },
+            {
+              "surface": "شیرین",
+              "wordId": "shirin"
+            },
+            {
+              "surface": "قهوه",
+              "wordId": "qahve"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "قهوه می‌خورم و درسِ فارسی را می‌خوانم. ناهار در رستوران می‌خوریم!",
+          "spokenFa": "قهوه می‌خورم و درسِ فارسی رو می‌خونم. ناهار تو رستوران می‌خوریم!",
+          "translit": "Qahve mixoram va dars-e fārsi rā mixānam. Nāhār dar resturān mixorim!",
+          "tr": "Kahve içiyorum ve Farsça dersini çalışıyorum. Öğle yemeğini restoranda yiyoruz!",
+          "wordRefs": [
+            {
+              "surface": "قهوه",
+              "wordId": "qahve"
+            },
+            {
+              "surface": "درسِ",
+              "wordId": "dars"
+            },
+            {
+              "surface": "فارسی",
+              "wordId": "farsi"
+            },
+            {
+              "surface": "ناهار",
+              "wordId": "nahar"
+            },
+            {
+              "surface": "رستوران",
+              "wordId": "resturan"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-10",
+      "lessonId": "ders-14",
+      "title": "Yarın Nereye Gidelim?",
+      "level": "Ders 1–14 Kelimeleri (خواستن / توانستن)",
+      "description": "خواستن (istemek), توانستن (yapabilmek) ve soru kelimeleriyle (کجا، کی، چطور) doğal sohbet.",
+      "lines": [
+        {
+          "speaker": "A",
+          "fa": "سلام! چطوری؟ فردا کجا می‌خواهی بروی؟",
+          "spokenFa": "سلام! چطوری؟ فردا کجا می‌خوای بری؟",
+          "translit": "Salām! Çetori? Fardā kocā mixāhi beravi?",
+          "tr": "Merhaba! Nasılsın? Yarın nereye gitmek istiyorsun?",
+          "wordRefs": [
+            {
+              "surface": "سلام",
+              "wordId": "salam"
+            },
+            {
+              "surface": "فردا",
+              "wordId": "farda"
+            },
+            {
+              "surface": "کجا",
+              "wordId": "koja"
+            }
+          ]
+        },
+        {
+          "speaker": "B",
+          "fa": "خوبم! می‌خواهم به کافه بروم و فارسی بخوانم. کی می‌توانی بیایی؟",
+          "spokenFa": "خوبم! می‌خوام برم کافه و فارسی بخونم. کی می‌تونی بیای؟",
+          "translit": "Xubam! Mixāham be kāfe beravam va fārsi bexānam. Key mitavāni biyāi?",
+          "tr": "İyiyim! Kafeye gitmek ve Farsça okumak istiyorum. Ne zaman gelebilirsin?",
+          "wordRefs": [
+            {
+              "surface": "کافه",
+              "wordId": "kafe"
+            },
+            {
+              "surface": "فارسی",
+              "wordId": "farsi"
+            },
+            {
+              "surface": "کی",
+              "wordId": "key"
+            }
+          ]
+        }
+      ]
     }
   ],
   "verbs": [
@@ -3615,6 +4495,858 @@
               "spokenTranslit": "dāştan",
               "exampleFa": "آن‌ها خانهٔ بزرگ داشتند.",
               "exampleTr": "Onların büyük evi vardı."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "raftan",
+      "lessonId": "ders-12",
+      "infinitiveFa": "رفتن",
+      "infinitiveTranslit": "raftan",
+      "meaning": "Gitmek",
+      "presentStem": "رو (rav) · konuşmada ر (r)",
+      "pastStem": "رفت (raft)",
+      "note": "Günlük konuşmada می‌روم → می‌رم (miram), می‌رود → می‌ره (mire) şeklinde kısalır.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Gidiyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌روم",
+              "translit": "miravam",
+              "spokenFa": "می‌رم",
+              "spokenTranslit": "miram",
+              "exampleFa": "من به دانشگاه می‌روم.",
+              "exampleTr": "Ben üniversiteye gidiyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌روی",
+              "translit": "miravi",
+              "spokenFa": "می‌ری",
+              "spokenTranslit": "miri",
+              "exampleFa": "تو به بازار می‌روی؟",
+              "exampleTr": "Sen çarşıya gidiyor musun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌رود",
+              "translit": "miravad",
+              "spokenFa": "می‌ره",
+              "spokenTranslit": "mire",
+              "exampleFa": "او به کار می‌رود.",
+              "exampleTr": "O işe gidiyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌رویم",
+              "translit": "miravim",
+              "spokenFa": "می‌ریم",
+              "spokenTranslit": "mirim",
+              "exampleFa": "ما فردا می‌رویم.",
+              "exampleTr": "Biz yarın gidiyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌روید",
+              "translit": "miravid",
+              "spokenFa": "می‌رین",
+              "spokenTranslit": "mirin",
+              "exampleFa": "شما کجا می‌روید؟",
+              "exampleTr": "Siz nereye gidiyorsunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌روند",
+              "translit": "miravand",
+              "spokenFa": "می‌رن",
+              "spokenTranslit": "miran",
+              "exampleFa": "آن‌ها به مدرسه می‌روند.",
+              "exampleTr": "Onlar okula gidiyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Gitti)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "رفتم",
+              "translit": "raftam",
+              "spokenFa": "رفتم",
+              "spokenTranslit": "raftam",
+              "exampleFa": "دیروز به دانشگاه رفتم.",
+              "exampleTr": "Dün üniversiteye gittim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "رفتی",
+              "translit": "rafti",
+              "spokenFa": "رفتی",
+              "spokenTranslit": "rafti",
+              "exampleFa": "تو به کافه رفتی.",
+              "exampleTr": "Sen kafeye gittin."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "رفت",
+              "translit": "raft",
+              "spokenFa": "رفت",
+              "spokenTranslit": "raft",
+              "exampleFa": "او به ایران رفت.",
+              "exampleTr": "O İran'a gitti."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "رفتیم",
+              "translit": "raftim",
+              "spokenFa": "رفتیم",
+              "spokenTranslit": "raftim",
+              "exampleFa": "ما به بازار رفتیم.",
+              "exampleTr": "Biz çarşıya gittik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "رفتید",
+              "translit": "raftid",
+              "spokenFa": "رفتین",
+              "spokenTranslit": "raftin",
+              "exampleFa": "شما کی رفتید؟",
+              "exampleTr": "Siz ne zaman gittiniz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "رفتند",
+              "translit": "raftand",
+              "spokenFa": "رفتن",
+              "spokenTranslit": "raftan",
+              "exampleFa": "آن‌ها به رستوران رفتند.",
+              "exampleTr": "Onlar restorana gittiler."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "amadan",
+      "lessonId": "ders-12",
+      "infinitiveFa": "آمدن",
+      "infinitiveTranslit": "āmadan",
+      "meaning": "Gelmek",
+      "presentStem": "آ (ā)",
+      "pastStem": "آمد (āmad)",
+      "note": "Günlük konuşmada می‌آیم → میام (miyām), آمدم → اومدم (umadam) olur.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Geliyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌آیم",
+              "translit": "miyāyam",
+              "spokenFa": "میام",
+              "spokenTranslit": "miyām",
+              "exampleFa": "الان می‌آیم!",
+              "exampleTr": "Şimdi geliyorum!"
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌آیی",
+              "translit": "miyāi",
+              "spokenFa": "میای",
+              "spokenTranslit": "miyāy",
+              "exampleFa": "تو کی می‌آیی؟",
+              "exampleTr": "Sen ne zaman geliyorsun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌آید",
+              "translit": "miyāyad",
+              "spokenFa": "میاد",
+              "spokenTranslit": "miyād",
+              "exampleFa": "هواپیما امروز می‌آید.",
+              "exampleTr": "Uçak bugün geliyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌آییم",
+              "translit": "miyāim",
+              "spokenFa": "میایم",
+              "spokenTranslit": "miyāym",
+              "exampleFa": "ما فردا می‌آییم.",
+              "exampleTr": "Biz yarın geliyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌آیید",
+              "translit": "miyāid",
+              "spokenFa": "میاین",
+              "spokenTranslit": "miyāyn",
+              "exampleFa": "شما با ما می‌آیید؟",
+              "exampleTr": "Siz bizimle geliyor musunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌آیند",
+              "translit": "miyāyand",
+              "spokenFa": "میان",
+              "spokenTranslit": "miyān",
+              "exampleFa": "آن‌ها از ایران می‌آیند.",
+              "exampleTr": "Onlar İran'dan geliyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Geldi)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "آمدم",
+              "translit": "āmadam",
+              "spokenFa": "اومدم",
+              "spokenTranslit": "umadam",
+              "exampleFa": "دیروز به خانه آمدم.",
+              "exampleTr": "Dün eve geldim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "آمدی",
+              "translit": "āmadi",
+              "spokenFa": "اومدی",
+              "spokenTranslit": "umadi",
+              "exampleFa": "تو کی آمدی؟",
+              "exampleTr": "Sen ne zaman geldin?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "آمد",
+              "translit": "āmad",
+              "spokenFa": "اومد",
+              "spokenTranslit": "umad",
+              "exampleFa": "دوستِ من آمد.",
+              "exampleTr": "Dostum geldi."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "آمدیم",
+              "translit": "āmadim",
+              "spokenFa": "اومدیم",
+              "spokenTranslit": "umadim",
+              "exampleFa": "ما از دانشگاه آمدیم.",
+              "exampleTr": "Biz üniversiteden geldik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "آمدید",
+              "translit": "āmadid",
+              "spokenFa": "اومدین",
+              "spokenTranslit": "umadin",
+              "exampleFa": "خوش آمدید!",
+              "exampleTr": "Hoş geldiniz!"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "آمدند",
+              "translit": "āmadand",
+              "spokenFa": "اومدن",
+              "spokenTranslit": "umadan",
+              "exampleFa": "آن‌ها دیروز آمدند.",
+              "exampleTr": "Onlar dün geldiler."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "xordan",
+      "lessonId": "ders-13",
+      "infinitiveFa": "خوردن",
+      "infinitiveTranslit": "xordan",
+      "meaning": "Yemek / İçmek",
+      "presentStem": "خور (xor)",
+      "pastStem": "خورد (xord)",
+      "note": "Hem yiyecek hem içecekler için günlük Farsçada kullanılır: آب می‌خورم, غذا می‌خورم.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Yiyor / İçiyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌خورم",
+              "translit": "mixoram",
+              "spokenFa": "می‌خورم",
+              "spokenTranslit": "mixoram",
+              "exampleFa": "من صبحانه می‌خورم.",
+              "exampleTr": "Ben kahvaltı yapıyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌خوری",
+              "translit": "mixori",
+              "spokenFa": "می‌خوری",
+              "spokenTranslit": "mixori",
+              "exampleFa": "تو چای می‌خوری؟",
+              "exampleTr": "Sen çay içiyor musun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌خورد",
+              "translit": "mixorad",
+              "spokenFa": "می‌خوره",
+              "spokenTranslit": "mixore",
+              "exampleFa": "او قهوه می‌خورد.",
+              "exampleTr": "O kahve içiyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌خوریم",
+              "translit": "mixorim",
+              "spokenFa": "می‌خوریم",
+              "spokenTranslit": "mixorim",
+              "exampleFa": "ما ناهار می‌خوریم.",
+              "exampleTr": "Biz öğle yemeği yiyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌خورید",
+              "translit": "mixorid",
+              "spokenFa": "می‌خورین",
+              "spokenTranslit": "mixorin",
+              "exampleFa": "شما شام می‌خورید؟",
+              "exampleTr": "Siz akşam yemeği yiyor musunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌خورند",
+              "translit": "mixorand",
+              "spokenFa": "می‌خورن",
+              "spokenTranslit": "mixoran",
+              "exampleFa": "آن‌ها میوه می‌خورند.",
+              "exampleTr": "Onlar meyve yiyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Yedi / İçti)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "خوردم",
+              "translit": "xordam",
+              "spokenFa": "خوردم",
+              "spokenTranslit": "xordam",
+              "exampleFa": "صبحانه خوردم.",
+              "exampleTr": "Kahvaltı yaptım."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "خوردی",
+              "translit": "xordi",
+              "spokenFa": "خوردی",
+              "spokenTranslit": "xordi",
+              "exampleFa": "ناهار خوردی؟",
+              "exampleTr": "Öğle yemeği yedin mi?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "خورد",
+              "translit": "xord",
+              "spokenFa": "خورد",
+              "spokenTranslit": "xord",
+              "exampleFa": "او چایِ گرم خورد.",
+              "exampleTr": "O sıcak çay içti."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "خوردیم",
+              "translit": "xordim",
+              "spokenFa": "خوردیم",
+              "spokenTranslit": "xordim",
+              "exampleFa": "در رستوران شام خوردیم.",
+              "exampleTr": "Restoranda akşam yemeği yedik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "خوردید",
+              "translit": "xordid",
+              "spokenFa": "خوردین",
+              "spokenTranslit": "xordin",
+              "exampleFa": "شما قهوه خوردید؟",
+              "exampleTr": "Siz kahve içtiniz mi?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "خوردند",
+              "translit": "xordand",
+              "spokenFa": "خوردن",
+              "spokenTranslit": "xordan",
+              "exampleFa": "آن‌ها غذایِ لذیذ خوردند.",
+              "exampleTr": "Onlar lezzetli yemek yediler."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "xandan",
+      "lessonId": "ders-13",
+      "infinitiveFa": "خواندن",
+      "infinitiveTranslit": "xāndan",
+      "meaning": "Okumak / Ders Çalışmak",
+      "presentStem": "خوان (xān) · konuşmada خون (xun)",
+      "pastStem": "خواند (xānd) · konuşmada خوند (xund)",
+      "note": "Sessiz و kuralı burada da geçerlidir! Konuşmada ا+ن dönüşümüyle می‌خونم (mixunam) olur.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Okuyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌خوانم",
+              "translit": "mixānam",
+              "spokenFa": "می‌خونم",
+              "spokenTranslit": "mixunam",
+              "exampleFa": "من فارسی می‌خوانم.",
+              "exampleTr": "Ben Farsça okuyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌خوانی",
+              "translit": "mixāni",
+              "spokenFa": "می‌خونی",
+              "spokenTranslit": "mixuni",
+              "exampleFa": "تو درس می‌خوانی؟",
+              "exampleTr": "Sen ders çalışıyor musun?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌خواند",
+              "translit": "mixānad",
+              "spokenFa": "می‌خونه",
+              "spokenTranslit": "mixune",
+              "exampleFa": "او روزنامه می‌خواند.",
+              "exampleTr": "O gazete okuyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌خوانیم",
+              "translit": "mixānim",
+              "spokenFa": "می‌خونیم",
+              "spokenTranslit": "mixunim",
+              "exampleFa": "ما این کتاب را می‌خوانیم.",
+              "exampleTr": "Biz bu kitabı okuyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌خوانید",
+              "translit": "mixānid",
+              "spokenFa": "می‌خونین",
+              "spokenTranslit": "mixunin",
+              "exampleFa": "شما چه کتابی می‌خوانید؟",
+              "exampleTr": "Siz hangi kitabı okuyorsunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌خوانند",
+              "translit": "mixānand",
+              "spokenFa": "می‌خونن",
+              "spokenTranslit": "mixunan",
+              "exampleFa": "آن‌ها درس می‌خوانند.",
+              "exampleTr": "Onlar ders çalışıyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Okudu)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "خواندم",
+              "translit": "xāndam",
+              "spokenFa": "خوندم",
+              "spokenTranslit": "xundam",
+              "exampleFa": "دیروز یک کتاب خواندم.",
+              "exampleTr": "Dün bir kitap okudum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "خواندی",
+              "translit": "xāndi",
+              "spokenFa": "خوندی",
+              "spokenTranslit": "xundi",
+              "exampleFa": "این نامه را خواندی؟",
+              "exampleTr": "Bu mektubu okudun mu?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "خواند",
+              "translit": "xānd",
+              "spokenFa": "خوند",
+              "spokenTranslit": "xund",
+              "exampleFa": "او درس خواند.",
+              "exampleTr": "O ders çalıştı."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "خواندیم",
+              "translit": "xāndim",
+              "spokenFa": "خوندیم",
+              "spokenTranslit": "xundim",
+              "exampleFa": "ما روزنامه خواندیم.",
+              "exampleTr": "Biz gazete okuduk."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "خواندید",
+              "translit": "xāndid",
+              "spokenFa": "خوندین",
+              "spokenTranslit": "xundin",
+              "exampleFa": "شما درس خواندید؟",
+              "exampleTr": "Siz ders çalıştınız mı?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "خواندند",
+              "translit": "xāndand",
+              "spokenFa": "خوندن",
+              "spokenTranslit": "xundan",
+              "exampleFa": "آن‌ها کتاب را خواندند.",
+              "exampleTr": "Onlar kitabı okudular."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "xastan",
+      "lessonId": "ders-14",
+      "infinitiveFa": "خواستن",
+      "infinitiveTranslit": "xāstan",
+      "meaning": "İstemek",
+      "presentStem": "خواه (xāh) · konuşmada خوا (xā)",
+      "pastStem": "خواست (xāst)",
+      "note": "Günlük konuşmada ه düşer: می‌خواهم → می‌خوام (mixām). Arkasından gelen fiil بـ (istek kipi) alır.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (İstiyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌خواهم",
+              "translit": "mixāham",
+              "spokenFa": "می‌خوام",
+              "spokenTranslit": "mixām",
+              "exampleFa": "می‌خواهم به کافه بروم.",
+              "exampleTr": "Kafeye gitmek istiyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌خواهی",
+              "translit": "mixāhi",
+              "spokenFa": "می‌خوای",
+              "spokenTranslit": "mixāy",
+              "exampleFa": "چای می‌خواهی؟",
+              "exampleTr": "Çay ister misin?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌خواهد",
+              "translit": "mixāhad",
+              "spokenFa": "می‌خواد",
+              "spokenTranslit": "mixād",
+              "exampleFa": "او یک کتاب می‌خواهد.",
+              "exampleTr": "O bir kitap istiyor."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌خواهیم",
+              "translit": "mixāhim",
+              "spokenFa": "می‌خوایم",
+              "spokenTranslit": "mixāym",
+              "exampleFa": "ما ناهار می‌خواهیم.",
+              "exampleTr": "Biz öğle yemeği istiyoruz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌خواهید",
+              "translit": "mixāhid",
+              "spokenFa": "می‌خواین",
+              "spokenTranslit": "mixāyn",
+              "exampleFa": "شما چه می‌خواهید؟",
+              "exampleTr": "Siz ne istiyorsunuz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌خواهند",
+              "translit": "mixāhand",
+              "spokenFa": "می‌خوان",
+              "spokenTranslit": "mixān",
+              "exampleFa": "آن‌ها کمک می‌خواهند.",
+              "exampleTr": "Onlar yardım istiyorlar."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (İstedi)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "خواستم",
+              "translit": "xāstam",
+              "spokenFa": "خواستم",
+              "spokenTranslit": "xāstam",
+              "exampleFa": "خواستم به تو کمک کنم.",
+              "exampleTr": "Sana yardım etmek istedim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "خواستی",
+              "translit": "xāsti",
+              "spokenFa": "خواستی",
+              "spokenTranslit": "xāsti",
+              "exampleFa": "تو قهوه خواستی.",
+              "exampleTr": "Sen kahve istedin."
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "خواست",
+              "translit": "xāst",
+              "spokenFa": "خواست",
+              "spokenTranslit": "xāst",
+              "exampleFa": "او یک سؤال پرسید و کمک خواست.",
+              "exampleTr": "O bir soru sordu ve yardım istedi."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "خواستیم",
+              "translit": "xāstim",
+              "spokenFa": "خواستیم",
+              "spokenTranslit": "xāstim",
+              "exampleFa": "ما به بازار برویم خواستیم.",
+              "exampleTr": "Çarşıya gitmek istedik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "خواستید",
+              "translit": "xāstid",
+              "spokenFa": "خواستین",
+              "spokenTranslit": "xāstin",
+              "exampleFa": "شما چای خواستید.",
+              "exampleTr": "Siz çay istediniz."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "خواستند",
+              "translit": "xāstand",
+              "spokenFa": "خواستن",
+              "spokenTranslit": "xāstan",
+              "exampleFa": "آن‌ها خانهٔ بزرگ خواستند.",
+              "exampleTr": "Onlar büyük ev istediler."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "tavanestan",
+      "lessonId": "ders-14",
+      "infinitiveFa": "توانستن",
+      "infinitiveTranslit": "tavānestan",
+      "meaning": "Yapabilmek (-ebilmek)",
+      "presentStem": "توان (tavān) · konuşmada تون (tun)",
+      "pastStem": "توانست (tavānest) · konuşmada تونست (tunest)",
+      "note": "Günlük konuşmada می‌تونم (mitunam = yapabiliyorum) ve نمی‌تونم (nemitunam = yapamıyorum) biçiminde kullanılır.",
+      "tenses": {
+        "present": {
+          "label": "Şimdiki / Geniş Zaman (Yapabiliyor)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "می‌توانم",
+              "translit": "mitavānam",
+              "spokenFa": "می‌تونم",
+              "spokenTranslit": "mitunam",
+              "exampleFa": "من می‌توانم فارسی بخوانم.",
+              "exampleTr": "Ben Farsça okuyabiliyorum."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "می‌توانی",
+              "translit": "mitavāni",
+              "spokenFa": "می‌تونی",
+              "spokenTranslit": "mituni",
+              "exampleFa": "می‌توانی کمک کنی؟",
+              "exampleTr": "Yardım edebilir misin?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "می‌تواند",
+              "translit": "mitavānad",
+              "spokenFa": "می‌تونه",
+              "spokenTranslit": "mitune",
+              "exampleFa": "او فردا می‌تواند بیاید.",
+              "exampleTr": "O yarın gelebilir."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "می‌توانیم",
+              "translit": "mitavānim",
+              "spokenFa": "می‌تونیم",
+              "spokenTranslit": "mitunim",
+              "exampleFa": "ما می‌توانیم برویم.",
+              "exampleTr": "Biz gidebiliriz."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "می‌توانید",
+              "translit": "mitavānid",
+              "spokenFa": "می‌تونین",
+              "spokenTranslit": "mitunin",
+              "exampleFa": "شما کی می‌توانید بیایید؟",
+              "exampleTr": "Siz ne zaman gelebilirsiniz?"
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "می‌توانند",
+              "translit": "mitavānand",
+              "spokenFa": "می‌تونن",
+              "spokenTranslit": "mitunan",
+              "exampleFa": "آن‌ها فارسی بخوانند می‌توانند.",
+              "exampleTr": "Onlar Farsça okuyabilirler."
+            }
+          ]
+        },
+        "past": {
+          "label": "Geçmiş Zaman (Yapabildi)",
+          "forms": [
+            {
+              "pronounFa": "من",
+              "pronounTr": "Ben",
+              "fa": "توانستم",
+              "translit": "tavānestam",
+              "spokenFa": "تونستم",
+              "spokenTranslit": "tunestam",
+              "exampleFa": "توانستم کتاب را بخوانم.",
+              "exampleTr": "Kitabı okuyabildim."
+            },
+            {
+              "pronounFa": "تو",
+              "pronounTr": "Sen",
+              "fa": "توانستی",
+              "translit": "tavānesti",
+              "spokenFa": "تونستی",
+              "spokenTranslit": "tunesti",
+              "exampleFa": "توانستی بیایی؟",
+              "exampleTr": "Gelebildin mi?"
+            },
+            {
+              "pronounFa": "او / این",
+              "pronounTr": "O / Bu",
+              "fa": "توانست",
+              "translit": "tavānest",
+              "spokenFa": "تونست",
+              "spokenTranslit": "tunest",
+              "exampleFa": "او کمک کرد و توانست.",
+              "exampleTr": "O yardım etti ve başardı."
+            },
+            {
+              "pronounFa": "ما",
+              "pronounTr": "Biz",
+              "fa": "توانستیم",
+              "translit": "tavānestim",
+              "spokenFa": "تونستیم",
+              "spokenTranslit": "tunestim",
+              "exampleFa": "ما توانستیم برویم.",
+              "exampleTr": "Biz gidebildik."
+            },
+            {
+              "pronounFa": "شما",
+              "pronounTr": "Siz",
+              "fa": "توانستید",
+              "translit": "tavānestid",
+              "spokenFa": "تونستین",
+              "spokenTranslit": "tunestin",
+              "exampleFa": "شما توانستید بخوانید.",
+              "exampleTr": "Siz okuyabildiniz."
+            },
+            {
+              "pronounFa": "آن‌ها",
+              "pronounTr": "Onlar",
+              "fa": "توانستند",
+              "translit": "tavānestand",
+              "spokenFa": "تونستن",
+              "spokenTranslit": "tunestan",
+              "exampleFa": "آن‌ها دیروز توانستند بیایند.",
+              "exampleTr": "Onlar dün gelebildiler."
             }
           ]
         }
