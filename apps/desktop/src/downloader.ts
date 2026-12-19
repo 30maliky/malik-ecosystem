@@ -454,7 +454,8 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
 function buildYtDlpArgs(
   req: DownloadJobRequest,
   stagingDir: string,
-  ffmpegPath: string | null
+  ffmpegPath: string | null,
+  extra: string[] = []
 ): string[] {
   const outTemplate = path.join(stagingDir, "%(title).140B.%(ext)s");
   const args: string[] = [
@@ -491,8 +492,30 @@ function buildYtDlpArgs(
     }
   }
 
-  args.push(req.url);
+  args.push(...extra, req.url);
   return args;
+}
+
+/** Retry ladder: plain → (self-update) plain → user's own browser sessions (no setup needed if already signed in). */
+const YTDLP_STRATEGIES: string[][] = [
+  [],
+  [],
+  ["--cookies-from-browser", "chrome"],
+  ["--cookies-from-browser", "edge"],
+  ["--cookies-from-browser", "firefox"]
+];
+
+const LOGIN_ISSUE_RE = /login required|log in|sign in|cookie|rate-limit|not available|private|age-restricted|confirm you.re not a bot/i;
+let ytDlpUpdateTried = false;
+
+/** Self-update the standalone yt-dlp binary (Instagram/TikTok extractors break often). */
+async function updateYtDlp(binPath: string): Promise<void> {
+  if (ytDlpUpdateTried) return;
+  ytDlpUpdateTried = true;
+  await new Promise<void>((resolve) => {
+    execFile(binPath, ["-U"], { windowsHide: true, timeout: 90_000, env: UTF8_ENV }, () => resolve());
+  });
+  resetBinaryCache();
 }
 
 function uniqueDestPath(dir: string, fileName: string): string {
@@ -607,15 +630,23 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
   const stagingDir = path.join(tmpRoot, safeJobId);
   fs.mkdirSync(stagingDir, { recursive: true });
 
-  const args = buildYtDlpArgs({ ...req, outputDir: outDir, url: parsed.toString() }, stagingDir, ffBin);
+  let lastErr = "";
+
+  const launch = (strategyIdx: number): void => {
+  fs.mkdirSync(stagingDir, { recursive: true });
+  const args = buildYtDlpArgs(
+    { ...req, outputDir: outDir, url: parsed.toString() },
+    stagingDir,
+    ffBin,
+    YTDLP_STRATEGIES[strategyIdx] ?? []
+  );
   const child = spawn(ytBin, args, {
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],
     env: UTF8_ENV
   });
   entry.process = child;
-
-  let lastErr = "";
+  lastErr = "";
 
   const handleChunk = (text: string) => {
     for (const rawLine of text.split(/\r?\n/)) {
@@ -718,15 +749,30 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
       }
     } else {
       cleanupStaging();
+      const nextIdx = strategyIdx + 1;
+      if (LOGIN_ISSUE_RE.test(lastErr) && nextIdx < YTDLP_STRATEGIES.length) {
+        emitProgress({ id: req.id, status: "downloading", percent: 0 });
+        void (async () => {
+          if (nextIdx === 1) await updateYtDlp(ytBin);
+          if (entry.canceled) return;
+          launch(nextIdx);
+        })();
+        return;
+      }
+      const friendly = LOGIN_ISSUE_RE.test(lastErr)
+        ? "Bu içerik giriş gerektiriyor. Chrome, Edge veya Firefox'ta Instagram/ilgili siteye giriş yap ve tekrar dene."
+        : (lastErr || `İndirme hata kodu ile sonlandı (${code})`).slice(0, 220);
       emitProgress({
         id: req.id,
         status: "error",
         percent: 0,
-        error: (lastErr || `İndirme hata kodu ile sonlandı (${code})`).slice(0, 220)
+        error: friendly
       });
     }
   });
+  };
 
+  launch(0);
   return { ok: true };
 }
 

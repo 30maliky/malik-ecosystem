@@ -20,8 +20,35 @@ import {
   isNativeMobileDownloaderAvailable,
   requestMobileDriveAccessToken,
   runNativeMobileDownloadToDrive,
-  subscribeNativeMobileProgress
+  subscribeNativeMobileProgress,
+  updateNativeYtDlpSilently
 } from "./nativeBridge";
+
+const EXTRACTOR_FAIL_RE =
+  /unable to extract|login required|sign in|not available|rate-limit|cookies|http error 4\d\d|extractor/i;
+
+/** Mobile self-heal: if the extractor fails, update the on-device yt-dlp engine and retry once. */
+async function runNativeWithSelfHeal(
+  opts: Parameters<typeof runNativeMobileDownloadToDrive>[0]
+): ReturnType<typeof runNativeMobileDownloadToDrive> {
+  try {
+    return await runNativeMobileDownloadToDrive(opts);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!EXTRACTOR_FAIL_RE.test(msg)) throw err;
+    const updated = await updateNativeYtDlpSilently();
+    if (!updated) throw err;
+    return await runNativeMobileDownloadToDrive(opts);
+  }
+}
+
+function friendlyDownloadError(raw: unknown, fallback: string): string {
+  const msg = raw instanceof Error ? raw.message : "";
+  if (/login required|sign in|cookies|rate-limit/i.test(msg)) {
+    return "Bu içerik platformda giriş gerektiriyor (özel hesap veya Instagram giriş duvarı). Herkese açık başka bir link dene.";
+  }
+  return msg || fallback;
+}
 
 export interface DownloaderPrefs {
   outputDir: string;
@@ -618,7 +645,7 @@ export const downloaderActions = {
       setState({ jobs: [item, ...state.jobs] });
       void upsertRemoteDownloadJob(toRemoteJob(item));
 
-      void runNativeMobileDownloadToDrive({
+      void runNativeWithSelfHeal({
         id,
         url: params.url,
         format: params.format,
@@ -650,7 +677,7 @@ export const downloaderActions = {
           const failed: DownloadItem = {
             ...existing,
             status: "error",
-            error: err instanceof Error ? err.message : "Telefonda indirme başarısız."
+            error: friendlyDownloadError(err, "Telefonda indirme başarısız.")
           };
           setState({
             jobs: state.jobs.map((j) => (j.id === id ? failed : j))
