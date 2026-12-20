@@ -13,9 +13,13 @@ import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 
 const loadFoundationPage = () => import("./pages/GymFoundationPage");
+const loadExercisesPage = () => import("./pages/GymExercisesPage");
 
 const GymFoundationPage = lazy(async () => ({
   default: (await loadFoundationPage()).GymFoundationPage
+}));
+const GymExercisesPage = lazy(async () => ({
+  default: (await loadExercisesPage()).GymExercisesPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -73,7 +77,7 @@ const gymApp: EcosystemAppDefinition = {
     }
   ],
   preloadPages() {
-    void loadFoundationPage();
+    void Promise.allSettled([loadFoundationPage(), loadExercisesPage()]);
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
@@ -94,13 +98,7 @@ const gymApp: EcosystemAppDefinition = {
           />
         );
       case "exercises":
-        return (
-          <GymFoundationPage
-            ctx={ctx}
-            sectionTitle="Egzersiz Kütüphanesi"
-            sectionDesc="Adım 2'de 6.554 hareketin tamamı filtreleme, arama ve video modalıyla açılacak."
-          />
-        );
+        return <GymExercisesPage />;
       case "history":
         return (
           <GymFoundationPage
