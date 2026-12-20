@@ -2,6 +2,58 @@ import type { DownloadFormat, DownloadQuality } from "@malik/shared";
 
 export type DetectedMediaKind = "video" | "audio" | "image" | "file";
 
+/**
+ * Canonicalizes noisy platform URLs so yt-dlp (especially on Mobile) never trips over
+ * YouTube Music auth/radio-mix quirks or Instagram/TikTok tracking query strings.
+ * Note: Call `detectMediaFromUrl()` on the original URL FIRST so `music.youtube.com`
+ * is still recognized as Audio (MP3), then pass `normalizeDownloadUrl()` to the engine.
+ */
+export function normalizeDownloadUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return trimmed;
+  }
+
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+
+  // YouTube Music / Mobile YouTube / Standard YouTube -> canonical watch URL (strips RD radio mix & tracking)
+  if (host === "music.youtube.com" || host === "m.youtube.com" || host === "youtube.com") {
+    const vid = parsed.searchParams.get("v");
+    if (vid && /^[a-zA-Z0-9_-]{6,20}$/.test(vid)) {
+      return `https://www.youtube.com/watch?v=${vid}`;
+    }
+    if (parsed.pathname.startsWith("/shorts/")) {
+      const shortId = parsed.pathname.split("/")[2];
+      if (shortId && /^[a-zA-Z0-9_-]{6,20}$/.test(shortId)) {
+        return `https://www.youtube.com/watch?v=${shortId}`;
+      }
+    }
+  }
+
+  if (host === "youtu.be") {
+    const id = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+    if (id && /^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
+      return `https://www.youtube.com/watch?v=${id}`;
+    }
+  }
+
+  // Strip Instagram / TikTok tracking query params that can trigger rate-limits or extractor glitches
+  if (host === "instagram.com" || host === "m.instagram.com") {
+    parsed.search = "";
+    return parsed.toString();
+  }
+
+  if (host === "tiktok.com" || host === "m.tiktok.com") {
+    parsed.search = "";
+    return parsed.toString();
+  }
+
+  return trimmed;
+}
+
 export interface DetectedMediaInfo {
   kind: DetectedMediaKind;
   label: string;

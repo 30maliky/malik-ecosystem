@@ -451,6 +451,34 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
   });
 }
 
+function canonicalizeMediaUrl(parsed: URL): string {
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "music.youtube.com" || host === "m.youtube.com" || host === "youtube.com") {
+    const vid = parsed.searchParams.get("v");
+    if (vid && /^[a-zA-Z0-9_-]{6,20}$/.test(vid)) {
+      return `https://www.youtube.com/watch?v=${vid}`;
+    }
+    if (parsed.pathname.startsWith("/shorts/")) {
+      const shortId = parsed.pathname.split("/")[2];
+      if (shortId && /^[a-zA-Z0-9_-]{6,20}$/.test(shortId)) {
+        return `https://www.youtube.com/watch?v=${shortId}`;
+      }
+    }
+  }
+  if (host === "youtu.be") {
+    const id = parsed.pathname.replace(/^\/+/, "").split("/")[0];
+    if (id && /^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
+      return `https://www.youtube.com/watch?v=${id}`;
+    }
+  }
+  if (host === "instagram.com" || host === "m.instagram.com" || host === "tiktok.com" || host === "m.tiktok.com") {
+    const copy = new URL(parsed.toString());
+    copy.search = "";
+    return copy.toString();
+  }
+  return parsed.toString();
+}
+
 function buildYtDlpArgs(
   req: DownloadJobRequest,
   stagingDir: string,
@@ -465,6 +493,12 @@ function buildYtDlpArgs(
     "--no-playlist",
     "--no-warnings",
     "--windows-filenames",
+    "--retries",
+    "5",
+    "--fragment-retries",
+    "5",
+    "--socket-timeout",
+    "20",
     "-o",
     outTemplate
   ];
@@ -496,16 +530,18 @@ function buildYtDlpArgs(
   return args;
 }
 
-/** Retry ladder: plain → (self-update) plain → user's own browser sessions (no setup needed if already signed in). */
+/** Retry ladder: plain → (self-update) plain → resilient YouTube mobile/TV client → user's own browser sessions. */
 const YTDLP_STRATEGIES: string[][] = [
   [],
   [],
+  ["--extractor-args", "youtube:player_client=android_vr,tv,web"],
   ["--cookies-from-browser", "chrome"],
   ["--cookies-from-browser", "edge"],
   ["--cookies-from-browser", "firefox"]
 ];
 
-const LOGIN_ISSUE_RE = /login required|log in|sign in|cookie|rate-limit|not available|private|age-restricted|confirm you.re not a bot/i;
+const LOGIN_ISSUE_RE =
+  /login required|log in|sign in|cookie|rate-limit|not available|private|age-restricted|confirm you.re not a bot|nsig|sabr|po token|403|requested format|unable to extract|player response/i;
 let ytDlpUpdateTried = false;
 
 /** Self-update the standalone yt-dlp binary (Instagram/TikTok extractors break often). */
@@ -635,7 +671,7 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
   const launch = (strategyIdx: number): void => {
   fs.mkdirSync(stagingDir, { recursive: true });
   const args = buildYtDlpArgs(
-    { ...req, outputDir: outDir, url: parsed.toString() },
+    { ...req, outputDir: outDir, url: canonicalizeMediaUrl(parsed) },
     stagingDir,
     ffBin,
     YTDLP_STRATEGIES[strategyIdx] ?? []

@@ -7,6 +7,7 @@ import type {
   DownloadQuality
 } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
+import { normalizeDownloadUrl } from "./detectMedia";
 import {
   deleteRemoteDownloadJob,
   subscribeRemoteDownloader,
@@ -25,27 +26,50 @@ import {
 } from "./nativeBridge";
 
 const EXTRACTOR_FAIL_RE =
-  /unable to extract|login required|sign in|not available|rate-limit|cookies|http error 4\d\d|extractor/i;
+  /unable to extract|login required|sign in|not available|rate-limit|cookies|http error 4\d\d|extractor|nsig|sabr|po token|requested format|ffmpeg|postprocess|bot|403|429|timed out|player response|jsinterp/i;
 
-/** Mobile self-heal: if the extractor fails, update the on-device yt-dlp engine and retry once. */
+/**
+ * Multi-layer Mobile self-heal:
+ * 1. Canonical URL (e.g. music.youtube.com -> www.youtube.com/watch?v=ID) + requested format
+ * 2. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
+ * 3. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
+ */
 async function runNativeWithSelfHeal(
   opts: Parameters<typeof runNativeMobileDownloadToDrive>[0]
 ): ReturnType<typeof runNativeMobileDownloadToDrive> {
+  const cleanOpts = { ...opts, url: normalizeDownloadUrl(opts.url) };
   try {
-    return await runNativeMobileDownloadToDrive(opts);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (!EXTRACTOR_FAIL_RE.test(msg)) throw err;
+    return await runNativeMobileDownloadToDrive(cleanOpts);
+  } catch (firstErr) {
+    const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+    if (!EXTRACTOR_FAIL_RE.test(msg)) throw firstErr;
+
+    // Layer 2: silently update yt-dlp on device and retry
     const updated = await updateNativeYtDlpSilently();
-    if (!updated) throw err;
-    return await runNativeMobileDownloadToDrive(opts);
+    if (updated) {
+      try {
+        return await runNativeMobileDownloadToDrive(cleanOpts);
+      } catch (secondErr) {
+        // Layer 3: if MP3 audio failed (e.g. FFmpeg/codec error), try native M4A direct audio stream
+        if (cleanOpts.format === "mp3") {
+          return await runNativeMobileDownloadToDrive({ ...cleanOpts, format: "m4a" });
+        }
+        throw secondErr;
+      }
+    }
+
+    // Even if yt-dlp was already latest, still try native M4A fallback for MP3 failures
+    if (cleanOpts.format === "mp3") {
+      return await runNativeMobileDownloadToDrive({ ...cleanOpts, format: "m4a" });
+    }
+    throw firstErr;
   }
 }
 
 function friendlyDownloadError(raw: unknown, fallback: string): string {
   const msg = raw instanceof Error ? raw.message : "";
-  if (/login required|sign in|cookies|rate-limit/i.test(msg)) {
-    return "Bu içerik platformda giriş gerektiriyor (özel hesap veya Instagram giriş duvarı). Herkese açık başka bir link dene.";
+  if (/login required|sign in|cookies|rate-limit|confirm you.re not a bot/i.test(msg)) {
+    return "Platform bu linkte doğrulama/giriş istedi. Bilgisayarın açıkken denersen PC tarayıcı oturumuyla otomatik indirir.";
   }
   return msg || fallback;
 }
@@ -675,6 +699,29 @@ export const downloaderActions = {
         .catch((err) => {
           const existing = state.jobs.find((j) => j.id === id) || item;
           if (existing.status === "canceled") return;
+
+          // Layer 4: If on-device mobile engine fails and PC Desktop worker is online,
+          // seamlessly hand off the job to PC (which has browser cookies + full ffmpeg) -> same Google Drive!
+          const desktopOnline =
+            Boolean(state.workerStatus?.driveReady) &&
+            Date.now() - (state.workerStatus?.desktopOnlineAt ?? 0) < 90_000;
+          if (desktopOnline) {
+            const handedOff: DownloadItem = {
+              ...existing,
+              url: normalizeDownloadUrl(existing.url),
+              status: "queued",
+              percent: 5,
+              speed: "PC motoruna aktarıldı...",
+              handledBy: "desktop",
+              error: undefined
+            };
+            setState({
+              jobs: state.jobs.map((j) => (j.id === id ? handedOff : j))
+            });
+            syncJobProgressToCloud(handedOff, true);
+            return;
+          }
+
           const failed: DownloadItem = {
             ...existing,
             status: "error",
