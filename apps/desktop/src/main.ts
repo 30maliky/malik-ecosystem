@@ -142,6 +142,21 @@ function startLocalStaticServer(distDir: string): Promise<string> {
 
       let target = isInsideRoot ? candidate : path.join(normalizedRoot, "index.html");
       if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        // Fallback for relative asset paths requested from nested SPA routes (e.g. /ui-kit/assets/index.js)
+        const assetsMatch = rel.match(/(?:^|\/)((?:assets|offline-hubs)\/.+)$/);
+        if (assetsMatch?.[1]) {
+          const rootAsset = path.resolve(normalizedRoot, assetsMatch[1]);
+          if (
+            rootAsset.startsWith(normalizedRoot + path.sep) &&
+            fs.existsSync(rootAsset) &&
+            !fs.statSync(rootAsset).isDirectory()
+          ) {
+            target = rootAsset;
+          }
+        }
+      }
+
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
         if (path.extname(rel)) {
           res.statusCode = 404;
           res.end("Not Found");
@@ -153,6 +168,15 @@ function startLocalStaticServer(distDir: string): Promise<string> {
       const ext = path.extname(target).toLowerCase();
       res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      if (ext === ".html") {
+        // Ensure relative ./assets/ links always resolve from root even when reloading nested routes (/ui-kit/all)
+        const html = fs.readFileSync(target, "utf8");
+        const patched = html.includes("<base ")
+          ? html
+          : html.replace("<head>", '<head>\n    <base href="/" />');
+        res.end(patched);
+        return;
+      }
       fs.createReadStream(target).pipe(res);
     });
 

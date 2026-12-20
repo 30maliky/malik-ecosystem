@@ -59,9 +59,11 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
+  const [triggerStyle, setTriggerStyle] = useState<CSSProperties | null>(null);
   const [resolvedDir, setResolvedDir] = useState<"down" | "up">(direction);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(open && backdrop);
 
@@ -69,6 +71,14 @@ export function DropdownMenu({
     const triggerEl = rootRef.current;
     if (!triggerEl) return;
     const rect = triggerEl.getBoundingClientRect();
+    setTriggerStyle({
+      position: "fixed",
+      top: `${Math.round(rect.top)}px`,
+      left: `${Math.round(rect.left)}px`,
+      width: `${Math.round(rect.width)}px`,
+      height: `${Math.round(rect.height)}px`,
+      zIndex: 258
+    });
     const gap = 6;
     const estHeight = menuRef.current?.offsetHeight || 220;
     const width = align === "stretch" ? rect.width : Math.max(minWidth, menuRef.current?.offsetWidth || minWidth);
@@ -101,6 +111,7 @@ export function DropdownMenu({
   useLayoutEffect(() => {
     if (!open) {
       setMenuStyle(null);
+      setTriggerStyle(null);
       return;
     }
     updatePosition();
@@ -115,7 +126,8 @@ export function DropdownMenu({
       const target = event.target as Node;
       if (
         rootRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
+        menuRef.current?.contains(target) ||
+        spotlightRef.current?.contains(target)
       ) {
         return;
       }
@@ -154,6 +166,16 @@ export function DropdownMenu({
                 aria-hidden="true"
                 onClick={() => setOpen(false)}
               />
+            )}
+            {backdrop && triggerStyle && (
+              <div
+                ref={spotlightRef}
+                className="ui-dropdown-trigger-spotlight"
+                style={triggerStyle}
+                onClick={() => setOpen((v) => !v)}
+              >
+                {trigger(open)}
+              </div>
             )}
             <div
               ref={menuRef}
