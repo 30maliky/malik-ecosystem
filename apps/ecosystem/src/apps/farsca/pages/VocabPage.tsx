@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import {
+  Card,
   Badge,
   Button,
   DataTable,
-  PageHeader,
   Tooltip,
   useToast,
   type DataTableColumn,
@@ -189,7 +189,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker={`SÖZLÜK · ${allWords.length} KELİME`}
         title="Farsça Kelime Hazinesi"
         description="Kelimeleri ara, filtrele, dinle ve detay notları için satırları genişlet."

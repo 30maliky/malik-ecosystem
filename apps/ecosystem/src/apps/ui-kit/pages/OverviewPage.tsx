@@ -39,8 +39,8 @@ const SECTIONS = [
     num: "05",
     route: "data-layout",
     title: "Veri & Düzen",
-    desc: "Veri tablosu, sekmeler, yol haritası ve ortak sayfa başlığı.",
-    components: ["DataTable", "Tabs", "Accordion", "PageHeader", "OutlineTree"]
+    desc: "Birleşik Card (header, summary, outline), veri tablosu, sekmeler ve açılır paneller.",
+    components: ["Card", "DataTable", "Tabs", "Accordion"]
   },
   {
     num: "06",

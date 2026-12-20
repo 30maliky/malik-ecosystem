@@ -4950,3 +4950,218 @@ svg.lucide {
     border-radius: 12px;
   }
 }
+
+/* ===== Unified Card Variants (Default Clickable, Outline Rail, Summary) ===== */
+.ui-card-tooltip-anchor {
+  display: block;
+  width: 100%;
+}
+
+.ui-section-card.is-clickable,
+.ui-card-summary.is-clickable {
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ui-section-card.is-clickable:hover,
+.ui-card-summary.is-clickable:hover {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+  background: color-mix(in srgb, var(--surface-elevated) 55%, var(--surface));
+}
+
+.ui-section-card.is-clickable:focus-visible,
+.ui-card-summary.is-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Summary Card (Ring + Copy + Metric Capsule, no right button) */
+.ui-card-summary {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ui-card-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.ui-card-ring-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ui-card-ring-svg {
+  transform: rotate(-90deg);
+}
+
+.ui-card-ring-track {
+  fill: none;
+  stroke: var(--border);
+}
+
+.ui-card-ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-card-ring-pct {
+  position: absolute;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.ui-card-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ui-card-summary-title {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.ui-card-summary-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.ui-card-summary-capsule {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(74px, 1fr);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ui-card-summary-cell {
+  padding: 7px 14px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.ui-card-summary-cell:last-child {
+  border-right: none;
+}
+
+.ui-card-summary-lbl {
+  font-size: 0.64rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.ui-card-summary-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.ui-card-summary-val.is-accent {
+  color: var(--accent-text);
+}
+
+.ui-card-summary-val.is-success {
+  color: var(--success);
+}
+
+.ui-card-summary-val.is-warning {
+  color: var(--warning);
+}
+
+.ui-card-summary-val.is-danger {
+  color: var(--danger);
+}
+
+/* Outline Card — Guaranteed Right Rail Layout + Internal Scroll for Long Lists */
+.ui-card-outline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-outline-rail-w, 268px);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+.ui-card-outline-main {
+  min-width: 0;
+}
+
+.ui-card-outline-rail {
+  position: sticky;
+  top: 76px;
+  align-self: start;
+  min-width: 0;
+}
+
+.ui-card-outline {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--ui-outline-max-h, calc(100vh - 104px));
+}
+
+.ui-card-outline-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.ui-card-outline-scroll {
+  max-height: calc(var(--ui-outline-max-h, calc(100vh - 104px)) - 44px);
+  padding-right: 4px;
+}
+
+@media (max-width: 960px) {
+  .ui-card-outline-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .ui-card-outline-rail {
+    position: static;
+    order: -1;
+  }
+
+  .ui-card-outline {
+    max-height: 320px;
+  }
+
+  .ui-card-outline-scroll {
+    max-height: 272px;
+  }
+}

@@ -51,8 +51,8 @@ const uiKitApp: EcosystemAppDefinition = {
       items: [
         {
           id: "all",
-          label: "Tüm Bileşenler (#01–#31)",
-          description: "31 bileşenin tamamı tek sayfada canlı önizleme",
+          label: "Tüm Bileşenler (#01–#30)",
+          description: "30 bileşenin tamamı tek sayfada canlı önizleme",
           icon: <LayoutGrid size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
@@ -94,7 +94,7 @@ const uiKitApp: EcosystemAppDefinition = {
         {
           id: "data-layout",
           label: "Veri & Düzen",
-          description: "DataTable, Tabs, Accordion, PageHeader ve OutlineTree",
+          description: "Card (header, summary, outline), DataTable, Tabs ve Accordion",
           icon: <Table2 size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]

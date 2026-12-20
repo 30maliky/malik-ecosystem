@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
-  PageHeader,
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
 import type { LetterForms } from "../types";
@@ -120,7 +119,7 @@ export function AlphabetPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker="FARS ALFABESİ · 32 / 32 HARF"
         title="Harf & Yazım Stüdyosu"
         description="Tüm Farsça harflerin başta, ortada ve sonda birleşme formlarını incele ve çizim tahtasında pratik yap."
@@ -141,7 +140,7 @@ export function AlphabetPage() {
       />
 
       <div className="fa-grid-12">
-        <FarscaCard
+        <Card
           className="fa-col-7"
           title={`Harf Haritası (${visibleLetters.length})`}
           description="Kırmızı nokta sonraki harfe birleşmeyen (sağdan kopan) harfleri gösterir"
@@ -193,10 +192,10 @@ export function AlphabetPage() {
               );
             })}
           </div>
-        </FarscaCard>
+        </Card>
 
         <div className="fa-col-5 fa-sticky fa-stack">
-          <FarscaCard
+          <Card
             title={selected.name}
             description={`Ders ${selected.lessonId.replace("ders-", "")}`}
             action={
@@ -255,9 +254,9 @@ export function AlphabetPage() {
                 </div>
               )}
             </div>
-          </FarscaCard>
+          </Card>
 
-          <FarscaCard
+          <Card
             title="Yazım Tahtası"
             action={
               <div className="fa-row">
@@ -292,7 +291,7 @@ export function AlphabetPage() {
                 onPointerLeave={stopDrawing}
               />
             </div>
-          </FarscaCard>
+          </Card>
         </div>
       </div>
     </div>

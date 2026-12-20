@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
-  PageHeader,
   Scroll,
   SegmentedControl,
   Tooltip,
   useToast
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import { stopPersianAudio } from "../audio";
 import { ecosystemServices } from "../../../core/services";
 import {
@@ -532,7 +531,7 @@ export function SpeakingPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker={`KONUŞMA STÜDYOSU · ${progress.stats.speakingSessions} PRATİK`}
         title="Telaffuz & Gölgeleme"
         description="İran Farsçası sesini dinle, yavaş hızda veya 3x döngüde tekrarla ve kendi telaffuzunu kıyasla."
@@ -549,7 +548,7 @@ export function SpeakingPage() {
 
       <div className="fa-grid-12 fa-speaking-grid">
         {/* Full-Height Sticky Left Playlist Rail (zero bottom gap) */}
-        <FarscaCard
+        <Card
           className="fa-col-4 fa-rail-full"
           title={`Çalışma Listesi (${items.length})`}
           action={
@@ -617,11 +616,11 @@ export function SpeakingPage() {
               })}
             </div>
           </Scroll>
-        </FarscaCard>
+        </Card>
 
         {/* Right Unified Pronunciation Studio */}
         <div className="fa-col-8 fa-stack">
-          <FarscaCard
+          <Card
             title={current.kind}
             description={register === "spoken" ? "Konuşma dili" : "Kitap dili"}
             action={<Badge variant="neutral">{activeVoiceName}</Badge>}
@@ -841,7 +840,7 @@ export function SpeakingPage() {
                 </div>
               )}
             </div>
-          </FarscaCard>
+          </Card>
         </div>
       </div>
     </div>

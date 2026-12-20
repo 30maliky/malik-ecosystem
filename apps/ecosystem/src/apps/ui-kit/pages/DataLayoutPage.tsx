@@ -3,10 +3,9 @@ import {
   Accordion,
   Badge,
   Button,
+  Card,
   DataTable,
   EmptyState,
-  OutlineTree,
-  PageHeader,
   Progress,
   Tabs,
   useConfirm,
@@ -195,8 +194,7 @@ export function DataLayoutPage() {
         </div>
         <div className="uk-head-meta">
           <span className="uk-meta-chip">DataTable</span>
-          <span className="uk-meta-chip">PageHeader</span>
-          <span className="uk-meta-chip">OutlineTree</span>
+          <span className="uk-meta-chip">Card</span>
           <span className="uk-meta-chip">Tabs · Accordion</span>
         </div>
       </header>
@@ -407,20 +405,21 @@ export function DataLayoutPage() {
         />
       </section>
 
-      {/* 4. PageHeader */}
-      <section className="uk-section" aria-label="Sayfa başlığı">
+      {/* 4. Card (header & summary) */}
+      <section className="uk-section" aria-label="Card varyantları">
         <div className="uk-section-head">
           <div className="uk-section-titles">
-            <h2 className="uk-section-title">PageHeader</h2>
+            <h2 className="uk-section-title">Card (header &amp; summary)</h2>
             <p className="uk-section-desc">
-              Tüm ekosistem uygulamalarında ortak sayfa başlığı (kicker, başlık, açıklama, rozetler
-              ve sağ aksiyonlar).
+              Ortak sayfa başlığı (<code>variant=&quot;header&quot;</code>) ve tıklanabilir, özel
+              tooltipli özet kartı (<code>variant=&quot;summary&quot;</code>).
             </p>
           </div>
         </div>
 
-        <div className="uk-body">
-          <PageHeader
+        <div className="uk-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Card
+            variant="header"
             kicker="MODÜL · ÖRNEK SAYFA"
             title="Çalışma Özeti"
             description="Her yeni uygulama bu ortak başlık, sağ üst rozet ve sağ alt aksiyon ritmini kullanır."
@@ -439,102 +438,85 @@ export function DataLayoutPage() {
               </Button>
             }
           />
+
+          <Card
+            variant="summary"
+            progress={23}
+            title="141 kart tekrar bekliyor"
+            description="15 ders · 32/32 harf · 115 kelime"
+            metrics={[
+              { label: "Kalıcı", value: 17, tone: "accent" },
+              { label: "Doğruluk", value: "%82", tone: "success" },
+              { label: "Tekrar", value: 122 }
+            ]}
+            onClick={() => toast({ title: "Özet kartına tıklandı", variant: "info" })}
+            tooltip="Tıklayınca tekrar ekranına yönlendirir"
+          />
         </div>
 
         <CodeSnippet
-          code={`<PageHeader kicker="MODÜL" title="Başlık" description="Açıklama" badges={<Badge variant="success" dot>Tamamlandı</Badge>} actions={<Button variant="primary">Başla</Button>} />`}
+          code={`<Card variant="header" kicker="MODÜL" title="Başlık" description="Açıklama" />
+<Card variant="summary" progress={23} title="141 kart tekrar bekliyor" metrics={[...]} onClick={...} tooltip="Tekrar ekranına git" />`}
         />
       </section>
 
-      {/* 5. OutlineTree (Curved-Elbow Roadmap) */}
-      <section className="uk-section" aria-label="OutlineTree Yol Haritası">
+      {/* 5. Card variant="outline" */}
+      <section className="uk-section" aria-label="Card outline varyantı">
         <div className="uk-section-head">
           <div className="uk-section-titles">
-            <h2 className="uk-section-title">OutlineTree (Konu Yol Haritası)</h2>
+            <h2 className="uk-section-title">Card (variant=&quot;outline&quot;)</h2>
             <p className="uk-section-desc">
-              Dikey omurga ve yumuşak kavisli dirsek bağlantılarıyla ders başlıkları, ünite haritaları
-              ve adım listeleri için tıklanabilir ağaç bileşeni.
+              İçeriği sardığında haritayı her zaman sağa sabitler, sol içerikle 24px mesafe bırakır
+              ve uzun listelerde kendi içinde <code>Scroll</code> ile kayar.
             </p>
           </div>
         </div>
 
-        <div className="uk-split">
-          <div className="uk-split-col" style={{ alignItems: "stretch" }}>
-            <span className="uk-split-label">Standart (Ünite / Ders Haritası)</span>
-            <OutlineTree
-              title="Bu Derste Ne Göreceğiz?"
-              badge="4 Konu"
-              items={[
-                {
-                  id: "o1",
-                  label: "Vektörler ve Koordinat Sistemleri",
-                  status: "done",
-                  meta: <Badge variant="success" dot>Tamamlandı</Badge>,
-                  onClick: () => toast({ title: "01 seçildi", variant: "info" })
-                },
-                {
-                  id: "o2",
-                  label: "Tek Boyutta ve İki Boyutta Kinematik",
-                  status: "active",
-                  meta: <Badge variant="accent" dot>Aktif</Badge>,
-                  onClick: () => toast({ title: "02 seçildi", variant: "info" })
-                },
-                {
-                  id: "o3",
-                  label: "Newton'un Hareket Yasaları ve Serbest Cisim Diyagramları",
-                  status: "upcoming",
-                  onClick: () => toast({ title: "03 seçildi", variant: "info" })
-                },
-                {
-                  id: "o4",
-                  label: "İş, Kinetik Enerji ve Mekanik Enerjinin Korunumu",
-                  status: "upcoming",
-                  onClick: () => toast({ title: "04 seçildi", variant: "info" })
-                }
-              ]}
-            />
-          </div>
-
-          <div className="uk-split-col" style={{ alignItems: "stretch" }}>
-            <span className="uk-split-label">Kompakt (Sağ Sabit / Sticky Kısım Paneli)</span>
-            <OutlineTree
-              compact
-              title="Konu Kısımları"
-              badge="3 Kısım"
-              items={[
-                {
-                  id: "c1",
-                  label: "10.1 Tork (Döndürme Etkisi)",
-                  status: "default",
-                  onClick: () => toast({ title: "10.1 seçildi", variant: "info" })
-                },
-                {
-                  id: "c2",
-                  label: "10.2 Dönme için Newton Yasası",
-                  status: "active",
-                  onClick: () => toast({ title: "10.2 seçildi", variant: "info" })
-                },
-                {
-                  id: "c3",
-                  label: "10.3 Kaymadan Yuvarlanma",
-                  status: "upcoming",
-                  onClick: () => toast({ title: "10.3 seçildi", variant: "info" })
-                }
-              ]}
-            />
-          </div>
+        <div className="uk-body">
+          <Card
+            variant="outline"
+            title="Konu Haritası"
+            badge="4 Konu"
+            items={[
+              {
+                id: "o1",
+                label: "Vektörler ve Koordinat Sistemleri",
+                status: "done",
+                onClick: () => toast({ title: "01 seçildi", variant: "info" })
+              },
+              {
+                id: "o2",
+                label: "Tek Boyutta ve İki Boyutta Kinematik",
+                status: "active",
+                onClick: () => toast({ title: "02 seçildi", variant: "info" })
+              },
+              {
+                id: "o3",
+                label: "Newton'un Hareket Yasaları",
+                status: "default",
+                onClick: () => toast({ title: "03 seçildi", variant: "info" })
+              },
+              {
+                id: "o4",
+                label: "İş, Kinetik Enerji ve Korunum",
+                status: "upcoming",
+                onClick: () => toast({ title: "04 seçildi", variant: "info" })
+              }
+            ]}
+          >
+            <Card title="Ana İçerik">
+              <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
+                Sol içerik alanı otomatik olarak <code>minmax(0, 1fr)</code> genişlik alır; sağdaki
+                outline paneli her zaman en sağda ve yapışkan kalır.
+              </p>
+            </Card>
+          </Card>
         </div>
 
         <CodeSnippet
-          code={`<OutlineTree
-  compact
-  title="Konu Kısımları"
-  badge="4 Kısım"
-  items={[
-    { id: "1", label: "Tork", status: "done", onClick: () => {} },
-    { id: "2", label: "Newton Yasası", status: "active", onClick: () => {} }
-  ]}
-/>`}
+          code={`<Card variant="outline" title="Konu Kısımları" badge="4 Kısım" items={[...]}>
+  {mainContent}
+</Card>`}
         />
       </section>
     </div>

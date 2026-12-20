@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
-  PageHeader,
   Scroll,
   SegmentedControl,
   Tooltip,
   useToast
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import {
   curriculum,
   farscaActions,
@@ -91,7 +90,7 @@ export function ReaderPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker={`OKUMA & DİYALOG · ${dlg.level}`}
         title={dlg.title}
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
@@ -138,7 +137,7 @@ export function ReaderPage() {
       </div>
 
       <div className="fa-grid-12">
-        <FarscaCard
+        <Card
           className="fa-col-8"
           title="Diyalog Akışı"
           description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
@@ -200,9 +199,9 @@ export function ReaderPage() {
               );
             })}
           </div>
-        </FarscaCard>
+        </Card>
 
-        <FarscaCard
+        <Card
           className="fa-col-4 fa-sticky"
           title={inspectedWord ? "Kelime Çözümleyici" : `Diyalog Sözlüğü (${dialogueWords.length})`}
           description={!inspectedWord ? "Çözümlemek için bir kelime seç" : undefined}
@@ -313,7 +312,7 @@ export function ReaderPage() {
               );
             })()
           )}
-        </FarscaCard>
+        </Card>
       </div>
     </div>
   );

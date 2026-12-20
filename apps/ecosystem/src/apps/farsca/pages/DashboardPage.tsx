@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
   Progress,
   Scroll,
   Tooltip
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -54,10 +54,6 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
     ((stages.mastered + stages.consolidating * 0.65 + stages.learning * 0.3) / totalCards) * 100
   );
 
-  const ringRadius = 23;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCirc - (overallPct / 100) * ringCirc;
-
   const wotd = useMemo(() => {
     const words = curriculum.words;
     if (!words.length) return null;
@@ -90,66 +86,25 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      {/* Band 1: Calm Hero Strip */}
-      <section className="fa-dash-hero" aria-label="Farsça öğrenme durumu">
-        <div className="fa-dash-hero-left">
-          <div className="fa-ring-wrap" aria-label={`Genel hakimiyet %${overallPct}`}>
-            <svg width="56" height="56" className="fa-ring-svg">
-              <circle cx="28" cy="28" r={ringRadius} strokeWidth="4.5" className="fa-ring-track" />
-              <circle
-                cx="28"
-                cy="28"
-                r={ringRadius}
-                strokeWidth="4.5"
-                strokeDasharray={ringCirc}
-                strokeDashoffset={ringOffset}
-                className="fa-ring-fill"
-              />
-            </svg>
-            <span className="fa-ring-pct">%{overallPct}</span>
-          </div>
-
-          <div className="fa-dash-hero-copy">
-            <h1 className="fa-dash-title">
-              {dueCount > 0 ? `${dueCount} kart tekrar bekliyor` : "Bugünün tekrarları tamamlandı"}
-            </h1>
-            <p className="fa-dash-sub">
-              {curriculum.lessons.length} ders · {curriculum.letters.length}/32 harf ·{" "}
-              {curriculum.words.length} kelime
-            </p>
-          </div>
-        </div>
-
-        <div className="fa-dash-hero-right">
-          <div className="fa-dash-capsule" aria-label="Özet istatistikler">
-            <div className="fa-dash-cap-cell">
-              <span className="fa-dash-cap-lbl">Kalıcı</span>
-              <span className="fa-dash-cap-val is-accent">{stages.mastered}</span>
-            </div>
-            <div className="fa-dash-cap-cell">
-              <span className="fa-dash-cap-lbl">Doğruluk</span>
-              <span className="fa-dash-cap-val is-ok">%{accuracy}</span>
-            </div>
-            <div className="fa-dash-cap-cell">
-              <span className="fa-dash-cap-lbl">Tekrar</span>
-              <span className="fa-dash-cap-val">{progress.stats.totalReviews}</span>
-            </div>
-          </div>
-
-          <Button
-            variant="primary"
-            rightIcon={<ArrowRightIcon size={14} />}
-            onClick={() => ctx.navigate("srs")}
-          >
-            {dueCount > 0 ? "Tekrara Başla" : "Alıştırmalar"}
-          </Button>
-        </div>
-      </section>
+      {/* Band 1: Summary Card (Clickable, no right button, hover tooltip) */}
+      <Card
+        variant="summary"
+        progress={overallPct}
+        title={dueCount > 0 ? `${dueCount} kart tekrar bekliyor` : "Bugünün tekrarları tamamlandı"}
+        description={`${curriculum.lessons.length} ders · ${curriculum.letters.length}/32 harf · ${curriculum.words.length} kelime`}
+        metrics={[
+          { label: "Kalıcı", value: stages.mastered, tone: "accent" },
+          { label: "Doğruluk", value: `%${accuracy}`, tone: "success" },
+          { label: "Tekrar", value: progress.stats.totalReviews }
+        ]}
+        onClick={() => ctx.navigate("srs")}
+        tooltip={dueCount > 0 ? "Tıklayınca tekrar ekranına yönlendirir" : "Tıklayınca alıştırmalara yönlendirir"}
+      />
 
       {/* Band 2: Equal-Height 2-Column Workspace (Zero Empty Gaps) */}
       <div className="fa-grid-12 fa-grid-stretch">
         {wotd && wotdDisp && (
-          <FarscaCard
+          <Card
             className="fa-col-5"
             title="Günün Kelimesi"
             action={
@@ -219,10 +174,10 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 </button>
               </div>
             </div>
-          </FarscaCard>
+          </Card>
         )}
 
-        <FarscaCard
+        <Card
           className={wotd ? "fa-col-7" : "fa-col-12"}
           title="Ders İlerlemesi"
           description={`${allCards.length} toplam kart · Ders bazlı hakimiyet`}
@@ -282,7 +237,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 ))}
             </div>
           </Scroll>
-        </FarscaCard>
+        </Card>
       </div>
 
       {/* Band 3: Conditional Weak Focus Strip */}

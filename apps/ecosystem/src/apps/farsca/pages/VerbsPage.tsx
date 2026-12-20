@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
-  PageHeader,
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { RefreshIcon, SpeakerIcon } from "../icons";
 import type { RegisterMode, Verb } from "../types";
@@ -97,7 +96,7 @@ export function VerbsPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker="FİİL MAKİNESİ"
         title={`${verb.infinitiveFa} · ${verb.infinitiveTranslit}`}
         description={verb.meaning}
@@ -130,7 +129,7 @@ export function VerbsPage() {
       )}
 
       <div className="fa-grid-12">
-        <FarscaCard
+        <Card
           className="fa-col-8"
           title={tense.label}
           description={`Kök: ${activeStem} · Canlı formülü görmek için bir satıra tıkla`}
@@ -219,10 +218,10 @@ export function VerbsPage() {
               </tbody>
             </table>
           </div>
-        </FarscaCard>
+        </Card>
 
         <div className="fa-col-4 fa-sticky fa-stack">
-          <FarscaCard
+          <Card
             title="Canlı Formül"
             action={<Badge variant="accent">{activeRow.pronounTr}</Badge>}
           >
@@ -281,10 +280,10 @@ export function VerbsPage() {
 
               <p className="fa-letter-tip">{verb.note}</p>
             </div>
-          </FarscaCard>
+          </Card>
 
           {miniQuiz && (
-            <FarscaCard
+            <Card
               title="Hızlı Çekim Testi"
               action={
                 <button
@@ -339,7 +338,7 @@ export function VerbsPage() {
                   })}
                 </div>
               </div>
-            </FarscaCard>
+            </Card>
           )}
         </div>
       </div>

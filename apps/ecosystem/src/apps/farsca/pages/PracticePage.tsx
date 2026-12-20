@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Card,
   Badge,
   Button,
-  PageHeader,
   Progress,
   SegmentedControl,
   Select,
@@ -10,7 +10,6 @@ import {
   Tooltip,
   useToast
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import {
   curriculum,
   farscaActions,
@@ -691,7 +690,7 @@ export function PracticePage() {
                     </div>
                   </section>
 
-                  <FarscaCard
+                  <Card
                     title="SM-2 Değerlendirme Dağılımı"
                     description={
                       totalRated > 0
@@ -742,10 +741,10 @@ export function PracticePage() {
                         );
                       })}
                     </div>
-                  </FarscaCard>
+                  </Card>
 
                   {sortedLog.length > 0 && (
-                    <FarscaCard
+                    <Card
                       title={`Çalışılan Kartlar (${sortedLog.length})`}
                       description="En çok zorlandığın kartlar üstte sıralanır"
                       noPadding
@@ -800,14 +799,14 @@ export function PracticePage() {
                           );
                         })}
                       </div>
-                    </FarscaCard>
+                    </Card>
                   )}
                 </>
               );
             })()
           ) : (
             <>
-              <FarscaCard
+              <Card
                 className="fa-flashcard"
                 title={
                   <div className="fa-row">
@@ -939,7 +938,7 @@ export function PracticePage() {
                     </>
                   )}
                 </div>
-              </FarscaCard>
+              </Card>
 
               {revealed ? (
                 <div className="fa-rate-strip">
@@ -1069,7 +1068,7 @@ export function PracticePage() {
               </div>
             </section>
 
-            <FarscaCard
+            <Card
               title="Test Sonuç Dağılımı"
               description={
                 answeredCount > 0
@@ -1127,10 +1126,10 @@ export function PracticePage() {
                   <div className="fa-summary-cell-val">{skippedCount}</div>
                 </div>
               </div>
-            </FarscaCard>
+            </Card>
 
             {sortedResults.length > 0 && (
-              <FarscaCard
+              <Card
                 title={`Soru Dökümü (${sortedResults.length})`}
                 description="Yanlış cevapladığın sorular üstte yer alır"
                 noPadding
@@ -1175,7 +1174,7 @@ export function PracticePage() {
                     </div>
                   ))}
                 </div>
-              </FarscaCard>
+              </Card>
             )}
           </div>
         </div>
@@ -1219,7 +1218,7 @@ export function PracticePage() {
               </div>
             </div>
 
-            <FarscaCard
+            <Card
               title={
                 q.isDictation
                   ? "Sesi dinle ve duyduğun kelimenin harflerini sağdan sola diz"
@@ -1329,7 +1328,7 @@ export function PracticePage() {
                   })}
                 </div>
               </div>
-            </FarscaCard>
+            </Card>
 
             {!q.checked ? (
               <div className="fa-row" style={{ justifyContent: "center" }}>
@@ -1358,7 +1357,7 @@ export function PracticePage() {
                 </Button>
               </div>
             ) : (
-              <FarscaCard>
+              <Card>
                 <div className="fa-row-between">
                   <div>
                     <div className={`fa-meaning ${q.isCorrect ? "fa-c-ok" : "fa-c-danger"}`}>
@@ -1372,7 +1371,7 @@ export function PracticePage() {
                     {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
                   </Button>
                 </div>
-              </FarscaCard>
+              </Card>
             )}
           </div>
         </div>
@@ -1412,7 +1411,7 @@ export function PracticePage() {
             </div>
           </div>
 
-          <FarscaCard
+          <Card
             title={
               q.promptHint ||
               (isListeningHidden ? "Sesi dinle ve doğru anlamı seç" : "Doğru cevabı seç (1–4)")
@@ -1457,7 +1456,7 @@ export function PracticePage() {
                 </div>
               )}
             </div>
-          </FarscaCard>
+          </Card>
 
           <div className="fa-grid-2">
             {q.options.map((opt, idx) => {
@@ -1492,7 +1491,7 @@ export function PracticePage() {
           </div>
 
           {quiz.answeredId ? (
-            <FarscaCard>
+            <Card>
               <div className="fa-row-between">
                 <div>
                   <div
@@ -1508,7 +1507,7 @@ export function PracticePage() {
                   {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
                 </Button>
               </div>
-            </FarscaCard>
+            </Card>
           ) : (
             <div className="fa-shortcuts-strip">
               <span><span className="fa-kbd">1</span>–<span className="fa-kbd">4</span> Seç</span>
@@ -1525,7 +1524,7 @@ export function PracticePage() {
   // ==================== LOBBY ====================
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker="ALIŞTIRMALAR · SM-2"
         title="Tekrar & Test Merkezi"
         description={`${dueCount} kart tekrar bekliyor · ${masteredCount} kalıcı · %${accuracy} doğruluk`}
@@ -1617,7 +1616,7 @@ export function PracticePage() {
             </button>
           </div>
 
-          <FarscaCard
+          <Card
             title={`Derslere Göre Desteler (${lessonDecks.length})`}
             description="İstediğin dersin kartlarını tek tıkla çalış"
             action={
@@ -1650,7 +1649,7 @@ export function PracticePage() {
                   </button>
                 ))}
             </div>
-          </FarscaCard>
+          </Card>
         </>
       ) : (
         <div className="fa-quiz-grid">

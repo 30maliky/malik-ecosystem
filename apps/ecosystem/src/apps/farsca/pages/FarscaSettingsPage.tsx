@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
+  Card,
   Button,
-  PageHeader,
   SegmentedControl,
   SettingsList,
   SettingsRow,
@@ -9,7 +9,6 @@ import {
   useConfirm,
   useToast
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import { farscaActions, getWeakItems, useFarscaStore } from "../store";
 import { SpeakerIcon } from "../icons";
@@ -58,14 +57,14 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={s.persianFontScale}>
-      <PageHeader
+      <Card variant="header"
         kicker="AYARLAR · FARSÇA STÜDYOSU"
         title="Farsça Stüdyosu Ayarları"
         description="Farsça metin ölçeği, seslendirme hızı ve çalışma davranışları; tüm tercihler cihazların arasında eşitlenir."
       />
 
       <div className="fa-stack">
-        <FarscaCard title="Tipografi & Dil Biçimi" noPadding>
+        <Card title="Tipografi & Dil Biçimi" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yazı Boyutu"
@@ -105,9 +104,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </FarscaCard>
+        </Card>
 
-        <FarscaCard title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
+        <Card title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yapay Zekâ Sesi"
@@ -169,9 +168,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               />
             )}
           </SettingsList>
-        </FarscaCard>
+        </Card>
 
-        <FarscaCard title="Çalışma Davranışı" noPadding>
+        <Card title="Çalışma Davranışı" noPadding>
           <SettingsList>
             <Switch
               label="Alıştırmalarda Otomatik Seslendirme"
@@ -204,7 +203,7 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </FarscaCard>
+        </Card>
       </div>
     </div>
   );

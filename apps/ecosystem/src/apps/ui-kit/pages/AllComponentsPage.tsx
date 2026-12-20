@@ -14,6 +14,7 @@ import {
   Accordion,
   Badge,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   ColorSwatches,
@@ -30,8 +31,6 @@ import {
   MultiSelect,
   NumberInput,
   OtpInput,
-  OutlineTree,
-  PageHeader,
   Progress,
   RadioGroup,
   RangeSlider,
@@ -95,18 +94,13 @@ function ShowcaseItem({
   children: React.ReactNode;
 }) {
   return (
-    <section className="ui-section-card">
-      <div className="ui-section-card-head">
-        <div className="ui-section-card-titles">
-          <h2 className="ui-section-card-title">{`#${num} · ${name}`}</h2>
-          <p className="ui-section-card-desc">{desc}</p>
-        </div>
-        <div className="ui-section-card-action">
-          <Badge variant="neutral">#{num}</Badge>
-        </div>
-      </div>
-      <div className="ui-section-card-body">{children}</div>
-    </section>
+    <Card
+      title={`#${num} · ${name}`}
+      description={desc}
+      action={<Badge variant="neutral">#{num}</Badge>}
+    >
+      {children}
+    </Card>
   );
 }
 
@@ -139,11 +133,12 @@ export function AllComponentsPage() {
 
   return (
     <div className="uk-page" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <PageHeader
+      <Card
+        variant="header"
         kicker="UI KIT · TEK SAYFA VİTRİN"
-        title="Tüm @malik/ui Bileşenleri (#01 – #31)"
+        title="Tüm @malik/ui Bileşenleri (#01 – #30)"
         description="Her bileşeni canlı incele; istemediklerinin numarasını söylemen yeterli."
-        badges={<Badge variant="accent">31 Bileşen</Badge>}
+        badges={<Badge variant="accent">30 Bileşen</Badge>}
       />
 
       {/* 01 Button */}
@@ -241,34 +236,76 @@ export function AllComponentsPage() {
         </Button>
       </ShowcaseItem>
 
-      {/* 07 PageHeader */}
-      <ShowcaseItem num="07" name="PageHeader" desc="Sayfa başlığı (kicker, title, description, badges, actions)">
-        <PageHeader
-          kicker="ÖRNEK KICKER"
-          title="Örnek Sayfa Başlığı"
-          description="Sayfanın kısa alt açıklaması burada yer alır."
-          badges={<Badge variant="success" dot>Aktif</Badge>}
-          actions={<Button size="sm" variant="primary">Aksiyon</Button>}
-        />
+      {/* 07 Card (default, header, summary, outline) */}
+      <ShowcaseItem
+        num="07"
+        name="Card (default · header · summary · outline)"
+        desc="Tek birleşik Card bileşeni: standart kart, sayfa başlığı, tıklanabilir + tooltipli özet kartı ve her zaman sağa yaslı ders haritası"
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 650, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              variant=&quot;header&quot;
+            </div>
+            <Card
+              variant="header"
+              kicker="ÖRNEK KICKER"
+              title="Örnek Sayfa Başlığı"
+              description="Sayfanın kısa alt açıklaması burada yer alır."
+              badges={<Badge variant="success" dot>Aktif</Badge>}
+              actions={<Button size="sm" variant="primary">Aksiyon</Button>}
+            />
+          </div>
+
+          <div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 650, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              variant=&quot;summary&quot; (butonsuz · kart tıklanabilir · hover&apos;da özel tooltip)
+            </div>
+            <Card
+              variant="summary"
+              progress={23}
+              title="141 kart tekrar bekliyor"
+              description="15 ders · 32/32 harf · 115 kelime"
+              metrics={[
+                { label: "Kalıcı", value: 17, tone: "accent" },
+                { label: "Doğruluk", value: "%82", tone: "success" },
+                { label: "Tekrar", value: 122 }
+              ]}
+              onClick={() => toast({ title: "Tekrar ekranına yönlendirildi", variant: "info" })}
+              tooltip="Tıklayınca Tekrar ekranına yönlendirir"
+            />
+          </div>
+
+          <div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 650, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              variant=&quot;outline&quot; (her zaman içeriğin en sağında · 24px mesafe · uzun listede iç Scroll)
+            </div>
+            <Card
+              variant="outline"
+              title="Örnek Ders Haritası"
+              badge="1/6"
+              maxHeight="220px"
+              items={[
+                { id: "1", label: "Ders 1 · Giriş (Tamamlandı)", status: "done", onClick: () => toast({ title: "Ders 1 seçildi" }) },
+                { id: "2", label: "Ders 2 · Aktif Konu", status: "active", onClick: () => toast({ title: "Ders 2 seçildi" }) },
+                { id: "3", label: "Ders 3 · Henüz Girilmedi", status: "default", onClick: () => toast({ title: "Ders 3 seçildi" }) },
+                { id: "4", label: "Ders 4 · İlerideki Konu", status: "upcoming", onClick: () => toast({ title: "Ders 4 seçildi" }) },
+                { id: "5", label: "Ders 5 · İlerideki Konu", status: "upcoming", onClick: () => toast({ title: "Ders 5 seçildi" }) },
+                { id: "6", label: "Ders 6 · İlerideki Konu", status: "upcoming", onClick: () => toast({ title: "Ders 6 seçildi" }) }
+              ]}
+            >
+              <Card title="Sol Ana İçerik Alanı" description="Outline varyantı children aldığında otomatik 2 sütunlu yapı kurar ve haritayı her zaman sağa sabitler.">
+                <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  Sol taraftaki içerik ile sağdaki Outline haritası arasında her zaman sabit <strong>24px</strong> boşluk korunur. Liste uzadığında sağ panel kendi içinde <code>Scroll</code> ile kayar.
+                </p>
+              </Card>
+            </Card>
+          </div>
+        </div>
       </ShowcaseItem>
 
-      {/* 08 OutlineTree */}
-      <ShowcaseItem num="08" name="OutlineTree" desc="Sağ/sol ders haritası ağacı (girilmemiş öğeler sönük/grimsi)">
-        <OutlineTree
-          title="Örnek Ders Haritası"
-          badge="1/4"
-          compact
-          items={[
-            { id: "1", label: "Ders 1 · Giriş (Tamamlandı)", status: "done", onClick: () => {} },
-            { id: "2", label: "Ders 2 · Aktif Konu", status: "active", onClick: () => {} },
-            { id: "3", label: "Ders 3 · Henüz Girilmedi", status: "default", onClick: () => {} },
-            { id: "4", label: "Ders 4 · İlerideki Konu", status: "upcoming", onClick: () => {} }
-          ]}
-        />
-      </ShowcaseItem>
-
-      {/* 09 DataTable */}
-      <ShowcaseItem num="09" name="DataTable" desc="Arama, sıralama ve satır tıklamalı tablo">
+      {/* 08 DataTable */}
+      <ShowcaseItem num="08" name="DataTable" desc="Arama, sıralama ve satır tıklamalı tablo">
         <DataTable<DemoRow>
           data={DEMO_ROWS}
           columns={DEMO_COLUMNS}
@@ -279,8 +316,8 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 10 Badge */}
-      <ShowcaseItem num="10" name="Badge" desc="Durum ve etiket rozetleri">
+      {/* 09 Badge */}
+      <ShowcaseItem num="09" name="Badge" desc="Durum ve etiket rozetleri">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Badge variant="neutral">Neutral</Badge>
           <Badge variant="accent">Accent</Badge>
@@ -290,13 +327,13 @@ export function AllComponentsPage() {
         </div>
       </ShowcaseItem>
 
-      {/* 11 Progress */}
-      <ShowcaseItem num="11" name="Progress" desc="İlerleme çubuğu">
+      {/* 10 Progress */}
+      <ShowcaseItem num="10" name="Progress" desc="İlerleme çubuğu">
         <Progress value={68} variant="accent" />
       </ShowcaseItem>
 
-      {/* 12 Tabs */}
-      <ShowcaseItem num="12" name="Tabs" desc="Sekme çubuğu">
+      {/* 11 Tabs */}
+      <ShowcaseItem num="11" name="Tabs" desc="Sekme çubuğu">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -307,8 +344,8 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 13 Accordion */}
-      <ShowcaseItem num="13" name="Accordion" desc="Açılır-kapanır başlık listesi">
+      {/* 12 Accordion */}
+      <ShowcaseItem num="12" name="Accordion" desc="Açılır-kapanır başlık listesi">
         <Accordion
           items={[
             { id: "a1", title: "Birinci Başlık", subtitle: "Kısa açıklama", badge: "Not", content: <p style={{ margin: 0 }}>Accordion birinci içerik.</p> },
@@ -317,8 +354,8 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 14 EmptyState */}
-      <ShowcaseItem num="14" name="EmptyState" desc="Boş liste / sonuç bulunamadı ekranı">
+      {/* 13 EmptyState */}
+      <ShowcaseItem num="13" name="EmptyState" desc="Boş liste / sonuç bulunamadı ekranı">
         <EmptyState
           icon={<Inbox size={26} />}
           title="Henüz kayıt yok"
@@ -327,15 +364,15 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 15 LogoLoader */}
-      <ShowcaseItem num="15" name="LogoLoader" desc="Marka yükleniyor animasyonu">
+      {/* 14 LogoLoader */}
+      <ShowcaseItem num="14" name="LogoLoader" desc="Marka yükleniyor animasyonu">
         <div style={{ display: "flex", justifyContent: "center", padding: 12 }}>
           <LogoLoader inline size={64} label="Yükleniyor..." />
         </div>
       </ShowcaseItem>
 
-      {/* 16 Scroll */}
-      <ShowcaseItem num="16" name="Scroll" desc="Tüm ekosistem için tek birleşik kaydırma bileşeni (mode='box' ve mode='window')">
+      {/* 15 Scroll */}
+      <ShowcaseItem num="15" name="Scroll" desc="Tüm ekosistem için tek birleşik kaydırma bileşeni (mode='box' ve mode='window')">
         <div style={{ height: 110, border: "1px solid var(--border)", borderRadius: 10, padding: 10, display: "flex" }}>
           <Scroll>
             {Array.from({ length: 8 }, (_, i) => (
@@ -347,23 +384,23 @@ export function AllComponentsPage() {
         </div>
       </ShowcaseItem>
 
-      {/* 17 Input */}
-      <ShowcaseItem num="17" name="Input" desc="Standart metin girdisi">
+      {/* 16 Input */}
+      <ShowcaseItem num="16" name="Input" desc="Standart metin girdisi">
         <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Bir şeyler yaz..." />
       </ShowcaseItem>
 
-      {/* 18 Textarea */}
-      <ShowcaseItem num="18" name="Textarea" desc="Çok satırlı metin alanı">
+      {/* 17 Textarea */}
+      <ShowcaseItem num="17" name="Textarea" desc="Çok satırlı metin alanı">
         <Textarea value={textarea} onChange={(e) => setTextarea(e.target.value)} rows={3} />
       </ShowcaseItem>
 
-      {/* 19 NumberInput */}
-      <ShowcaseItem num="19" name="NumberInput" desc="Artır/azalt butonlu sayısal girdi">
+      {/* 18 NumberInput */}
+      <ShowcaseItem num="18" name="NumberInput" desc="Artır/azalt butonlu sayısal girdi">
         <NumberInput value={numVal} onChange={setNumVal} min={0} max={100} step={1} />
       </ShowcaseItem>
 
-      {/* 20 Select */}
-      <ShowcaseItem num="20" name="Select" desc="Portal tabanlı tekli seçim menüsü">
+      {/* 19 Select */}
+      <ShowcaseItem num="19" name="Select" desc="Portal tabanlı tekli seçim menüsü">
         <Select
           value={selectVal}
           onChange={setSelectVal}
@@ -375,8 +412,8 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 21 MultiSelect */}
-      <ShowcaseItem num="21" name="MultiSelect" desc="Çoklu etiketli seçim menüsü">
+      {/* 20 MultiSelect */}
+      <ShowcaseItem num="20" name="MultiSelect" desc="Çoklu etiketli seçim menüsü">
         <MultiSelect
           values={multiVal}
           onChange={setMultiVal}
@@ -388,8 +425,8 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 22 Checkbox & CheckboxGroup */}
-      <ShowcaseItem num="22" name="Checkbox & CheckboxGroup" desc="Tekli ve gruplu onay kutuları">
+      {/* 21 Checkbox & CheckboxGroup */}
+      <ShowcaseItem num="21" name="Checkbox & CheckboxGroup" desc="Tekli ve gruplu onay kutuları">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Checkbox checked={checked} onChange={setChecked} label="Tekli onay kutusu" />
           <CheckboxGroup
@@ -404,8 +441,8 @@ export function AllComponentsPage() {
         </div>
       </ShowcaseItem>
 
-      {/* 23 RadioGroup */}
-      <ShowcaseItem num="23" name="RadioGroup" desc="Tekli radyo seçim grubu">
+      {/* 22 RadioGroup */}
+      <ShowcaseItem num="22" name="RadioGroup" desc="Tekli radyo seçim grubu">
         <RadioGroup
           name="demo-radio"
           value={radioVal}
@@ -417,13 +454,13 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 24 Switch */}
-      <ShowcaseItem num="24" name="Switch" desc="Aç/kapa anahtarı">
+      {/* 23 Switch */}
+      <ShowcaseItem num="23" name="Switch" desc="Aç/kapa anahtarı">
         <Switch checked={switchVal} onChange={setSwitchVal} label="Otomatik yedekleme" />
       </ShowcaseItem>
 
-      {/* 25 SegmentedControl */}
-      <ShowcaseItem num="25" name="SegmentedControl" desc="Yan yana mod/filtre seçici">
+      {/* 24 SegmentedControl */}
+      <ShowcaseItem num="24" name="SegmentedControl" desc="Yan yana mod/filtre seçici">
         <SegmentedControl
           value={segVal}
           onChange={setSegVal}
@@ -435,39 +472,39 @@ export function AllComponentsPage() {
         />
       </ShowcaseItem>
 
-      {/* 26 RangeSlider */}
-      <ShowcaseItem num="26" name="RangeSlider" desc="Değer sürgüsü (slider)">
+      {/* 25 RangeSlider */}
+      <ShowcaseItem num="25" name="RangeSlider" desc="Değer sürgüsü (slider)">
         <RangeSlider value={sliderVal} onChange={setSliderVal} min={0} max={100} step={5} unit="%" />
       </ShowcaseItem>
 
-      {/* 27 DateInput & TimeInput */}
-      <ShowcaseItem num="27" name="DateInput & TimeInput" desc="Portal tabanlı tarih ve saat seçiciler">
+      {/* 26 DateInput & TimeInput */}
+      <ShowcaseItem num="26" name="DateInput & TimeInput" desc="Portal tabanlı tarih ve saat seçiciler">
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <DateInput value={dateVal} onChange={setDateVal} />
           <TimeInput value={timeVal} onChange={setTimeVal} />
         </div>
       </ShowcaseItem>
 
-      {/* 28 TagInput */}
-      <ShowcaseItem num="28" name="TagInput" desc="Enter ile etiket ekleme/silme girdisi">
+      {/* 27 TagInput */}
+      <ShowcaseItem num="27" name="TagInput" desc="Enter ile etiket ekleme/silme girdisi">
         <TagInput tags={tags} onChange={setTags} placeholder="Etiket ekle..." />
       </ShowcaseItem>
 
-      {/* 29 FileDropzone */}
-      <ShowcaseItem num="29" name="FileDropzone" desc="Sürükle-bırak dosya yükleme alanı">
+      {/* 28 FileDropzone */}
+      <ShowcaseItem num="28" name="FileDropzone" desc="Sürükle-bırak dosya yükleme alanı">
         <FileDropzone files={files} onChange={setFiles} />
       </ShowcaseItem>
 
-      {/* 30 MaskedInput & OtpInput */}
-      <ShowcaseItem num="30" name="MaskedInput & OtpInput" desc="Maskeli telefon girdisi ve 6 haneli OTP kodu">
+      {/* 29 MaskedInput & OtpInput */}
+      <ShowcaseItem num="29" name="MaskedInput & OtpInput" desc="Maskeli telefon girdisi ve 6 haneli OTP kodu">
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <MaskedInput value={masked} onChange={setMasked} mask="(999) 999 99 99" placeholder="(5XX) XXX XX XX" />
           <OtpInput value={otp} onChange={setOtp} length={6} />
         </div>
       </ShowcaseItem>
 
-      {/* 31 Preferences: SettingsRow, ColorSwatches, Rating, ShortcutRecorder */}
-      <ShowcaseItem num="31" name="SettingsList, SettingsRow, ColorSwatches, Rating & ShortcutRecorder" desc="Ayar ve tercih bileşenleri">
+      {/* 30 Preferences: SettingsRow, ColorSwatches, Rating, ShortcutRecorder */}
+      <ShowcaseItem num="30" name="SettingsList, SettingsRow, ColorSwatches, Rating & ShortcutRecorder" desc="Ayar ve tercih bileşenleri">
         <SettingsList>
           <SettingsRow
             label="Vurgu Rengi"

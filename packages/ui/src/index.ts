@@ -91,14 +91,16 @@ export {
   type OtpInputProps
 } from "./AdvancedInputs.js";
 export {
-  OutlineTree,
-  type OutlineTreeItem,
-  type OutlineTreeProps
-} from "./OutlineTree.js";
-export {
-  PageHeader,
-  type PageHeaderProps
-} from "./LayoutPrimitives.js";
+  Card,
+  type CardDefaultProps,
+  type CardHeaderProps,
+  type CardOutlineItem,
+  type CardOutlineProps,
+  type CardProps,
+  type CardSummaryMetric,
+  type CardSummaryProps,
+  type CardVariant
+} from "./Card.js";
 export { LogoLoader, type LogoLoaderProps } from "./LogoLoader.js";
 export {
   ConfirmProvider,

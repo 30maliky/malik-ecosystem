@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import {
   Badge,
   Button,
+  Card,
   DataTable,
-  PageHeader,
   Select,
   SettingsList,
   SettingsRow,
@@ -196,20 +196,18 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="dl-page">
-      <PageHeader
+      <Card
+        variant="header"
         kicker="ARAÇ AYARLARI"
         title="Hızlı İndirici"
         description="Video/ses kalitesi, altyazı tercihleri ve Google Drive indirme geçmişi."
       />
 
-      <section className="ui-section-card">
-        <div className="ui-section-card-head">
-          <div className="ui-section-card-titles">
-            <h2 className="ui-section-card-title">Tercihler</h2>
-          </div>
-        </div>
-        <div className="ui-section-card-body is-flush">
-          <SettingsList>
+      <Card
+        title="Tercihler"
+        noPadding
+      >
+        <SettingsList>
           <SettingsRow
             label="Video Kalitesi"
             description="Video bağlantıları otomatik olarak bu çözünürlükte MP4 indirilir."
@@ -297,8 +295,7 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
             onChange={(checked) => void downloaderActions.updatePrefs({ subtitles: checked })}
           />
         </div>
-        </div>
-      </section>
+      </Card>
 
       <DataTable<HistoryRow>
         data={rows}

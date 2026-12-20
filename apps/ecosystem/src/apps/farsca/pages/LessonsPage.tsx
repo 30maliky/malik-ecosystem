@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import {
+  Card,
   Badge,
   Button,
-  OutlineTree,
-  PageHeader,
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
-import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -85,7 +83,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
         </button>
         {mobileMapOpen && (
           <div className="fa-mobile-map-body">
-            <OutlineTree
+            <Card variant="outline"
               title="Farsça Dersleri"
               badge={`${lessons.length} ders`}
               items={outlineItems}
@@ -95,15 +93,21 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
         )}
       </div>
 
-      <div className="fa-study-split">
+      <Card
+        variant="outline"
+        title="Farsça Dersleri"
+        badge={`${lessons.length} ders`}
+        items={outlineItems}
+        compact
+      >
         <div className="fa-stack fa-lesson-main">
-          <PageHeader
+          <Card variant="header"
             kicker={`DERS ${lesson.number} · ${lesson.date}`}
             title={lesson.title}
             description={lesson.summary}
           />
           {lesson.grammarNotes.length > 0 && (
-            <FarscaCard
+            <Card
               title="Dilbilgisi & Kurallar"
               description="Bu derste işlenen temel yapı ve telaffuz notları"
             >
@@ -115,11 +119,11 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 ))}
               </div>
-            </FarscaCard>
+            </Card>
           )}
 
           {letters.length > 0 && (
-            <FarscaCard
+            <Card
               title={`Dersteki Harfler (${letters.length})`}
               description="Yazım tahtasında incelemek için herhangi bir harfe tıkla"
             >
@@ -144,10 +148,10 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </button>
                 ))}
               </div>
-            </FarscaCard>
+            </Card>
           )}
 
-          <FarscaCard
+          <Card
             title={`Kelime Sözlüğü (${words.length})`}
             description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
             action={
@@ -273,10 +277,10 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                 })}
               </div>
             )}
-          </FarscaCard>
+          </Card>
 
           {sentences.length > 0 && (
-            <FarscaCard title={`Örnek Cümleler (${sentences.length})`} noPadding>
+            <Card title={`Örnek Cümleler (${sentences.length})`} noPadding>
               {sentences.map((s) => {
                 const d = getSentenceDisplay(s, register);
                 return (
@@ -313,7 +317,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 );
               })}
-            </FarscaCard>
+            </Card>
           )}
 
           <div className="fa-lesson-footer">
@@ -347,17 +351,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             </Button>
           </div>
         </div>
-
-        {/* Desktop Sticky Right Outline Rail */}
-        <aside className="fa-study-rail">
-          <OutlineTree
-            title="Farsça Dersleri"
-            badge={`${lessons.length} ders`}
-            items={outlineItems}
-            compact
-          />
-        </aside>
-      </div>
+      </Card>
     </div>
   );
 }
