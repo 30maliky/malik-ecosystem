@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowUp,
   Clock,
-  Coffee,
   Copy,
   Dumbbell,
   Edit3,
@@ -23,11 +22,8 @@ import {
   EmptyState,
   Input,
   Modal,
-  MultiSelect,
   NumberInput,
   Scroll,
-  Select,
-  Tabs,
   Tooltip,
   useConfirm,
   useToast
@@ -40,24 +36,19 @@ import {
   getExerciseVideoUrl
 } from "../catalogue";
 import {
-  cloneTemplateToRoutine,
   createSessionFromRoutine,
   estimateRoutineDurationMin,
   STARTER_ROUTINES
 } from "../starterRoutines";
-import { defaultWeeklyPlan, gymActions, useGymStore } from "../store";
+import { gymActions, useGymStore } from "../store";
 import {
-  getTodayWeekdayKey,
-  GYM_WEEKDAYS,
   labelBodyPart,
   labelCategory,
   labelEquipment,
   labelTarget,
   type GymExerciseRaw,
   type GymRoutine,
-  type GymRoutineExercise,
-  type GymWeekdayKey,
-  type GymWeeklyPlan
+  type GymRoutineExercise
 } from "../types";
 import "../gym.css";
 
@@ -92,60 +83,18 @@ function collectMuscleTags(
   return result;
 }
 
-interface WeeklyPresetDef {
-  id: string;
-  label: string;
-  days: Partial<Record<GymWeekdayKey, string>>;
-}
-
-const WEEKLY_PRESETS: WeeklyPresetDef[] = [
-  {
-    id: "ppl-3",
-    label: "PPL · 3 Gün (Pzt / Çar / Cum)",
-    days: { mon: "tpl-ppl-push", wed: "tpl-ppl-pull", fri: "tpl-ppl-legs" }
-  },
-  {
-    id: "ppl-6",
-    label: "PPL · 6 Gün (Pzt – Cmt)",
-    days: {
-      mon: "tpl-ppl-push",
-      tue: "tpl-ppl-pull",
-      wed: "tpl-ppl-legs",
-      thu: "tpl-ppl-push",
-      fri: "tpl-ppl-pull",
-      sat: "tpl-ppl-legs"
-    }
-  },
-  {
-    id: "ul-4",
-    label: "Upper / Lower · 4 Gün",
-    days: { mon: "tpl-upper", tue: "tpl-lower", thu: "tpl-upper", fri: "tpl-lower" }
-  },
-  {
-    id: "fb-3",
-    label: "Full Body · 3 Gün",
-    days: { mon: "tpl-fullbody", wed: "tpl-fullbody", fri: "tpl-fullbody" }
-  }
-];
-
-const PRESET_SELECT_OPTIONS = [
-  ...WEEKLY_PRESETS.map((p) => ({ value: p.id, label: p.label })),
-  { value: "__clear", label: "Tüm Haftayı Temizle" }
-];
-
 export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { catalogueReady, data } = useGymStore();
   const confirm = useConfirm();
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<string>("schedule");
   const [splitFilter, setSplitFilter] = useState<string>("all");
 
   // Exercise video preview modal
   const [previewEx, setPreviewEx] = useState<GymExerciseRaw | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
 
-  // Template editor modal
+  // Program editor modal
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -156,66 +105,6 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
 
   const mediaBaseUrl = data.settings.mediaBaseUrl;
-  const todayKey = getTodayWeekdayKey();
-
-  const routineById = useMemo(
-    () => new Map(data.routines.map((r) => [r.id, r])),
-    [data.routines]
-  );
-
-  const daySelectOptions = useMemo(
-    () =>
-      data.routines.map((r) => ({
-        value: r.id,
-        label: r.name,
-        badge: r.split
-      })),
-    [data.routines]
-  );
-
-  // Live weekly schedule summary + planned muscle volume coverage
-  const weekPlanStats = useMemo(() => {
-    let activeDays = 0;
-    let totalPrograms = 0;
-    let totalSets = 0;
-    let totalMin = 0;
-    const muscleSets = new Map<string, number>();
-
-    for (const wd of GYM_WEEKDAYS) {
-      const rids = data.weeklyPlan[wd.key] ?? [];
-      const dayRoutines = rids
-        .map((id) => routineById.get(id))
-        .filter((r): r is GymRoutine => Boolean(r));
-      if (dayRoutines.length === 0) continue;
-      activeDays += 1;
-      totalPrograms += dayRoutines.length;
-      for (const rtn of dayRoutines) {
-        totalMin += estimateRoutineDurationMin(rtn.exercises);
-        for (const item of rtn.exercises) {
-          totalSets += item.sets || 0;
-          const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
-          if (ex) {
-            const lbl = labelTarget(ex.tg);
-            muscleSets.set(lbl, (muscleSets.get(lbl) ?? 0) + (item.sets || 0));
-          }
-        }
-      }
-    }
-
-    const muscles = Array.from(muscleSets.entries())
-      .map(([name, sets]) => ({ name, sets }))
-      .sort((a, b) => b.sets - a.sets)
-      .slice(0, 8);
-
-    return {
-      activeDays,
-      totalPrograms,
-      restDays: 7 - activeDays,
-      totalSets,
-      totalMin,
-      muscles
-    };
-  }, [data.weeklyPlan, routineById, data.customExercises]);
 
   const splitOptions = useMemo(() => {
     const splits = Array.from(
@@ -280,56 +169,6 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
     setDraftExercises(routine.exercises.map((e) => ({ ...e })));
     setPickerQuery("");
     setEditorOpen(true);
-  }
-
-  async function handlePresetSelection(val: string) {
-    if (val === "__clear") {
-      const ok = await confirm({
-        title: "Haftalık Planı Temizle",
-        description: "Tüm günler Dinlenme olarak sıfırlanacak (şablonların silinmez). Emin misin?",
-        confirmLabel: "Temizle",
-        cancelLabel: "Vazgeç",
-        danger: true
-      });
-      if (!ok) return;
-      await gymActions.setWeeklyPlan(defaultWeeklyPlan());
-      toast({ variant: "info", title: "Haftalık plan temizlendi" });
-      return;
-    }
-
-    const preset = WEEKLY_PRESETS.find((p) => p.id === val);
-    if (!preset) return;
-
-    const nextRoutines = [...data.routines];
-    const tplToRoutineId = new Map<string, string>();
-    const neededTplIds = Array.from(new Set(Object.values(preset.days).filter(Boolean) as string[]));
-
-    for (const tplId of neededTplIds) {
-      const tpl = STARTER_ROUTINES.find((t) => t.id === tplId);
-      if (!tpl) continue;
-      const existing = nextRoutines.find((r) => r.id === tpl.id || r.name === tpl.name);
-      if (existing) {
-        tplToRoutineId.set(tplId, existing.id);
-      } else {
-        const cloned = { ...cloneTemplateToRoutine(tpl), id: tpl.id };
-        nextRoutines.unshift(cloned);
-        tplToRoutineId.set(tplId, cloned.id);
-      }
-    }
-
-    const plan: GymWeeklyPlan = defaultWeeklyPlan();
-    for (const wd of GYM_WEEKDAYS) {
-      const tplId = preset.days[wd.key];
-      const mapped = tplId ? tplToRoutineId.get(tplId) : undefined;
-      plan[wd.key] = mapped ? [mapped] : [];
-    }
-
-    await gymActions.setWeeklyPlan(plan, nextRoutines);
-    toast({
-      variant: "success",
-      title: `${preset.label} uygulandı`,
-      description: "İstediğin günü doğrudan sütun içinden değiştirebilirsin."
-    });
   }
 
   async function handleSaveRoutine() {
@@ -465,8 +304,8 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
       <Card
         variant="header"
         kicker="SPOR STÜDYOSU · PROGRAMLAR"
-        title="Haftalık Program"
-        description="Haftanın 7 gününü tek panoda planla; şablonlarını dilediğin gibi düzenle, sil veya yenisini oluştur."
+        title="Antrenman Programları"
+        description="Hazır programları doğrudan başlat, düzenle, sil veya kendi programını oluştur."
         actions={
           <Button
             variant="primary"
@@ -474,293 +313,78 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
             leftIcon={<Plus size={14} strokeWidth={2} />}
             onClick={openNewRoutineEditor}
           >
-            Yeni Şablon
+            Yeni Program
           </Button>
         }
       />
 
-      {/* Only 2 Clean Tabs: Weekly Plan | Templates */}
-      <Tabs
-        value={activeTab}
-        onChange={setActiveTab}
-        items={[
-          {
-            id: "schedule",
-            label: "Haftalık Plan",
-            badge: `${weekPlanStats.activeDays}/7`
-          },
-          {
-            id: "templates",
-            label: "Şablonlar",
-            badge: data.routines.length
-          }
-        ]}
-      />
+      <div className="gym-split-bar">
+        <div className="gym-split-chips">
+          {splitOptions.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`gym-split-chip ${splitFilter === f.id ? "is-active" : ""}`}
+              onClick={() => setSplitFilter(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {missingStarterCount > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<RotateCcw size={13} />}
+            onClick={() => void handleRestoreStarters()}
+          >
+            Varsayılanları Geri Yükle ({missingStarterCount})
+          </Button>
+        )}
+      </div>
 
-      {/* ===== TAB 1: UNIFIED 7-COLUMN WEEKLY PLANNER BOARD (NO BOX-IN-BOX) ===== */}
-      {activeTab === "schedule" && (
-        <section className="gym-planner-board">
-          {/* Board Header: Live Weekly Load + 1-Click Distribution Select */}
-          <div className="gym-planner-head">
-            <div className="gym-planner-summary">
-              <div className="gym-planner-metrics">
-                <strong>{weekPlanStats.activeDays} antrenman</strong>
-                <span>·</span>
-                <span>{weekPlanStats.restDays} dinlenme</span>
-                {weekPlanStats.totalSets > 0 && (
-                  <>
-                    <span>·</span>
-                    <span>{weekPlanStats.totalSets} set</span>
-                    <span>·</span>
-                    <span>~{weekPlanStats.totalMin} dk/hf</span>
-                  </>
-                )}
-              </div>
-              <div className="gym-planner-dots" aria-hidden="true">
-                {GYM_WEEKDAYS.map((wd) => {
-                  const active = (data.weeklyPlan[wd.key] ?? []).some((id) =>
-                    routineById.has(id)
-                  );
-                  return (
-                    <span
-                      key={wd.key}
-                      className={`gym-planner-seg ${active ? "is-active" : ""} ${
-                        wd.key === todayKey ? "is-today" : ""
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="gym-planner-preset-select">
-              <Select
-                value=""
-                options={PRESET_SELECT_OPTIONS}
-                placeholder="Hızlı dağılım uygula..."
-                backdrop
-                onChange={(val) => void handlePresetSelection(val)}
-              />
-            </div>
-          </div>
-
-          {/* 7-Column Unified Hairline Grid */}
-          <div className="gym-planner-scroll">
-            <div className="gym-planner-cols">
-              {GYM_WEEKDAYS.map((day) => {
-                const assignedIds = (data.weeklyPlan[day.key] ?? []).filter((id) =>
-                  routineById.has(id)
-                );
-                const dayRoutines = assignedIds
-                  .map((id) => routineById.get(id))
-                  .filter((r): r is GymRoutine => Boolean(r));
-                const isToday = day.key === todayKey;
-                const totalExCount = dayRoutines.reduce((a, r) => a + r.exercises.length, 0);
-                const estMin = dayRoutines.reduce(
-                  (a, r) => a + estimateRoutineDurationMin(r.exercises),
-                  0
-                );
-
-                return (
-                  <div
-                    key={day.key}
-                    className={`gym-planner-col ${isToday ? "is-today" : ""} ${
-                      dayRoutines.length > 0 ? "is-active" : "is-rest"
-                    }`}
-                  >
-                    <div className="gym-planner-col-top">
-                      <div className="gym-planner-day-line">
-                        <span className="gym-planner-day-name">{day.label}</span>
-                        {isToday && <span className="gym-planner-today-dot" title="Bugün" />}
-                      </div>
-                      <span className="gym-planner-day-sub">
-                        {dayRoutines.length > 0
-                          ? `${totalExCount} hrk · ~${estMin} dk`
-                          : "Dinlenme"}
-                      </span>
-                    </div>
-
-                    <div className="gym-planner-col-select">
-                      <MultiSelect
-                        values={assignedIds}
-                        options={daySelectOptions}
-                        placeholder="Dinlenme"
-                        searchPlaceholder="Şablon ara..."
-                        backdrop
-                        compactLabel
-                        selectionUnit="program"
-                        onChange={(vals) => void gymActions.setDayPlan(day.key, vals)}
-                      />
-                    </div>
-
-                    {dayRoutines.length > 0 ? (
-                      <>
-                        <div className="gym-planner-col-list">
-                          {dayRoutines.map((routine, rIdx) => (
-                            <div
-                              key={routine.id}
-                              className={`gym-planner-group ${rIdx > 0 ? "has-divider" : ""}`}
-                            >
-                              {dayRoutines.length > 1 && (
-                                <div className="gym-planner-subhead">
-                                  <span className="gym-planner-subhead-name">{routine.name}</span>
-                                  <button
-                                    type="button"
-                                    className="gym-planner-subhead-play"
-                                    title={`"${routine.name}" başlat`}
-                                    onClick={() => void handleStartWorkout(routine)}
-                                  >
-                                    <Play size={10} />
-                                  </button>
-                                </div>
-                              )}
-                              {routine.exercises.map((item, idx) => {
-                                const ex = findExerciseInCatalogue(
-                                  item.exerciseId,
-                                  data.customExercises
-                                );
-                                return (
-                                  <button
-                                    key={`${routine.id}-${item.exerciseId}-${idx}`}
-                                    type="button"
-                                    className="gym-planner-ex-item"
-                                    onClick={() => openPreview(item.exerciseId)}
-                                    title="Video ve yapılış önizlemesi"
-                                  >
-                                    <span className="gym-planner-ex-name">
-                                      {ex ? capitalizeFirst(ex.n) : item.exerciseId}
-                                    </span>
-                                    <span className="gym-planner-ex-spec">
-                                      {item.sets}×{item.reps}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ))}
-                        </div>
-
-                        {dayRoutines.length === 1 && dayRoutines[0] && (
-                          <div className="gym-planner-col-foot">
-                            <Button
-                              variant={isToday ? "primary" : "ghost"}
-                              size="sm"
-                              leftIcon={<Play size={12} />}
-                              onClick={() => {
-                                const first = dayRoutines[0];
-                                if (first) void handleStartWorkout(first);
-                              }}
-                            >
-                              Başlat
-                            </Button>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="gym-planner-rest-slot">
-                        <Coffee size={15} />
-                        <span>Toparlanma</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Live Planned Weekly Muscle Coverage Footer */}
-          {weekPlanStats.muscles.length > 0 && (
-            <div className="gym-planner-coverage">
-              <span className="gym-planner-cov-lbl">HAFTALIK PLANLI KAS HACMİ</span>
-              <div className="gym-planner-cov-pills">
-                {weekPlanStats.muscles.map((m) => (
-                  <span key={m.name} className="gym-planner-cov-pill">
-                    {m.name} <strong>{m.sets}</strong>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* ===== TAB 2: UNIFIED TEMPLATES (9 READY-MADE + USER CUSTOM, ALL EDITABLE/DELETABLE) ===== */}
-      {activeTab === "templates" && (
-        <>
-          <div className="gym-split-bar">
-            <div className="gym-split-chips">
-              {splitOptions.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`gym-split-chip ${splitFilter === f.id ? "is-active" : ""}`}
-                  onClick={() => setSplitFilter(f.id)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            {missingStarterCount > 0 && (
+      {filteredRoutines.length === 0 ? (
+        <EmptyState
+          icon={<Layers size={28} strokeWidth={1.6} />}
+          title="Program bulunamadı"
+          description="Yeni bir program oluşturabilir veya varsayılan programları geri yükleyebilirsin."
+          action={
+            <div className="gym-tags-row">
               <Button
-                variant="ghost"
+                variant="primary"
                 size="sm"
-                leftIcon={<RotateCcw size={13} />}
-                onClick={() => void handleRestoreStarters()}
+                leftIcon={<Plus size={14} />}
+                onClick={openNewRoutineEditor}
               >
-                Varsayılanları Geri Yükle ({missingStarterCount})
+                Yeni Program
               </Button>
-            )}
-          </div>
+              {missingStarterCount > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<RotateCcw size={14} />}
+                  onClick={() => void handleRestoreStarters()}
+                >
+                  Varsayılanları Geri Yükle
+                </Button>
+              )}
+            </div>
+          }
+        />
+      ) : (
+        <div className="gym-routine-grid">
+          {filteredRoutines.map((routine) => {
+            const totalSets = routine.exercises.reduce((acc, e) => acc + (e.sets || 0), 0);
+            const estMin = estimateRoutineDurationMin(routine.exercises);
+            const muscles = collectMuscleTags(routine.exercises, data.customExercises);
 
-          {filteredRoutines.length === 0 ? (
-            <EmptyState
-              icon={<Layers size={28} strokeWidth={1.6} />}
-              title="Şablon bulunamadı"
-              description="Yeni bir şablon oluşturabilir veya varsayılan 9 şablonu geri yükleyebilirsin."
-              action={
-                <div className="gym-tags-row">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    leftIcon={<Plus size={14} />}
-                    onClick={openNewRoutineEditor}
-                  >
-                    Yeni Şablon
-                  </Button>
-                  {missingStarterCount > 0 && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leftIcon={<RotateCcw size={14} />}
-                      onClick={() => void handleRestoreStarters()}
-                    >
-                      Varsayılanları Geri Yükle
-                    </Button>
-                  )}
-                </div>
-              }
-            />
-          ) : (
-            <div className="gym-routine-grid">
-              {filteredRoutines.map((routine) => {
-                const totalSets = routine.exercises.reduce((acc, e) => acc + (e.sets || 0), 0);
-                const estMin = estimateRoutineDurationMin(routine.exercises);
-                const muscles = collectMuscleTags(routine.exercises, data.customExercises);
-                const assignedDays = GYM_WEEKDAYS.filter((d) =>
-                  (data.weeklyPlan[d.key] ?? []).includes(routine.id)
-                ).map((d) => d.short);
-
-                return (
-                  <article key={routine.id} className="gym-routine-card">
-                    <div className="gym-routine-card-head">
-                      <div className="gym-routine-card-title-wrap">
-                        <h3 className="gym-routine-card-title">{routine.name}</h3>
-                        {assignedDays.length > 0 ? (
-                          <Badge variant="accent">{assignedDays.join(", ")}</Badge>
-                        ) : routine.split ? (
-                          <Badge variant="neutral">{routine.split}</Badge>
-                        ) : null}
-                      </div>
+            return (
+              <article key={routine.id} className="gym-routine-card">
+                <div className="gym-routine-card-head">
+                  <div className="gym-routine-card-title-wrap">
+                    <h3 className="gym-routine-card-title">{routine.name}</h3>
+                    {routine.split && <Badge variant="neutral">{routine.split}</Badge>}
+                  </div>
                       <div className="gym-routine-meta">
                         <span>{routine.exercises.length} hareket</span>
                         <span>·</span>
@@ -856,10 +480,8 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
               })}
             </div>
           )}
-        </>
-      )}
 
-      {/* Template Editor Modal */}
+      {/* Program Editor Modal */}
       <Modal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}

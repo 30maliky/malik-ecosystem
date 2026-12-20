@@ -116,21 +116,6 @@ export const STARTER_ROUTINES: GymStarterTemplate[] = [
     ]
   },
   {
-    id: "tpl-5x5",
-    name: "5×5 Klasik Güç",
-    split: "Güç (5×5)",
-    level: "Orta–İleri",
-    durationMin: 50,
-    description: "Temel bileşik halter hareketleriyle düzenli ağırlık artışı (progressive overload).",
-    exercises: [
-      { exerciseId: "0043", sets: 5, reps: "5", restSec: 180 },
-      { exerciseId: "0025", sets: 5, reps: "5", restSec: 180 },
-      { exerciseId: "0027", sets: 5, reps: "5", restSec: 150 },
-      { exerciseId: "0032", sets: 1, reps: "5", restSec: 180 },
-      { exerciseId: "0251", sets: 3, reps: "8", restSec: 90 }
-    ]
-  },
-  {
     id: "tpl-dumbbell-home",
     name: "Dambıl Ev Programı",
     split: "Ev / Dambıl",

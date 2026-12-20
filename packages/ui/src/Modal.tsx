@@ -88,6 +88,14 @@ export function Modal({
   const phaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Freeze last open content during the exit animation so clearing caller state
+  // (e.g. `setSelected(null)`) never collapses the modal into an empty Top bar flash.
+  const frozenRef = useRef({ title, icon, variant, children, footer, maxWidth });
+  if (open) {
+    frozenRef.current = { title, icon, variant, children, footer, maxWidth };
+  }
+  const active = open ? { title, icon, variant, children, footer, maxWidth } : frozenRef.current;
+
   useEffect(() => {
     if (phaseTimerRef.current) {
       clearTimeout(phaseTimerRef.current);
@@ -243,17 +251,17 @@ export function Modal({
         ref={boxRef}
         tabIndex={-1}
         className={boxClass}
-        style={maxWidth ? { maxWidth: `${maxWidth}px` } : undefined}
+        style={active.maxWidth ? { maxWidth: `${active.maxWidth}px` } : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         {/* TOP: Icon + Title on left, Close (X) always on far right */}
         <div className="ui-modal-top">
           <div className="ui-modal-top-left">
-            <div className={`ui-modal-icon ui-modal-icon-${variant}`} aria-hidden="true">
-              {icon ?? <DefaultModalIcon variant={variant} />}
+            <div className={`ui-modal-icon ui-modal-icon-${active.variant}`} aria-hidden="true">
+              {active.icon ?? <DefaultModalIcon variant={active.variant} />}
             </div>
             <h3 id={titleId} className="ui-modal-title">
-              {title}
+              {active.title}
             </h3>
           </div>
 
@@ -268,14 +276,14 @@ export function Modal({
         </div>
 
         {/* MIDDLE: Main content with unified Scroll */}
-        {children && (
+        {active.children && (
           <Scroll className="ui-modal-scroll">
-            <div className="ui-modal-middle">{children}</div>
+            <div className="ui-modal-middle">{active.children}</div>
           </Scroll>
         )}
 
         {/* BOTTOM: Optional footer */}
-        {footer && <div className="ui-modal-bottom">{footer}</div>}
+        {active.footer && <div className="ui-modal-bottom">{active.footer}</div>}
       </div>
     </div>
   );

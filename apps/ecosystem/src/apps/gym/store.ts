@@ -100,8 +100,10 @@ function normalizeGymData(raw: unknown): GymPersistedData {
       normalizedPlan[key] = [val];
     }
   }
-  const existingRoutines = Array.isArray(obj.routines) ? obj.routines : [];
-  // One-time seamless migration: if user has never had all 9 starter templates seeded and has 0 routines, seed them
+  const existingRoutines = Array.isArray(obj.routines)
+    ? obj.routines.filter((r) => r.id !== "tpl-5x5")
+    : [];
+  // One-time seamless migration: if user has never had starter templates seeded and has 0 routines, seed them
   const shouldSeed = !obj.templatesSeeded && existingRoutines.length === 0;
   return {
     routines: shouldSeed ? createSeededStarterRoutines() : existingRoutines,

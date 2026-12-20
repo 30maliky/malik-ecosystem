@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Dumbbell, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Dumbbell, Search, Sparkles, X } from "lucide-react";
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   Input,
   Modal,
   Select,
-  Textarea,
   useConfirm,
   useToast
 } from "@malik/ui";
@@ -32,7 +30,6 @@ import {
   BODY_PART_LABELS,
   CATEGORY_LABELS,
   EQUIPMENT_LABELS,
-  TARGET_LABELS,
   labelBodyPart,
   labelCategory,
   labelEquipment,
@@ -133,20 +130,8 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
   const [visibleLimit, setVisibleLimit] = useState(PAGE_STEP);
 
   const [selected, setSelected] = useState<GymExerciseRaw | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
 
-  // Create custom exercise form state
-  const [newName, setNewName] = useState("");
-  const [newBodyPart, setNewBodyPart] = useState("chest");
-  const [newTarget, setNewTarget] = useState("pectorals");
-  const [newEquipment, setNewEquipment] = useState("dumbbell");
-  const [newCategory, setNewCategory] = useState("strength");
-  const [newInstructions, setNewInstructions] = useState("");
-
-  const allExercises = useMemo(() => {
-    const base = getCachedCatalogue();
-    return [...data.customExercises, ...base];
-  }, [catalogueReady, data.customExercises]);
+  const allExercises = useMemo(() => getCachedCatalogue(), [catalogueReady]);
 
   const bodyPartOptions = useMemo(
     () => [
@@ -171,19 +156,10 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
   const categoryOptions = useMemo(
     () => [
       { value: "all", label: "Tüm Kategoriler" },
-      { value: "__custom", label: `Özel Hareketlerim (${data.customExercises.length})` },
       ...Object.entries(CATEGORY_LABELS)
         .sort((a, b) => a[1].localeCompare(b[1], "tr"))
         .map(([value, label]) => ({ value, label }))
     ],
-    [data.customExercises.length]
-  );
-
-  const targetOptions = useMemo(
-    () =>
-      Object.entries(TARGET_LABELS)
-        .sort((a, b) => a[1].localeCompare(b[1], "tr"))
-        .map(([value, label]) => ({ value, label })),
     []
   );
 
@@ -214,11 +190,7 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
       if (allowedTargets && !allowedTargets.has(ex.tg)) return false;
       if (bodyPart !== "all" && ex.bp !== bodyPart) return false;
       if (equipment !== "all" && ex.eq !== equipment) return false;
-      if (category === "__custom") {
-        if (!ex.custom) return false;
-      } else if (category !== "all" && ex.cat !== category) {
-        return false;
-      }
+      if (category !== "all" && ex.cat !== category) return false;
       if (!q) return true;
       const haystack = `${ex.n} ${ex.en ?? ""} ${labelBodyPart(ex.bp)} ${labelTarget(ex.tg)} ${labelEquipment(ex.eq)}`.toLocaleLowerCase("tr-TR");
       return haystack.includes(q);
@@ -306,100 +278,41 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
     ctx.navigate("workout");
   };
 
-  const handleCreateSubmit = async () => {
-    const trimmed = newName.trim();
-    if (!trimmed) {
-      toast({ variant: "warning", title: "Hareket adı gerekli" });
-      return;
-    }
-    const insLines = newInstructions
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    const created: GymExerciseRaw = {
-      id: `custom-${Date.now()}`,
-      n: trimmed,
-      bp: newBodyPart,
-      tg: newTarget,
-      eq: newEquipment,
-      cat: newCategory,
-      ...(insLines.length > 0 ? { ins: insLines } : {}),
-      custom: true
-    };
-    await gymActions.addCustomExercise(created);
-    setCreateOpen(false);
-    setNewName("");
-    setNewInstructions("");
-    setSelected(created);
-    toast({ variant: "success", title: "Özel hareket eklendi", description: trimmed });
-  };
-
-  const handleDeleteCustom = async (ex: GymExerciseRaw) => {
-    const ok = await confirm({
-      title: `"${formatExerciseName(ex.n)}" silinsin mi?`,
-      description: "Bu özel hareket kütüphanenden kaldırılacak.",
-      confirmLabel: "Sil",
-      danger: true
-    });
-    if (!ok) return;
-    await gymActions.deleteCustomExercise(ex.id);
-    setSelected(null);
-    toast({ variant: "info", title: "Özel hareket silindi" });
-  };
-
   return (
     <div className="gym-page">
-      <Card
-        variant="header"
-        kicker="SPOR STÜDYOSU · KÜTÜPHANE"
-        title="Egzersiz Kütüphanesi"
-        description="Vücut haritasından kas seç veya filtrele; herhangi bir harekete tıklayıp döngülü video ve yapılışını incele."
-        actions={
-          <div className="gym-tags-row">
-            <Button
-              variant="secondary"
-              size="md"
-              rightIcon={explorerOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              onClick={() => setExplorerOpen((v) => !v)}
-            >
-              Kasları Keşfet
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus size={14} />}
-              onClick={() => setCreateOpen(true)}
-            >
-              Özel Hareket
-            </Button>
+      {/* Interactive Anatomical Muscle Explorer (toggle integrated in top-right) */}
+      <section className="gym-panel">
+        <div className="gym-panel-head gym-panel-head-compact">
+          <div>
+            <h2 className="gym-panel-title">Kasları Keşfet</h2>
+            <p className="gym-panel-desc">
+              {selectedMuscles.length > 0
+                ? `Seçili: ${selectedMuscles.map((s) => BODY_MUSCLE_LABELS[s]).join(", ")}`
+                : "Haritadan kas seçerek hareketleri filtrele veya anında antrenman oluştur."}
+            </p>
           </div>
-        }
-      />
-
-      {/* Interactive Anatomical Muscle Explorer */}
-      {explorerOpen && (
-        <section className="gym-panel">
-          <div className="gym-panel-head">
-            <div>
-              <h2 className="gym-panel-title">Kasları Keşfet</h2>
-              <p className="gym-panel-desc">
-                {selectedMuscles.length > 0
-                  ? `Seçili: ${selectedMuscles.map((s) => BODY_MUSCLE_LABELS[s]).join(", ")}`
-                  : "Onu çalıştıran egzersizleri görmek ya da antrenman oluşturmak için bir kas seç."}
-              </p>
-            </div>
+          <div className="gym-tags-row">
             {selectedMuscles.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedMuscles([])}
               >
-                Seçimi temizle
+                Temizle
               </Button>
             )}
+            <Button
+              variant="ghost"
+              size="sm"
+              rightIcon={explorerOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              onClick={() => setExplorerOpen((v) => !v)}
+            >
+              {explorerOpen ? "Gizle" : "Aç"}
+            </Button>
           </div>
+        </div>
 
+        {explorerOpen && (
           <div className="gym-panel-body gym-explorer-body">
             <MuscleBodyMap
               selected={selectedMuscles}
@@ -435,8 +348,8 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
               </Button>
             )}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* Frameless Filter Bar */}
       <div className="gym-filter-bar">
@@ -533,18 +446,13 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
         <EmptyState
           icon={<Dumbbell size={26} />}
           title="Eşleşen hareket bulunamadı"
-          description="Arama terimini veya filtreleri değiştirip tekrar deneyebilir ya da kendi özel hareketini ekleyebilirsin."
+          description="Arama terimini veya filtreleri değiştirip tekrar deneyebilirsin."
           action={
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-              {hasFilters && (
-                <Button variant="secondary" size="sm" onClick={resetFilters}>
-                  Filtreleri Sıfırla
-                </Button>
-              )}
-              <Button variant="primary" size="sm" leftIcon={<Plus size={13} />} onClick={() => setCreateOpen(true)}>
-                Özel Hareket Ekle
+            hasFilters ? (
+              <Button variant="secondary" size="sm" onClick={resetFilters}>
+                Filtreleri Sıfırla
               </Button>
-            </div>
+            ) : undefined
           }
         />
       ) : (
@@ -594,18 +502,7 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
         maxWidth={560}
         footer={
           <div className="gym-modal-footer">
-            {selected?.custom ? (
-              <Button
-                variant="danger"
-                size="sm"
-                leftIcon={<Trash2 size={13} />}
-                onClick={() => selected && void handleDeleteCustom(selected)}
-              >
-                Sil
-              </Button>
-            ) : (
-              <span />
-            )}
+            <span />
             <Button variant="secondary" size="sm" onClick={() => setSelected(null)}>
               Kapat
             </Button>
@@ -672,89 +569,6 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
             )}
           </div>
         )}
-      </Modal>
-
-      {/* Create Custom Exercise Modal */}
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Özel Hareket Ekle"
-        icon={<Plus size={16} />}
-        maxWidth={500}
-        footer={
-          <div className="gym-modal-footer">
-            <span />
-            <div style={{ display: "flex", gap: 8 }}>
-              <Button variant="secondary" size="sm" onClick={() => setCreateOpen(false)}>
-                Vazgeç
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => void handleCreateSubmit()}>
-                Kaydet
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <div className="gym-form-stack">
-          <div className="gym-field">
-            <label className="gym-field-lbl">Hareket Adı</label>
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Örn. Eğimli Dambıl Press"
-            />
-          </div>
-
-          <div className="gym-field-row">
-            <div className="gym-field">
-              <label className="gym-field-lbl">Bölge</label>
-              <Select
-                value={newBodyPart}
-                onChange={setNewBodyPart}
-                options={bodyPartOptions.filter((o) => o.value !== "all")}
-              />
-            </div>
-            <div className="gym-field">
-              <label className="gym-field-lbl">Hedef Kas</label>
-              <Select
-                value={newTarget}
-                searchable
-                onChange={setNewTarget}
-                options={targetOptions}
-              />
-            </div>
-          </div>
-
-          <div className="gym-field-row">
-            <div className="gym-field">
-              <label className="gym-field-lbl">Ekipman</label>
-              <Select
-                value={newEquipment}
-                searchable
-                onChange={setNewEquipment}
-                options={equipmentOptions.filter((o) => o.value !== "all")}
-              />
-            </div>
-            <div className="gym-field">
-              <label className="gym-field-lbl">Kategori</label>
-              <Select
-                value={newCategory}
-                onChange={setNewCategory}
-                options={categoryOptions.filter((o) => o.value !== "all" && o.value !== "__custom")}
-              />
-            </div>
-          </div>
-
-          <div className="gym-field">
-            <label className="gym-field-lbl">Yapılış Adımları (opsiyonel, her satır 1 adım)</label>
-            <Textarea
-              value={newInstructions}
-              onChange={(e) => setNewInstructions(e.target.value)}
-              rows={3}
-              placeholder={"Sırtını sehpaya yasla.\nDambılları kontrollü şekilde yukarı it."}
-            />
-          </div>
-        </div>
       </Modal>
     </div>
   );
