@@ -43,7 +43,7 @@ export const SHORTCUT_GROUP_LABELS: Record<ShortcutGroupId, { title: string; des
   },
   study: {
     title: "Çalışma, Pratik & Soru Oturumları",
-    desc: "Fizik Soru Atölyesi, Formül SM-2 ve Farsça Alıştırmaları sırasında aktif çalışma tuşları."
+    desc: "Farsça Alıştırmaları ve SM-2 kart tekrarı sırasında aktif çalışma tuşları."
   }
 };
 
@@ -148,7 +148,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutMeta[] = [
     id: "studySolution",
     group: "study",
     label: "Çözümü Aç / Yavaş Ses",
-    description: "Fizik sorularında adım adım çözümü açar; Farsça'da 0.75x yavaş okur.",
+    description: "Farsça alıştırmalarında 0.75x yavaş okur.",
     defaultKeys: ["S"]
   },
   {

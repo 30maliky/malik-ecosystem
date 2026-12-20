@@ -7,9 +7,7 @@ import type {
 import { cloudSync } from "./cloudSync";
 import {
   publishFarscaCurriculumToCloud,
-  publishFizikContentToCloud,
-  readCachedCloudFarsca,
-  readCachedCloudFizik
+  readCachedCloudFarsca
 } from "./contentSync";
 import {
   idbGetPref,
@@ -19,23 +17,6 @@ import {
   idbWriteAppData
 } from "./idbStorage";
 import type { EcosystemServices } from "./types";
-
-function sanitizeAssetName(fileName: string): string | null {
-  const clean = fileName.trim();
-  if (!clean || clean.includes("..") || clean.includes("/") || clean.includes("\\")) {
-    return null;
-  }
-  return clean;
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Medya okunamadı"));
-    reader.readAsDataURL(blob);
-  });
-}
 
 function resolveOfflineHubUrl(relativePath: string): string {
   const clean = relativePath.replace(/^\/+/, "");
@@ -213,102 +194,6 @@ export const ecosystemServices: EcosystemServices = {
     onCurriculumChanged(listener: (payload: { timestamp: number }) => void) {
       if (window.malikDesktop?.farsca?.onCurriculumChanged) {
         return window.malikDesktop.farsca.onCurriculumChanged(listener);
-      }
-      return () => {};
-    }
-  },
-
-  fizik: {
-    async loadWorkspace(seedBundle?: unknown) {
-      if (window.malikDesktop?.fizik) {
-        const res = await window.malikDesktop.fizik.loadWorkspace(seedBundle);
-        if (res.ok && res.topics && Object.keys(res.topics).length > 0) {
-          void publishFizikContentToCloud(res.index, res.topics);
-        }
-        return res;
-      }
-      const cloudCached = await readCachedCloudFizik();
-      if (cloudCached) {
-        return {
-          ok: true,
-          rootDir: "firebase/content/fizik",
-          index: cloudCached.index ?? null,
-          topics: cloudCached.topics
-        };
-      }
-      try {
-        const res = await fetch(resolveOfflineHubUrl("offline-hubs/fizik/bundle.json"), {
-          cache: "no-cache"
-        });
-        if (res.ok) {
-          const bundled = (await res.json()) as { index?: unknown; topics?: Record<string, unknown> };
-          if (bundled && bundled.topics && Object.keys(bundled.topics).length > 0) {
-            return {
-              ok: true,
-              rootDir: "offline-hubs/fizik",
-              index: bundled.index ?? null,
-              topics: bundled.topics
-            };
-          }
-        }
-      } catch {
-        // Fall through to seedBundle
-      }
-      const b = seedBundle as { index?: unknown; topics?: Record<string, unknown> } | undefined;
-      return { ok: true, rootDir: "", index: b?.index ?? null, topics: b?.topics ?? {} };
-    },
-    async readAnimation(fileName: string) {
-      if (window.malikDesktop?.fizik) {
-        return window.malikDesktop.fizik.readAnimation(fileName);
-      }
-      const clean = sanitizeAssetName(fileName);
-      if (!clean) {
-        return { ok: false, error: "Geçersiz animasyon dosya adı." };
-      }
-      try {
-        const res = await fetch(
-          resolveOfflineHubUrl(`offline-hubs/fizik/animations/${encodeURIComponent(clean)}`),
-          { cache: "no-cache" }
-        );
-        if (res.ok) {
-          return { ok: true, html: await res.text() };
-        }
-      } catch {
-        // Fall through to error
-      }
-      return { ok: false, error: "Animasyon çevrimdışı pakette bulunamadı." };
-    },
-    async readMedia(fileName: string) {
-      if (window.malikDesktop?.fizik) {
-        return window.malikDesktop.fizik.readMedia(fileName);
-      }
-      const clean = sanitizeAssetName(fileName);
-      if (!clean) {
-        return { ok: false, error: "Geçersiz medya dosya adı." };
-      }
-      try {
-        const res = await fetch(
-          resolveOfflineHubUrl(`offline-hubs/fizik/media/${encodeURIComponent(clean)}`),
-          { cache: "no-cache" }
-        );
-        if (res.ok) {
-          const dataUrl = await blobToDataUrl(await res.blob());
-          return { ok: true, dataUrl };
-        }
-      } catch {
-        // Fall through to error
-      }
-      return { ok: false, error: "Medya çevrimdışı pakette bulunamadı." };
-    },
-    async openFolder() {
-      if (window.malikDesktop?.fizik) {
-        return window.malikDesktop.fizik.openFolder();
-      }
-      return "";
-    },
-    onChanged(listener: (payload: { timestamp: number; file: string }) => void) {
-      if (window.malikDesktop?.fizik) {
-        return window.malikDesktop.fizik.onChanged(listener);
       }
       return () => {};
     }

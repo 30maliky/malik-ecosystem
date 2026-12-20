@@ -43,53 +43,7 @@ if (!hubsRoot) {
   process.exit(0);
 }
 
-// 1. Fizik Hub
-const fizikSrc = path.join(hubsRoot, "fizik");
-if (fs.existsSync(fizikSrc)) {
-  const fizikOut = path.join(outRoot, "fizik");
-  fs.mkdirSync(fizikOut, { recursive: true });
-
-  const indexPath = path.join(fizikSrc, "index.json");
-  const index = fs.existsSync(indexPath) ? readJsonStripBom(indexPath) : null;
-
-  const topics = {};
-  const topicsDir = path.join(fizikSrc, "topics");
-  if (fs.existsSync(topicsDir)) {
-    for (const file of fs.readdirSync(topicsDir)) {
-      if (!file.endsWith(".json")) continue;
-      try {
-        const parsed = readJsonStripBom(path.join(topicsDir, file));
-        const id = parsed?.id || path.basename(file, ".json");
-        topics[id] = parsed;
-      } catch (err) {
-        console.warn(`[offline-hubs] Skipping invalid topic ${file}:`, err instanceof Error ? err.message : err);
-      }
-    }
-  }
-
-  fs.writeFileSync(
-    path.join(fizikOut, "bundle.json"),
-    JSON.stringify({ index, topics }),
-    "utf8"
-  );
-
-  const animCount = copyDirFlat(
-    path.join(fizikSrc, "animations"),
-    path.join(fizikOut, "animations"),
-    new Set([".html", ".htm"])
-  );
-  const mediaCount = copyDirFlat(
-    path.join(fizikSrc, "media"),
-    path.join(fizikOut, "media"),
-    new Set([".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"])
-  );
-
-  console.log(
-    `[offline-hubs] Fizik paketlendi: ${Object.keys(topics).length} konu, ${animCount} animasyon, ${mediaCount} medya.`
-  );
-}
-
-// 2. Farsça Hub
+// Farsça Hub
 const farscaCurriculum = path.join(hubsRoot, "farsca", "curriculum.json");
 if (fs.existsSync(farscaCurriculum)) {
   const farscaOut = path.join(outRoot, "farsca");

@@ -3,7 +3,6 @@ import { Badge, Button, Tooltip, useConfirm, useToast } from "@malik/ui";
 import { Cloud, FolderOpen, LogOut, RefreshCw, RotateCw } from "lucide-react";
 import { cloudSync, useCloudSyncState } from "../../../core/cloudSync";
 import { curriculum as farscaCurriculum, farscaActions, useFarscaStore } from "../../farsca/store";
-import { fizikActions, useFizikStore } from "../../fizik/store";
 import type { AppRuntimeContext } from "../../../core/types";
 import "../settings.css";
 
@@ -16,40 +15,11 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
   const confirm = useConfirm();
   const isDesktop = ctx.runtime.kind === "desktop";
   const [cloudBusy, setCloudBusy] = useState(false);
-  const fizikState = useFizikStore();
   const farscaState = useFarscaStore();
   const cloudState = useCloudSyncState();
 
   const hubs = useMemo(() => {
-    const fizikTopics = Object.values(fizikState.topics);
-    const fizikQuestions = fizikTopics.reduce((acc, t) => acc + (t.questions?.length || 0), 0);
-    const fizikFormulas = fizikTopics.reduce((acc, t) => acc + (t.formulas?.length || 0), 0);
-
     return [
-      {
-        id: "fizik",
-        name: "Fizik Stüdyosu",
-        tag: "PHYS 121",
-        path: fizikState.rootDir,
-        stats: `${fizikState.index.units.length} ünite · ${fizikTopics.length} konu · ${fizikQuestions} soru · ${fizikFormulas} formül`,
-        onOpenFolder: () => void fizikActions.openWorkspaceFolder(),
-        onReload: async () => {
-          await fizikActions.reloadWorkspace();
-          toast({ variant: "info", title: "Fizik içeriği yenilendi" });
-        },
-        onResetProgress: async () => {
-          const ok = await confirm({
-            title: "Fizik çalışma ilerlemesi sıfırlansın mı?",
-            description:
-              "Çözülen sorular ve SM-2 formül tekrar geçmişi buluttaki hesabından da silinir. Konu anlatımları ve sorular silinmez.",
-            confirmLabel: "İlerlemeyi Sıfırla",
-            danger: true
-          });
-          if (!ok) return;
-          await fizikActions.resetAllProgress();
-          toast({ variant: "success", title: "Fizik çalışma ilerlemesi sıfırlandı" });
-        }
-      },
       {
         id: "farsca",
         name: "Farsça Stüdyosu",
@@ -84,7 +54,7 @@ export function DatabasePage({ ctx }: DatabasePageProps) {
         }
       }
     ];
-  }, [fizikState, farscaState.curriculumPath, ctx.services.dialog, confirm, toast]);
+  }, [farscaState.curriculumPath, ctx.services.dialog, confirm, toast]);
 
   async function handleCloudGoogleSignIn() {
     setCloudBusy(true);

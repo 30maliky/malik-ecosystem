@@ -156,40 +156,6 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       };
     }
   },
-  fizik: {
-    loadWorkspace: (seedBundle?: unknown) =>
-      ipcRenderer.invoke("fizik:loadWorkspace", seedBundle) as Promise<{
-        ok: boolean;
-        rootDir: string;
-        index: unknown;
-        topics: Record<string, unknown>;
-      }>,
-    readAnimation: (fileName: string) =>
-      ipcRenderer.invoke("fizik:readAnimation", fileName) as Promise<{
-        ok: boolean;
-        html?: string;
-        error?: string;
-      }>,
-    readMedia: (fileName: string) =>
-      ipcRenderer.invoke("fizik:readMedia", fileName) as Promise<{
-        ok: boolean;
-        dataUrl?: string;
-        error?: string;
-      }>,
-    openFolder: () => ipcRenderer.invoke("fizik:openFolder") as Promise<string>,
-    onChanged: (listener: (payload: { timestamp: number; file: string }) => void) => {
-      const handler = (
-        _event: Electron.IpcRendererEvent,
-        payload: { timestamp: number; file: string }
-      ) => {
-        listener(payload);
-      };
-      ipcRenderer.on("fizik:changed", handler);
-      return () => {
-        ipcRenderer.removeListener("fizik:changed", handler);
-      };
-    }
-  },
   macro: {
     getStatus: () => ipcRenderer.invoke("macro:getStatus") as Promise<MouseMacroStatus>,
     start: (config?: Partial<MouseMacroConfig>) =>

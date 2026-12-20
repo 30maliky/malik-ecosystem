@@ -67,26 +67,6 @@ export interface EcosystemServices {
     }>;
     onCurriculumChanged: (listener: (payload: { timestamp: number }) => void) => () => void;
   };
-  fizik: {
-    loadWorkspace: (seedBundle?: unknown) => Promise<{
-      ok: boolean;
-      rootDir: string;
-      index: unknown;
-      topics: Record<string, unknown>;
-    }>;
-    readAnimation: (fileName: string) => Promise<{
-      ok: boolean;
-      html?: string;
-      error?: string;
-    }>;
-    readMedia: (fileName: string) => Promise<{
-      ok: boolean;
-      dataUrl?: string;
-      error?: string;
-    }>;
-    openFolder: () => Promise<string>;
-    onChanged: (listener: (payload: { timestamp: number; file: string }) => void) => () => void;
-  };
   macro: {
     getStatus: () => Promise<MouseMacroStatus>;
     start: (config?: Partial<MouseMacroConfig>) => Promise<MouseMacroStatus>;

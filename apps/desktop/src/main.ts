@@ -9,7 +9,6 @@ import { registerDialogIpc } from "./dialogs";
 import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
 import { registerEngineIpc } from "./engineRunner";
 import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
-import { registerFizikIpc, stopFizikWatcher } from "./fizik";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
 import { registerTtsIpc } from "./tts";
 import { loadWindowState, trackWindowState } from "./windowState";
@@ -328,7 +327,6 @@ function setupEcosystemIpc() {
   registerEngineIpc();
   registerTtsIpc();
   registerFarscaCurriculumIpc(getWindow);
-  registerFizikIpc(getWindow);
   registerMacroIpc(getWindow);
   registerDownloaderIpc(getWindow);
 
@@ -763,7 +761,6 @@ if (!gotSingleInstanceLock) {
     stopAllDownloads();
     stopMacroEngine();
     stopFarscaCurriculumWatcher();
-    stopFizikWatcher();
     closeDatabase();
   });
 

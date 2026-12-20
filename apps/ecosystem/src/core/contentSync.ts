@@ -1,9 +1,7 @@
 import { getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import {
-  collection,
   doc,
-  getDocs,
   getFirestore,
   onSnapshot,
   setDoc,
@@ -37,24 +35,6 @@ function stripUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-export interface CachedFizikContent {
-  index: unknown;
-  topics: Record<string, unknown>;
-  updatedAt: string;
-}
-
-export async function readCachedCloudFizik(): Promise<CachedFizikContent | null> {
-  try {
-    const cached = await idbReadAppData<CachedFizikContent>(CONTENT_CACHE_APP, "fizik");
-    if (cached && cached.topics && Object.keys(cached.topics).length > 0) {
-      return cached;
-    }
-  } catch {
-    // ignore cache errors
-  }
-  return null;
-}
-
 export async function readCachedCloudFarsca(): Promise<unknown | null> {
   try {
     const cached = await idbReadAppData<{ curriculum?: unknown }>(CONTENT_CACHE_APP, "farsca");
@@ -63,49 +43,6 @@ export async function readCachedCloudFarsca(): Promise<unknown | null> {
     // ignore cache errors
   }
   return null;
-}
-
-/**
- * Desktop -> Firestore: Publishes live local Fizik topics & index when changed.
- * Each topic is stored in its own document under `users/{uid}/content/fizik/topics/{topicId}`
- * to stay comfortably below Firestore's 1 MB per-document limit.
- */
-export async function publishFizikContentToCloud(
-  index: unknown,
-  topics: Record<string, unknown>
-): Promise<void> {
-  if (typeof window === "undefined" || !window.malikDesktop) return;
-  const topicIds = Object.keys(topics);
-  if (topicIds.length === 0) return;
-
-  const ctx = getActiveFirestoreAndUid();
-  if (!ctx) return;
-
-  try {
-    const serialized = JSON.stringify({ index, topics });
-    const hash = quickHash(serialized);
-    const prevHash = await idbGetPref<string>("cloud-content-hash-fizik").catch(() => null);
-    if (prevHash === hash) return;
-
-    const now = new Date().toISOString();
-    await Promise.all(
-      topicIds.map((topicId) =>
-        setDoc(doc(ctx.db, "users", ctx.uid, "content", "fizik", "topics", topicId), {
-          topic: stripUndefined(topics[topicId]),
-          updatedAt: now
-        })
-      )
-    );
-    await setDoc(doc(ctx.db, "users", ctx.uid, "content", "fizik"), {
-      index: stripUndefined(index),
-      topicIds,
-      hash,
-      updatedAt: now
-    });
-    await idbSetPref("cloud-content-hash-fizik", hash).catch(() => undefined);
-  } catch {
-    // Non-fatal: desktop stays usable offline and retries on next load/change
-  }
 }
 
 /**
@@ -137,8 +74,8 @@ export async function publishFarscaCurriculumToCloud(curriculum: unknown): Promi
 }
 
 /**
- * Mobile/Web -> Firestore: Listens to `users/{uid}/content/fizik` and `users/{uid}/content/farsca`
- * in real time, caches updates to IndexedDB, and notifies the active hubs immediately.
+ * Mobile/Web -> Firestore: Listens to `users/{uid}/content/farsca`
+ * in real time, caches updates to IndexedDB, and notifies the active hub immediately.
  */
 export function subscribeCloudHubContent(uid: string | null): () => void {
   if (!uid || typeof window === "undefined" || window.malikDesktop) {
@@ -151,42 +88,6 @@ export function subscribeCloudHubContent(uid: string | null): () => void {
   const unsubs: Unsubscribe[] = [];
 
   try {
-    const fizikUnsub = onSnapshot(
-      doc(db, "users", uid, "content", "fizik"),
-      (snap) => {
-        if (!snap.exists()) return;
-        const meta = snap.data() as { index?: unknown; hash?: string; updatedAt?: string };
-        void (async () => {
-          const prevHash = await idbGetPref<string>("cloud-content-seen-fizik").catch(() => null);
-          if (meta.hash && prevHash === meta.hash) return;
-
-          const topicsSnap = await getDocs(collection(db, "users", uid, "content", "fizik", "topics"));
-          const topics: Record<string, unknown> = {};
-          topicsSnap.forEach((docSnap) => {
-            const payload = docSnap.data() as { topic?: unknown };
-            if (payload?.topic) {
-              topics[docSnap.id] = payload.topic;
-            }
-          });
-          if (Object.keys(topics).length === 0) return;
-
-          await idbWriteAppData(CONTENT_CACHE_APP, "fizik", {
-            index: meta.index ?? null,
-            topics,
-            updatedAt: meta.updatedAt ?? new Date().toISOString()
-          });
-          if (meta.hash) {
-            await idbSetPref("cloud-content-seen-fizik", meta.hash).catch(() => undefined);
-          }
-          window.dispatchEvent(
-            new CustomEvent("malik:cloud-content-updated", { detail: { hub: "fizik" } })
-          );
-        })().catch(() => undefined);
-      },
-      () => undefined
-    );
-    unsubs.push(fizikUnsub);
-
     const farscaUnsub = onSnapshot(
       doc(db, "users", uid, "content", "farsca"),
       (snap) => {
