@@ -1,44 +1,49 @@
 import { lazy } from "react";
 import {
-  Activity,
+  BarChart3,
   CalendarDays,
   Dumbbell,
   Home,
   Library,
   Play,
-  Search
+  Search,
+  User
 } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 
 const loadDashboardPage = () => import("./pages/GymDashboardPage");
-const loadExercisesPage = () => import("./pages/GymExercisesPage");
-const loadRoutinesPage = () => import("./pages/GymRoutinesPage");
 const loadWorkoutPage = () => import("./pages/GymWorkoutPage");
-const loadHistoryPage = () => import("./pages/GymHistoryPage");
+const loadRoutinesPage = () => import("./pages/GymRoutinesPage");
+const loadStatsPage = () => import("./pages/GymStatsPage");
+const loadProfilePage = () => import("./pages/GymProfilePage");
+const loadExercisesPage = () => import("./pages/GymExercisesPage");
 
 const GymDashboardPage = lazy(async () => ({
   default: (await loadDashboardPage()).GymDashboardPage
 }));
-const GymExercisesPage = lazy(async () => ({
-  default: (await loadExercisesPage()).GymExercisesPage
+const GymWorkoutPage = lazy(async () => ({
+  default: (await loadWorkoutPage()).GymWorkoutPage
 }));
 const GymRoutinesPage = lazy(async () => ({
   default: (await loadRoutinesPage()).GymRoutinesPage
 }));
-const GymWorkoutPage = lazy(async () => ({
-  default: (await loadWorkoutPage()).GymWorkoutPage
+const GymStatsPage = lazy(async () => ({
+  default: (await loadStatsPage()).GymStatsPage
 }));
-const GymHistoryPage = lazy(async () => ({
-  default: (await loadHistoryPage()).GymHistoryPage
+const GymProfilePage = lazy(async () => ({
+  default: (await loadProfilePage()).GymProfilePage
+}));
+const GymExercisesPage = lazy(async () => ({
+  default: (await loadExercisesPage()).GymExercisesPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
   id: "gym",
   name: "Spor Stüdyosu",
   subtitle: "Antrenman & Takip",
-  description: "6.554 egzersiz, video rehber, canlı antrenman sayacı ve PC ↔ Mobil senkronizasyon",
+  description: "6.554 egzersiz, odak modu, anatomik kas analizi ve PC ↔ Mobil senkronizasyon",
   order: 2,
   hiddenFromHub: false,
   searchPlaceholder: "Sayfa veya egzersiz ara...",
@@ -46,19 +51,19 @@ const gymApp: EcosystemAppDefinition = {
   defaultRoute: "dashboard",
   navSections: [
     {
-      id: "main",
+      id: "training",
       label: "ANTRENMAN",
       items: [
         {
           id: "dashboard",
           label: "Genel Bakış",
-          description: "Haftalık hedef, sıradaki antrenman ve kas dağılımı",
+          description: "Haftalık hedef ve bugünkü antrenman",
           icon: <Home size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "workout",
           label: "Canlı Antrenman",
-          description: "Salonda tek elle set/kg girişi ve dinlenme sayacı",
+          description: "Odak modu, set girişi, swap, süperset ve dinlenme sayacı",
           icon: <Play size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
@@ -70,20 +75,32 @@ const gymApp: EcosystemAppDefinition = {
       ]
     },
     {
+      id: "analytics",
+      label: "ANALİZ & PROFİL",
+      items: [
+        {
+          id: "stats",
+          label: "İstatistikler",
+          description: "52 haftalık ısı haritası, kas analitiği, yapısal denge ve PR",
+          icon: <BarChart3 size={16} strokeWidth={1.7} className="nav-icon" />
+        },
+        {
+          id: "profile",
+          label: "Profil & Vücut",
+          description: "Vücut ölçümleri, gelişim fotoğrafları, plaka aracı ve kılavuz",
+          icon: <User size={16} strokeWidth={1.7} className="nav-icon" />
+        }
+      ]
+    },
+    {
       id: "library",
-      label: "KÜTÜPHANE & TAKİP",
+      label: "KÜTÜPHANE",
       items: [
         {
           id: "exercises",
           label: "Egzersizler",
-          description: "6.554 hareket, Türkçe yapılış ve video önizleme",
+          description: "Kasları keşfet haritası ve 6.554 video rehberli hareket",
           icon: <Library size={16} strokeWidth={1.7} className="nav-icon" />
-        },
-        {
-          id: "history",
-          label: "İstatistik & Vücut",
-          description: "Isı haritası, kas analitiği, 1RM eğrisi ve vücut takibi",
-          icon: <Activity size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     }
@@ -91,10 +108,11 @@ const gymApp: EcosystemAppDefinition = {
   preloadPages() {
     void Promise.allSettled([
       loadDashboardPage(),
-      loadExercisesPage(),
-      loadRoutinesPage(),
       loadWorkoutPage(),
-      loadHistoryPage()
+      loadRoutinesPage(),
+      loadStatsPage(),
+      loadProfilePage(),
+      loadExercisesPage()
     ]);
   },
   renderPage(routeId, ctx) {
@@ -103,10 +121,13 @@ const gymApp: EcosystemAppDefinition = {
         return <GymWorkoutPage ctx={ctx} />;
       case "routines":
         return <GymRoutinesPage ctx={ctx} />;
+      case "stats":
+      case "history":
+        return <GymStatsPage ctx={ctx} />;
+      case "profile":
+        return <GymProfilePage />;
       case "exercises":
         return <GymExercisesPage ctx={ctx} />;
-      case "history":
-        return <GymHistoryPage ctx={ctx} />;
       case "dashboard":
       default:
         return <GymDashboardPage ctx={ctx} />;

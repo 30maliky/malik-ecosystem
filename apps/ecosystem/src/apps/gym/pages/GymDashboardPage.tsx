@@ -1,15 +1,15 @@
 import { useMemo } from "react";
 import {
+  Activity,
   ArrowRight,
   CalendarDays,
   Clock,
   Dumbbell,
-  Flame,
-  Minus,
+  Library,
   Play,
-  Plus,
   Sparkles,
-  Trophy
+  Trophy,
+  User
 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, useToast } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
@@ -19,7 +19,7 @@ import {
   estimateRoutineDurationMin
 } from "../starterRoutines";
 import { gymActions, useGymStore } from "../store";
-import { labelTarget, type GymRoutine } from "../types";
+import type { GymRoutine } from "../types";
 import {
   buildExerciseBestMap,
   computeSessionStats,
@@ -32,7 +32,7 @@ const DAY_LABELS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
 function startOfWeekMonday(date: Date): Date {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const day = d.getDay(); // 0=Sun..6=Sat
+  const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return d;
@@ -67,7 +67,6 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
   const weeklyGoal = Math.max(1, Math.min(7, data.settings.weeklyGoal || 4));
   const bestMap = useMemo(() => buildExerciseBestMap(data.workouts), [data.workouts]);
 
-  // Current week Mon..Sun dates & trained flags
   const weekSummary = useMemo(() => {
     const today = new Date();
     const todayKey = toLocalDateKey(today);
@@ -78,7 +77,6 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
     const trainedDays = new Set<string>();
     let weekWorkouts = 0;
     let weekVolume = 0;
-    let weekPRs = 0;
 
     for (const w of data.workouts) {
       const ms = Date.parse(w.finishedAt);
@@ -86,7 +84,6 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
       if (ms >= weekStartMs && ms < weekEndMs) {
         weekWorkouts += 1;
         weekVolume += w.totalVolume || 0;
-        weekPRs += w.prCount || 0;
         trainedDays.add(toLocalDateKey(new Date(ms)));
       }
     }
@@ -102,37 +99,9 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
       };
     });
 
-    return { days, weekWorkouts, weekVolume, weekPRs };
+    return { days, weekWorkouts, weekVolume };
   }, [data.workouts]);
 
-  // Last 14 days muscle set distribution
-  const muscleDistribution = useMemo(() => {
-    const cutoffMs = Date.now() - 14 * 86_400_000;
-    const counts = new Map<string, number>();
-
-    for (const w of data.workouts) {
-      const ms = Date.parse(w.finishedAt);
-      if (!Number.isFinite(ms) || ms < cutoffMs) continue;
-      for (const wex of w.exercises) {
-        const ex = findExerciseInCatalogue(wex.exerciseId, data.customExercises);
-        const target = ex ? labelTarget(ex.tg) : "Diğer";
-        const workingSets = wex.sets.filter((s) => s.done && s.kind !== "warmup").length;
-        if (workingSets > 0) {
-          counts.set(target, (counts.get(target) ?? 0) + workingSets);
-        }
-      }
-    }
-
-    const sorted = Array.from(counts.entries())
-      .map(([muscle, sets]) => ({ muscle, sets }))
-      .sort((a, b) => b.sets - a.sets)
-      .slice(0, 6);
-
-    const maxSets = sorted[0]?.sets ?? 1;
-    return { items: sorted, maxSets };
-  }, [data.workouts, data.customExercises]);
-
-  // Suggest next routine (rotates after the last finished routineId)
   const suggestedRoutine: GymRoutine | null = useMemo(() => {
     if (data.routines.length === 0) return null;
     const lastWithRoutine = data.workouts.find((w) => w.routineId);
@@ -149,6 +118,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const latestWeight = data.bodyEntries[0];
   const weeklyPct = Math.min(100, Math.round((weekSummary.weekWorkouts / weeklyGoal) * 100));
+  const totalPRs = data.workouts.reduce((a, w) => a + (w.prCount || 0), 0);
 
   async function handleQuickStart(routine: GymRoutine) {
     const next = createSessionFromRoutine(routine, data.workouts);
@@ -157,30 +127,24 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
     ctx.navigate("workout");
   }
 
-  async function handleWeeklyGoalDelta(delta: number) {
-    const next = Math.max(1, Math.min(7, weeklyGoal + delta));
-    if (next === weeklyGoal) return;
-    await gymActions.updateSettings({ weeklyGoal: next });
-  }
-
   return (
     <div className="gym-page">
-      {/* Summary Hero Card (Card variant="summary" — clickable with custom tooltip) */}
+      {/* 1. Clean Summary Hero */}
       <Card
         variant="summary"
         progress={weeklyPct}
         progressLabel={`${weekSummary.weekWorkouts}/${weeklyGoal}`}
         title={
           data.activeSession
-            ? `Devam eden antrenman: ${data.activeSession.name}`
+            ? `Devam ediyor: ${data.activeSession.name}`
             : weekSummary.weekWorkouts >= weeklyGoal
-              ? "Haftalık antrenman hedefine ulaştın"
+              ? "Haftalık hedefin tamamlandı"
               : `Bu hafta ${weekSummary.weekWorkouts} / ${weeklyGoal} antrenman`
         }
         description={
           data.activeSession && activeStats
-            ? `${activeStats.completedSets}/${activeStats.totalSets} set tamamlandı · ${formatVolume(activeStats.totalVolume, unit)}`
-            : `${data.workouts.length} toplam antrenman · ${data.routines.length} kayıtlı program · 6.554 egzersiz hazır`
+            ? `${activeStats.completedSets}/${activeStats.totalSets} set · ${formatVolume(activeStats.totalVolume, unit)}`
+            : `${data.workouts.length} toplam seans · ${data.routines.length} program`
         }
         metrics={[
           {
@@ -190,11 +154,11 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           },
           {
             label: "TOPLAM PR",
-            value: bestMap.size > 0 ? `${data.workouts.reduce((a, w) => a + (w.prCount || 0), 0)}` : "0",
-            tone: weekSummary.weekPRs > 0 ? "success" : "default"
+            value: String(totalPRs),
+            tone: totalPRs > 0 ? "success" : "default"
           },
           {
-            label: "GÜNCEL KİLO",
+            label: "KİLO",
             value: latestWeight ? `${latestWeight.weightKg} ${unit}` : "—",
             tone: "default"
           }
@@ -203,23 +167,21 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
         tooltip={
           data.activeSession
             ? "Devam eden antrenmana dönmek için tıkla"
-            : "Canlı antrenman ekranına gitmek için tıkla"
+            : "Canlı antrenman ekranına geçmek için tıkla"
         }
       />
 
-      {/* Main 2-Column Overview Grid */}
+      {/* 2. Calm 2-Column Primary Focus */}
       <div className="gym-dash-grid">
-        {/* Left: Active Session or Suggested Next Routine */}
+        {/* Left: Single Actionable Next Workout */}
         <section className="gym-panel">
           <div className="gym-panel-head">
             <div>
               <h2 className="gym-panel-title">
-                {data.activeSession ? "Aktif Antrenman" : "Sıradaki Antrenman"}
+                {data.activeSession ? "Aktif Antrenman" : "Bugünkü Antrenman"}
               </h2>
               <p className="gym-panel-desc">
-                {data.activeSession
-                  ? "Kaldığın yerden devam et"
-                  : "Program sırasına göre önerilen seans"}
+                {data.activeSession ? "Kaldığın yerden devam et" : "Sıradaki planlı seansın"}
               </p>
             </div>
             {data.activeSession ? (
@@ -241,7 +203,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   <span>{data.activeSession.exercises.length} hareket</span>
                   <span>·</span>
                   <span>
-                    {activeStats.completedSets}/{activeStats.totalSets} set tamamlandı
+                    {activeStats.completedSets}/{activeStats.totalSets} set
                   </span>
                   <span>·</span>
                   <span>{formatVolume(activeStats.totalVolume, unit)}</span>
@@ -268,17 +230,13 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 <div className="gym-routine-meta">
                   <span>{suggestedRoutine.exercises.length} hareket</span>
                   <span>·</span>
-                  <span>
-                    {suggestedRoutine.exercises.reduce((a, e) => a + e.sets, 0)} set
-                  </span>
-                  <span>·</span>
                   <span className="gym-routine-meta-ico">
                     <Clock size={12} /> ~{estimateRoutineDurationMin(suggestedRoutine.exercises)} dk
                   </span>
                 </div>
 
                 <div className="gym-dash-ex-preview">
-                  {suggestedRoutine.exercises.slice(0, 5).map((item, idx) => {
+                  {suggestedRoutine.exercises.slice(0, 4).map((item, idx) => {
                     const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
                     return (
                       <div key={`${item.exerciseId}-${idx}`} className="gym-dash-ex-line">
@@ -294,9 +252,9 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                       </div>
                     );
                   })}
-                  {suggestedRoutine.exercises.length > 5 && (
+                  {suggestedRoutine.exercises.length > 4 && (
                     <div className="gym-dash-more">
-                      +{suggestedRoutine.exercises.length - 5} hareket daha
+                      +{suggestedRoutine.exercises.length - 4} hareket daha
                     </div>
                   )}
                 </div>
@@ -310,11 +268,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   >
                     Antrenmanı Başlat
                   </Button>
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => ctx.navigate("workout")}
-                  >
+                  <Button variant="secondary" size="md" onClick={() => ctx.navigate("workout")}>
                     Farklı Seç
                   </Button>
                 </div>
@@ -322,8 +276,8 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             ) : (
               <EmptyState
                 icon={<Sparkles size={24} strokeWidth={1.6} />}
-                title="Henüz program eklemedin"
-                description="Hazır PPL, Upper/Lower veya Full Body şablonlarından birini ekleyip ilk antrenmanına başla."
+                title="Başlamak için bir program seç"
+                description="Hazır PPL, Upper/Lower veya Full Body şablonlarından tek tıkla ekleyebilirsin."
                 action={
                   <div className="gym-tags-row">
                     <Button
@@ -332,7 +286,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                       leftIcon={<CalendarDays size={14} />}
                       onClick={() => ctx.navigate("routines")}
                     >
-                      Şablonlara Göz At
+                      Şablonlara Bak
                     </Button>
                     <Button
                       variant="secondary"
@@ -349,38 +303,19 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           </div>
         </section>
 
-        {/* Right: Weekly Strip + 14-Day Muscle Volume */}
+        {/* Right: Minimal Weekly Strip + Quick Shortcuts */}
         <section className="gym-panel">
           <div className="gym-panel-head">
             <div>
-              <h2 className="gym-panel-title">Haftalık Ritim & Kas Dağılımı</h2>
-              <p className="gym-panel-desc">Bu haftaki günlerin ve son 14 gün çalışma setleri</p>
+              <h2 className="gym-panel-title">Haftalık Ritim</h2>
+              <p className="gym-panel-desc">Bu haftaki antrenman günlerin</p>
             </div>
-            <div className="gym-goal-stepper" aria-label="Haftalık hedef">
-              <button
-                type="button"
-                className="gym-goal-btn"
-                disabled={weeklyGoal <= 1}
-                onClick={() => void handleWeeklyGoalDelta(-1)}
-                aria-label="Hedefi azalt"
-              >
-                <Minus size={12} />
-              </button>
-              <span className="gym-goal-val">Hedef: {weeklyGoal}g</span>
-              <button
-                type="button"
-                className="gym-goal-btn"
-                disabled={weeklyGoal >= 7}
-                onClick={() => void handleWeeklyGoalDelta(1)}
-                aria-label="Hedefi artır"
-              >
-                <Plus size={12} />
-              </button>
-            </div>
+            <span className="gym-routine-meta">
+              {weekSummary.weekWorkouts}/{weeklyGoal} gün
+            </span>
           </div>
 
           <div className="gym-panel-body gym-dash-right-body">
-            {/* 7-day strip */}
             <div className="gym-week-strip">
               {weekSummary.days.map((d) => (
                 <div
@@ -395,73 +330,66 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               ))}
             </div>
 
-            {/* Muscle volume bars */}
-            <div className="gym-muscle-section">
-              <div className="gym-ex-section-lbl">SON 14 GÜN · HEDEF KAS SETLERİ</div>
-              {muscleDistribution.items.length === 0 ? (
-                <div className="gym-editor-empty">
-                  İlk antrenmanını tamamladığında çalıştırdığın kas gruplarının set dağılımı burada
-                  görünecek.
-                </div>
-              ) : (
-                <div className="gym-muscle-bars">
-                  {muscleDistribution.items.map((row) => {
-                    const pct = Math.max(8, Math.round((row.sets / muscleDistribution.maxSets) * 100));
-                    return (
-                      <div key={row.muscle} className="gym-muscle-row">
-                        <div className="gym-muscle-row-head">
-                          <span className="gym-muscle-name">{row.muscle}</span>
-                          <span className="gym-muscle-sets">{row.sets} set</span>
-                        </div>
-                        <div className="gym-muscle-track">
-                          <div className="gym-muscle-fill" style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+            <div className="gym-quick-nav-list">
+              <button
+                type="button"
+                className="gym-quick-nav-row"
+                onClick={() => ctx.navigate("stats")}
+              >
+                <Activity size={15} className="gym-rest-ico" />
+                <span>İstatistikler, Isı Haritası & Yapısal Denge</span>
+                <ArrowRight size={14} className="gym-rest-ico-muted" />
+              </button>
+              <button
+                type="button"
+                className="gym-quick-nav-row"
+                onClick={() => ctx.navigate("profile")}
+              >
+                <User size={15} className="gym-rest-ico" />
+                <span>Profil, Vücut Ölçümleri & Spor Kılavuzu</span>
+                <ArrowRight size={14} className="gym-rest-ico-muted" />
+              </button>
+              <button
+                type="button"
+                className="gym-quick-nav-row"
+                onClick={() => ctx.navigate("exercises")}
+              >
+                <Library size={15} className="gym-rest-ico" />
+                <span>Kasları Keşfet & 6.554 Egzersiz</span>
+                <ArrowRight size={14} className="gym-rest-ico-muted" />
+              </button>
             </div>
           </div>
         </section>
       </div>
 
-      {/* Bottom: Recent Workouts */}
-      <section className="gym-panel">
-        <div className="gym-panel-head">
-          <div>
-            <h2 className="gym-panel-title">Son Antrenmanlar</h2>
-            <p className="gym-panel-desc">Tamamlanan son seansların ve hacim özetleri</p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            rightIcon={<ArrowRight size={13} />}
-            onClick={() => ctx.navigate("history")}
-          >
-            Tüm Geçmiş
-          </Button>
-        </div>
-
-        {data.workouts.length === 0 ? (
-          <div className="gym-panel-body">
-            <div className="gym-editor-empty">
-              Henüz tamamlanmış antrenman yok. Canlı antrenmanı bitirdiğinde kayıtların burada ve
-              Firebase ile telefonunda anlık eşitlenir.
+      {/* 3. Recent Workouts (Only shown when user has logged workouts) */}
+      {data.workouts.length > 0 && (
+        <section className="gym-panel">
+          <div className="gym-panel-head">
+            <div>
+              <h2 className="gym-panel-title">Son Antrenmanlar</h2>
             </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              rightIcon={<ArrowRight size={13} />}
+              onClick={() => ctx.navigate("stats")}
+            >
+              Tümünü Gör
+            </Button>
           </div>
-        ) : (
           <div className="gym-recent-list">
-            {data.workouts.slice(0, 5).map((w) => (
+            {data.workouts.slice(0, 3).map((w) => (
               <button
                 key={w.id}
                 type="button"
                 className="gym-recent-row"
-                onClick={() => ctx.navigate("history")}
+                onClick={() => ctx.navigate("stats")}
               >
                 <div className="gym-recent-left">
                   <div className="gym-recent-ico">
-                    <Dumbbell size={15} strokeWidth={1.7} />
+                    <Dumbbell size={14} strokeWidth={1.7} />
                   </div>
                   <div className="gym-recent-copy">
                     <span className="gym-recent-title">{w.name}</span>
@@ -482,15 +410,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               </button>
             ))}
           </div>
-        )}
-      </section>
-
-      {/* Quick Nav Footer Strip */}
-      {data.workouts.length > 0 && weekSummary.weekPRs > 0 && (
-        <div className="gym-pr-banner">
-          <Flame size={15} className="gym-rest-ico" />
-          <span>Bu hafta toplam {weekSummary.weekPRs} yeni kişisel rekor (PR) kırdın.</span>
-        </div>
+        </section>
       )}
     </div>
   );

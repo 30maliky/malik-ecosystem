@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { BookOpen, CloudDownload, Cpu, Database, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
+import { BookOpen, CloudDownload, Cpu, Database, Dumbbell, Home, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
 import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition, EcosystemNavSection } from "../../core/types";
@@ -10,6 +10,7 @@ const loadDatabasePage = () => import("./pages/DatabasePage");
 const loadSystemPage = () => import("./pages/SystemPage");
 const loadShortcutsPage = () => import("./pages/ShortcutsPage");
 const loadFarscaSettingsPage = () => import("../farsca/pages/FarscaSettingsPage");
+const loadGymSettingsPage = () => import("../gym/pages/GymSettingsPage");
 const loadDownloaderSettingsPage = () => import("../downloader/pages/HistoryPage");
 
 const AppearancePage = lazy(async () => ({ default: (await loadAppearancePage()).AppearancePage }));
@@ -17,6 +18,7 @@ const DatabasePage = lazy(async () => ({ default: (await loadDatabasePage()).Dat
 const SystemPage = lazy(async () => ({ default: (await loadSystemPage()).SystemPage }));
 const ShortcutsPage = lazy(async () => ({ default: (await loadShortcutsPage()).ShortcutsPage }));
 const FarscaSettingsPage = lazy(async () => ({ default: (await loadFarscaSettingsPage()).FarscaSettingsPage }));
+const GymSettingsPage = lazy(async () => ({ default: (await loadGymSettingsPage()).GymSettingsPage }));
 const DownloaderSettingsPage = lazy(async () => ({ default: (await loadDownloaderSettingsPage()).HistoryPage }));
 
 const isMobileRuntime = getClientRuntime().kind === "mobile";
@@ -37,6 +39,12 @@ const SETTINGS_NAV_SECTIONS: EcosystemNavSection[] = [
         label: "Farsça Stüdyosu",
         description: "Yazı boyutu, seslendirme, hız ve çalışma tercihleri",
         icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
+      },
+      {
+        id: "gym",
+        label: "Spor Stüdyosu",
+        description: "Antrenman hedefi, dinlenme sayacı, birim ve medya ayarları",
+        icon: <Dumbbell size={16} strokeWidth={1.7} className="nav-icon" />
       },
       {
         id: "downloader",
@@ -98,6 +106,7 @@ const settingsApp: EcosystemAppDefinition = {
       loadSystemPage(),
       loadShortcutsPage(),
       loadFarscaSettingsPage(),
+      loadGymSettingsPage(),
       loadDownloaderSettingsPage()
     ]);
   },
@@ -105,6 +114,8 @@ const settingsApp: EcosystemAppDefinition = {
     switch (routeId) {
       case "farsca":
         return <FarscaSettingsPage ctx={ctx} />;
+      case "gym":
+        return <GymSettingsPage ctx={ctx} />;
       case "downloader":
         return <DownloaderSettingsPage ctx={ctx} />;
       case "database":

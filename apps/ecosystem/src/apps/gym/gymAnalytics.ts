@@ -644,3 +644,204 @@ export function analyzeBodyMetrics(
     weeklyMeans
   };
 }
+
+/* ===== Structural Balance (Push/Pull, Quad/Posterior, Upper/Lower) ===== */
+export interface BalancePair {
+  id: string;
+  leftLabel: string;
+  rightLabel: string;
+  leftSets: number;
+  rightSets: number;
+  leftPct: number;
+  status: "balanced" | "left-heavy" | "right-heavy" | "empty";
+  advice: string;
+}
+
+export function computeStructuralBalance(
+  workouts: GymWorkoutLog[],
+  customExercises: GymExerciseRaw[],
+  windowDays = 28
+): BalancePair[] {
+  const cutoffMs = Date.now() - windowDays * DAY_MS;
+  const sets = {
+    push: 0,
+    pull: 0,
+    quads: 0,
+    posterior: 0,
+    upper: 0,
+    lower: 0
+  };
+
+  for (const w of workouts) {
+    const ms = Date.parse(w.finishedAt);
+    if (!Number.isFinite(ms) || ms < cutoffMs) continue;
+    for (const wex of w.exercises) {
+      const count = wex.sets.filter((s) => s.done && s.kind !== "warmup").length;
+      if (count === 0) continue;
+      const ex = findExerciseInCatalogue(wex.exerciseId, customExercises);
+      if (!ex) continue;
+
+      if (ex.tg === "pectorals" || ex.tg === "front delts" || ex.tg === "triceps") {
+        sets.push += count;
+      }
+      if (ex.tg === "lats" || ex.tg === "upper back" || ex.tg === "rear delts" || ex.tg === "biceps" || ex.tg === "traps") {
+        sets.pull += count;
+      }
+      if (ex.tg === "quads") {
+        sets.quads += count;
+      }
+      if (ex.tg === "hamstrings" || ex.tg === "glutes" || ex.tg === "spine") {
+        sets.posterior += count;
+      }
+      if (
+        ex.bp === "chest" ||
+        ex.bp === "back" ||
+        ex.bp === "shoulders" ||
+        ex.bp === "upper arms" ||
+        ex.bp === "lower arms"
+      ) {
+        sets.upper += count;
+      }
+      if (ex.bp === "upper legs" || ex.bp === "lower legs") {
+        sets.lower += count;
+      }
+    }
+  }
+
+  const buildPair = (
+    id: string,
+    leftLabel: string,
+    rightLabel: string,
+    leftSets: number,
+    rightSets: number,
+    idealLow: number,
+    idealHigh: number
+  ): BalancePair => {
+    const total = leftSets + rightSets;
+    if (total === 0) {
+      return {
+        id,
+        leftLabel,
+        rightLabel,
+        leftSets: 0,
+        rightSets: 0,
+        leftPct: 50,
+        status: "empty",
+        advice: "Son 28 günde henüz çalışma seti kaydedilmedi."
+      };
+    }
+    const leftPct = Math.round((leftSets / total) * 100);
+    if (leftPct > idealHigh) {
+      return {
+        id,
+        leftLabel,
+        rightLabel,
+        leftSets,
+        rightSets,
+        leftPct,
+        status: "left-heavy",
+        advice: `${leftLabel} hacmi yüksek; denge için biraz daha ${rightLabel.toLocaleLowerCase("tr-TR")} seti ekleyebilirsin.`
+      };
+    }
+    if (leftPct < idealLow) {
+      return {
+        id,
+        leftLabel,
+        rightLabel,
+        leftSets,
+        rightSets,
+        leftPct,
+        status: "right-heavy",
+        advice: `${rightLabel} hacmi önde; denge için ${leftLabel.toLocaleLowerCase("tr-TR")} tarafını artırabilirsin.`
+      };
+    }
+    return {
+      id,
+      leftLabel,
+      rightLabel,
+      leftSets,
+      rightSets,
+      leftPct,
+      status: "balanced",
+      advice: "İdeal yapısal denge aralığındasın."
+    };
+  };
+
+  return [
+    buildPair("push-pull", "İtiş", "Çekiş", sets.push, sets.pull, 40, 58),
+    buildPair("quad-post", "Ön Bacak", "Arka Zincir", sets.quads, sets.posterior, 38, 60),
+    buildPair("upper-lower", "Üst Vücut", "Alt Vücut", sets.upper, sets.lower, 50, 72)
+  ];
+}
+
+/* ===== Barbell Plate Calculator ===== */
+export interface PlateBreakdown {
+  targetWeight: number;
+  barWeight: number;
+  achievableWeight: number;
+  remainder: number;
+  perSide: { weight: number; count: number; color: string }[];
+}
+
+const KG_PLATES = [
+  { weight: 25, color: "#d64545" },
+  { weight: 20, color: "#3b82f6" },
+  { weight: 15, color: "#eab308" },
+  { weight: 10, color: "#22c55e" },
+  { weight: 5, color: "#e5e5e0" },
+  { weight: 2.5, color: "#a1a1aa" },
+  { weight: 1.25, color: "#71717a" }
+];
+
+const LB_PLATES = [
+  { weight: 45, color: "#3b82f6" },
+  { weight: 35, color: "#eab308" },
+  { weight: 25, color: "#22c55e" },
+  { weight: 10, color: "#e5e5e0" },
+  { weight: 5, color: "#a1a1aa" },
+  { weight: 2.5, color: "#71717a" }
+];
+
+export function calculateBarbellPlates(
+  targetWeight: number,
+  barWeight: number,
+  unit: "kg" | "lb" = "kg"
+): PlateBreakdown {
+  const safeTarget = Math.max(0, targetWeight);
+  const safeBar = Math.max(0, barWeight);
+  const plates = unit === "lb" ? LB_PLATES : KG_PLATES;
+
+  if (safeTarget <= safeBar) {
+    return {
+      targetWeight: safeTarget,
+      barWeight: safeBar,
+      achievableWeight: safeBar,
+      remainder: 0,
+      perSide: []
+    };
+  }
+
+  let remPerSide = (safeTarget - safeBar) / 2;
+  const perSide: { weight: number; count: number; color: string }[] = [];
+
+  for (const p of plates) {
+    const count = Math.floor((remPerSide + 0.0001) / p.weight);
+    if (count > 0) {
+      perSide.push({ weight: p.weight, count, color: p.color });
+      remPerSide = Math.round((remPerSide - count * p.weight) * 100) / 100;
+    }
+  }
+
+  const loadedPerSide = perSide.reduce((s, p) => s + p.weight * p.count, 0);
+  const achievableWeight = Math.round((safeBar + loadedPerSide * 2) * 100) / 100;
+  const remainder = Math.round((safeTarget - achievableWeight) * 100) / 100;
+
+  return {
+    targetWeight: safeTarget,
+    barWeight: safeBar,
+    achievableWeight,
+    remainder,
+    perSide
+  };
+}
+

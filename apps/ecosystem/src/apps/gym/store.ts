@@ -6,6 +6,7 @@ import type {
   GymBodyEntry,
   GymExerciseRaw,
   GymPersistedData,
+  GymProgressPhoto,
   GymRoutine,
   GymSettings,
   GymWorkoutLog
@@ -13,6 +14,7 @@ import type {
 
 const STORAGE_APP_ID = "gym";
 const STORAGE_KEY = "state";
+const PHOTOS_STORAGE_KEY = "photos";
 
 export function defaultGymSettings(): GymSettings {
   return {
@@ -22,7 +24,9 @@ export function defaultGymSettings(): GymSettings {
     mediaBaseUrl: "",
     bodySilhouette: "male",
     restSound: true,
-    restVibrate: true
+    restVibrate: true,
+    workoutViewMode: "focus",
+    barWeightKg: 20
   };
 }
 
@@ -217,5 +221,18 @@ export const gymActions = {
       ...cur,
       settings: { ...cur.settings, ...partial }
     });
+  },
+
+  async loadPhotos(): Promise<GymProgressPhoto[]> {
+    const raw = await ecosystemServices.storage
+      .read<GymProgressPhoto[]>(STORAGE_APP_ID, PHOTOS_STORAGE_KEY)
+      .catch(() => null);
+    return Array.isArray(raw) ? raw : [];
+  },
+
+  async savePhotos(photos: GymProgressPhoto[]): Promise<void> {
+    await ecosystemServices.storage
+      .write(STORAGE_APP_ID, PHOTOS_STORAGE_KEY, photos)
+      .catch((err: unknown) => console.warn("[gym] photos persist failed:", err));
   }
 };

@@ -52,6 +52,8 @@ export interface GymWorkoutExerciseLog {
   exerciseId: string;
   restSec: number;
   note?: string;
+  /** Optional superset link label (e.g. "A", "B") pairing alternating exercises */
+  supersetGroup?: string;
   sets: GymSetLog[];
 }
 
@@ -90,6 +92,16 @@ export interface GymBodyEntry {
   note?: string;
 }
 
+export interface GymProgressPhoto {
+  id: string;
+  date: string;
+  label?: string;
+  /** Compressed JPEG data URL kept in separate gym/photos storage key */
+  dataUrl: string;
+  weightKg?: number;
+  note?: string;
+}
+
 export interface GymSettings {
   weeklyGoal: number;
   defaultRestSec: number;
@@ -106,6 +118,10 @@ export interface GymSettings {
   restSound?: boolean;
   /** Rest timer mobile vibration */
   restVibrate?: boolean;
+  /** Default live workout view: single-exercise Focus Mode or 2-col Grid */
+  workoutViewMode?: "focus" | "grid";
+  /** Standard barbell weight for plate calculator (default 20 kg / 45 lb) */
+  barWeightKg?: number;
 }
 
 export interface GymPersistedData {

@@ -2153,8 +2153,480 @@
   flex-shrink: 0;
 }
 
+/* ===== Step 7: Focus Mode, Plate Calculator, Structural Balance, Profile & Photos ===== */
+.gym-focus-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-gap, 12px);
+  max-width: 780px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.gym-focus-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gym-focus-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gym-focus-pill {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 680;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.gym-focus-pill:hover {
+  border-color: color-mix(in srgb, var(--text) 28%, var(--border));
+  color: var(--text);
+}
+
+.gym-focus-pill.is-partial {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  color: var(--accent-text);
+}
+
+.gym-focus-pill.is-complete {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 16%, var(--surface));
+  color: var(--success);
+}
+
+.gym-focus-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #141413;
+}
+
+.gym-focus-pill.is-add {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.gym-focus-ss-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #141413;
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.gym-focus-arrows {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gym-focus-video-stage {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 210px;
+  max-height: 290px;
+  padding: 12px;
+}
+
+.gym-focus-video {
+  max-width: 100%;
+  max-height: 266px;
+  object-fit: contain;
+  cursor: pointer;
+  display: block;
+}
+
+.gym-focus-video-chip {
+  position: absolute;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 20, 19, 0.84);
+  color: #f6f6f4;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gym-focus-video-chip.is-left {
+  left: 10px;
+}
+
+.gym-focus-video-chip.is-right {
+  right: 10px;
+}
+
+.gym-focus-ex-head {
+  flex-wrap: wrap;
+}
+
+.gym-focus-ex-title {
+  font-size: 1.02rem;
+  font-weight: 680;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}
+
+.gym-focus-nav-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Plate & 1RM Calculator */
+.gym-plate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gym-barbell-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 20px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  min-height: 112px;
+  overflow-x: auto;
+}
+
+.gym-barbell-side {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.gym-barbell-shaft {
+  min-width: 110px;
+  height: 12px;
+  background: var(--border-strong);
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  margin: 0 4px;
+  position: relative;
+}
+
+.gym-barbell-shaft span {
+  position: absolute;
+  top: 18px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gym-plate-disc {
+  width: 22px;
+  border-radius: 5px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 740;
+  color: var(--text);
+}
+
+.gym-plate-summary {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.gym-orm-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.gym-orm-hero-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.7rem;
+  font-weight: 760;
+  color: var(--accent-text);
+}
+
+.gym-orm-hero-val small {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.gym-orm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gym-orm-cell {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+
+.gym-orm-pct {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.gym-orm-reps {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* Structural Balance */
+.gym-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+}
+
+.gym-balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gym-balance-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gym-balance-side {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.gym-balance-side strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text);
+}
+
+.gym-balance-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  overflow: hidden;
+}
+
+.gym-balance-left {
+  height: 100%;
+  background: var(--accent);
+}
+
+.gym-balance-mid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: var(--surface);
+  transform: translateX(-50%);
+}
+
+.gym-balance-advice {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Profile Strip, Photos, Guide, Dashboard Quick Nav */
+.gym-profile-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+  align-items: end;
+}
+
+.gym-profile-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gym-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+}
+
+.gym-compare-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gym-compare-img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.gym-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--shell-gap, 12px);
+}
+
+.gym-photo-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gym-photo-thumb {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+}
+
+.gym-photo-foot {
+  padding: 9px 11px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gym-photo-date {
+  font-size: 0.78rem;
+  font-weight: 620;
+  color: var(--text);
+}
+
+.gym-photo-weight {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.gym-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+}
+
+.gym-guide-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.gym-quick-nav-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.gym-quick-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.81rem;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.gym-quick-nav-row:last-child {
+  border-bottom: none;
+}
+
+.gym-quick-nav-row:hover {
+  background: var(--surface-hover);
+}
+
+.gym-quick-nav-row span {
+  flex: 1;
+}
+
+.gym-platform-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
 @media (max-width: 1080px) {
-  .gym-workout-list {
+  .gym-workout-list,
+  .gym-balance-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2164,7 +2636,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .gym-settings-grid {
+  .gym-settings-grid,
+  .gym-guide-grid,
+  .gym-profile-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 }
