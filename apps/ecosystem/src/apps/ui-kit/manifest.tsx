@@ -14,7 +14,6 @@ import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 
-const loadAllComponentsPage = () => import("./pages/AllComponentsPage");
 const loadOverviewPage = () => import("./pages/OverviewPage");
 const loadActionsPage = () => import("./pages/ActionsPage");
 const loadInputsPage = () => import("./pages/InputsPage");
@@ -23,9 +22,6 @@ const loadOverlaysPage = () => import("./pages/OverlaysPage");
 const loadDataLayoutPage = () => import("./pages/DataLayoutPage");
 const loadSystemInfraPage = () => import("./pages/SystemInfraPage");
 
-const AllComponentsPage = lazy(async () => ({
-  default: (await loadAllComponentsPage()).AllComponentsPage
-}));
 const OverviewPage = lazy(async () => ({ default: (await loadOverviewPage()).OverviewPage }));
 const ActionsPage = lazy(async () => ({ default: (await loadActionsPage()).ActionsPage }));
 const InputsPage = lazy(async () => ({ default: (await loadInputsPage()).InputsPage }));
@@ -43,18 +39,12 @@ const uiKitApp: EcosystemAppDefinition = {
   hiddenFromHub: false,
   searchPlaceholder: "Bileşen veya sayfa ara...",
   icon: <LayoutGrid size={16} strokeWidth={1.7} />,
-  defaultRoute: "all",
+  defaultRoute: "overview",
   navSections: [
     {
       id: "general",
       label: "GENEL",
       items: [
-        {
-          id: "all",
-          label: "Tüm Bileşenler (#01–#30)",
-          description: "30 bileşenin tamamı tek sayfada canlı önizleme",
-          icon: <LayoutGrid size={16} strokeWidth={1.7} className="nav-icon" />
-        },
         {
           id: "overview",
           label: "Genel Bakış",
@@ -114,7 +104,6 @@ const uiKitApp: EcosystemAppDefinition = {
   ],
   preloadPages() {
     void Promise.allSettled([
-      loadAllComponentsPage(),
       loadOverviewPage(),
       loadActionsPage(),
       loadInputsPage(),
@@ -126,8 +115,6 @@ const uiKitApp: EcosystemAppDefinition = {
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
-      case "all":
-        return <AllComponentsPage />;
       case "actions":
         return <ActionsPage />;
       case "inputs":

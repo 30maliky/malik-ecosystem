@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import {
-  Card,
-  Badge,
   Button,
+  Card,
   Progress,
   Scroll,
   Tooltip
@@ -87,7 +86,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      {/* Band 1: Summary Card (Clickable, no right button, hover tooltip) */}
+      {/* Band 1: Unified Card Summary Variant (Clickable + Hover Tooltip) */}
       <Card
         variant="summary"
         progress={overallPct}
@@ -99,126 +98,200 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           { label: "Tekrar", value: progress.stats.totalReviews }
         ]}
         onClick={() => ctx.navigate("srs")}
-        tooltip={dueCount > 0 ? "Tıklayınca tekrar ekranına yönlendirir" : "Tıklayınca alıştırmalara yönlendirir"}
+        tooltip={
+          dueCount > 0
+            ? "Tıklayınca tekrar ekranına yönlendirir"
+            : "Tıklayınca alıştırmalara yönlendirir"
+        }
       />
 
-      {/* Band 2: Equal-Height 2-Column Workspace (Zero Empty Gaps) */}
-      <div className="fa-grid-12 fa-grid-stretch">
-        {wotd && wotdDisp && (
+      {/* Band 2: Clean Asymmetric 2-Column Workspace */}
+      <div className="fa-dash-workspace">
+        {/* Left Column: Compact Word of the Day + Editorial Weak Focus List */}
+        <div className="fa-dash-left-col">
+          {wotd && wotdDisp && (
+            <FarscaPanel
+              title="Günün Kelimesi"
+              noPadding
+              action={
+                <div className="fa-actions">
+                  <Tooltip content="Başka kelime" placement="top">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<RefreshIcon size={13} />}
+                      aria-label="Başka kelime göster"
+                      onClick={() => setWotdOffset((o) => o + 1)}
+                    />
+                  </Tooltip>
+                  <Tooltip content="Dinle" placement="top">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<SpeakerIcon size={13} />}
+                      aria-label="Dinle"
+                      onClick={() => farscaActions.speak(wotdDisp.fa)}
+                    />
+                  </Tooltip>
+                  <Tooltip content="Yavaş dinle (0.75x)" placement="top">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => farscaActions.speak(wotdDisp.fa, 0.75)}
+                    >
+                      0.75x
+                    </Button>
+                  </Tooltip>
+                </div>
+              }
+            >
+              <div className="fa-wotd-compact">
+                <div className="fa-wotd-compact-word">
+                  <div className="fa-text fa-wotd-script" lang="fa">
+                    {wotdDisp.fa}
+                  </div>
+                  <div className="fa-wotd-meta">
+                    <span className="fa-translit">{wotdDisp.translit}</span>
+                    <span className="fa-wotd-sep" aria-hidden="true">·</span>
+                    <span className="fa-wotd-meaning">{wotd.tr}</span>
+                  </div>
+                </div>
+
+                <div className="fa-wotd-compact-foot">
+                  <div className="fa-letter-chips">
+                    {wotd.letters.map((ch, idx) => (
+                      <span key={`${ch}-${idx}`} className="fa-text fa-letter-chip" lang="fa">
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="fa-link-btn"
+                    onClick={() => openLesson(wotd.lessonId)}
+                  >
+                    Ders {wotd.lessonId.replace("ders-", "")} <ArrowRightIcon size={12} />
+                  </button>
+                </div>
+              </div>
+            </FarscaPanel>
+          )}
+
+          {/* Editorial Weak Points Card (replaces cramped bottom strip) */}
           <FarscaPanel
-            className="fa-col-5"
-            title="Günün Kelimesi"
+            title="Zayıf Noktalar"
+            description={
+              weakItems.length > 0
+                ? `${weakItems.length} kart ekstra tekrar bekliyor`
+                : "Tüm kartlar dengede"
+            }
+            noPadding
             action={
-              <div className="fa-actions">
-                <Tooltip content="Başka kelime" placement="top">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    iconOnly
-                    onClick={() => setWotdOffset((v) => v + 1)}
-                    aria-label="Başka kelime"
-                  >
-                    <RefreshIcon size={14} />
-                  </Button>
-                </Tooltip>
-                <Tooltip content="Dinle" placement="top">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    iconOnly
-                    onClick={() => farscaActions.speak(wotdDisp.fa)}
-                    aria-label="Dinle"
-                  >
-                    <SpeakerIcon size={15} />
-                  </Button>
-                </Tooltip>
+              weakItems.length > 0 ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    farscaActions.queueQuizMode("weakness");
+                    ctx.navigate("srs");
+                  }}
+                >
+                  Telafi Testi
+                </Button>
+              ) : (
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => farscaActions.speak(wotdDisp.fa, 0.72)}
+                  onClick={() => ctx.navigate("srs")}
                 >
-                  0.75x
+                  Alıştırmalar
                 </Button>
-              </div>
+              )
             }
           >
-            <div key={wotd.id} className="fa-wotd-stage">
-              <div className="fa-wotd-center">
-                <span className="fa-text fa-sz-hero" lang="fa">
-                  {wotdDisp.fa}
-                </span>
-                <div className="fa-translit">{wotdDisp.translit}</div>
-                <div className="fa-wotd-title">{wotd.tr}</div>
-                {wotdDisp.differs && (
-                  <div className="fa-diff">
-                    {register === "spoken"
-                      ? `Kitap: ${wotd.translit}`
-                      : `Konuşma: ${wotd.spokenTranslit}`}
-                  </div>
-                )}
-              </div>
-
-              <div className="fa-wotd-footer">
-                <div className="fa-letter-chips">
-                  {wotd.letters.map((ch, idx) => (
-                    <span key={`${ch}-${idx}`} className="fa-text fa-letter-chip" lang="fa">
-                      {ch}
+            {weakItems.length > 0 ? (
+              <div className="fa-weak-list">
+                {weakItems.slice(0, 5).map((item) => (
+                  <button
+                    key={item.cardId}
+                    type="button"
+                    className="fa-weak-row"
+                    onClick={() => farscaActions.speak(item.speakText || item.front)}
+                  >
+                    <span className="fa-text fa-weak-row-fa" lang="fa">
+                      {item.front}
                     </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="fa-link-btn"
-                  onClick={() => openLesson(wotd.lessonId)}
-                >
-                  Ders {wotd.lessonId.replace("ders-", "")} <ArrowRightIcon size={12} />
-                </button>
+                    <span className="fa-weak-row-meaning">{item.meaning}</span>
+                    <span className="fa-weak-row-speak" aria-hidden="true">
+                      <SpeakerIcon size={13} />
+                    </span>
+                  </button>
+                ))}
               </div>
-            </div>
+            ) : (
+              <div className="fa-weak-empty">
+                Şu an zorlandığın bir kart görünmüyor. Yeni derslere geçebilir veya günlük tekrarlarını sürdürebilirsin.
+              </div>
+            )}
           </FarscaPanel>
-        )}
+        </div>
 
+        {/* Right Column: Lesson Progress with Clear 4-Stage Color System */}
         <FarscaPanel
-          className={wotd ? "fa-col-7" : "fa-col-12"}
+          className="fa-dash-right-col"
           title="Ders İlerlemesi"
           description={`${allCards.length} toplam kart · Ders bazlı hakimiyet`}
           noPadding
         >
-          <div className="fa-mem-rail" aria-label="Hafıza dağılımı">
-            <div
-              className="fa-mem-seg-mastered"
-              style={{ width: `${(stages.mastered / totalCards) * 100}%` }}
-            />
-            <div
-              className="fa-mem-seg-consolidating"
-              style={{ width: `${(stages.consolidating / totalCards) * 100}%` }}
-            />
-            <div
-              className="fa-mem-seg-learning"
-              style={{ width: `${(stages.learning / totalCards) * 100}%` }}
-            />
+          <div className="fa-mem-header-wrap">
+            <div className="fa-mem-rail-v2" aria-label="Hafıza dağılımı">
+              {stages.mastered > 0 && (
+                <div
+                  className="fa-mem-seg is-mastered"
+                  style={{ width: `${(stages.mastered / totalCards) * 100}%` }}
+                />
+              )}
+              {stages.consolidating > 0 && (
+                <div
+                  className="fa-mem-seg is-consolidating"
+                  style={{ width: `${(stages.consolidating / totalCards) * 100}%` }}
+                />
+              )}
+              {stages.learning > 0 && (
+                <div
+                  className="fa-mem-seg is-learning"
+                  style={{ width: `${(stages.learning / totalCards) * 100}%` }}
+                />
+              )}
+              {stages.new > 0 && (
+                <div
+                  className="fa-mem-seg is-new"
+                  style={{ width: `${(stages.new / totalCards) * 100}%` }}
+                />
+              )}
+            </div>
+
+            <div className="fa-mem-legend-v2" aria-label="Renk açıklamaları">
+              <span className="fa-mem-legend-item">
+                <span className="fa-stage-dot is-mastered" />
+                Kalıcı <strong>{stages.mastered}</strong>
+              </span>
+              <span className="fa-mem-legend-item">
+                <span className="fa-stage-dot is-consolidating" />
+                Pekişiyor <strong>{stages.consolidating}</strong>
+              </span>
+              <span className="fa-mem-legend-item">
+                <span className="fa-stage-dot is-learning" />
+                Öğreniliyor <strong>{stages.learning}</strong>
+              </span>
+              <span className="fa-mem-legend-item">
+                <span className="fa-stage-dot is-new" />
+                Yeni <strong>{stages.new}</strong>
+              </span>
+            </div>
           </div>
 
-          <div className="fa-mem-legend-bar" aria-label="Renk açıklamaları">
-            <span className="fa-mem-legend-item">
-              <span className="fa-dot is-ok" />
-              Kalıcı <strong>{stages.mastered}</strong>
-            </span>
-            <span className="fa-mem-legend-item">
-              <span className="fa-dot is-accent" />
-              Pekişiyor <strong>{stages.consolidating}</strong>
-            </span>
-            <span className="fa-mem-legend-item">
-              <span className="fa-dot is-warn" />
-              Öğreniliyor <strong>{stages.learning}</strong>
-            </span>
-            <span className="fa-mem-legend-item">
-              <span className="fa-dot is-muted" />
-              Yeni <strong>{stages.new}</strong>
-            </span>
-          </div>
-
-          <Scroll className="fa-scroll-290" fadeEdges>
+          <Scroll className="fa-dash-lessons-scroll" fadeEdges>
             <div className="fa-dash-lesson-list">
               {lessonStats
                 .slice()
@@ -232,7 +305,12 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   >
                     <span className="fa-lesson-badge">D{l.number}</span>
                     <span className="fa-dash-lesson-title">{l.title}</span>
-                    <Progress value={l.pct} size="sm" showValue={false} />
+                    <Progress
+                      value={l.pct}
+                      size="sm"
+                      showValue={false}
+                      variant={l.pct >= 80 ? "success" : "accent"}
+                    />
                     <span className="fa-dash-lesson-pct">%{l.pct}</span>
                   </button>
                 ))}
@@ -240,41 +318,6 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           </Scroll>
         </FarscaPanel>
       </div>
-
-      {/* Band 3: Conditional Weak Focus Strip */}
-      {weakItems.length > 0 && (
-        <section className="fa-weak-strip" aria-label="Öncelikli tekrar kartları">
-          <div className="fa-weak-chips">
-            <Badge variant="danger">{weakItems.length} zayıf nokta</Badge>
-            {weakItems.slice(0, 6).map((item) => (
-              <Tooltip key={item.cardId} content="Dinlemek için tıkla" placement="top">
-                <button
-                  type="button"
-                  className="fa-weak-chip"
-                  onClick={() => farscaActions.speak(item.speakText || item.front)}
-                >
-                  <SpeakerIcon size={14} />
-                  <span className="fa-text fa-sz-sm" lang="fa">
-                    {item.front}
-                  </span>
-                  <span className="fa-note">{item.meaning}</span>
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              farscaActions.queueQuizMode("weakness");
-              ctx.navigate("srs");
-            }}
-          >
-            Telafi Testi
-          </Button>
-        </section>
-      )}
     </div>
   );
 }

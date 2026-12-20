@@ -2493,3 +2493,239 @@
 .fa-panel-body.is-flush {
   padding: 0;
 }
+
+/* ===== Farsca Dashboard v2 (Clean Compact Workspace + Unmistakable 4-Stage Colors) ===== */
+.fa-dash-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--shell-gap, 12px);
+  align-items: start;
+}
+
+.fa-dash-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-gap, 12px);
+  min-width: 0;
+}
+
+.fa-dash-right-col {
+  min-width: 0;
+}
+
+/* Compact Word of the Day — zero nested box, clean focal typography */
+.fa-wotd-compact {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-wotd-compact-word {
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.fa-wotd-script {
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.fa-wotd-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.fa-wotd-sep {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.fa-wotd-meaning {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fa-wotd-compact-foot {
+  padding: 11px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Editorial Weak Points List (replaces cramped bottom chip bar) */
+.fa-weak-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-weak-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 20px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.fa-weak-row:last-child {
+  border-bottom: none;
+}
+
+.fa-weak-row:hover {
+  background: var(--surface-hover);
+}
+
+.fa-weak-row-fa {
+  font-size: 1.12rem;
+  font-weight: 650;
+  color: var(--text);
+  min-width: 72px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.fa-weak-row-meaning {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fa-weak-row-speak {
+  color: var(--text-muted);
+  opacity: 0.55;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, color 0.14s ease;
+}
+
+.fa-weak-row:hover .fa-weak-row-speak {
+  opacity: 1;
+  color: var(--accent-text);
+}
+
+.fa-weak-empty {
+  padding: 16px 20px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Clear 4-Stage Memory Progress Colors (Emerald / Sky / Amber / Neutral Slate) */
+:root {
+  --fa-stage-mastered: #059669;
+  --fa-stage-consolidating: #0284c7;
+  --fa-stage-learning: var(--accent);
+  --fa-stage-new: rgba(20, 20, 19, 0.14);
+}
+
+[data-theme="dark"] {
+  --fa-stage-mastered: #34d399;
+  --fa-stage-consolidating: #38bdf8;
+  --fa-stage-learning: var(--accent);
+  --fa-stage-new: rgba(255, 255, 255, 0.14);
+}
+
+.fa-mem-header-wrap {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fa-mem-rail-v2 {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.fa-mem-seg {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fa-mem-seg.is-mastered {
+  background: var(--fa-stage-mastered);
+}
+
+.fa-mem-seg.is-consolidating {
+  background: var(--fa-stage-consolidating);
+}
+
+.fa-mem-seg.is-learning {
+  background: var(--fa-stage-learning);
+}
+
+.fa-mem-seg.is-new {
+  background: var(--fa-stage-new);
+}
+
+.fa-mem-legend-v2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.fa-stage-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fa-stage-dot.is-mastered {
+  background: var(--fa-stage-mastered);
+}
+
+.fa-stage-dot.is-consolidating {
+  background: var(--fa-stage-consolidating);
+}
+
+.fa-stage-dot.is-learning {
+  background: var(--fa-stage-learning);
+}
+
+.fa-stage-dot.is-new {
+  background: var(--fa-stage-new);
+}
+
+.fa-dash-lessons-scroll {
+  max-height: 368px;
+}
+
+@media (max-width: 960px) {
+  .fa-dash-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
