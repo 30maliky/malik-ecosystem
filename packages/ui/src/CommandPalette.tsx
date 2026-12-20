@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollArea } from "./ScrollArea.js";
+import { Scroll } from "./Scroll.js";
 import { SearchIcon } from "./icons.js";
 import { useBodyScrollLock } from "./useBodyScrollLock.js";
 
@@ -161,7 +161,7 @@ export function CommandPalette({
           <kbd className="ui-tooltip-kbd">ESC</kbd>
         </div>
 
-        <ScrollArea className="ui-cmd-scroll">
+        <Scroll className="ui-cmd-scroll">
           {grouped.length === 0 ? (
             <div className="ui-cmd-empty">{emptyText}</div>
           ) : (
@@ -214,7 +214,7 @@ export function CommandPalette({
               ))}
             </div>
           )}
-        </ScrollArea>
+        </Scroll>
 
         <div className="ui-cmd-footer">
           <span>

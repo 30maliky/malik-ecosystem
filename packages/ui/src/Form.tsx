@@ -13,7 +13,7 @@ import {
   type TextareaHTMLAttributes
 } from "react";
 import { createPortal } from "react-dom";
-import { ScrollArea } from "./ScrollArea.js";
+import { Scroll } from "./Scroll.js";
 import { CheckIcon, CloseIcon, SearchIcon } from "./icons.js";
 
 /* ===== Form Container ===== */
@@ -233,7 +233,7 @@ export function Textarea({
     <div
       className={`ui-textarea-box ${hasError ? "has-error" : ""} ${rest.disabled ? "is-disabled" : ""}`}
     >
-      <ScrollArea className="ui-textarea-scroll">
+      <Scroll className="ui-textarea-scroll">
         <textarea
           ref={textareaRef}
           className={`ui-textarea ${autoResize ? "is-auto" : ""} ${className}`.trim()}
@@ -242,7 +242,7 @@ export function Textarea({
           spellCheck={false}
           {...rest}
         />
-      </ScrollArea>
+      </Scroll>
       {showFooter && (
         <div className="ui-textarea-footer">
           <div className="ui-textarea-footer-left">
@@ -1459,7 +1459,9 @@ export function DateInput({
 }: DateInputProps) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
+  const [popStyle, setPopStyle] = useState<CSSProperties | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const selected = parseIsoDate(value);
   const now = new Date();
   const todayIso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1469,25 +1471,48 @@ export function DateInput({
   });
 
   useEffect(() => {
-    if (!open) return;
-
-    const rect = rootRef.current?.getBoundingClientRect();
-    if (rect) {
-      setOpenUp(window.innerHeight - rect.bottom < 340 && rect.top > 340);
+    if (!open) {
+      setPopStyle(null);
+      return;
     }
 
+    const updatePos = () => {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const popWidth = 288;
+      const up = window.innerHeight - rect.bottom < 340 && rect.top > 340;
+      setOpenUp(up);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8));
+      setPopStyle({
+        position: "fixed",
+        left: `${Math.round(left)}px`,
+        width: `${popWidth}px`,
+        zIndex: 260,
+        ...(up
+          ? { bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`, top: "auto" }
+          : { top: `${Math.round(rect.bottom + 6)}px`, bottom: "auto" })
+      });
+    };
+
+    updatePos();
     const current = parseIsoDate(value);
     const base = new Date();
     setView({ year: current?.y ?? base.getFullYear(), month: current?.m ?? base.getMonth() });
 
     function handleOutsideClick(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const t = event.target as Node;
+      if (rootRef.current?.contains(t) || popRef.current?.contains(t)) return;
+      setOpen(false);
     }
 
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+    };
   }, [open]);
 
   function shiftMonth(delta: number) {
@@ -1564,12 +1589,16 @@ export function DateInput({
         </span>
       </div>
 
-      {open && (
-        <div
-          className={`panel ui-select-popover ui-date-popover ${openUp ? "is-dir-up" : ""}`}
-          role="dialog"
-          aria-label="Tarih seç"
-        >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popRef}
+            className={`panel ui-select-popover ui-date-popover is-portal ${openUp ? "is-dir-up" : ""}`}
+            style={popStyle ?? { position: "fixed", visibility: "hidden", zIndex: 260 }}
+            role="dialog"
+            aria-label="Tarih seç"
+          >
           <div className="ui-cal-head">
             <button type="button" className="ui-cal-nav" onClick={() => shiftMonth(-12)} aria-label="Önceki yıl">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.65" width="13" height="13" aria-hidden="true">
@@ -1636,7 +1665,8 @@ export function DateInput({
               Temizle
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -1782,6 +1812,7 @@ export function TimeInput({
 }: TimeInputProps) {
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
+  const [popStyle, setPopStyle] = useState<CSSProperties | null>(null);
   const [draft, setDraft] = useState(value);
   const rootRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -1792,22 +1823,41 @@ export function TimeInput({
   }, [value]);
 
   useEffect(() => {
-    if (!open) return;
-
-    const rect = rootRef.current?.getBoundingClientRect();
-    if (rect) {
-      setOpenUp(window.innerHeight - rect.bottom < 290 && rect.top > 290);
+    if (!open) {
+      setPopStyle(null);
+      return;
     }
 
+    const updatePos = () => {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const popWidth = 220;
+      const up = window.innerHeight - rect.bottom < 290 && rect.top > 290;
+      setOpenUp(up);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8));
+      setPopStyle({
+        position: "fixed",
+        left: `${Math.round(left)}px`,
+        width: `${popWidth}px`,
+        zIndex: 260,
+        ...(up
+          ? { bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`, top: "auto" }
+          : { top: `${Math.round(rect.bottom + 6)}px`, bottom: "auto" })
+      });
+    };
+
+    updatePos();
+
     function handleOutsideClick(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      const t = event.target as Node;
+      if (rootRef.current?.contains(t) || popRef.current?.contains(t)) return;
+      setOpen(false);
     }
 
     document.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
 
-    // Center the currently selected hour/minute inside each column
     requestAnimationFrame(() => {
       popRef.current?.querySelectorAll<HTMLElement>(".ui-time-option.is-selected").forEach((el) => {
         const viewport = el.closest<HTMLElement>(".ui-scroll-viewport");
@@ -1817,7 +1867,11 @@ export function TimeInput({
       });
     });
 
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+    };
   }, [open]);
 
   function commitDraft() {
@@ -1866,6 +1920,9 @@ export function TimeInput({
           value={draft}
           disabled={disabled}
           className="ui-input"
+          onClick={() => {
+            if (!disabled) setOpen(true);
+          }}
           onChange={(event) => handleType(event.target.value)}
           onBlur={commitDraft}
           onKeyDown={(event) => {
@@ -1898,15 +1955,18 @@ export function TimeInput({
         </button>
       </div>
 
-      {open && (
-        <div
-          ref={popRef}
-          className={`panel ui-select-popover ui-time-popover ${openUp ? "is-dir-up" : ""}`}
-          role="dialog"
-          aria-label="Saat seç"
-        >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popRef}
+            className={`panel ui-select-popover ui-time-popover is-portal ${openUp ? "is-dir-up" : ""}`}
+            style={popStyle ?? { position: "fixed", visibility: "hidden", zIndex: 260 }}
+            role="dialog"
+            aria-label="Saat seç"
+          >
           <div className="ui-time-cols">
-            <ScrollArea className="ui-time-col">
+            <Scroll className="ui-time-col">
               <div className="ui-time-list">
                 {HOURS.map((hour) => (
                   <button
@@ -1919,8 +1979,8 @@ export function TimeInput({
                   </button>
                 ))}
               </div>
-            </ScrollArea>
-            <ScrollArea className="ui-time-col">
+            </Scroll>
+            <Scroll className="ui-time-col">
               <div className="ui-time-list">
                 {MINUTES.map((minute) => (
                   <button
@@ -1936,7 +1996,7 @@ export function TimeInput({
                   </button>
                 ))}
               </div>
-            </ScrollArea>
+            </Scroll>
           </div>
 
           <div className="ui-cal-foot">
@@ -1954,7 +2014,8 @@ export function TimeInput({
               Temizle
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

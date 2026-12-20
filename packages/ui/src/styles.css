@@ -4323,28 +4323,28 @@ svg.lucide {
   justify-content: space-between;
   gap: 12px;
   text-align: left;
-  color: var(--text);
-  transition: background-color 0.14s ease, opacity 0.16s ease;
+  color: var(--text-muted);
+  opacity: 0.72;
+  transition: background-color 0.14s ease, opacity 0.16s ease, color 0.14s ease;
 }
 
 .ui-outline-row.is-upcoming {
-  opacity: 0.48;
+  opacity: 0.52;
 }
 
-.ui-outline-row.is-upcoming.is-clickable:hover {
-  opacity: 0.92;
+.ui-outline-row.is-clickable:hover {
+  opacity: 1;
+  color: var(--text);
+  background: var(--surface-hover);
 }
 
 .ui-outline-row.is-clickable {
   cursor: pointer;
 }
 
-.ui-outline-row.is-clickable:hover {
-  background: var(--surface-hover);
-}
-
 .ui-outline-row.is-active {
   opacity: 1;
+  color: var(--text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -4363,9 +4363,9 @@ svg.lucide {
   height: 26px;
   padding: 0 7px;
   border-radius: 7px;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 52%, transparent);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.74rem;
   font-weight: 700;
@@ -4377,8 +4377,15 @@ svg.lucide {
   transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
 }
 
+.ui-outline-num.is-done {
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 .ui-outline-row.is-clickable:hover .ui-outline-num {
   border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ui-outline-num.is-active {
@@ -4389,6 +4396,7 @@ svg.lucide {
 
 .ui-outline-row.is-done {
   opacity: 1;
+  color: var(--text);
 }
 
 .ui-outline-copy {
@@ -4400,9 +4408,14 @@ svg.lucide {
 
 .ui-outline-label {
   font-size: 0.89rem;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.4;
+  color: inherit;
+}
+
+.ui-outline-row.is-done .ui-outline-label {
   color: var(--text);
+  font-weight: 620;
 }
 
 .ui-outline-row.is-active .ui-outline-label {

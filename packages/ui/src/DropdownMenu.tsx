@@ -1,9 +1,13 @@
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode
 } from "react";
+import { createPortal } from "react-dom";
 import { CheckIcon } from "./icons.js";
 import { useBodyScrollLock } from "./useBodyScrollLock.js";
 
@@ -39,8 +43,9 @@ export interface DropdownMenuProps {
 }
 
 /**
- * Reusable zero-shadow Action / Navigation DropdownMenu with sections, dividers,
- * icons, active checkmarks, danger items, shortcut badges, Escape and outside-click close.
+ * Portal-rendered zero-shadow Action / Navigation DropdownMenu.
+ * Renders into `document.body` with fixed viewport coordinates so parent
+ * `overflow: hidden` cards and stacking contexts never clip it.
  */
 export function DropdownMenu({
   trigger,
@@ -53,34 +58,163 @@ export function DropdownMenu({
   menuClassName = ""
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
+  const [resolvedDir, setResolvedDir] = useState<"down" | "up">(direction);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(open && backdrop);
+
+  const updatePosition = useCallback(() => {
+    const triggerEl = rootRef.current;
+    if (!triggerEl) return;
+    const rect = triggerEl.getBoundingClientRect();
+    const gap = 6;
+    const estHeight = menuRef.current?.offsetHeight || 220;
+    const width = align === "stretch" ? rect.width : Math.max(minWidth, menuRef.current?.offsetWidth || minWidth);
+
+    const spaceBelow = window.innerHeight - rect.bottom - gap;
+    const spaceAbove = rect.top - gap;
+    let dir: "down" | "up" = direction;
+    if (direction === "down" && spaceBelow < estHeight && spaceAbove > spaceBelow) {
+      dir = "up";
+    } else if (direction === "up" && spaceAbove < estHeight && spaceBelow > spaceAbove) {
+      dir = "down";
+    }
+    setResolvedDir(dir);
+
+    let left = align === "right" ? rect.right - width : rect.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+
+    const style: CSSProperties = {
+      position: "fixed",
+      left: `${Math.round(left)}px`,
+      zIndex: 260,
+      ...(align === "stretch" ? { width: `${Math.round(rect.width)}px` } : { minWidth: `${minWidth}px` }),
+      ...(dir === "up"
+        ? { bottom: `${Math.round(window.innerHeight - rect.top + gap)}px`, top: "auto" }
+        : { top: `${Math.round(rect.bottom + gap)}px`, bottom: "auto" })
+    };
+    setMenuStyle(style);
+  }, [align, direction, minWidth]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setMenuStyle(null);
+      return;
+    }
+    updatePosition();
+    const raf = requestAnimationFrame(updatePosition);
+    return () => cancelAnimationFrame(raf);
+  }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open) return;
 
     function handleOutside(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
+      const target = event.target as Node;
+      if (
+        rootRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
       }
+      setOpen(false);
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    function handleViewportChange() {
+      updatePosition();
     }
 
     document.addEventListener("mousedown", handleOutside);
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   const visibleSections = sections.filter((s) => s.items.length > 0);
+
+  const portalContent =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <>
+            {backdrop && (
+              <div
+                className="ui-dropdown-backdrop"
+                aria-hidden="true"
+                onClick={() => setOpen(false)}
+              />
+            )}
+            <div
+              ref={menuRef}
+              className={`panel ui-dropdown-menu is-portal is-align-${align} is-dir-${resolvedDir} ${menuClassName}`.trim()}
+              style={menuStyle ?? { position: "fixed", visibility: "hidden", zIndex: 260 }}
+              role="menu"
+            >
+              {visibleSections.map((section, sIdx) => (
+                <div key={section.id} className="ui-dropdown-section">
+                  {sIdx > 0 && <div className="ui-dropdown-divider" role="separator" />}
+                  {section.label && (
+                    <span className="ui-dropdown-heading">{section.label}</span>
+                  )}
+                  <div className="ui-dropdown-list">
+                    {section.items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        disabled={item.disabled}
+                        className={[
+                          "ui-dropdown-item",
+                          item.active ? "is-active" : "",
+                          item.danger ? "is-danger" : ""
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        onClick={() => {
+                          if (item.disabled) return;
+                          setOpen(false);
+                          item.onSelect();
+                        }}
+                      >
+                        <span className="ui-dropdown-item-left">
+                          {item.icon && (
+                            <span className="ui-dropdown-icon" aria-hidden="true">
+                              {item.icon}
+                            </span>
+                          )}
+                          <span className="ui-dropdown-label">{item.label}</span>
+                        </span>
+
+                        <span className="ui-dropdown-item-right">
+                          {item.active ? (
+                            <span className="ui-dropdown-check" aria-hidden="true">
+                              <CheckIcon size={12} />
+                            </span>
+                          ) : item.shortcut ? (
+                            <kbd className="ui-tooltip-kbd">{item.shortcut}</kbd>
+                          ) : null}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>,
+          document.body
+        )
+      : null;
 
   return (
     <div
@@ -94,78 +228,13 @@ export function DropdownMenu({
         .filter(Boolean)
         .join(" ")}
     >
-      {open && backdrop && (
-        <div
-          className="ui-dropdown-backdrop"
-          aria-hidden="true"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
       <div
         className="ui-dropdown-trigger-wrap"
         onClick={() => setOpen((prev) => !prev)}
       >
         {trigger(open)}
       </div>
-
-      {open && (
-        <div
-          className={`panel ui-dropdown-menu is-align-${align} is-dir-${direction} ${menuClassName}`.trim()}
-          style={align === "stretch" ? undefined : { minWidth: `${minWidth}px` }}
-          role="menu"
-        >
-          {visibleSections.map((section, sIdx) => (
-            <div key={section.id} className="ui-dropdown-section">
-              {sIdx > 0 && <div className="ui-dropdown-divider" role="separator" />}
-              {section.label && (
-                <span className="ui-dropdown-heading">{section.label}</span>
-              )}
-              <div className="ui-dropdown-list">
-                {section.items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitem"
-                    disabled={item.disabled}
-                    className={[
-                      "ui-dropdown-item",
-                      item.active ? "is-active" : "",
-                      item.danger ? "is-danger" : ""
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onClick={() => {
-                      if (item.disabled) return;
-                      setOpen(false);
-                      item.onSelect();
-                    }}
-                  >
-                    <span className="ui-dropdown-item-left">
-                      {item.icon && (
-                        <span className="ui-dropdown-icon" aria-hidden="true">
-                          {item.icon}
-                        </span>
-                      )}
-                      <span className="ui-dropdown-label">{item.label}</span>
-                    </span>
-
-                    <span className="ui-dropdown-item-right">
-                      {item.active ? (
-                        <span className="ui-dropdown-check" aria-hidden="true">
-                          <CheckIcon size={12} />
-                        </span>
-                      ) : item.shortcut ? (
-                        <kbd className="ui-tooltip-kbd">{item.shortcut}</kbd>
-                      ) : null}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {portalContent}
     </div>
   );
 }

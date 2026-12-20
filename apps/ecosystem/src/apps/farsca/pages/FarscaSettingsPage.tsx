@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Button,
   PageHeader,
-  SectionCard,
   SegmentedControl,
   SettingsList,
   SettingsRow,
@@ -10,6 +9,7 @@ import {
   useConfirm,
   useToast
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import { farscaActions, getWeakItems, useFarscaStore } from "../store";
 import { SpeakerIcon } from "../icons";
@@ -65,7 +65,7 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
       />
 
       <div className="fa-stack">
-        <SectionCard title="Tipografi & Dil Biçimi" noPadding>
+        <FarscaCard title="Tipografi & Dil Biçimi" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yazı Boyutu"
@@ -105,9 +105,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </SectionCard>
+        </FarscaCard>
 
-        <SectionCard title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
+        <FarscaCard title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yapay Zekâ Sesi"
@@ -169,9 +169,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               />
             )}
           </SettingsList>
-        </SectionCard>
+        </FarscaCard>
 
-        <SectionCard title="Çalışma Davranışı" noPadding>
+        <FarscaCard title="Çalışma Davranışı" noPadding>
           <SettingsList>
             <Switch
               label="Alıştırmalarda Otomatik Seslendirme"
@@ -204,7 +204,7 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </SectionCard>
+        </FarscaCard>
       </div>
     </div>
   );

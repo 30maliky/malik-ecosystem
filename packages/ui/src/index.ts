@@ -5,11 +5,6 @@ export {
   type CommandPaletteProps
 } from "./CommandPalette.js";
 export {
-  ConfirmProvider,
-  useConfirm,
-  type ConfirmOptions
-} from "./ConfirmProvider.js";
-export {
   DataTable,
   type DataTableActionVariant,
   type DataTableBulkAction,
@@ -96,36 +91,24 @@ export {
   type OtpInputProps
 } from "./AdvancedInputs.js";
 export {
-  BUILTIN_MATH_GLOSSARY,
-  lookupMathMeaning,
-  MathExpression,
-  RichText,
-  SpecialTerm,
-  type MathExpressionProps,
-  type MathExpressionVariant,
-  type MathGlossaryEntry,
-  type RichTextProps,
-  type SpecialTermKind,
-  type SpecialTermProps
-} from "./MathExpression.js";
-export {
   OutlineTree,
   type OutlineTreeItem,
   type OutlineTreeProps
 } from "./OutlineTree.js";
 export {
   PageHeader,
-  SectionCard,
-  StatGrid,
-  type PageHeaderProps,
-  type SectionCardProps,
-  type StatGridProps,
-  type StatItem
+  type PageHeaderProps
 } from "./LayoutPrimitives.js";
 export { LogoLoader, type LogoLoaderProps } from "./LogoLoader.js";
-export { Modal, type ModalProps, type ModalVariant } from "./Modal.js";
+export {
+  ConfirmProvider,
+  Modal,
+  useConfirm,
+  type ConfirmOptions,
+  type ModalProps,
+  type ModalVariant
+} from "./Modal.js";
 export { useBodyScrollLock } from "./useBodyScrollLock.js";
-export { OverlayScrollbar } from "./OverlayScrollbar.js";
 export {
   ColorSwatches,
   DEFAULT_COLOR_SWATCHES,
@@ -138,7 +121,7 @@ export {
   type SettingsRowProps,
   type ShortcutRecorderProps
 } from "./Preferences.js";
-export { ScrollArea, type ScrollAreaProps } from "./ScrollArea.js";
+export { Scroll, type ScrollProps } from "./Scroll.js";
 export {
   ToastProvider,
   useToast,

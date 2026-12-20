@@ -113,9 +113,6 @@ export default defineConfig({
           if (id.includes("node_modules/firebase") || id.includes("node_modules/@firebase")) {
             return "vendor-firebase";
           }
-          if (id.includes("node_modules/katex")) {
-            return "vendor-katex";
-          }
           if (id.includes("node_modules/@capacitor") || id.includes("node_modules/@capgo")) {
             return "vendor-capacitor";
           }

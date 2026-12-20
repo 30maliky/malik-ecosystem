@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, LogoLoader, ScrollArea } from "@malik/ui";
+import { Button, LogoLoader, Scroll } from "@malik/ui";
 import { CodeSnippet } from "../CodeSnippet";
 import "../ui-kit.css";
 
@@ -26,7 +26,7 @@ export function SystemInfraPage() {
         <div className="uk-head-meta">
           <span className="uk-meta-chip">LogoLoader</span>
           <span className="uk-meta-chip">CommandPalette</span>
-          <span className="uk-meta-chip">ScrollArea</span>
+          <span className="uk-meta-chip">Scroll</span>
         </div>
       </header>
 
@@ -87,14 +87,14 @@ export function SystemInfraPage() {
         />
       </section>
 
-      {/* 2. ScrollArea */}
-      <section className="uk-section" aria-label="ScrollArea kaydırma altyapısı">
+      {/* 2. Scroll */}
+      <section className="uk-section" aria-label="Scroll kaydırma altyapısı">
         <div className="uk-section-head">
           <div className="uk-section-titles">
-            <h2 className="uk-section-title">ScrollArea &amp; OverlayScrollbar</h2>
+            <h2 className="uk-section-title">Scroll</h2>
             <p className="uk-section-desc">
-              İşletim sisteminin kalın scrollbar'ı yerine sayfa düzenini kaydırmayan ince özel
-              kaydırma çubuğu.
+              Hem tam sayfa (<code>mode=&quot;window&quot;</code>) hem kutu içi (<code>mode=&quot;box&quot;</code>)
+              kullanım için tek birleşik özel kaydırma çubuğu.
             </p>
           </div>
         </div>
@@ -109,7 +109,7 @@ export function SystemInfraPage() {
               overflow: "hidden"
             }}
           >
-            <ScrollArea className="uk-scroll-demo">
+            <Scroll className="uk-scroll-demo">
               <div>
                 {SCROLL_LINES.map((row) => (
                   <div
@@ -128,13 +128,14 @@ export function SystemInfraPage() {
                   </div>
                 ))}
               </div>
-            </ScrollArea>
+            </Scroll>
           </div>
         </div>
         <CodeSnippet
-          code={`<ScrollArea className="my-scroll-box">
+          code={`<Scroll mode="window" />
+<Scroll className="my-scroll-box">
   <div>Uzun içerik...</div>
-</ScrollArea>`}
+</Scroll>`}
         />
       </section>
 

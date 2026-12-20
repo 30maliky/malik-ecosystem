@@ -5,14 +5,9 @@ import {
   Button,
   DataTable,
   EmptyState,
-  MathExpression,
   OutlineTree,
   PageHeader,
   Progress,
-  RichText,
-  SectionCard,
-  SpecialTerm,
-  StatGrid,
   Tabs,
   useConfirm,
   useToast,
@@ -200,9 +195,9 @@ export function DataLayoutPage() {
         </div>
         <div className="uk-head-meta">
           <span className="uk-meta-chip">DataTable</span>
+          <span className="uk-meta-chip">PageHeader</span>
           <span className="uk-meta-chip">OutlineTree</span>
-          <span className="uk-meta-chip">MathExpression</span>
-          <span className="uk-meta-chip">SpecialTerm · RichText</span>
+          <span className="uk-meta-chip">Tabs · Accordion</span>
         </div>
       </header>
 
@@ -412,14 +407,14 @@ export function DataLayoutPage() {
         />
       </section>
 
-      {/* 4. Shared Layout Primitives: PageHeader, SectionCard, StatGrid */}
-      <section className="uk-section" aria-label="Sayfa ve yerleşim primitifleri">
+      {/* 4. PageHeader */}
+      <section className="uk-section" aria-label="Sayfa başlığı">
         <div className="uk-section-head">
           <div className="uk-section-titles">
-            <h2 className="uk-section-title">PageHeader, SectionCard &amp; StatGrid</h2>
+            <h2 className="uk-section-title">PageHeader</h2>
             <p className="uk-section-desc">
-              Tüm ekosistem uygulamalarında ortak sayfa başlığı, 1px bölünmüş metrik şeridi ve bölüm
-              kartı primitifleri.
+              Tüm ekosistem uygulamalarında ortak sayfa başlığı (kicker, başlık, açıklama, rozetler
+              ve sağ aksiyonlar).
             </p>
           </div>
         </div>
@@ -428,7 +423,7 @@ export function DataLayoutPage() {
           <PageHeader
             kicker="MODÜL · ÖRNEK SAYFA"
             title="Çalışma Özeti"
-            description="Her yeni uygulama bu ortak başlık, sağ üst rozet, sağ alt aksiyon, metrik şeridi ve bölüm kartı ritmini kullanır."
+            description="Her yeni uygulama bu ortak başlık, sağ üst rozet ve sağ alt aksiyon ritmini kullanır."
             badges={
               <Badge variant="success" dot>
                 Tamamlandı
@@ -444,51 +439,10 @@ export function DataLayoutPage() {
               </Button>
             }
           />
-
-          <StatGrid
-            columns={3}
-            items={[
-              {
-                id: "s1",
-                label: "Bekleyen",
-                value: 14,
-                tone: "accent",
-                sub: "Bugün tekrar edilecek",
-                meta: <Badge variant="accent">Aktif</Badge>
-              },
-              {
-                id: "s2",
-                label: "Kalıcı",
-                value: 42,
-                tone: "success",
-                sub: "3+ gün aralıklı kart"
-              },
-              {
-                id: "s3",
-                label: "Doğruluk",
-                value: "%89",
-                sub: "Son 7 gün ortalaması"
-              }
-            ]}
-          />
-
-          <SectionCard
-            title="Bölüm Kartı (SectionCard)"
-            description="İsteğe bağlı başlık, açıklama, sağ aksiyon ve noPadding desteği."
-            action={<Badge variant="neutral">14px radius</Badge>}
-          >
-            <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-              İçerik alanı otomatik <code>18px 20px</code> iç boşluk kullanır; içine{" "}
-              <code>SettingsList</code> koyulduğunda <code>noPadding</code> ile sıfır çift çerçeve
-              verir.
-            </p>
-          </SectionCard>
         </div>
 
         <CodeSnippet
-          code={`<PageHeader kicker="MODÜL" title="Başlık" description="Açıklama" badges={<Badge variant="success" dot>Tamamlandı</Badge>} actions={<Button variant="primary">Başla</Button>} />
-<StatGrid columns={3} items={[{ id: "1", label: "Bekleyen", value: 14, tone: "accent" }]} />
-<SectionCard title="Bölüm" description="Alt açıklama">İçerik</SectionCard>`}
+          code={`<PageHeader kicker="MODÜL" title="Başlık" description="Açıklama" badges={<Badge variant="success" dot>Tamamlandı</Badge>} actions={<Button variant="primary">Başla</Button>} />`}
         />
       </section>
 
@@ -581,109 +535,6 @@ export function DataLayoutPage() {
     { id: "2", label: "Newton Yasası", status: "active", onClick: () => {} }
   ]}
 />`}
-        />
-      </section>
-
-      {/* 6. MathExpression, SpecialTerm & RichText */}
-      <section className="uk-section" aria-label="Matematiksel ve Özel İfadeler">
-        <div className="uk-section-head">
-          <div className="uk-section-titles">
-            <h2 className="uk-section-title">MathExpression, SpecialTerm &amp; RichText</h2>
-            <p className="uk-section-desc">
-              Tüm ekosistem hub&apos;ları için ortak KaTeX matematiksel ifade, hover anlam/birim ipucu,
-              özel kavram/yasa/birim rozetleri ve iç içe zengin metin çözümleyici.
-            </p>
-          </div>
-        </div>
-
-        <div className="uk-stack">
-          <SectionCard
-            title="Etkileşimli Matematiksel İfadeler (Üzerine Gel)"
-            description="Inline, pill ve display modları; otomatik sembol sözlüğü + özel anlam ve SI birim ipuçları."
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                <MathExpression
-                  latex={"\\sum \\vec{F} = m\\vec{a}"}
-                  variant="pill"
-                  label="Newton'un 2. Yasası"
-                  meaning="Net kuvvet, cismin kütlesi ile doğrusal ivmesinin çarpımına eşittir."
-                  unit="N"
-                />
-                <MathExpression
-                  latex={"\\vec{\\tau} = \\vec{r} \\times \\vec{F}"}
-                  variant="pill"
-                  label="Tork Vektörü"
-                  meaning="Kuvvetin bir dönme eksenine göre oluşturduğu döndürme etkisi."
-                  unit="N·m"
-                />
-                <MathExpression
-                  latex={"I = \\sum m_i r_i^2"}
-                  variant="pill"
-                  label="Eylemsizlik Momenti"
-                  meaning="Kütlenin eksenden uzaklığına göre dönmeye karşı gösterdiği atalet."
-                  unit="kg·m²"
-                />
-                <MathExpression
-                  latex={"K = \\frac{1}{2}I\\omega^2"}
-                  variant="pill"
-                />
-              </div>
-
-              <MathExpression
-                latex={"\\sum \\tau_z = I \\alpha_z"}
-                display
-                copyable
-                label="Dönme Dinamiği Temel Denklemi"
-                meaning="Sabit eksen etrafında dönen bir rijit cismin açısal ivmesi, net tork ile doğru; eylemsizlik momenti ile ters orantılıdır."
-                unit="N·m"
-              />
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            title="Özel İfadeler (SpecialTerm) & Zengin Metin (RichText)"
-            description="Kavram, yasa, birim, sembol ve kod vurguları ile kalın metin içinde iç içe LaTeX desteği."
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <SpecialTerm
-                  kind="term"
-                  meaning="Dönme hareketinde kuvvetin karşılığı olan vektörel döndürme etkisi."
-                  symbol={"\\vec{\\tau}"}
-                >
-                  Tork
-                </SpecialTerm>
-                <SpecialTerm
-                  kind="law"
-                  meaning="Dış tork sıfırsa sistemin toplam açısal momentumu sabit kalır."
-                >
-                  Açısal Momentumun Korunumu
-                </SpecialTerm>
-                <SpecialTerm kind="unit" meaning="SI sisteminde tork birimi (Newton-metre).">
-                  N·m
-                </SpecialTerm>
-                <SpecialTerm kind="symbol" meaning="Açısal ivme sembolü (rad/s²).">
-                  α_z
-                </SpecialTerm>
-                <SpecialTerm kind="code">MathExpression</SpecialTerm>
-              </div>
-
-              <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.7, color: "var(--text-secondary)" }}>
-                <RichText
-                  text={
-                    "Duran bir diski döndürmek için sadece kuvvet yetmez; kuvvetin **döndürme etkisi** yaratması gerekir. Bu etkiye **tork ($\\vec{\\tau}$)** diyoruz ve birimi [[birim:N·m :: Newton-metre (kuvvet × moment kolu)]] olarak ölçülür. [[yasa:Newton'un 2. Yasası :: Net kuvvet veya net torkun ivme ile ilişkisini verir]] dönmede $\\sum \\tau_z = I\\alpha_z :: Net tork = Eylemsizlik momenti × Açısal ivme | N·m$ biçimini alır."
-                  }
-                />
-              </p>
-            </div>
-          </SectionCard>
-        </div>
-
-        <CodeSnippet
-          code={`<MathExpression latex="\\\\vec{\\\\tau} = \\\\vec{r} \\\\times \\\\vec{F}" variant="pill" label="Tork" meaning="Döndürme etkisi" unit="N·m" />
-<SpecialTerm kind="law" meaning="Dış tork sıfırsa L sabit kalır.">Açısal Momentumun Korunumu</SpecialTerm>
-<RichText text="Bu etkiye **tork ($\\\\vec{\\\\tau}$)** denir ve birimi [[birim:N·m :: Newton-metre]] olur." />`}
         />
       </section>
     </div>

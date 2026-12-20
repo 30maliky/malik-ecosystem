@@ -5,7 +5,7 @@ import {
   Input,
   Modal,
   Progress,
-  ScrollArea,
+  Scroll,
   Tooltip,
   useToast
 } from "@malik/ui";
@@ -341,7 +341,7 @@ export function DownloaderModal({ open, onClose, openApp }: ToolModalProps) {
               )}
             </div>
 
-            <ScrollArea className="dl-modal-queue-scroll">
+            <Scroll className="dl-modal-queue-scroll">
               <div className="dl-modal-queue-list">
                 {liveJobs.map((job) => {
                   const isRunning =
@@ -420,7 +420,7 @@ export function DownloaderModal({ open, onClose, openApp }: ToolModalProps) {
                   );
                 })}
               </div>
-            </ScrollArea>
+            </Scroll>
           </div>
         )}
       </div>

@@ -5,7 +5,7 @@ import {
   DropdownMenu,
   EmptyState,
   Input,
-  ScrollArea,
+  Scroll,
   Tooltip,
   type DropdownMenuSection
 } from "@malik/ui";
@@ -246,7 +246,7 @@ export function Sidebar({
           />
         </div>
 
-        <ScrollArea className="nav-scroll-body">
+        <Scroll className="nav-scroll-body">
           <div className="nav-sections">
             {filteredSections.map((section) => {
               const isOpen = !collapsedSections[section.id];
@@ -319,7 +319,7 @@ export function Sidebar({
               />
             )}
           </div>
-        </ScrollArea>
+        </Scroll>
       </div>
 
       {/* BOTTOM (54px — App-specific bottom slot or clean Ecosystem default) */}

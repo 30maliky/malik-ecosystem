@@ -3,12 +3,12 @@ import {
   Badge,
   Button,
   PageHeader,
-  ScrollArea,
-  SectionCard,
+  Scroll,
   SegmentedControl,
   Tooltip,
   useToast
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import { stopPersianAudio } from "../audio";
 import { ecosystemServices } from "../../../core/services";
 import {
@@ -549,7 +549,7 @@ export function SpeakingPage() {
 
       <div className="fa-grid-12 fa-speaking-grid">
         {/* Full-Height Sticky Left Playlist Rail (zero bottom gap) */}
-        <SectionCard
+        <FarscaCard
           className="fa-col-4 fa-rail-full"
           title={`Çalışma Listesi (${items.length})`}
           action={
@@ -594,7 +594,7 @@ export function SpeakingPage() {
             />
           </div>
 
-          <ScrollArea className="fa-rail-scroll">
+          <Scroll className="fa-rail-scroll">
             <div className="fa-nav-list">
               {items.map((it) => {
                 const active = it.id === current.id;
@@ -616,12 +616,12 @@ export function SpeakingPage() {
                 );
               })}
             </div>
-          </ScrollArea>
-        </SectionCard>
+          </Scroll>
+        </FarscaCard>
 
         {/* Right Unified Pronunciation Studio */}
         <div className="fa-col-8 fa-stack">
-          <SectionCard
+          <FarscaCard
             title={current.kind}
             description={register === "spoken" ? "Konuşma dili" : "Kitap dili"}
             action={<Badge variant="neutral">{activeVoiceName}</Badge>}
@@ -841,7 +841,7 @@ export function SpeakingPage() {
                 </div>
               )}
             </div>
-          </SectionCard>
+          </FarscaCard>
         </div>
       </div>
     </div>

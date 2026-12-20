@@ -4,13 +4,13 @@ import {
   Button,
   PageHeader,
   Progress,
-  SectionCard,
   SegmentedControl,
   Select,
   Tabs,
   Tooltip,
   useToast
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import {
   curriculum,
   farscaActions,
@@ -691,7 +691,7 @@ export function PracticePage() {
                     </div>
                   </section>
 
-                  <SectionCard
+                  <FarscaCard
                     title="SM-2 Değerlendirme Dağılımı"
                     description={
                       totalRated > 0
@@ -742,10 +742,10 @@ export function PracticePage() {
                         );
                       })}
                     </div>
-                  </SectionCard>
+                  </FarscaCard>
 
                   {sortedLog.length > 0 && (
-                    <SectionCard
+                    <FarscaCard
                       title={`Çalışılan Kartlar (${sortedLog.length})`}
                       description="En çok zorlandığın kartlar üstte sıralanır"
                       noPadding
@@ -800,14 +800,14 @@ export function PracticePage() {
                           );
                         })}
                       </div>
-                    </SectionCard>
+                    </FarscaCard>
                   )}
                 </>
               );
             })()
           ) : (
             <>
-              <SectionCard
+              <FarscaCard
                 className="fa-flashcard"
                 title={
                   <div className="fa-row">
@@ -939,7 +939,7 @@ export function PracticePage() {
                     </>
                   )}
                 </div>
-              </SectionCard>
+              </FarscaCard>
 
               {revealed ? (
                 <div className="fa-rate-strip">
@@ -1069,7 +1069,7 @@ export function PracticePage() {
               </div>
             </section>
 
-            <SectionCard
+            <FarscaCard
               title="Test Sonuç Dağılımı"
               description={
                 answeredCount > 0
@@ -1127,10 +1127,10 @@ export function PracticePage() {
                   <div className="fa-summary-cell-val">{skippedCount}</div>
                 </div>
               </div>
-            </SectionCard>
+            </FarscaCard>
 
             {sortedResults.length > 0 && (
-              <SectionCard
+              <FarscaCard
                 title={`Soru Dökümü (${sortedResults.length})`}
                 description="Yanlış cevapladığın sorular üstte yer alır"
                 noPadding
@@ -1175,7 +1175,7 @@ export function PracticePage() {
                     </div>
                   ))}
                 </div>
-              </SectionCard>
+              </FarscaCard>
             )}
           </div>
         </div>
@@ -1219,7 +1219,7 @@ export function PracticePage() {
               </div>
             </div>
 
-            <SectionCard
+            <FarscaCard
               title={
                 q.isDictation
                   ? "Sesi dinle ve duyduğun kelimenin harflerini sağdan sola diz"
@@ -1329,7 +1329,7 @@ export function PracticePage() {
                   })}
                 </div>
               </div>
-            </SectionCard>
+            </FarscaCard>
 
             {!q.checked ? (
               <div className="fa-row" style={{ justifyContent: "center" }}>
@@ -1358,7 +1358,7 @@ export function PracticePage() {
                 </Button>
               </div>
             ) : (
-              <SectionCard>
+              <FarscaCard>
                 <div className="fa-row-between">
                   <div>
                     <div className={`fa-meaning ${q.isCorrect ? "fa-c-ok" : "fa-c-danger"}`}>
@@ -1372,7 +1372,7 @@ export function PracticePage() {
                     {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
                   </Button>
                 </div>
-              </SectionCard>
+              </FarscaCard>
             )}
           </div>
         </div>
@@ -1412,7 +1412,7 @@ export function PracticePage() {
             </div>
           </div>
 
-          <SectionCard
+          <FarscaCard
             title={
               q.promptHint ||
               (isListeningHidden ? "Sesi dinle ve doğru anlamı seç" : "Doğru cevabı seç (1–4)")
@@ -1457,7 +1457,7 @@ export function PracticePage() {
                 </div>
               )}
             </div>
-          </SectionCard>
+          </FarscaCard>
 
           <div className="fa-grid-2">
             {q.options.map((opt, idx) => {
@@ -1492,7 +1492,7 @@ export function PracticePage() {
           </div>
 
           {quiz.answeredId ? (
-            <SectionCard>
+            <FarscaCard>
               <div className="fa-row-between">
                 <div>
                   <div
@@ -1508,7 +1508,7 @@ export function PracticePage() {
                   {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
                 </Button>
               </div>
-            </SectionCard>
+            </FarscaCard>
           ) : (
             <div className="fa-shortcuts-strip">
               <span><span className="fa-kbd">1</span>–<span className="fa-kbd">4</span> Seç</span>
@@ -1617,7 +1617,7 @@ export function PracticePage() {
             </button>
           </div>
 
-          <SectionCard
+          <FarscaCard
             title={`Derslere Göre Desteler (${lessonDecks.length})`}
             description="İstediğin dersin kartlarını tek tıkla çalış"
             action={
@@ -1650,7 +1650,7 @@ export function PracticePage() {
                   </button>
                 ))}
             </div>
-          </SectionCard>
+          </FarscaCard>
         </>
       ) : (
         <div className="fa-quiz-grid">

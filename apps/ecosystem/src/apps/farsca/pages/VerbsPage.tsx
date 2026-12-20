@@ -3,10 +3,10 @@ import {
   Badge,
   Button,
   PageHeader,
-  SectionCard,
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { RefreshIcon, SpeakerIcon } from "../icons";
 import type { RegisterMode, Verb } from "../types";
@@ -130,7 +130,7 @@ export function VerbsPage() {
       )}
 
       <div className="fa-grid-12">
-        <SectionCard
+        <FarscaCard
           className="fa-col-8"
           title={tense.label}
           description={`Kök: ${activeStem} · Canlı formülü görmek için bir satıra tıkla`}
@@ -219,10 +219,10 @@ export function VerbsPage() {
               </tbody>
             </table>
           </div>
-        </SectionCard>
+        </FarscaCard>
 
         <div className="fa-col-4 fa-sticky fa-stack">
-          <SectionCard
+          <FarscaCard
             title="Canlı Formül"
             action={<Badge variant="accent">{activeRow.pronounTr}</Badge>}
           >
@@ -281,10 +281,10 @@ export function VerbsPage() {
 
               <p className="fa-letter-tip">{verb.note}</p>
             </div>
-          </SectionCard>
+          </FarscaCard>
 
           {miniQuiz && (
-            <SectionCard
+            <FarscaCard
               title="Hızlı Çekim Testi"
               action={
                 <button
@@ -339,7 +339,7 @@ export function VerbsPage() {
                   })}
                 </div>
               </div>
-            </SectionCard>
+            </FarscaCard>
           )}
         </div>
       </div>

@@ -4,7 +4,6 @@ import {
   Button,
   DataTable,
   PageHeader,
-  SectionCard,
   Select,
   SettingsList,
   SettingsRow,
@@ -203,11 +202,14 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
         description="Video/ses kalitesi, altyazı tercihleri ve Google Drive indirme geçmişi."
       />
 
-      <SectionCard
-        title="Tercihler"
-        noPadding
-      >
-        <SettingsList>
+      <section className="ui-section-card">
+        <div className="ui-section-card-head">
+          <div className="ui-section-card-titles">
+            <h2 className="ui-section-card-title">Tercihler</h2>
+          </div>
+        </div>
+        <div className="ui-section-card-body is-flush">
+          <SettingsList>
           <SettingsRow
             label="Video Kalitesi"
             description="Video bağlantıları otomatik olarak bu çözünürlükte MP4 indirilir."
@@ -295,7 +297,8 @@ export function HistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
             onChange={(checked) => void downloaderActions.updatePrefs({ subtitles: checked })}
           />
         </div>
-      </SectionCard>
+        </div>
+      </section>
 
       <DataTable<HistoryRow>
         data={rows}

@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/vazirmatn";
-import "katex/dist/katex.min.css";
 import "@malik/ui/styles.css";
 import "./styles.css";
 

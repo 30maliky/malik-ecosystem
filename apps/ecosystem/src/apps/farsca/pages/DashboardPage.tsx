@@ -3,10 +3,10 @@ import {
   Badge,
   Button,
   Progress,
-  ScrollArea,
-  SectionCard,
+  Scroll,
   Tooltip
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -149,7 +149,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
       {/* Band 2: Equal-Height 2-Column Workspace (Zero Empty Gaps) */}
       <div className="fa-grid-12 fa-grid-stretch">
         {wotd && wotdDisp && (
-          <SectionCard
+          <FarscaCard
             className="fa-col-5"
             title="Günün Kelimesi"
             action={
@@ -219,10 +219,10 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 </button>
               </div>
             </div>
-          </SectionCard>
+          </FarscaCard>
         )}
 
-        <SectionCard
+        <FarscaCard
           className={wotd ? "fa-col-7" : "fa-col-12"}
           title="Ders İlerlemesi"
           description={`${allCards.length} toplam kart · Ders bazlı hakimiyet`}
@@ -262,7 +262,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             </span>
           </div>
 
-          <ScrollArea className="fa-scroll-290">
+          <Scroll className="fa-scroll-290">
             <div className="fa-dash-lesson-list">
               {lessonStats
                 .slice()
@@ -281,8 +281,8 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </button>
                 ))}
             </div>
-          </ScrollArea>
-        </SectionCard>
+          </Scroll>
+        </FarscaCard>
       </div>
 
       {/* Band 3: Conditional Weak Focus Strip */}

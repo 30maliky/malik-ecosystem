@@ -5,10 +5,10 @@ import {
   Button,
   OutlineTree,
   PageHeader,
-  SectionCard,
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -103,7 +103,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             description={lesson.summary}
           />
           {lesson.grammarNotes.length > 0 && (
-            <SectionCard
+            <FarscaCard
               title="Dilbilgisi & Kurallar"
               description="Bu derste işlenen temel yapı ve telaffuz notları"
             >
@@ -115,11 +115,11 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 ))}
               </div>
-            </SectionCard>
+            </FarscaCard>
           )}
 
           {letters.length > 0 && (
-            <SectionCard
+            <FarscaCard
               title={`Dersteki Harfler (${letters.length})`}
               description="Yazım tahtasında incelemek için herhangi bir harfe tıkla"
             >
@@ -144,10 +144,10 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </button>
                 ))}
               </div>
-            </SectionCard>
+            </FarscaCard>
           )}
 
-          <SectionCard
+          <FarscaCard
             title={`Kelime Sözlüğü (${words.length})`}
             description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
             action={
@@ -273,10 +273,10 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                 })}
               </div>
             )}
-          </SectionCard>
+          </FarscaCard>
 
           {sentences.length > 0 && (
-            <SectionCard title={`Örnek Cümleler (${sentences.length})`} noPadding>
+            <FarscaCard title={`Örnek Cümleler (${sentences.length})`} noPadding>
               {sentences.map((s) => {
                 const d = getSentenceDisplay(s, register);
                 return (
@@ -313,7 +313,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 );
               })}
-            </SectionCard>
+            </FarscaCard>
           )}
 
           <div className="fa-lesson-footer">

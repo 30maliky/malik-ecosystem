@@ -3,12 +3,12 @@ import {
   Badge,
   Button,
   PageHeader,
-  ScrollArea,
-  SectionCard,
+  Scroll,
   SegmentedControl,
   Tooltip,
   useToast
 } from "@malik/ui";
+import { FarscaCard } from "../FarscaCard";
 import {
   curriculum,
   farscaActions,
@@ -138,7 +138,7 @@ export function ReaderPage() {
       </div>
 
       <div className="fa-grid-12">
-        <SectionCard
+        <FarscaCard
           className="fa-col-8"
           title="Diyalog Akışı"
           description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
@@ -200,9 +200,9 @@ export function ReaderPage() {
               );
             })}
           </div>
-        </SectionCard>
+        </FarscaCard>
 
-        <SectionCard
+        <FarscaCard
           className="fa-col-4 fa-sticky"
           title={inspectedWord ? "Kelime Çözümleyici" : `Diyalog Sözlüğü (${dialogueWords.length})`}
           description={!inspectedWord ? "Çözümlemek için bir kelime seç" : undefined}
@@ -220,7 +220,7 @@ export function ReaderPage() {
           noPadding={!inspectedWord}
         >
           {!inspectedWord ? (
-            <ScrollArea className="fa-scroll-420">
+            <Scroll className="fa-scroll-420">
               <div className="fa-glossary-list">
                 {dialogueWords.map((w) => {
                   const d = getWordDisplay(w, register);
@@ -242,7 +242,7 @@ export function ReaderPage() {
                   );
                 })}
               </div>
-            </ScrollArea>
+            </Scroll>
           ) : (
             (() => {
               const d = getWordDisplay(inspectedWord, register);
@@ -313,7 +313,7 @@ export function ReaderPage() {
               );
             })()
           )}
-        </SectionCard>
+        </FarscaCard>
       </div>
     </div>
   );

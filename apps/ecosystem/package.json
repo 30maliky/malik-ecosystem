@@ -17,7 +17,6 @@
     "@malik/shared": "*",
     "@malik/ui": "*",
     "firebase": "^13.5.0",
-    "katex": "^0.19.1",
     "lucide-react": "^1.88.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

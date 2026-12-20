@@ -39,15 +39,15 @@ const SECTIONS = [
     num: "05",
     route: "data-layout",
     title: "Veri & Düzen",
-    desc: "Veri tablosu, sekmeler, yol haritası, matematiksel ifadeler, özel terimler ve yerleşim primitifleri.",
-    components: ["DataTable", "Tabs", "Accordion", "OutlineTree", "MathExpression", "SpecialTerm", "RichText"]
+    desc: "Veri tablosu, sekmeler, yol haritası ve ortak sayfa başlığı.",
+    components: ["DataTable", "Tabs", "Accordion", "PageHeader", "OutlineTree"]
   },
   {
     num: "06",
     route: "system-infra",
     title: "Altyapı & Geçişler",
-    desc: "Ekosistem kabuğunda çalışan marka yükleyicisi, Ctrl+K komut paleti ve özel kaydırma.",
-    components: ["LogoLoader", "CommandPalette", "ScrollArea"]
+    desc: "Ekosistem kabuğunda çalışan marka yükleyicisi, Ctrl+K komut paleti ve birleşik kaydırma.",
+    components: ["LogoLoader", "CommandPalette", "Scroll"]
   }
 ];
 

@@ -15,7 +15,7 @@ import {
   CommandPalette,
   ConfirmProvider,
   LogoLoader,
-  OverlayScrollbar,
+  Scroll,
   ToastProvider,
   type CommandItem
 } from "@malik/ui";
@@ -970,7 +970,7 @@ function EcosystemAppInner() {
           />
         </div>
       )}
-      <OverlayScrollbar />
+      <Scroll mode="window" />
 
       {isOtaDownloading ? (
         <MobileOtaGateView ota={ota} />
