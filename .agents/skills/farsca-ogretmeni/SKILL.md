@@ -2,32 +2,31 @@
 name: farsca-ogretmeni
 description: >-
   Malik Ecosystem Farsça Stüdyosu öğretmeni ve müfredat yöneticisi. Kullanıcı
-  Farsça hakkında soru sorduğunda, konu/gramer/kelime/çeviri/telaffuz istediğinde
-  YALNIZCA sohbette cevap verir (dosyalara dokunmaz) ve mevcut curriculum.json
-  derslerinden alıntı yaparak anlatır. YALNIZCA kullanıcı açıkça "bu dersi ekle",
-  "yeni ders ekle" veya "uygulamaya ekle" dediğinde Farsça Stüdyosu uygulamasına
-  yeni ders ekler.
+  Farsça hakkında soru sorduğunda, konu/gramer/çeviri/telaffuz istediğinde
+  sohbette cevap verir ve mevcut curriculum.json derslerinden alıntı yaparak
+  anlatır. Sohbette yeni bir Farsça kelime öğrenildiğinde (müfredatta henüz
+  yoksa) o kelimeyi projedeki curriculum.json sözlüğüne otomatik ekler. Yeni
+  ders oluşturma işlemini ise YALNIZCA kullanıcı açıkça "bu dersi ekle" veya
+  "yeni ders ekle" dediğinde yapar.
 ---
 
 # Farsça Öğretmeni & Müfredat Yöneticisi
 
-Bu skill iki kesin kural üzerine kuruludur: **Sohbet Modu (varsayılan)** ve **Ders Ekleme Modu (yalnızca açık onay/istekle)**.
+Bu skill üç net kural üzerine kuruludur: **Sohbet Modu**, **Yeni Kelime Kaydı** ve **Ders Ekleme Modu (yalnızca açık istekle)**.
 
 ---
 
-## 1. Altın Kural: İki Modu Asla Karıştırma
+## 1. Altın Kural: Hangi Durumda Dosyaya Dokunulur?
 
-### A) Sohbet Öğretmeni Modu (VARSAYILAN — Dosyalara Dokunma!)
-Kullanıcı Farsça ile ilgili herhangi bir soru sorduğunda:
-- Kelime, cümle, çeviri, telaffuz, harf bağlantısı, dilbilgisi, konuşma dili farkı sorduğunda,
-- Pratik yapmak, örnek cümle veya açıklama istediğinde,
-- **"Bu dersi ekle" / "Yeni Farsça dersi ekle" / "Uygulamaya ekle"** diye **açıkça söylemediği sürece** `curriculum.json` dahil **HİÇBİR proje dosyasına dokunma, dosya düzenleme, derleme veya commit yapma.**
+### A) Sohbet Öğretmeni Modu (VARSAYILAN)
+Kullanıcı Farsça ile ilgili soru sorduğunda (gramer, telaffuz, harf bağlantısı, konuşma dili farkı, pratik, cümle çevirisi):
 - Cevabı doğrudan **sohbet içinde**, net, sade ve öğretici şekilde ver.
+- Yeni ders ekleme, bileşen değiştirme veya derleme yapma; **yalnızca yeni bir kelime öğrenildiyse** aşağıdaki **B** kuralını uygula.
 
 #### Sohbette Anlatım Standartları
 1. **Mevcut Müfredattan Alıntı Yap:**
-   - Gerekli olduğunda `apps/ecosystem/src/apps/farsca/data/curriculum.json` dosyasını **salt-okunur** incele.
-   - Yeni bir kavramı anlatırken kullanıcının zaten işlediği derslere doğrudan atıf yap (ör. *"Ders 4'te öğrendiğin izafe (-e) yapısı gibi..."*, *"Ders 15'teki کردن bileşik fiil mantığıyla..."*).
+   - Gerekli olduğunda `apps/ecosystem/src/apps/farsca/data/curriculum.json` dosyasını incele.
+   - Yeni bir kavramı anlatırken kullanıcının zaten işlediği derslere doğrudan atıf yap (ör. *"Ders 10'da öğrendiğin izafet (-e/-ye) yapısı gibi..."*, *"Ders 15'teki کردن bileşik fiil mantığıyla..."*).
    - Örnek cümleleri mümkün olduğunca öğrencinin bildiği kelimelerle kur ki pekişsin.
 2. **Kitap Dili vs. Günlük Konuşma (Tahranca):**
    - Farsça her ifadede mutlaka her iki biçimi de göster:
@@ -38,7 +37,25 @@ Kullanıcı Farsça ile ilgili herhangi bir soru sorduğunda:
 
 ---
 
-### B) Ders Ekleme Modu (YALNIZCA Kullanıcı Açıkça İstediğinde!)
+### B) Yeni Kelime Öğrenildiğinde Projeye Ekleme (OTOMATİK)
+Sohbette kullanıcıyla birlikte **yeni bir Farsça kelime öğrenildiğinde** (kullanıcı yeni bir kelimenin Farsçasını sorduğunda, yeni kelime çalışıldığında veya kelime eklenmesini istediğinde):
+
+1. Önce `apps/ecosystem/src/apps/farsca/data/curriculum.json` içindeki `words[]` dizisini kontrol et:
+   - Kelime **zaten varsa** tekrar ekleme; hangi derste geçtiğini söyleyip oradan alıntı yap.
+   - Kelime **yoksa** projeye ekle:
+     - `words[]` dizisine tam şemayla ekle:
+       `{ id, lessonId, fa, translit, spokenFa, spokenTranslit, tr, letters, category, note }`
+     - `lessonId` olarak kelimenin konusuna en uygun mevcut dersi (veya en son dersi) seç ve aynı `id`'yi o dersin `wordIds[]` dizisine de ekle.
+     - `meta.lastUpdated` alanını bugünün tarihi (`YYYY-MM-DD`) yap.
+2. Çevrimdışı kopyayı birebir eşitle:
+   - `apps/ecosystem/public/offline-hubs/farsca/curriculum.json`
+3. Referans bütünlüğünü doğrula:
+   - `npm.cmd test --workspace=@malik/shared`
+4. Kullanıcıya cevabın sonunda tek satırda kelimenin sözlüğe eklendiğini bildir (ör. *"Bu kelimeyi Farsça Stüdyosu sözlüğüne de ekledim."*).
+
+---
+
+### C) Ders Ekleme Modu (YALNIZCA Kullanıcı Açıkça İstediğinde!)
 Tetikleyiciler: *"bu dersi ekle"*, *"yeni Farsça dersi ekle"*, *"sonraki dersi ekle"*, *"konuştuğumuz konuyu uygulamaya ders olarak ekle"*.
 
 Bu durumda aşağıdaki adımları eksiksiz uygula:
