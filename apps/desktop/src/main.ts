@@ -51,6 +51,58 @@ function startLocalStaticServer(distDir: string): Promise<string> {
     const server = http.createServer((req, res) => {
       const reqUrl = (req.url ?? "/").split("?")[0] ?? "/";
 
+      if (reqUrl.startsWith("/__gym_media/")) {
+        const mediaMatch = reqUrl.match(/^\/__gym_media\/(clip|still)\/([a-zA-Z0-9_-]+)\.(mp4|webp)$/);
+        if (!mediaMatch) {
+          res.statusCode = 400;
+          res.end("Bad Media Request");
+          return;
+        }
+        const [, folder, id, extName] = mediaMatch;
+        const candidateRoots = [
+          path.join(app.getPath("documents"), "MalikEcosystem", "gym-media"),
+          path.join(app.getPath("desktop"), "openGym-main", "catalogue", "media")
+        ];
+        let mediaFile: string | null = null;
+        for (const rootDir of candidateRoots) {
+          const p = path.join(rootDir, folder!, `${id}.${extName}`);
+          if (fs.existsSync(p) && !fs.statSync(p).isDirectory()) {
+            mediaFile = p;
+            break;
+          }
+        }
+        if (!mediaFile) {
+          res.statusCode = 404;
+          res.end("Media Not Found");
+          return;
+        }
+        const stat = fs.statSync(mediaFile);
+        const mime = extName === "mp4" ? "video/mp4" : "image/webp";
+        res.setHeader("Content-Type", mime);
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("Accept-Ranges", "bytes");
+        const range = req.headers.range;
+        if (range) {
+          const m = range.match(/bytes=(\d*)-(\d*)/);
+          const start = m && m[1] ? Number.parseInt(m[1], 10) : 0;
+          const end = m && m[2] ? Math.min(Number.parseInt(m[2], 10), stat.size - 1) : stat.size - 1;
+          if (start >= stat.size || start > end) {
+            res.statusCode = 416;
+            res.setHeader("Content-Range", `bytes */${stat.size}`);
+            res.end();
+            return;
+          }
+          res.statusCode = 206;
+          res.setHeader("Content-Range", `bytes ${start}-${end}/${stat.size}`);
+          res.setHeader("Content-Length", String(end - start + 1));
+          fs.createReadStream(mediaFile, { start, end }).pipe(res);
+          return;
+        }
+        res.setHeader("Content-Length", String(stat.size));
+        fs.createReadStream(mediaFile).pipe(res);
+        return;
+      }
+
       if (reqUrl === "/__desktop_auth_callback") {
         if (req.method !== "POST") {
           res.statusCode = 405;

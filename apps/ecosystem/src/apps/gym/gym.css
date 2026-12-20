@@ -1,0 +1,91 @@
+/* ===== Spor / Antrenman Hub (Malik Design System — Zero Shadow, 1px Hairline, 12px Grid) ===== */
+.gym-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--shell-gap, 12px);
+  min-width: 0;
+}
+
+.gym-panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gym-panel-head {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gym-panel-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.gym-panel-desc {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gym-panel-body {
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.gym-media-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gym-demo-video {
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.gym-demo-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gym-demo-title {
+  font-size: 0.96rem;
+  font-weight: 660;
+  color: var(--text);
+}
+
+.gym-demo-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.gym-tags-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
