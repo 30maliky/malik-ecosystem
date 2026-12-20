@@ -27,6 +27,7 @@ import {
 } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
 import { findExerciseInCatalogue } from "../catalogue";
+import { ActivityHeatmap } from "../components/ActivityHeatmap";
 import { MuscleBodyMap } from "../components/MuscleBodyMap";
 import {
   buildYearHeatmap,
@@ -333,62 +334,7 @@ export function GymStatsPage({ ctx }: { ctx: AppRuntimeContext }) {
             </div>
 
             <div className="gym-panel-body">
-              <div className="gym-hm-scroll">
-                <div className="gym-hm-inner">
-                  <div className="gym-hm-months">
-                    {heatmap.monthLabels.map((m, idx) => (
-                      <span
-                        key={`${m.label}-${idx}`}
-                        className="gym-hm-month"
-                        style={{ gridColumnStart: m.weekIndex + 2 }}
-                      >
-                        {m.label}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="gym-hm-grid">
-                    <div className="gym-hm-day-labels">
-                      <span>Pzt</span>
-                      <span />
-                      <span>Çar</span>
-                      <span />
-                      <span>Cum</span>
-                      <span />
-                      <span />
-                    </div>
-                    {heatmap.weeks.map((week, wIdx) => (
-                      <div key={wIdx} className="gym-hm-col">
-                        {week.map((day) => (
-                          <div
-                            key={day.iso}
-                            className={`gym-hm-cell l${day.level} ${day.isToday ? "is-today" : ""} ${
-                              day.isFuture ? "is-future" : ""
-                            }`}
-                            title={
-                              day.workouts > 0
-                                ? `${day.iso}: ${day.workouts} antrenman · ${day.durationMin} dk · ${formatVolume(day.volume, unit)}`
-                                : day.iso
-                            }
-                          />
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="gym-hm-footer">
-                <span className="gym-routine-meta">Bugün turuncu çerçeveyle işaretlidir</span>
-                <div className="gym-hm-legend">
-                  <span>Az</span>
-                  <span className="gym-hm-cell l0" />
-                  <span className="gym-hm-cell l1" />
-                  <span className="gym-hm-cell l2" />
-                  <span className="gym-hm-cell l3" />
-                  <span className="gym-hm-cell l4" />
-                  <span>Çok</span>
-                </div>
-              </div>
+              <ActivityHeatmap data={heatmap} unit={unit} />
             </div>
           </section>
 

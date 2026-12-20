@@ -14,7 +14,21 @@ import type {
 
 const STORAGE_APP_ID = "gym";
 const STORAGE_KEY = "state";
-const PHOTOS_STORAGE_KEY = "photos";
+const PHOTOS_IDB_NAME = "malik-gym-photos";
+const PHOTOS_IDB_STORE = "photos";
+
+function openPhotosDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(PHOTOS_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(PHOTOS_IDB_STORE)) {
+        req.result.createObjectStore(PHOTOS_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
 
 export function defaultGymSettings(): GymSettings {
   return {
@@ -224,15 +238,30 @@ export const gymActions = {
   },
 
   async loadPhotos(): Promise<GymProgressPhoto[]> {
-    const raw = await ecosystemServices.storage
-      .read<GymProgressPhoto[]>(STORAGE_APP_ID, PHOTOS_STORAGE_KEY)
-      .catch(() => null);
-    return Array.isArray(raw) ? raw : [];
+    try {
+      const db = await openPhotosDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(PHOTOS_IDB_STORE, "readonly");
+        const req = tx.objectStore(PHOTOS_IDB_STORE).get("list");
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      });
+    } catch {
+      return [];
+    }
   },
 
   async savePhotos(photos: GymProgressPhoto[]): Promise<void> {
-    await ecosystemServices.storage
-      .write(STORAGE_APP_ID, PHOTOS_STORAGE_KEY, photos)
-      .catch((err: unknown) => console.warn("[gym] photos persist failed:", err));
+    try {
+      const db = await openPhotosDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(PHOTOS_IDB_STORE, "readwrite");
+        tx.objectStore(PHOTOS_IDB_STORE).put(photos, "list");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (err: unknown) {
+      console.warn("[gym] photos persist failed:", err);
+    }
   }
 };
