@@ -5163,6 +5163,33 @@ svg.lucide {
   padding-right: 4px;
 }
 
+.ui-card-outline-body.has-fade-bottom .ui-card-outline-scroll .ui-scroll-viewport {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+}
+
+.ui-card-outline-body.has-fade-top .ui-card-outline-scroll .ui-scroll-viewport {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
+}
+
+.ui-card-outline-body.has-fade-top.has-fade-bottom .ui-card-outline-scroll .ui-scroll-viewport {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 22px,
+    #000 calc(100% - 36px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 22px,
+    #000 calc(100% - 36px),
+    transparent 100%
+  );
+}
+
 @media (max-width: 960px) {
   .ui-card-outline-layout {
     grid-template-columns: minmax(0, 1fr);
