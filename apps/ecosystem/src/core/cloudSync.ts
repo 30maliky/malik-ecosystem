@@ -1214,6 +1214,11 @@ export const cloudSync = {
   }
 };
 
+export function getCloudFirestoreContext(): { db: Firestore; uid: string } | null {
+  if (!firestoreDb || !currentUser) return null;
+  return { db: firestoreDb, uid: currentUser.uid };
+}
+
 export function useCloudSyncState(): CloudSyncState {
   return useSyncExternalStore(cloudSync.subscribe, cloudSync.getState, cloudSync.getState);
 }

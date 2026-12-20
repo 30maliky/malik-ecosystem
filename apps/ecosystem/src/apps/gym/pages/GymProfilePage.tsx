@@ -379,14 +379,13 @@ export function GymProfilePage() {
         dataUrl,
         weightKg: bodyAnalysis.latest?.weightKg
       };
-      const next = [item, ...photos].sort((a, b) => b.date.localeCompare(a.date));
+      const next = await gymActions.addPhoto(item, photos);
       setPhotos(next);
-      await gymActions.savePhotos(next);
       if (next.length >= 2) {
         setAfterPhotoId(item.id);
         if (!beforePhotoId) setBeforePhotoId(next[next.length - 1]?.id ?? "");
       }
-      toast({ variant: "success", title: "Gelişim fotoğrafı eklendi" });
+      toast({ variant: "success", title: "Gelişim fotoğrafı kaydedildi ve eşitlendi" });
     } catch {
       toast({ variant: "danger", title: "Fotoğraf işlenemedi" });
     } finally {
@@ -403,9 +402,8 @@ export function GymProfilePage() {
       danger: true
     });
     if (!ok) return;
-    const next = photos.filter((p) => p.id !== photo.id);
+    const next = await gymActions.deletePhoto(photo.id, photos);
     setPhotos(next);
-    await gymActions.savePhotos(next);
     toast({ variant: "info", title: "Fotoğraf silindi" });
   }
 

@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
+import { getCloudFirestoreContext } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
 import { getCachedCatalogue, loadGymCatalogue } from "./catalogue";
 import type {
@@ -238,20 +240,45 @@ export const gymActions = {
   },
 
   async loadPhotos(): Promise<GymProgressPhoto[]> {
+    let localList: GymProgressPhoto[] = [];
     try {
       const db = await openPhotosDb();
-      return await new Promise((resolve) => {
+      localList = await new Promise((resolve) => {
         const tx = db.transaction(PHOTOS_IDB_STORE, "readonly");
         const req = tx.objectStore(PHOTOS_IDB_STORE).get("list");
         req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
         req.onerror = () => resolve([]);
       });
     } catch {
-      return [];
+      localList = [];
+    }
+
+    const cloud = getCloudFirestoreContext();
+    if (!cloud) return localList;
+
+    try {
+      const snap = await getDocs(collection(cloud.db, "users", cloud.uid, "gymPhotos"));
+      const merged = new Map<string, GymProgressPhoto>();
+      for (const item of localList) merged.set(item.id, item);
+      snap.forEach((d) => {
+        const val = d.data() as GymProgressPhoto | undefined;
+        if (val?.id && val?.dataUrl) {
+          merged.set(val.id, val);
+        }
+      });
+      const result = Array.from(merged.values()).sort((a, b) => b.date.localeCompare(a.date));
+      // Persist merged set back to local IndexedDB
+      if (result.length !== localList.length) {
+        await gymActions.savePhotosLocal(result);
+      }
+      return result;
+    } catch (err) {
+      console.warn("[gym] cloud photo load failed:", err);
+      return localList;
     }
   },
 
-  async savePhotos(photos: GymProgressPhoto[]): Promise<void> {
+  async savePhotosLocal(photos: GymProgressPhoto[]): Promise<void> {
     try {
       const db = await openPhotosDb();
       await new Promise<void>((resolve, reject) => {
@@ -261,7 +288,41 @@ export const gymActions = {
         tx.onerror = () => reject(tx.error);
       });
     } catch (err: unknown) {
-      console.warn("[gym] photos persist failed:", err);
+      console.warn("[gym] photos local persist failed:", err);
     }
+  },
+
+  async addPhoto(photo: GymProgressPhoto, currentList: GymProgressPhoto[]): Promise<GymProgressPhoto[]> {
+    const next = [photo, ...currentList.filter((p) => p.id !== photo.id)].sort((a, b) =>
+      b.date.localeCompare(a.date)
+    );
+    await gymActions.savePhotosLocal(next);
+    const cloud = getCloudFirestoreContext();
+    if (cloud) {
+      const clean: Record<string, unknown> = {
+        id: photo.id,
+        date: photo.date,
+        dataUrl: photo.dataUrl
+      };
+      if (photo.weightKg !== undefined) clean.weightKg = photo.weightKg;
+      if (photo.label) clean.label = photo.label;
+      if (photo.note) clean.note = photo.note;
+      void setDoc(doc(cloud.db, "users", cloud.uid, "gymPhotos", photo.id), clean).catch((err) =>
+        console.warn("[gym] cloud photo upload failed:", err)
+      );
+    }
+    return next;
+  },
+
+  async deletePhoto(photoId: string, currentList: GymProgressPhoto[]): Promise<GymProgressPhoto[]> {
+    const next = currentList.filter((p) => p.id !== photoId);
+    await gymActions.savePhotosLocal(next);
+    const cloud = getCloudFirestoreContext();
+    if (cloud) {
+      void deleteDoc(doc(cloud.db, "users", cloud.uid, "gymPhotos", photoId)).catch((err) =>
+        console.warn("[gym] cloud photo delete failed:", err)
+      );
+    }
+    return next;
   }
 };
