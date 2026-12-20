@@ -14,12 +14,16 @@ import type { EcosystemAppDefinition } from "../../core/types";
 
 const loadFoundationPage = () => import("./pages/GymFoundationPage");
 const loadExercisesPage = () => import("./pages/GymExercisesPage");
+const loadRoutinesPage = () => import("./pages/GymRoutinesPage");
 
 const GymFoundationPage = lazy(async () => ({
   default: (await loadFoundationPage()).GymFoundationPage
 }));
 const GymExercisesPage = lazy(async () => ({
   default: (await loadExercisesPage()).GymExercisesPage
+}));
+const GymRoutinesPage = lazy(async () => ({
+  default: (await loadRoutinesPage()).GymRoutinesPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -77,7 +81,7 @@ const gymApp: EcosystemAppDefinition = {
     }
   ],
   preloadPages() {
-    void Promise.allSettled([loadFoundationPage(), loadExercisesPage()]);
+    void Promise.allSettled([loadFoundationPage(), loadExercisesPage(), loadRoutinesPage()]);
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
@@ -90,13 +94,7 @@ const gymApp: EcosystemAppDefinition = {
           />
         );
       case "routines":
-        return (
-          <GymFoundationPage
-            ctx={ctx}
-            sectionTitle="Programlar"
-            sectionDesc="Adım 3'te hazır şablonlar (PPL, Upper/Lower, Full Body, 5×5) ve rutin düzenleyici eklenecek."
-          />
-        );
+        return <GymRoutinesPage ctx={ctx} />;
       case "exercises":
         return <GymExercisesPage />;
       case "history":
