@@ -71,14 +71,11 @@ export const DEFAULT_REMOTE_MEDIA_BASE_URL =
 
 /**
  * Resolves exercise looping MP4 demo video URL.
- * - On Electron desktop: served instantly at 0ms from local disk via /__gym_media/clip/<id>.mp4
- * - On Web / Mobile: uses user-configured mediaBaseUrl if set, otherwise Hugging Face CDN
+ * Uses user-configured mediaBaseUrl if set, otherwise streams directly from
+ * the public Hugging Face CDN (`30maliky/malik-gym-media`) on Desktop, Web, and Mobile.
  */
 export function getExerciseVideoUrl(id: string, customBaseUrl?: string): string | null {
   if (!id || id.startsWith("custom-")) return null;
-  if (typeof window !== "undefined" && window.malikDesktop) {
-    return `/__gym_media/clip/${encodeURIComponent(id)}.mp4`;
-  }
   const base = (customBaseUrl || DEFAULT_REMOTE_MEDIA_BASE_URL).trim().replace(/\/+$/, "");
   if (base) {
     return `${base}/clip/${encodeURIComponent(id)}.mp4`;
@@ -88,9 +85,6 @@ export function getExerciseVideoUrl(id: string, customBaseUrl?: string): string 
 
 export function getExerciseStillUrl(id: string, customBaseUrl?: string): string | null {
   if (!id || id.startsWith("custom-")) return null;
-  if (typeof window !== "undefined" && window.malikDesktop) {
-    return `/__gym_media/still/${encodeURIComponent(id)}.webp`;
-  }
   const base = (customBaseUrl || DEFAULT_REMOTE_MEDIA_BASE_URL).trim().replace(/\/+$/, "");
   if (base) {
     return `${base}/still/${encodeURIComponent(id)}.webp`;
