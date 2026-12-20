@@ -19,6 +19,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  NumberInput,
   SegmentedControl,
   Tabs,
   Tooltip,
@@ -166,8 +167,8 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   // Settings modal
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [setGoal, setSetGoal] = useState(String(data.settings.weeklyGoal));
-  const [setRest, setSetRest] = useState(String(data.settings.defaultRestSec));
+  const [setGoal, setSetGoal] = useState(data.settings.weeklyGoal);
+  const [setRest, setSetRest] = useState(data.settings.defaultRestSec);
   const [setUnit, setSetUnit] = useState<"kg" | "lb">(data.settings.weightUnit);
   const [setMediaUrl, setSetMediaUrl] = useState(data.settings.mediaBaseUrl);
 
@@ -200,8 +201,8 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
   }
 
   function openSettingsModal() {
-    setSetGoal(String(data.settings.weeklyGoal));
-    setSetRest(String(data.settings.defaultRestSec));
+    setSetGoal(data.settings.weeklyGoal);
+    setSetRest(data.settings.defaultRestSec);
     setSetUnit(data.settings.weightUnit);
     setSetMediaUrl(data.settings.mediaBaseUrl);
     setSettingsOpen(true);
@@ -258,8 +259,8 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   async function handleSaveSettings() {
     await gymActions.updateSettings({
-      weeklyGoal: Math.max(1, Math.min(7, Math.round(Number(setGoal) || 4))),
-      defaultRestSec: Math.max(15, Math.min(600, Math.round(Number(setRest) || 90))),
+      weeklyGoal: Math.max(1, Math.min(7, Math.round(setGoal || 4))),
+      defaultRestSec: Math.max(15, Math.min(600, Math.round(setRest || 90))),
       weightUnit: setUnit,
       mediaBaseUrl: setMediaUrl.trim()
     });
@@ -667,27 +668,28 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
       >
         <div className="gym-form-stack">
           <div className="gym-field-row">
-            <label className="gym-field">
-              <span className="gym-field-lbl">Haftalık Hedef (Gün)</span>
-              <Input
-                type="number"
+            <div className="gym-field">
+              <span className="gym-field-lbl">Haftalık Hedef</span>
+              <NumberInput
+                value={setGoal}
                 min={1}
                 max={7}
-                value={setGoal}
-                onChange={(e) => setSetGoal(e.target.value)}
+                step={1}
+                suffix="gün"
+                onChange={setSetGoal}
               />
-            </label>
-            <label className="gym-field">
-              <span className="gym-field-lbl">Varsayılan Dinlenme (sn)</span>
-              <Input
-                type="number"
+            </div>
+            <div className="gym-field">
+              <span className="gym-field-lbl">Varsayılan Dinlenme</span>
+              <NumberInput
+                value={setRest}
                 min={15}
                 max={600}
                 step={15}
-                value={setRest}
-                onChange={(e) => setSetRest(e.target.value)}
+                suffix="sn"
+                onChange={setSetRest}
               />
-            </label>
+            </div>
           </div>
 
           <div className="gym-field">

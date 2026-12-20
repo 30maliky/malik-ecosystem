@@ -111,7 +111,8 @@
 }
 
 .gym-filter-select {
-  width: 176px;
+  width: 162px;
+  min-width: 0;
 }
 
 .gym-results-meta {
@@ -748,6 +749,68 @@
 }
 
 /* ===== Step 4: Live Workout & Rest Timer ===== */
+.gym-workout-launch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gym-workout-launch-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.gym-live-summary-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.gym-live-clock {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.gym-live-pr-text {
+  font-weight: 660;
+  color: var(--success);
+}
+
+.gym-rest-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  flex-wrap: wrap;
+}
+
+.gym-rest-inline-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gym-rest-select-wrap {
+  width: 92px;
+  flex-shrink: 0;
+}
+
+.gym-set-ui-input {
+  min-width: 0;
+}
+
+.gym-set-ui-input .ui-input {
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 640;
+}
+
 .gym-launch-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -1675,15 +1738,16 @@
   .gym-filter-selects {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
   .gym-filter-select {
     width: 100%;
   }
 
-  .gym-filter-select:last-child {
-    grid-column: 1 / -1;
+  .gym-rest-select-wrap {
+    width: 82px;
   }
 
   .gym-ex-grid,

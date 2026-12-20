@@ -1,5 +1,20 @@
 /* @malik/ui — Zero-Shadow Reusable Component Stylesheet */
 
+/* Remove native mobile tap highlight flash across all touch targets */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 /* Never let vector icons collapse inside tight flex buttons or menu rows */
 svg.lucide {
   flex-shrink: 0;
@@ -764,18 +779,20 @@ svg.lucide {
 .ui-input {
   flex: 1;
   min-width: 0;
+  height: 34px;
   border: none;
   background: transparent;
-  padding: 9px 11px;
+  padding: 0 11px;
   color: var(--text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   outline: none;
 }
 
 .ui-input-sm .ui-input {
-  padding: 7px 6px;
-  font-size: 0.83rem;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 0.8rem;
 }
 
 .ui-input-addon {
@@ -841,24 +858,30 @@ svg.lucide {
 /* Custom Accessible Select */
 .ui-select-root {
   position: relative;
+  min-width: 0;
+  width: 100%;
 }
 
 .ui-select-trigger {
   width: 100%;
+  min-width: 0;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 11px;
+  padding: 0 10px 0 11px;
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.14s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .ui-select-trigger:hover:not(:disabled) {
@@ -876,6 +899,8 @@ svg.lucide {
 }
 
 .ui-select-value {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1948,22 +1973,29 @@ svg.lucide {
     gap: 12px;
   }
 
-  .ui-input,
+  .ui-input {
+    min-height: 36px;
+    height: 36px;
+    font-size: 0.84rem;
+  }
+
   .ui-select-trigger {
-    min-height: 42px;
-    font-size: 0.92rem;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 9px 0 10px;
+    font-size: 0.79rem;
   }
 
   .ui-textarea {
-    font-size: 0.92rem;
+    font-size: 0.84rem;
   }
 
   .ui-select-list {
-    max-height: 200px;
+    max-height: 220px;
   }
 
   .ui-select-option {
-    padding: 10px;
+    padding: 8px 10px;
   }
 
   .ui-radio-card,

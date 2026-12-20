@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
-  Clock,
   Dumbbell,
   Flag,
   Flame,
@@ -24,6 +23,7 @@ import {
   Input,
   Modal,
   Scroll,
+  Select,
   Textarea,
   Tooltip,
   useConfirm,
@@ -95,7 +95,16 @@ function setKindTooltip(kind?: GymSetLog["kind"]): string {
   return "Normal set (Isınma / Drop için tıkla)";
 }
 
-const REST_PRESETS = [60, 90, 120, 180];
+const REST_OPTIONS = [
+  { value: "45", label: "45 sn" },
+  { value: "60", label: "60 sn" },
+  { value: "90", label: "90 sn" },
+  { value: "120", label: "120 sn" },
+  { value: "150", label: "150 sn" },
+  { value: "180", label: "180 sn" }
+];
+
+const QUICK_REST_PRESETS = [60, 90, 120, 180];
 
 export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { catalogueReady, data } = useGymStore();
@@ -106,7 +115,10 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const unit = data.settings.weightUnit;
   const mediaBaseUrl = data.settings.mediaBaseUrl;
 
-  // Live elapsed clock (1s tick while session active)
+  // Quick-launch selector when no active session
+  const [selectedLaunchId, setSelectedLaunchId] = useState("");
+
+  // Live elapsed clock
   const [elapsedSec, setElapsedSec] = useState(0);
   useEffect(() => {
     if (!session) {
@@ -123,7 +135,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     return () => window.clearInterval(id);
   }, [session?.id, session?.startedAt]);
 
-  // Rest countdown timer (uses target timestamp so it stays accurate even if tab/phone sleeps)
+  // Rest countdown timer (timestamp-based for sleep/background accuracy)
   const [restEndMs, setRestEndMs] = useState<number | null>(null);
   const [restTotalSec, setRestTotalSec] = useState<number>(90);
   const [restRemainingSec, setRestRemainingSec] = useState<number>(0);
@@ -185,6 +197,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const [pickerQuery, setPickerQuery] = useState("");
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
   const [finishOpen, setFinishOpen] = useState(false);
+  const [finishName, setFinishName] = useState("");
   const [finishNote, setFinishNote] = useState("");
   const [previewEx, setPreviewEx] = useState<GymExerciseRaw | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -195,6 +208,22 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     if (!session) return { completedSets: 0, totalSets: 0, totalVolume: 0, prCount: 0 };
     return computeSessionStats(session, bestMap);
   }, [session, bestMap]);
+
+  const launchOptions = useMemo(() => {
+    const mine = data.routines.map((r) => ({
+      value: `rtn:${r.id}`,
+      label: r.name,
+      description: `${r.exercises.length} hareket · ~${estimateRoutineDurationMin(r.exercises)} dk`,
+      badge: "Programım"
+    }));
+    const starters = STARTER_ROUTINES.map((t) => ({
+      value: `tpl:${t.id}`,
+      label: t.name,
+      description: `${t.exercises.length} hareket · ~${t.durationMin} dk`,
+      badge: t.split
+    }));
+    return [...mine, ...starters];
+  }, [data.routines]);
 
   const allExercises = useMemo(() => {
     const base = catalogueReady ? getCachedCatalogue() : [];
@@ -240,15 +269,29 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     toast({ variant: "success", title: "Antrenman başladı", description: routine.name });
   }
 
-  async function handleStartFromStarter(tplId: string) {
-    const tpl = STARTER_ROUTINES.find((t) => t.id === tplId);
-    if (!tpl) return;
-    const next = createSessionFromRoutine(
-      { id: tpl.id, name: tpl.name, exercises: tpl.exercises },
-      data.workouts
-    );
-    await gymActions.setActiveSession(next);
-    toast({ variant: "success", title: "Antrenman başladı", description: tpl.name });
+  async function handleLaunchSelected() {
+    if (!selectedLaunchId) {
+      toast({ variant: "warning", title: "Önce bir program veya şablon seç." });
+      return;
+    }
+    if (selectedLaunchId.startsWith("rtn:")) {
+      const id = selectedLaunchId.slice(4);
+      const found = data.routines.find((r) => r.id === id);
+      if (found) await handleStartFromRoutine(found);
+      return;
+    }
+    if (selectedLaunchId.startsWith("tpl:")) {
+      const id = selectedLaunchId.slice(4);
+      const tpl = STARTER_ROUTINES.find((t) => t.id === id);
+      if (tpl) {
+        const next = createSessionFromRoutine(
+          { id: tpl.id, name: tpl.name, exercises: tpl.exercises },
+          data.workouts
+        );
+        await gymActions.setActiveSession(next);
+        toast({ variant: "success", title: "Antrenman başladı", description: tpl.name });
+      }
+    }
   }
 
   async function handleAddExercise(ex: GymExerciseRaw) {
@@ -258,29 +301,13 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
       id: `wex-${baseId}`,
       exerciseId: ex.id,
       restSec: data.settings.defaultRestSec || 90,
-      sets: [
-        {
-          id: `set-${baseId}-0`,
-          weight: prev ? prev.bestWeight : 0,
-          reps: prev ? prev.bestReps : 10,
-          kind: "normal",
-          done: false
-        },
-        {
-          id: `set-${baseId}-1`,
-          weight: prev ? prev.bestWeight : 0,
-          reps: prev ? prev.bestReps : 10,
-          kind: "normal",
-          done: false
-        },
-        {
-          id: `set-${baseId}-2`,
-          weight: prev ? prev.bestWeight : 0,
-          reps: prev ? prev.bestReps : 10,
-          kind: "normal",
-          done: false
-        }
-      ]
+      sets: [0, 1, 2].map((idx) => ({
+        id: `set-${baseId}-${idx}`,
+        weight: prev ? prev.bestWeight : 0,
+        reps: prev ? prev.bestReps : 10,
+        kind: "normal",
+        done: false
+      }))
     };
     await updateSession((cur) => ({
       ...cur,
@@ -357,12 +384,12 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     }));
   }
 
-  function handleCycleRest(wexId: string, currentRest: number) {
-    const idx = REST_PRESETS.indexOf(currentRest);
-    const nextRest = REST_PRESETS[(idx + 1) % REST_PRESETS.length] ?? 90;
+  function handleChangeRest(wexId: string, nextRestSec: number) {
     void updateSession((cur) => ({
       ...cur,
-      exercises: cur.exercises.map((ex) => (ex.id === wexId ? { ...ex, restSec: nextRest } : ex))
+      exercises: cur.exercises.map((ex) =>
+        ex.id === wexId ? { ...ex, restSec: nextRestSec } : ex
+      )
     }));
   }
 
@@ -380,6 +407,13 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     toast({ variant: "info", title: "Antrenman iptal edildi" });
   }
 
+  function openFinishModal() {
+    if (!session) return;
+    setFinishName(session.name);
+    setFinishNote(session.note ?? "");
+    setFinishOpen(true);
+  }
+
   async function handleFinishConfirm() {
     if (!session) return;
     const finishedAt = new Date().toISOString();
@@ -393,7 +427,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     const log: GymWorkoutLog = {
       id: `wrk-${Date.now()}`,
       routineId: session.routineId,
-      name: session.name,
+      name: finishName.trim() || session.name,
       startedAt: session.startedAt,
       finishedAt,
       durationSec: Math.max(1, elapsedSec),
@@ -435,7 +469,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           variant="header"
           kicker="SPOR STÜDYOSU · CANLI ANTRENMAN"
           title="Canlı Antrenman"
-          description="Kayıtlı programlarından birini seç veya boş antrenman başlat; set işaretledikçe dinlenme sayacı otomatik çalışır."
+          description="Bir program seçip başla veya boş antrenman aç. Set tamamladıkça dinlenme sayacı otomatik çalışır."
           actions={
             <Button
               variant="primary"
@@ -448,12 +482,37 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           }
         />
 
-        {data.routines.length > 0 ? (
+        {/* Frameless Quick-Launch Select Bar */}
+        <div className="gym-workout-launch-bar">
+          <div className="gym-workout-launch-select">
+            <Select
+              value={selectedLaunchId}
+              options={launchOptions}
+              placeholder="Program veya hazır şablon seç..."
+              searchable
+              backdrop
+              searchPlaceholder="Program ara..."
+              onChange={setSelectedLaunchId}
+            />
+          </div>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Play size={13} />}
+            disabled={!selectedLaunchId}
+            onClick={() => void handleLaunchSelected()}
+          >
+            Başlat
+          </Button>
+        </div>
+
+        {/* User's Saved Routines */}
+        {data.routines.length > 0 && (
           <>
             <div className="gym-results-meta">
               <span>PROGRAMLARIM ({data.routines.length})</span>
               <Button variant="ghost" size="sm" onClick={() => ctx.navigate("routines")}>
-                Programları Yönet
+                Düzenle
               </Button>
             </div>
             <div className="gym-launch-grid">
@@ -472,7 +531,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                       </span>
                     </div>
                     <Button
-                      variant="primary"
+                      variant="secondary"
                       size="sm"
                       leftIcon={<Play size={13} />}
                       onClick={() => void handleStartFromRoutine(routine)}
@@ -482,38 +541,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 );
               })}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="gym-results-meta">
-              <span>HIZLI BAŞLANGIÇ ŞABLONLARI</span>
-              <Button variant="ghost" size="sm" onClick={() => ctx.navigate("routines")}>
-                Tüm Şablonlar
-              </Button>
-            </div>
-            <div className="gym-launch-grid">
-              {STARTER_ROUTINES.slice(0, 6).map((tpl) => (
-                <div key={tpl.id} className="gym-launch-card">
-                  <div className="gym-launch-card-copy">
-                    <div className="gym-routine-card-title-wrap">
-                      <span className="gym-routine-card-title">{tpl.name}</span>
-                      <Badge variant="accent">{tpl.split}</Badge>
-                    </div>
-                    <span className="gym-routine-meta">
-                      {tpl.exercises.length} hareket · ~{tpl.durationMin} dk
-                    </span>
-                  </div>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    leftIcon={<Play size={13} />}
-                    onClick={() => void handleStartFromStarter(tpl.id)}
-                  >
-                    Başlat
-                  </Button>
-                </div>
-              ))}
             </div>
           </>
         )}
@@ -531,37 +558,35 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     <div className="gym-page">
       <Card
         variant="header"
-        kicker="CANLI ANTRENMAN · DEVAM EDİYOR"
+        kicker="CANLI ANTRENMAN"
         title={session.name}
-        description="Seti tamamladığında ✓ butonuna dokun; dinlenme sayacı otomatik başlar ve oturumun anlık kaydedilir."
-        badges={
-          <div className="gym-tags-row">
-            <Badge variant="accent" dot>
-              {formatDurationClock(elapsedSec)}
-            </Badge>
-            <Badge variant="neutral">
-              {stats.completedSets}/{stats.totalSets} set
-            </Badge>
-            <Badge variant="neutral">{formatVolume(stats.totalVolume, unit)}</Badge>
+        description={
+          <span className="gym-live-summary-line">
+            <span className="gym-live-clock">{formatDurationClock(elapsedSec)}</span>
+            <span>·</span>
+            <span>
+              {stats.completedSets} / {stats.totalSets} set
+            </span>
+            <span>·</span>
+            <span>{formatVolume(stats.totalVolume, unit)}</span>
             {stats.prCount > 0 && (
-              <Badge variant="success">{stats.prCount} PR</Badge>
+              <>
+                <span>·</span>
+                <span className="gym-live-pr-text">{stats.prCount} PR</span>
+              </>
             )}
-          </div>
+          </span>
         }
         actions={
           <div className="gym-tags-row">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void handleCancelWorkout()}
-            >
+            <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
               İptal
             </Button>
             <Button
               variant="primary"
               size="md"
               leftIcon={<Flag size={14} />}
-              onClick={() => setFinishOpen(true)}
+              onClick={openFinishModal}
             >
               Bitir
             </Button>
@@ -569,13 +594,13 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
         }
       />
 
-      {/* Rest Timer Bar (Sticky when active, compact quick-start when idle) */}
+      {/* Rest Timer: Sticky when running, frameless minimal presets when idle */}
       {restEndMs !== null ? (
         <div className="gym-rest-bar is-running" role="status" aria-live="polite">
           <div className="gym-rest-top">
             <div className="gym-rest-left">
-              <Timer size={16} className="gym-rest-ico" />
-              <span className="gym-rest-lbl">Dinlenme Sayacı</span>
+              <Timer size={15} className="gym-rest-ico" />
+              <span className="gym-rest-lbl">Dinlenme</span>
               <span className="gym-rest-clock">{formatDurationClock(restRemainingSec)}</span>
             </div>
             <div className="gym-rest-controls">
@@ -595,21 +620,15 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           </div>
         </div>
       ) : (
-        <div className="gym-rest-bar">
-          <div className="gym-rest-left">
-            <Timer size={15} className="gym-rest-ico-muted" />
-            <span className="gym-rest-lbl-muted">Hızlı Dinlenme:</span>
-          </div>
+        <div className="gym-rest-inline">
+          <span className="gym-rest-inline-lbl">
+            <Timer size={13} /> Dinlenme Sayacı
+          </span>
           <div className="gym-rest-controls">
-            {REST_PRESETS.map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                className="gym-split-chip"
-                onClick={() => startRestTimer(sec)}
-              >
-                {sec}sn
-              </button>
+            {QUICK_REST_PRESETS.map((sec) => (
+              <Button key={sec} variant="ghost" size="sm" onClick={() => startRestTimer(sec)}>
+                {sec}s
+              </Button>
             ))}
           </div>
         </div>
@@ -618,7 +637,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
       {/* Active Exercises */}
       {session.exercises.length === 0 ? (
         <EmptyState
-          icon={<Dumbbell size={28} strokeWidth={1.6} />}
+          icon={<Dumbbell size={26} strokeWidth={1.6} />}
           title="Antrenmana hareket ekle"
           description="6.554 egzersiz içinden istediğin hareketi seçip set ve ağırlık kaydına başla."
           action={
@@ -638,7 +657,9 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
             const ex = findExerciseInCatalogue(wex.exerciseId, data.customExercises);
             const title = ex ? capitalizeFirst(ex.n) : wex.exerciseId;
             const prevBest = bestMap.get(wex.exerciseId);
-            const doneCount = wex.sets.filter((s) => s.done).length;
+            const restValue = REST_OPTIONS.some((o) => Number(o.value) === wex.restSec)
+              ? String(wex.restSec)
+              : "90";
 
             return (
               <section key={wex.id} className="gym-workout-ex-card">
@@ -655,28 +676,23 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                     <div className="gym-workout-ex-copy">
                       <span className="gym-workout-ex-title">{title}</span>
                       <span className="gym-workout-ex-sub">
-                        {ex ? `${labelTarget(ex.tg)} · ${labelEquipment(ex.eq)}` : "Egzersiz"}
+                        {ex ? labelTarget(ex.tg) : "Egzersiz"}
                         {prevBest
-                          ? ` · En iyi: ${prevBest.bestWeight} ${unit} × ${prevBest.bestReps} (1RM ~${prevBest.best1RM})`
+                          ? ` · Önceki en iyi: ${prevBest.bestWeight} ${unit} × ${prevBest.bestReps}`
                           : ""}
                       </span>
                     </div>
                   </button>
 
                   <div className="gym-workout-ex-actions">
-                    <Tooltip content="Dinlenme süresini değiştir" placement="top">
-                      <button
-                        type="button"
-                        className="gym-rest-pill"
-                        onClick={() => handleCycleRest(wex.id, wex.restSec)}
-                      >
-                        <Clock size={12} />
-                        <span>{wex.restSec}sn</span>
-                      </button>
-                    </Tooltip>
-                    <span className="gym-workout-done-pill">
-                      {doneCount}/{wex.sets.length}
-                    </span>
+                    <div className="gym-rest-select-wrap">
+                      <Select
+                        value={restValue}
+                        options={REST_OPTIONS}
+                        backdrop
+                        onChange={(val) => handleChangeRest(wex.id, Number(val) || 90)}
+                      />
+                    </div>
                     <Tooltip content="Hareketi kaldır" placement="top">
                       <Button
                         variant="ghost"
@@ -690,7 +706,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 </div>
 
-                {/* Sets Grid */}
+                {/* Sets Grid using @malik/ui Input controls */}
                 <div className="gym-set-table">
                   <div className="gym-set-head-row">
                     <span>SET</span>
@@ -731,37 +747,42 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                           </button>
                         </Tooltip>
 
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          step={2.5}
-                          className="gym-set-num-input"
-                          value={set.weight === 0 ? "" : String(set.weight)}
-                          placeholder="0"
-                          aria-label={`Set ${setIdx + 1} ağırlık`}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            const parsed = raw === "" ? 0 : Math.max(0, Number(raw) || 0);
-                            handleUpdateSet(wex.id, set.id, { weight: parsed });
-                          }}
-                        />
+                        <div className="gym-set-ui-input">
+                          <Input
+                            size="sm"
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            step={2.5}
+                            value={set.weight === 0 ? "" : String(set.weight)}
+                            placeholder="0"
+                            aria-label={`Set ${setIdx + 1} ağırlık`}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              const parsed = raw === "" ? 0 : Math.max(0, Number(raw) || 0);
+                              handleUpdateSet(wex.id, set.id, { weight: parsed });
+                            }}
+                          />
+                        </div>
 
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          step={1}
-                          className="gym-set-num-input"
-                          value={set.reps === 0 ? "" : String(set.reps)}
-                          placeholder="0"
-                          aria-label={`Set ${setIdx + 1} tekrar`}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            const parsed = raw === "" ? 0 : Math.max(0, Math.round(Number(raw) || 0));
-                            handleUpdateSet(wex.id, set.id, { reps: parsed });
-                          }}
-                        />
+                        <div className="gym-set-ui-input">
+                          <Input
+                            size="sm"
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            step={1}
+                            value={set.reps === 0 ? "" : String(set.reps)}
+                            placeholder="0"
+                            aria-label={`Set ${setIdx + 1} tekrar`}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              const parsed =
+                                raw === "" ? 0 : Math.max(0, Math.round(Number(raw) || 0));
+                              handleUpdateSet(wex.id, set.id, { reps: parsed });
+                            }}
+                          />
+                        </div>
 
                         <div className="gym-set-orm-cell">
                           {pr ? (
@@ -787,7 +808,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                             );
                           }}
                         >
-                          <Check size={16} strokeWidth={2.5} />
+                          <Check size={15} strokeWidth={2.5} />
                         </button>
                       </div>
                     );
@@ -980,6 +1001,15 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
               <span>Henüz işaretlenmiş set yok. İstersen dönüp setleri ✓ ile işaretleyebilirsin.</span>
             </div>
           )}
+
+          <label className="gym-field">
+            <span className="gym-field-lbl">Antrenman Adı</span>
+            <Input
+              value={finishName}
+              onChange={(e) => setFinishName(e.target.value)}
+              placeholder="Örn: Push — İtiş Günü"
+            />
+          </label>
 
           <label className="gym-field">
             <span className="gym-field-lbl">Antrenman Notu (Opsiyonel)</span>

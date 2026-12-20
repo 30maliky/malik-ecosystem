@@ -351,6 +351,8 @@ export function Select({
     const updatePosition = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const vpW = window.visualViewport?.width ?? window.innerWidth;
+      const vpH = window.visualViewport?.height ?? window.innerHeight;
       setTriggerStyle({
         position: "fixed",
         top: Math.round(rect.top),
@@ -359,15 +361,17 @@ export function Select({
         height: Math.round(rect.height),
         zIndex: 258
       });
-      const spaceBelow = window.innerHeight - rect.bottom - 14;
+      const spaceBelow = vpH - rect.bottom - 14;
       const spaceAbove = rect.top - 14;
-      const shouldOpenUp = spaceBelow < 280 && spaceAbove > spaceBelow;
+      const shouldOpenUp = spaceBelow < 240 && spaceAbove > spaceBelow;
       setOpenUp(shouldOpenUp);
-      const maxViewportW = Math.max(200, window.innerWidth - 16);
-      const width = Math.min(maxViewportW, Math.max(rect.width, 260));
-      const maxLeft = Math.max(8, window.innerWidth - width - 8);
+      const maxViewportW = Math.max(180, vpW - 16);
+      const minPanelW = vpW <= 640 ? Math.min(maxViewportW, Math.max(rect.width, 220)) : Math.max(rect.width, 250);
+      const width = Math.min(maxViewportW, minPanelW);
+      const maxLeft = Math.max(8, vpW - width - 8);
       const left = Math.min(Math.max(8, rect.left), maxLeft);
-      const availH = Math.max(180, Math.min(380, shouldOpenUp ? spaceAbove : spaceBelow));
+      const maxPanelH = vpW <= 640 ? 300 : 380;
+      const availH = Math.max(160, Math.min(maxPanelH, shouldOpenUp ? spaceAbove : spaceBelow));
       setPopoverStyle(
         shouldOpenUp
           ? {
@@ -696,6 +700,8 @@ export function MultiSelect({
     const updatePosition = () => {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
+      const vpW = window.visualViewport?.width ?? window.innerWidth;
+      const vpH = window.visualViewport?.height ?? window.innerHeight;
       setTriggerStyle({
         position: "fixed",
         top: Math.round(rect.top),
@@ -704,15 +710,17 @@ export function MultiSelect({
         height: Math.round(rect.height),
         zIndex: 258
       });
-      const spaceBelow = window.innerHeight - rect.bottom - 14;
+      const spaceBelow = vpH - rect.bottom - 14;
       const spaceAbove = rect.top - 14;
-      const shouldOpenUp = spaceBelow < 280 && spaceAbove > spaceBelow;
+      const shouldOpenUp = spaceBelow < 240 && spaceAbove > spaceBelow;
       setOpenUp(shouldOpenUp);
-      const maxViewportW = Math.max(200, window.innerWidth - 16);
-      const width = Math.min(maxViewportW, Math.max(rect.width, 260));
-      const maxLeft = Math.max(8, window.innerWidth - width - 8);
+      const maxViewportW = Math.max(180, vpW - 16);
+      const minPanelW = vpW <= 640 ? Math.min(maxViewportW, Math.max(rect.width, 220)) : Math.max(rect.width, 250);
+      const width = Math.min(maxViewportW, minPanelW);
+      const maxLeft = Math.max(8, vpW - width - 8);
       const left = Math.min(Math.max(8, rect.left), maxLeft);
-      const availH = Math.max(180, Math.min(380, shouldOpenUp ? spaceAbove : spaceBelow));
+      const maxPanelH = vpW <= 640 ? 300 : 380;
+      const availH = Math.max(160, Math.min(maxPanelH, shouldOpenUp ? spaceAbove : spaceBelow));
       setPopoverStyle(
         shouldOpenUp
           ? {
