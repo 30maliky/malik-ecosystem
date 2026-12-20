@@ -815,8 +815,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const focusedVideoUrl = focusedEx ? getExerciseVideoUrl(focusedEx.id, mediaBaseUrl) : null;
   const focusedStillUrl = focusedEx ? getExerciseStillUrl(focusedEx.id, mediaBaseUrl) : null;
   const focusedPrevBest = focusedWex ? bestMap.get(focusedWex.exerciseId) : undefined;
-  const sessionProgressPct =
-    stats.totalSets > 0 ? Math.min(100, Math.round((stats.completedSets / stats.totalSets) * 100)) : 0;
 
   const restRingRadius = 74;
   const restRingCircumference = 2 * Math.PI * restRingRadius;
@@ -1072,48 +1070,43 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
         </div>
       ) : null}
 
-      {/* Bottom HUD Dock: Left = SÜRE / SET / HACİM · Right = İptal / Bitir */}
-      <footer className="gym-live-hud gym-live-bottom-hud">
-        <div className="gym-live-hud-progress" aria-hidden="true">
-          <div className="gym-live-hud-progress-fill" style={{ width: `${sessionProgressPct}%` }} />
+      {/* Frameless Minimal Bottom Bar: Left = SÜRE / SET / HACİM · Right = İptal / Bitir */}
+      <footer className="gym-live-bottom-bar">
+        <div className="gym-live-bottom-stats">
+          <div className="gym-live-bottom-stat">
+            <span className="gym-live-hud-lbl">SÜRE</span>
+            <span className="gym-live-hud-val is-accent">{formatDurationClock(elapsedSec)}</span>
+          </div>
+          <div className="gym-live-bottom-stat">
+            <span className="gym-live-hud-lbl">SET</span>
+            <span className="gym-live-hud-val">
+              {stats.completedSets}/{stats.totalSets}
+            </span>
+          </div>
+          <div className="gym-live-bottom-stat">
+            <span className="gym-live-hud-lbl">HACİM</span>
+            <span className="gym-live-hud-val">{formatVolume(stats.totalVolume, unit)}</span>
+          </div>
+          {stats.prCount > 0 && (
+            <div className="gym-live-bottom-stat">
+              <span className="gym-live-hud-lbl">PR</span>
+              <span className="gym-live-hud-val is-success">{stats.prCount}</span>
+            </div>
+          )}
         </div>
-        <div className="gym-live-hud-row">
-          <div className="gym-live-hud-stats">
-            <div className="gym-live-hud-stat">
-              <span className="gym-live-hud-lbl">SÜRE</span>
-              <span className="gym-live-hud-val is-accent">{formatDurationClock(elapsedSec)}</span>
-            </div>
-            <div className="gym-live-hud-stat">
-              <span className="gym-live-hud-lbl">SET</span>
-              <span className="gym-live-hud-val">
-                {stats.completedSets}/{stats.totalSets}
-              </span>
-            </div>
-            <div className="gym-live-hud-stat">
-              <span className="gym-live-hud-lbl">HACİM</span>
-              <span className="gym-live-hud-val">{formatVolume(stats.totalVolume, unit)}</span>
-            </div>
-            {stats.prCount > 0 && (
-              <div className="gym-live-hud-stat">
-                <span className="gym-live-hud-lbl">PR</span>
-                <span className="gym-live-hud-val is-success">{stats.prCount}</span>
-              </div>
-            )}
-          </div>
 
-          <div className="gym-live-hud-actions">
-            <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
-              İptal
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Flag size={13} />}
-              onClick={openFinishModal}
-            >
-              Bitir
-            </Button>
-          </div>
+        <div className="gym-live-hud-actions">
+          <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
+            İptal
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Flag size={13} />}
+            onClick={openFinishModal}
+          >
+            Bitir
+          </Button>
         </div>
       </footer>
 
