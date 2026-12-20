@@ -94,13 +94,16 @@ function ShowcaseItem({
   children: React.ReactNode;
 }) {
   return (
-    <Card
-      title={`#${num} · ${name}`}
-      description={desc}
-      action={<Badge variant="neutral">#{num}</Badge>}
-    >
-      {children}
-    </Card>
+    <section className="uk-section">
+      <div className="uk-section-head">
+        <div className="uk-section-titles">
+          <h2 className="uk-section-title">{`#${num} · ${name}`}</h2>
+          <p className="uk-section-desc">{desc}</p>
+        </div>
+        <Badge variant="neutral">#{num}</Badge>
+      </div>
+      <div className="uk-body">{children}</div>
+    </section>
   );
 }
 
@@ -246,11 +249,11 @@ export function AllComponentsPage() {
         </Button>
       </ShowcaseItem>
 
-      {/* 07 Card (default, header, summary, outline) */}
+      {/* 07 Card (header, summary, outline) */}
       <ShowcaseItem
         num="07"
-        name="Card (default · header · summary · outline)"
-        desc="Tek birleşik Card bileşeni: standart kart, sayfa başlığı, tıklanabilir + tooltipli özet kartı ve her zaman sağa yaslı ders haritası"
+        name="Card (header · summary · outline)"
+        desc="Tek birleşik Card bileşeni: sayfa başlığı, tıklanabilir + tooltipli özet kartı ve her zaman sağa yaslı ders haritası"
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div>
@@ -288,7 +291,7 @@ export function AllComponentsPage() {
 
           <div>
             <div style={{ fontSize: "0.72rem", fontWeight: 650, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              variant=&quot;outline&quot; (her zaman içeriğin en sağında · 24px mesafe · uzun listede iç Scroll)
+              variant=&quot;outline&quot; (her zaman içeriğin en sağında · 12px shell boşluğu · uzun listede iç Scroll + fade)
             </div>
             <Card
               variant="outline"
@@ -304,11 +307,14 @@ export function AllComponentsPage() {
                 { id: "6", label: "Ders 6 · İlerideki Konu", status: "upcoming", onClick: () => toast({ title: "Ders 6 seçildi" }) }
               ]}
             >
-              <Card title="Sol Ana İçerik Alanı" description="Outline varyantı children aldığında otomatik 2 sütunlu yapı kurar ve haritayı her zaman sağa sabitler.">
-                <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                  Sol taraftaki içerik ile sağdaki Outline haritası arasında her zaman sabit <strong>24px</strong> boşluk korunur. Liste uzadığında sağ panel kendi içinde <code>Scroll</code> ile kayar.
+              <div style={{ padding: "14px 16px", border: "1px dashed var(--border-strong)", borderRadius: 12 }}>
+                <p style={{ margin: "0 0 6px", fontSize: "0.86rem", fontWeight: 650, color: "var(--text)" }}>
+                  Serbest İçerik Alanı (children)
                 </p>
-              </Card>
+                <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                  Sol tarafa geliştirici ne isterse koyabilir (metin, tablo, form, özel tasarım). Sağdaki Outline haritası her zaman en sağda ve global <strong>12px</strong> boşlukla konumlanır.
+                </p>
+              </div>
             </Card>
           </div>
         </div>

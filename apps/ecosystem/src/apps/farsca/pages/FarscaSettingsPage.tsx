@@ -9,6 +9,7 @@ import {
   useConfirm,
   useToast
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import type { AppRuntimeContext } from "../../../core/types";
 import { farscaActions, getWeakItems, useFarscaStore } from "../store";
 import { SpeakerIcon } from "../icons";
@@ -64,7 +65,7 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
       />
 
       <div className="fa-stack">
-        <Card title="Tipografi & Dil Biçimi" noPadding>
+        <FarscaPanel title="Tipografi & Dil Biçimi" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yazı Boyutu"
@@ -104,9 +105,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </Card>
+        </FarscaPanel>
 
-        <Card title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
+        <FarscaPanel title="Seslendirme (İran Farsçası Neural TTS)" noPadding>
           <SettingsList>
             <SettingsRow
               label="Farsça Yapay Zekâ Sesi"
@@ -168,9 +169,9 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               />
             )}
           </SettingsList>
-        </Card>
+        </FarscaPanel>
 
-        <Card title="Çalışma Davranışı" noPadding>
+        <FarscaPanel title="Çalışma Davranışı" noPadding>
           <SettingsList>
             <Switch
               label="Alıştırmalarda Otomatik Seslendirme"
@@ -203,7 +204,7 @@ export function FarscaSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
               }
             />
           </SettingsList>
-        </Card>
+        </FarscaPanel>
       </div>
     </div>
   );

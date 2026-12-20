@@ -7,6 +7,7 @@ import {
   Scroll,
   Tooltip
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -104,7 +105,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
       {/* Band 2: Equal-Height 2-Column Workspace (Zero Empty Gaps) */}
       <div className="fa-grid-12 fa-grid-stretch">
         {wotd && wotdDisp && (
-          <Card
+          <FarscaPanel
             className="fa-col-5"
             title="Günün Kelimesi"
             action={
@@ -174,10 +175,10 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 </button>
               </div>
             </div>
-          </Card>
+          </FarscaPanel>
         )}
 
-        <Card
+        <FarscaPanel
           className={wotd ? "fa-col-7" : "fa-col-12"}
           title="Ders İlerlemesi"
           description={`${allCards.length} toplam kart · Ders bazlı hakimiyet`}
@@ -217,7 +218,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             </span>
           </div>
 
-          <Scroll className="fa-scroll-290">
+          <Scroll className="fa-scroll-290" fadeEdges>
             <div className="fa-dash-lesson-list">
               {lessonStats
                 .slice()
@@ -231,13 +232,13 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   >
                     <span className="fa-lesson-badge">D{l.number}</span>
                     <span className="fa-dash-lesson-title">{l.title}</span>
-                    <Progress value={l.pct} size="sm" />
+                    <Progress value={l.pct} size="sm" showValue={false} />
                     <span className="fa-dash-lesson-pct">%{l.pct}</span>
                   </button>
                 ))}
             </div>
           </Scroll>
-        </Card>
+        </FarscaPanel>
       </div>
 
       {/* Band 3: Conditional Weak Focus Strip */}

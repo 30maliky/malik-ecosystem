@@ -2032,14 +2032,15 @@ body {
 
 /* Window scrollbar track starts below the custom titlebar and aligns with the 12px shell gutter */
 :root {
+  --shell-gap: 12px;
   --scrollbar-inset-top: 12px;
   --scrollbar-inset-bottom: 12px;
-  --ui-sticky-top: 82px;
+  --ui-sticky-top: 78px;
 }
 
 [data-runtime="desktop"] {
   --scrollbar-inset-top: 44px;
-  --ui-sticky-top: 114px;
+  --ui-sticky-top: 110px;
 }
 
 [data-runtime="desktop"] .ui-toast-stack[class*="top"] {

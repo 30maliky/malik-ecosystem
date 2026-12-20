@@ -92,7 +92,6 @@ export {
 } from "./AdvancedInputs.js";
 export {
   Card,
-  type CardDefaultProps,
   type CardHeaderProps,
   type CardOutlineItem,
   type CardOutlineProps,

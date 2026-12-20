@@ -2435,3 +2435,61 @@
     border-top: 1px solid var(--border);
   }
 }
+
+/* ===== Farsça Local Content Panel (app-specific, not a @malik/ui component) ===== */
+.fa-panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fa-panel-head {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fa-panel-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fa-panel-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.fa-panel-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.fa-panel-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fa-panel-body {
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.fa-panel-body.is-flush {
+  padding: 0;
+}

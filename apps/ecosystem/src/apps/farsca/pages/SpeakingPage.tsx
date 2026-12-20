@@ -8,6 +8,7 @@ import {
   Tooltip,
   useToast
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import { stopPersianAudio } from "../audio";
 import { ecosystemServices } from "../../../core/services";
 import {
@@ -548,7 +549,7 @@ export function SpeakingPage() {
 
       <div className="fa-grid-12 fa-speaking-grid">
         {/* Full-Height Sticky Left Playlist Rail (zero bottom gap) */}
-        <Card
+        <FarscaPanel
           className="fa-col-4 fa-rail-full"
           title={`Çalışma Listesi (${items.length})`}
           action={
@@ -616,11 +617,11 @@ export function SpeakingPage() {
               })}
             </div>
           </Scroll>
-        </Card>
+        </FarscaPanel>
 
         {/* Right Unified Pronunciation Studio */}
         <div className="fa-col-8 fa-stack">
-          <Card
+          <FarscaPanel
             title={current.kind}
             description={register === "spoken" ? "Konuşma dili" : "Kitap dili"}
             action={<Badge variant="neutral">{activeVoiceName}</Badge>}
@@ -840,7 +841,7 @@ export function SpeakingPage() {
                 </div>
               )}
             </div>
-          </Card>
+          </FarscaPanel>
         </div>
       </div>
     </div>

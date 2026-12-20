@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
 import type { LetterForms } from "../types";
@@ -140,7 +141,7 @@ export function AlphabetPage() {
       />
 
       <div className="fa-grid-12">
-        <Card
+        <FarscaPanel
           className="fa-col-7"
           title={`Harf Haritası (${visibleLetters.length})`}
           description="Kırmızı nokta sonraki harfe birleşmeyen (sağdan kopan) harfleri gösterir"
@@ -192,10 +193,10 @@ export function AlphabetPage() {
               );
             })}
           </div>
-        </Card>
+        </FarscaPanel>
 
         <div className="fa-col-5 fa-sticky fa-stack">
-          <Card
+          <FarscaPanel
             title={selected.name}
             description={`Ders ${selected.lessonId.replace("ders-", "")}`}
             action={
@@ -254,9 +255,9 @@ export function AlphabetPage() {
                 </div>
               )}
             </div>
-          </Card>
+          </FarscaPanel>
 
-          <Card
+          <FarscaPanel
             title="Yazım Tahtası"
             action={
               <div className="fa-row">
@@ -291,7 +292,7 @@ export function AlphabetPage() {
                 onPointerLeave={stopDrawing}
               />
             </div>
-          </Card>
+          </FarscaPanel>
         </div>
       </div>
     </div>

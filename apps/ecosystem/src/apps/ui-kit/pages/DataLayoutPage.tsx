@@ -504,12 +504,12 @@ export function DataLayoutPage() {
               }
             ]}
           >
-            <Card title="Ana İçerik">
+            <div style={{ padding: "14px 16px", border: "1px dashed var(--border-strong)", borderRadius: 12 }}>
               <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-                Sol içerik alanı otomatik olarak <code>minmax(0, 1fr)</code> genişlik alır; sağdaki
-                outline paneli her zaman en sağda ve yapışkan kalır.
+                Sol içerik alanı tamamen serbesttir ve <code>minmax(0, 1fr)</code> genişlik alır; sağdaki
+                outline paneli her zaman en sağda ve global <code>12px</code> boşlukla yapışkan kalır.
               </p>
-            </Card>
+            </div>
           </Card>
         </div>
 

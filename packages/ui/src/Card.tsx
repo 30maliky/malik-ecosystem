@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNo
 import { Scroll } from "./Scroll.js";
 import { Tooltip, type TooltipPlacement } from "./Tooltip.js";
 
-export type CardVariant = "default" | "header" | "outline" | "summary";
+export type CardVariant = "header" | "outline" | "summary";
 
 export interface CardOutlineItem {
   id: string;
@@ -17,24 +17,6 @@ export interface CardSummaryMetric {
   label: string;
   value: ReactNode;
   tone?: "default" | "accent" | "success" | "warning" | "danger";
-}
-
-interface CardInteractiveProps {
-  /** Optional click handler — makes the entire card interactive (no separate right button). */
-  onClick?: () => void;
-  /** Tooltip shown on hover when the card is clickable (e.g. where clicking navigates). */
-  tooltip?: ReactNode;
-  tooltipPlacement?: TooltipPlacement;
-  className?: string;
-}
-
-export interface CardDefaultProps extends CardInteractiveProps {
-  variant?: "default";
-  title?: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
-  noPadding?: boolean;
-  children?: ReactNode;
 }
 
 export interface CardHeaderProps {
@@ -59,17 +41,17 @@ export interface CardOutlineProps {
   /**
    * Optional main content placed to the left of the outline rail.
    * When provided, automatically renders a two-column layout with the outline
-   * pinned on the far right and consistent 24px spacing between content and rail.
+   * pinned on the far right using the global --shell-gap (12px) rhythm.
    */
   children?: ReactNode;
   /** Width of the right outline rail in px (default: 268). */
   railWidth?: number;
-  /** Max height of the scrollable outline list (default: "calc(100vh - 104px)"). */
+  /** Max height of the scrollable outline list. */
   maxHeight?: string;
   className?: string;
 }
 
-export interface CardSummaryProps extends CardInteractiveProps {
+export interface CardSummaryProps {
   variant: "summary";
   title: ReactNode;
   description?: ReactNode;
@@ -79,27 +61,15 @@ export interface CardSummaryProps extends CardInteractiveProps {
   progressLabel?: string;
   /** Optional segmented metric capsule on the right side of the card. */
   metrics?: CardSummaryMetric[];
+  /** Optional click handler — makes the entire card interactive (no separate right button). */
+  onClick?: () => void;
+  /** Tooltip shown on hover when the card is clickable (e.g. where clicking navigates). */
+  tooltip?: ReactNode;
+  tooltipPlacement?: TooltipPlacement;
+  className?: string;
 }
 
-export type CardProps =
-  | CardDefaultProps
-  | CardHeaderProps
-  | CardOutlineProps
-  | CardSummaryProps;
-
-function wrapClickableTooltip(
-  node: ReactNode,
-  onClick: (() => void) | undefined,
-  tooltip: ReactNode | undefined,
-  placement: TooltipPlacement = "top"
-): ReactNode {
-  if (!onClick || !tooltip) return node;
-  return (
-    <Tooltip content={tooltip} placement={placement}>
-      <div className="ui-card-tooltip-anchor">{node}</div>
-    </Tooltip>
-  );
-}
+export type CardProps = CardHeaderProps | CardOutlineProps | CardSummaryProps;
 
 function handleInteractiveKeyDown(
   e: KeyboardEvent<HTMLElement>,
@@ -117,7 +87,7 @@ function CardOutlineInner({
   badge,
   items,
   compact = true,
-  maxHeight = "calc(100vh - var(--ui-sticky-top, 82px) - 16px)",
+  maxHeight = "calc(100vh - var(--ui-sticky-top, 78px) - var(--shell-gap, 12px))",
   className = ""
 }: Omit<CardOutlineProps, "variant" | "children" | "railWidth">) {
   const activeIndex = items.findIndex((item) => item.status === "active");
@@ -220,9 +190,8 @@ function CardOutlineInner({
  * Unified Card component for the Malik Design System.
  *
  * Variants:
- * - `"default"`: Standard bordered surface card (optional title, description, action, clickable + tooltip)
  * - `"header"`: Editorial page header card (kicker, title, description, badges, actions)
- * - `"outline"`: Sticky right-rail roadmap/outline card (auto two-column layout with 24px gap when wrapping children, built-in Scroll for long lists)
+ * - `"outline"`: Sticky right-rail roadmap/outline card (auto two-column layout with global 12px shell gap when wrapping children, built-in Scroll with fadeEdges)
  * - `"summary"`: Progress ring + title/subtitle + right segmented metric capsule (no button; entire card clickable with optional tooltip)
  */
 export function Card(props: CardProps) {
@@ -253,7 +222,7 @@ export function Card(props: CardProps) {
       compact = true,
       children,
       railWidth = 268,
-      maxHeight = "calc(100vh - var(--ui-sticky-top, 82px) - 16px)",
+      maxHeight = "calc(100vh - var(--ui-sticky-top, 78px) - var(--shell-gap, 12px))",
       className = ""
     } = props;
 
@@ -285,127 +254,89 @@ export function Card(props: CardProps) {
     return outlineNode;
   }
 
-  if (props.variant === "summary") {
-    const {
-      title,
-      description,
-      progress,
-      progressLabel,
-      metrics,
-      onClick,
-      tooltip,
-      tooltipPlacement = "top",
-      className = ""
-    } = props;
-
-    const clamped =
-      typeof progress === "number" ? Math.max(0, Math.min(100, progress)) : null;
-    const ringRadius = 23;
-    const ringCirc = 2 * Math.PI * ringRadius;
-    const ringOffset =
-      clamped !== null ? ringCirc - (clamped / 100) * ringCirc : ringCirc;
-
-    const summaryEl = (
-      <section
-        className={`ui-card-summary${onClick ? " is-clickable" : ""}${className ? ` ${className}` : ""}`}
-        onClick={onClick}
-        onKeyDown={(e) => handleInteractiveKeyDown(e, onClick)}
-        role={onClick ? "button" : undefined}
-        tabIndex={onClick ? 0 : undefined}
-      >
-        <div className="ui-card-summary-left">
-          {clamped !== null && (
-            <div className="ui-card-ring-wrap" aria-label={`İlerleme %${Math.round(clamped)}`}>
-              <svg width="56" height="56" className="ui-card-ring-svg">
-                <circle cx="28" cy="28" r={ringRadius} strokeWidth="4.5" className="ui-card-ring-track" />
-                <circle
-                  cx="28"
-                  cy="28"
-                  r={ringRadius}
-                  strokeWidth="4.5"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={ringOffset}
-                  className="ui-card-ring-fill"
-                />
-              </svg>
-              <span className="ui-card-ring-pct">
-                {progressLabel ?? `%${Math.round(clamped)}`}
-              </span>
-            </div>
-          )}
-
-          <div className="ui-card-summary-copy">
-            <h2 className="ui-card-summary-title">{title}</h2>
-            {description && <p className="ui-card-summary-desc">{description}</p>}
-          </div>
-        </div>
-
-        {metrics && metrics.length > 0 && (
-          <div className="ui-card-summary-capsule">
-            {metrics.map((m, idx) => {
-              const toneCls =
-                m.tone === "accent"
-                  ? " is-accent"
-                  : m.tone === "success"
-                    ? " is-success"
-                    : m.tone === "warning"
-                      ? " is-warning"
-                      : m.tone === "danger"
-                        ? " is-danger"
-                        : "";
-              return (
-                <div key={`${m.label}-${idx}`} className="ui-card-summary-cell">
-                  <span className="ui-card-summary-lbl">{m.label}</span>
-                  <span className={`ui-card-summary-val${toneCls}`}>{m.value}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-    );
-
-    return wrapClickableTooltip(summaryEl, onClick, tooltip, tooltipPlacement);
-  }
-
   const {
     title,
     description,
-    action,
-    noPadding = false,
-    children,
+    progress,
+    progressLabel,
+    metrics,
     onClick,
     tooltip,
     tooltipPlacement = "top",
     className = ""
   } = props;
 
-  const hasHead = Boolean(title || description || action);
+  const clamped =
+    typeof progress === "number" ? Math.max(0, Math.min(100, progress)) : null;
+  const ringRadius = 23;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    clamped !== null ? ringCirc - (clamped / 100) * ringCirc : ringCirc;
 
-  const defaultEl = (
+  const summaryEl = (
     <section
-      className={`ui-section-card${onClick ? " is-clickable" : ""}${className ? ` ${className}` : ""}`}
+      className={`ui-card-summary${onClick ? " is-clickable" : ""}${className ? ` ${className}` : ""}`}
       onClick={onClick}
       onKeyDown={(e) => handleInteractiveKeyDown(e, onClick)}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
     >
-      {hasHead && (
-        <div className="ui-section-card-head">
-          <div className="ui-section-card-titles">
-            {title && <h2 className="ui-section-card-title">{title}</h2>}
-            {description && <p className="ui-section-card-desc">{description}</p>}
+      <div className="ui-card-summary-left">
+        {clamped !== null && (
+          <div className="ui-card-ring-wrap" aria-label={`İlerleme %${Math.round(clamped)}`}>
+            <svg width="56" height="56" className="ui-card-ring-svg">
+              <circle cx="28" cy="28" r={ringRadius} strokeWidth="4.5" className="ui-card-ring-track" />
+              <circle
+                cx="28"
+                cy="28"
+                r={ringRadius}
+                strokeWidth="4.5"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={ringOffset}
+                className="ui-card-ring-fill"
+              />
+            </svg>
+            <span className="ui-card-ring-pct">
+              {progressLabel ?? `%${Math.round(clamped)}`}
+            </span>
           </div>
-          {action && <div className="ui-section-card-action">{action}</div>}
+        )}
+
+        <div className="ui-card-summary-copy">
+          <h2 className="ui-card-summary-title">{title}</h2>
+          {description && <p className="ui-card-summary-desc">{description}</p>}
         </div>
-      )}
-      {children !== undefined && (
-        <div className={`ui-section-card-body${noPadding ? " is-flush" : ""}`}>
-          {children}
+      </div>
+
+      {metrics && metrics.length > 0 && (
+        <div className="ui-card-summary-capsule">
+          {metrics.map((m, idx) => {
+            const toneCls =
+              m.tone === "accent"
+                ? " is-accent"
+                : m.tone === "success"
+                  ? " is-success"
+                  : m.tone === "warning"
+                    ? " is-warning"
+                    : m.tone === "danger"
+                      ? " is-danger"
+                      : "";
+            return (
+              <div key={`${m.label}-${idx}`} className="ui-card-summary-cell">
+                <span className="ui-card-summary-lbl">{m.label}</span>
+                <span className={`ui-card-summary-val${toneCls}`}>{m.value}</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>
   );
 
-  return wrapClickableTooltip(defaultEl, onClick, tooltip, tooltipPlacement);
+  if (!onClick || !tooltip) return summaryEl;
+  return (
+    <Tooltip content={tooltip} placement={tooltipPlacement}>
+      <div className="ui-card-tooltip-anchor">{summaryEl}</div>
+    </Tooltip>
+  );
 }

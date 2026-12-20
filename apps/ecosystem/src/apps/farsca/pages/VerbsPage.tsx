@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   Tooltip
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { RefreshIcon, SpeakerIcon } from "../icons";
 import type { RegisterMode, Verb } from "../types";
@@ -129,7 +130,7 @@ export function VerbsPage() {
       )}
 
       <div className="fa-grid-12">
-        <Card
+        <FarscaPanel
           className="fa-col-8"
           title={tense.label}
           description={`Kök: ${activeStem} · Canlı formülü görmek için bir satıra tıkla`}
@@ -218,10 +219,10 @@ export function VerbsPage() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </FarscaPanel>
 
         <div className="fa-col-4 fa-sticky fa-stack">
-          <Card
+          <FarscaPanel
             title="Canlı Formül"
             action={<Badge variant="accent">{activeRow.pronounTr}</Badge>}
           >
@@ -280,10 +281,10 @@ export function VerbsPage() {
 
               <p className="fa-letter-tip">{verb.note}</p>
             </div>
-          </Card>
+          </FarscaPanel>
 
           {miniQuiz && (
-            <Card
+            <FarscaPanel
               title="Hızlı Çekim Testi"
               action={
                 <button
@@ -338,7 +339,7 @@ export function VerbsPage() {
                   })}
                 </div>
               </div>
-            </Card>
+            </FarscaPanel>
           )}
         </div>
       </div>

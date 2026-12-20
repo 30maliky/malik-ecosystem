@@ -8,6 +8,7 @@ import {
   Tooltip,
   useToast
 } from "@malik/ui";
+import { FarscaPanel } from "../FarscaPanel";
 import {
   curriculum,
   farscaActions,
@@ -137,7 +138,7 @@ export function ReaderPage() {
       </div>
 
       <div className="fa-grid-12">
-        <Card
+        <FarscaPanel
           className="fa-col-8"
           title="Diyalog Akışı"
           description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
@@ -199,9 +200,9 @@ export function ReaderPage() {
               );
             })}
           </div>
-        </Card>
+        </FarscaPanel>
 
-        <Card
+        <FarscaPanel
           className="fa-col-4 fa-sticky"
           title={inspectedWord ? "Kelime Çözümleyici" : `Diyalog Sözlüğü (${dialogueWords.length})`}
           description={!inspectedWord ? "Çözümlemek için bir kelime seç" : undefined}
@@ -312,7 +313,7 @@ export function ReaderPage() {
               );
             })()
           )}
-        </Card>
+        </FarscaPanel>
       </div>
     </div>
   );

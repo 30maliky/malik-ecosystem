@@ -5125,11 +5125,11 @@ svg.lucide {
   color: var(--danger);
 }
 
-/* Outline Card — Uniform 16px Spacing on All 4 Sides (Top, Right, Bottom, Left) */
+/* Outline Card — Uniform global --shell-gap (12px) rhythm across all 4 edges */
 .ui-card-outline-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--ui-outline-rail-w, 268px);
-  gap: 16px;
+  gap: var(--shell-gap, 12px);
   align-items: start;
   width: 100%;
 }
@@ -5140,16 +5140,15 @@ svg.lucide {
 
 .ui-card-outline-rail {
   position: sticky;
-  top: var(--ui-sticky-top, 82px);
+  top: var(--ui-sticky-top, 78px);
   align-self: start;
   min-width: 0;
-  padding-right: 4px;
 }
 
 .ui-card-outline {
   display: flex;
   flex-direction: column;
-  max-height: var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 16px));
+  max-height: var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 78px) - var(--shell-gap, 12px)));
 }
 
 .ui-card-outline-body {
@@ -5160,8 +5159,8 @@ svg.lucide {
 }
 
 .ui-card-outline-scroll {
-  max-height: calc(var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 16px)) - 44px);
-  padding-right: 4px;
+  max-height: calc(var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 78px) - var(--shell-gap, 12px))) - 44px);
+  padding-right: 2px;
 }
 
 /* Unified dynamic scroll-edge opacity fade (works on any Scroll with fadeEdges: OutlineTree, Sidebar, etc.) */
