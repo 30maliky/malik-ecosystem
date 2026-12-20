@@ -274,7 +274,8 @@ function getBrandIconPath(): string {
 }
 
 function getCloseToTrayEnabled(): boolean {
-  return Boolean(getPreference<boolean>("close-to-tray"));
+  // Varsayılan: açık. Kullanıcı Ayarlar'dan açıkça kapatmadıkça X, uygulamayı tepsiye gizler.
+  return getPreference<boolean>("close-to-tray") !== false;
 }
 
 function showMainWindow(): void {
