@@ -117,7 +117,7 @@ function CardOutlineInner({
   badge,
   items,
   compact = true,
-  maxHeight = "calc(100vh - 104px)",
+  maxHeight = "calc(100vh - var(--ui-sticky-top, 82px) - 24px)",
   className = ""
 }: Omit<CardOutlineProps, "variant" | "children" | "railWidth">) {
   const activeIndex = items.findIndex((item) => item.status === "active");
@@ -253,7 +253,7 @@ export function Card(props: CardProps) {
       compact = true,
       children,
       railWidth = 268,
-      maxHeight = "calc(100vh - 104px)",
+      maxHeight = "calc(100vh - var(--ui-sticky-top, 82px) - 24px)",
       className = ""
     } = props;
 

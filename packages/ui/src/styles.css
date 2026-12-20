@@ -4253,7 +4253,7 @@ svg.lucide {
   --outline-line-accent: color-mix(in srgb, var(--accent) 62%, var(--canvas));
   --outline-line-muted: var(--border-strong);
   --outline-line: var(--outline-line-accent);
-  --outline-next-line: var(--outline-line-accent);
+  --outline-trunk: var(--outline-line-accent);
 }
 
 .ui-outline-item {
@@ -4261,48 +4261,64 @@ svg.lucide {
   padding-left: 30px;
 }
 
-/* Active item: upper elbow is accent, lower continuation to below items is muted gray */
+/* Active item: trunk is accent down to center, then muted gray below center */
 .ui-outline-item.is-active-item {
   --outline-line: var(--outline-line-accent);
-  --outline-next-line: var(--outline-line-muted);
+  --outline-trunk: linear-gradient(
+    to bottom,
+    var(--outline-line-accent) 0%,
+    var(--outline-line-accent) 50%,
+    var(--outline-line-muted) 50%,
+    var(--outline-line-muted) 100%
+  );
 }
 
-/* Items below active: both elbow and continuation spine are muted gray */
+/* Items below active: both elbow and trunk are muted gray */
 .ui-outline-item.is-below-active {
   --outline-line: var(--outline-line-muted);
-  --outline-next-line: var(--outline-line-muted);
+  --outline-trunk: var(--outline-line-muted);
 }
 
-/* Lower straight continuation spine (exact 1.5px width, starts right at curve tangent) */
+/* Continuous integer 2px vertical trunk (zero subpixel drift) */
 .ui-outline-item:not(:last-child)::before {
   content: "";
   position: absolute;
   left: 16px;
-  top: calc(50% - 9px);
+  top: -4px;
   bottom: 0;
-  width: 1.5px;
-  background: var(--outline-next-line);
+  width: 2px;
+  background: var(--outline-trunk);
   pointer-events: none;
   z-index: 1;
 }
 
-/* Upper vertical segment + smooth curved elbow into row center (exact 1.5px stroke, zero overlap) */
+.ui-outline-item:first-child:not(:last-child)::before {
+  top: -8px;
+}
+
+/* Smooth curved elbow branching off the 2px trunk into the badge */
 .ui-outline-item::after {
   content: "";
   position: absolute;
   left: 16px;
-  top: -4px;
+  top: calc(50% - 9px);
   width: 22px;
-  height: calc(50% + 5px);
-  border-left: 1.5px solid var(--outline-line);
-  border-bottom: 1.5px solid var(--outline-line);
+  height: 10px;
+  border-left: 2px solid var(--outline-line);
+  border-bottom: 2px solid var(--outline-line);
   border-bottom-left-radius: 9px;
   box-sizing: border-box;
   pointer-events: none;
   z-index: 2;
 }
 
-.ui-outline-item:first-child::after {
+/* Last item has no continuing trunk — its elbow extends cleanly from the previous item */
+.ui-outline-item:last-child::after {
+  top: -4px;
+  height: calc(50% + 5px);
+}
+
+.ui-outline-item:first-child:last-child::after {
   top: -8px;
   height: calc(50% + 9px);
 }
@@ -5114,7 +5130,7 @@ svg.lucide {
 
 .ui-card-outline-rail {
   position: sticky;
-  top: 76px;
+  top: var(--ui-sticky-top, 82px);
   align-self: start;
   min-width: 0;
 }
@@ -5122,7 +5138,7 @@ svg.lucide {
 .ui-card-outline {
   display: flex;
   flex-direction: column;
-  max-height: var(--ui-outline-max-h, calc(100vh - 104px));
+  max-height: var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 24px));
 }
 
 .ui-card-outline-body {
@@ -5133,7 +5149,7 @@ svg.lucide {
 }
 
 .ui-card-outline-scroll {
-  max-height: calc(var(--ui-outline-max-h, calc(100vh - 104px)) - 44px);
+  max-height: calc(var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 24px)) - 44px);
   padding-right: 4px;
 }
 

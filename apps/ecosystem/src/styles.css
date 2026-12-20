@@ -2004,10 +2004,12 @@ body {
 :root {
   --scrollbar-inset-top: 12px;
   --scrollbar-inset-bottom: 12px;
+  --ui-sticky-top: 82px;
 }
 
 [data-runtime="desktop"] {
   --scrollbar-inset-top: 44px;
+  --ui-sticky-top: 114px;
 }
 
 [data-runtime="desktop"] .ui-toast-stack[class*="top"] {
