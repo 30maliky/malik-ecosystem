@@ -19,7 +19,10 @@ export function defaultGymSettings(): GymSettings {
     weeklyGoal: 4,
     defaultRestSec: 90,
     weightUnit: "kg",
-    mediaBaseUrl: ""
+    mediaBaseUrl: "",
+    bodySilhouette: "male",
+    restSound: true,
+    restVibrate: true
   };
 }
 

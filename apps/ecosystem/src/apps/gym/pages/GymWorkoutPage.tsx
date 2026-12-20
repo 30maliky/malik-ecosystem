@@ -151,7 +151,10 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
       setRestRemainingSec(rem);
       if (rem === 0 && !restAlertedRef.current) {
         restAlertedRef.current = true;
-        playRestCompleteFeedback();
+        playRestCompleteFeedback({
+          sound: data.settings.restSound,
+          vibrate: data.settings.restVibrate
+        });
         toast({
           variant: "info",
           title: "Dinlenme süresi doldu",

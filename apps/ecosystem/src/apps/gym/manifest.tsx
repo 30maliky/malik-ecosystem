@@ -81,8 +81,8 @@ const gymApp: EcosystemAppDefinition = {
         },
         {
           id: "history",
-          label: "Geçmiş & Vücut",
-          description: "Antrenman günlüğü, PR gelişimi ve kilo takibi",
+          label: "İstatistik & Vücut",
+          description: "Isı haritası, kas analitiği, 1RM eğrisi ve vücut takibi",
           icon: <Activity size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
@@ -104,7 +104,7 @@ const gymApp: EcosystemAppDefinition = {
       case "routines":
         return <GymRoutinesPage ctx={ctx} />;
       case "exercises":
-        return <GymExercisesPage />;
+        return <GymExercisesPage ctx={ctx} />;
       case "history":
         return <GymHistoryPage ctx={ctx} />;
       case "dashboard":

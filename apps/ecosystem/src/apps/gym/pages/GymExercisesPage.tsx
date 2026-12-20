@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Dumbbell, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Dumbbell, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -12,11 +12,21 @@ import {
   useConfirm,
   useToast
 } from "@malik/ui";
+import type { AppRuntimeContext } from "../../../core/types";
 import {
   getCachedCatalogue,
   getExerciseStillUrl,
   getExerciseVideoUrl
 } from "../catalogue";
+import {
+  BODY_MUSCLE_LABELS,
+  BODY_MUSCLE_SLUGS,
+  BODY_SLUG_TO_TARGETS,
+  MuscleBodyMap,
+  TARGET_TO_BODY_SLUG,
+  type BodyMuscleSlug
+} from "../components/MuscleBodyMap";
+import { createSessionFromRoutine } from "../starterRoutines";
 import { gymActions, useGymStore } from "../store";
 import {
   BODY_PART_LABELS,
@@ -109,7 +119,7 @@ function ExerciseVideoStage({
   );
 }
 
-export function GymExercisesPage() {
+export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { catalogueReady, data } = useGymStore();
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -118,6 +128,8 @@ export function GymExercisesPage() {
   const [bodyPart, setBodyPart] = useState("all");
   const [equipment, setEquipment] = useState("all");
   const [category, setCategory] = useState("all");
+  const [selectedMuscles, setSelectedMuscles] = useState<BodyMuscleSlug[]>([]);
+  const [explorerOpen, setExplorerOpen] = useState(true);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_STEP);
 
   const [selected, setSelected] = useState<GymExerciseRaw | null>(null);
@@ -175,9 +187,31 @@ export function GymExercisesPage() {
     []
   );
 
+  const muscleCounts = useMemo(() => {
+    const map: Partial<Record<BodyMuscleSlug, number>> = {};
+    for (const ex of allExercises) {
+      const slug = TARGET_TO_BODY_SLUG[ex.tg];
+      if (slug) map[slug] = (map[slug] ?? 0) + 1;
+    }
+    return map;
+  }, [allExercises]);
+
+  const toggleMuscle = (slug: BodyMuscleSlug) => {
+    setSelectedMuscles((prev) =>
+      prev.includes(slug) ? prev.filter((m) => m !== slug) : [...prev, slug]
+    );
+    setVisibleLimit(PAGE_STEP);
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("tr-TR");
+    const allowedTargets =
+      selectedMuscles.length > 0
+        ? new Set(selectedMuscles.flatMap((slug) => BODY_SLUG_TO_TARGETS[slug] ?? []))
+        : null;
+
     return allExercises.filter((ex) => {
+      if (allowedTargets && !allowedTargets.has(ex.tg)) return false;
       if (bodyPart !== "all" && ex.bp !== bodyPart) return false;
       if (equipment !== "all" && ex.eq !== equipment) return false;
       if (category === "__custom") {
@@ -189,17 +223,87 @@ export function GymExercisesPage() {
       const haystack = `${ex.n} ${ex.en ?? ""} ${labelBodyPart(ex.bp)} ${labelTarget(ex.tg)} ${labelEquipment(ex.eq)}`.toLocaleLowerCase("tr-TR");
       return haystack.includes(q);
     });
-  }, [allExercises, query, bodyPart, equipment, category]);
+  }, [allExercises, query, bodyPart, equipment, category, selectedMuscles]);
 
   const displayed = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
-  const hasFilters = Boolean(query.trim() || bodyPart !== "all" || equipment !== "all" || category !== "all");
+  const hasFilters = Boolean(
+    query.trim() ||
+      bodyPart !== "all" ||
+      equipment !== "all" ||
+      category !== "all" ||
+      selectedMuscles.length > 0
+  );
 
   const resetFilters = () => {
     setQuery("");
     setBodyPart("all");
     setEquipment("all");
     setCategory("all");
+    setSelectedMuscles([]);
     setVisibleLimit(PAGE_STEP);
+  };
+
+  const handleGenerateWorkoutFromMuscles = async () => {
+    if (selectedMuscles.length === 0) return;
+    if (data.activeSession) {
+      const ok = await confirm({
+        title: "Devam Eden Antrenman Var",
+        description: `"${data.activeSession.name}" oturumu kapatılıp seçilen kaslar için yeni antrenman başlatılsın mı?`,
+        confirmLabel: "Yenisini Başlat",
+        cancelLabel: "Vazgeç",
+        danger: true
+      });
+      if (!ok) return;
+    }
+
+    // Pick balanced strength exercises per selected muscle (up to 6 total)
+    const picked: GymExerciseRaw[] = [];
+    const seen = new Set<string>();
+    const perMuscle = Math.max(1, Math.ceil(6 / selectedMuscles.length));
+
+    for (const slug of selectedMuscles) {
+      const targets = new Set(BODY_SLUG_TO_TARGETS[slug] ?? []);
+      const pool = filtered.filter((e) => targets.has(e.tg) && e.cat === "strength");
+      const fallbackPool = pool.length > 0 ? pool : filtered.filter((e) => targets.has(e.tg));
+      for (const candidate of fallbackPool) {
+        if (picked.length >= 6) break;
+        if (seen.has(candidate.id)) continue;
+        seen.add(candidate.id);
+        picked.push(candidate);
+        if (
+          picked.filter((p) => targets.has(p.tg)).length >= perMuscle
+        ) {
+          break;
+        }
+      }
+    }
+
+    if (picked.length === 0) {
+      toast({ variant: "warning", title: "Seçilen filtrelere uygun hareket bulunamadı." });
+      return;
+    }
+
+    const title = selectedMuscles.map((s) => BODY_MUSCLE_LABELS[s]).slice(0, 3).join(" & ");
+    const session = createSessionFromRoutine(
+      {
+        id: `gen-${Date.now()}`,
+        name: `${title} Antrenmanı`,
+        exercises: picked.map((ex) => ({
+          exerciseId: ex.id,
+          sets: 3,
+          reps: "8-12",
+          restSec: data.settings.defaultRestSec || 90
+        }))
+      },
+      data.workouts
+    );
+    await gymActions.setActiveSession(session);
+    toast({
+      variant: "success",
+      title: "Antrenman oluşturuldu",
+      description: `${picked.length} hareket · ${title}`
+    });
+    ctx.navigate("workout");
   };
 
   const handleCreateSubmit = async () => {
@@ -250,18 +354,89 @@ export function GymExercisesPage() {
         variant="header"
         kicker="SPOR STÜDYOSU · KÜTÜPHANE"
         title="Egzersiz Kütüphanesi"
-        description="Bölge, hedef kas veya ekipmana göre ara; herhangi bir harekete tıklayıp döngülü video ve adım adım yapılışını incele."
+        description="Vücut haritasından kas seç veya filtrele; herhangi bir harekete tıklayıp döngülü video ve yapılışını incele."
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus size={14} />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Özel Hareket
-          </Button>
+          <div className="gym-tags-row">
+            <Button
+              variant="secondary"
+              size="md"
+              rightIcon={explorerOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              onClick={() => setExplorerOpen((v) => !v)}
+            >
+              Kasları Keşfet
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus size={14} />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Özel Hareket
+            </Button>
+          </div>
         }
       />
+
+      {/* Interactive Anatomical Muscle Explorer */}
+      {explorerOpen && (
+        <section className="gym-panel">
+          <div className="gym-panel-head">
+            <div>
+              <h2 className="gym-panel-title">Kasları Keşfet</h2>
+              <p className="gym-panel-desc">
+                {selectedMuscles.length > 0
+                  ? `Seçili: ${selectedMuscles.map((s) => BODY_MUSCLE_LABELS[s]).join(", ")}`
+                  : "Onu çalıştıran egzersizleri görmek ya da antrenman oluşturmak için bir kas seç."}
+              </p>
+            </div>
+            {selectedMuscles.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedMuscles([])}
+              >
+                Seçimi temizle
+              </Button>
+            )}
+          </div>
+
+          <div className="gym-panel-body gym-explorer-body">
+            <MuscleBodyMap
+              selected={selectedMuscles}
+              onToggleMuscle={toggleMuscle}
+              silhouette={data.settings.bodySilhouette ?? "male"}
+            />
+
+            <div className="gym-explorer-pills">
+              {BODY_MUSCLE_SLUGS.filter((slug) => (muscleCounts[slug] ?? 0) > 0).map((slug) => {
+                const isSel = selectedMuscles.includes(slug);
+                return (
+                  <button
+                    key={slug}
+                    type="button"
+                    className={`gym-split-chip ${isSel ? "is-active" : ""}`}
+                    onClick={() => toggleMuscle(slug)}
+                  >
+                    <span>{BODY_MUSCLE_LABELS[slug]}</span>
+                    <span className="gym-chip-count">{muscleCounts[slug]}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedMuscles.length > 0 && (
+              <Button
+                variant="primary"
+                size="md"
+                leftIcon={<Sparkles size={14} />}
+                onClick={() => void handleGenerateWorkoutFromMuscles()}
+              >
+                Seçilen Kaslardan Antrenman Oluştur ({selectedMuscles.length} kas)
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Frameless Filter Bar */}
       <div className="gym-filter-bar">

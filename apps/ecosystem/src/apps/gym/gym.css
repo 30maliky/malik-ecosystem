@@ -1728,6 +1728,425 @@
   font-size: 0.72rem;
 }
 
+/* ===== Step 6: Anatomical BodyMap, 52-Week Heatmap, Muscle Analytics & Pro Body Metrics ===== */
+.gym-explorer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gym-explorer-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gym-chip-count {
+  margin-left: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  opacity: 0.7;
+}
+
+.gym-bm-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gym-bm-pair {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  justify-items: center;
+}
+
+.gym-bm-svg {
+  width: 100%;
+  max-width: 185px;
+  height: auto;
+  max-height: 290px;
+  display: block;
+}
+
+.gym-bm-wrap.is-compact .gym-bm-svg {
+  max-height: 220px;
+}
+
+.gym-bm-placeholder {
+  width: 100%;
+  height: 260px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  opacity: 0.45;
+}
+
+.gym-bm-inert {
+  fill: color-mix(in srgb, var(--text) 12%, transparent);
+  stroke: none;
+}
+
+.gym-bm-muscle {
+  fill: color-mix(in srgb, var(--text) 18%, transparent);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  transition: fill 0.14s ease, stroke 0.14s ease, opacity 0.14s ease;
+}
+
+.gym-bm-muscle.is-interactive {
+  cursor: pointer;
+}
+
+.gym-bm-muscle.is-interactive:hover {
+  fill: color-mix(in srgb, var(--accent) 45%, var(--surface-elevated));
+}
+
+.gym-bm-muscle.l1 {
+  fill: color-mix(in srgb, var(--accent) 26%, var(--surface-elevated));
+}
+
+.gym-bm-muscle.l2 {
+  fill: color-mix(in srgb, var(--accent) 48%, var(--surface-elevated));
+}
+
+.gym-bm-muscle.l3 {
+  fill: color-mix(in srgb, var(--accent) 74%, var(--surface-elevated));
+}
+
+.gym-bm-muscle.l4 {
+  fill: var(--accent);
+}
+
+.gym-bm-muscle.is-selected {
+  fill: color-mix(in srgb, var(--accent) 62%, var(--surface-elevated));
+  stroke: var(--text);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+/* 52-Week Activity Heatmap */
+.gym-hm-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.gym-hm-inner {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 660px;
+}
+
+.gym-hm-months {
+  display: grid;
+  grid-template-columns: 28px repeat(52, 11px);
+  gap: 3px;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.gym-hm-month {
+  white-space: nowrap;
+}
+
+.gym-hm-grid {
+  display: grid;
+  grid-template-columns: 28px repeat(52, 11px);
+  gap: 3px;
+  align-items: start;
+}
+
+.gym-hm-day-labels {
+  display: grid;
+  grid-template-rows: repeat(7, 11px);
+  gap: 3px;
+  font-size: 0.62rem;
+  line-height: 11px;
+  color: var(--text-muted);
+}
+
+.gym-hm-col {
+  display: grid;
+  grid-template-rows: repeat(7, 11px);
+  gap: 3px;
+}
+
+.gym-hm-cell {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.gym-hm-cell.l1 {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.gym-hm-cell.l2 {
+  background: color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+.gym-hm-cell.l3 {
+  background: color-mix(in srgb, var(--accent) 76%, transparent);
+}
+
+.gym-hm-cell.l4 {
+  background: var(--accent);
+}
+
+.gym-hm-cell.is-today {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.gym-hm-cell.is-future {
+  opacity: 0.25;
+}
+
+.gym-hm-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gym-hm-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* Muscle Analytics Target Bars */
+.gym-muscle-analytics-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gym-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gym-week-nav-label {
+  font-size: 0.84rem;
+  font-weight: 640;
+  color: var(--text);
+}
+
+.gym-muscle-target-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.gym-target-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.gym-target-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gym-target-track {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+
+.gym-target-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--success) 26%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--success) 55%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+.gym-target-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.gym-target-fill.is-in {
+  background: var(--success);
+}
+
+.gym-target-fill.is-above {
+  background: var(--danger);
+}
+
+.gym-target-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gym-target-val strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.gym-ex-progress-pick {
+  max-width: 340px;
+}
+
+.gym-chart-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* Pro Body Composition KPI Grid */
+.gym-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+}
+
+.gym-kpi-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gym-kpi-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.24rem;
+  font-weight: 740;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.gym-kpi-val small {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gym-kpi-sub {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.gym-kpi-good {
+  color: var(--success);
+}
+
+.gym-target-goal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gym-target-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gym-target-goal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+/* Grouped Settings Tab */
+.gym-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--shell-gap, 12px);
+  align-items: start;
+}
+
+.gym-settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gym-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gym-setting-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.gym-setting-lbl {
+  font-size: 0.84rem;
+  font-weight: 620;
+  color: var(--text);
+}
+
+.gym-setting-desc {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.gym-setting-ctrl {
+  width: 136px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .gym-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gym-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 860px) {
   .gym-dash-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1735,6 +2154,24 @@
 }
 
 @media (max-width: 640px) {
+  .gym-target-row {
+    grid-template-columns: 104px minmax(0, 1fr) 92px;
+    gap: 8px;
+  }
+
+  .gym-bm-svg {
+    max-height: 220px;
+  }
+
+  .gym-setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .gym-setting-ctrl {
+    width: 100%;
+  }
+
   .gym-filter-selects {
     width: 100%;
     display: grid;

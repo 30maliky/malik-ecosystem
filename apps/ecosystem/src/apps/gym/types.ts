@@ -82,6 +82,11 @@ export interface GymBodyEntry {
   id: string;
   date: string;
   weightKg: number;
+  bodyFatPct?: number;
+  waistCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  thighCm?: number;
   note?: string;
 }
 
@@ -91,6 +96,16 @@ export interface GymSettings {
   weightUnit: "kg" | "lb";
   /** Optional custom base URL for remote/mobile exercise media (expects /clip/<id>.mp4 and /still/<id>.webp) */
   mediaBaseUrl: string;
+  /** Optional user height in cm for BMI & lean body mass calculations */
+  heightCm?: number;
+  /** Optional target weight in current unit */
+  targetWeightKg?: number;
+  /** Anatomical silhouette style on muscle map */
+  bodySilhouette?: "male" | "female";
+  /** Rest timer audio chime */
+  restSound?: boolean;
+  /** Rest timer mobile vibration */
+  restVibrate?: boolean;
 }
 
 export interface GymPersistedData {

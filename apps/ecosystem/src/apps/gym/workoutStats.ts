@@ -104,14 +104,19 @@ export function formatVolume(volume: number, unit: "kg" | "lb" = "kg"): string {
 }
 
 /** Subtle offline Web Audio chime + mobile vibration when rest timer finishes. */
-export function playRestCompleteFeedback(): void {
-  try {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate([120, 70, 120]);
+export function playRestCompleteFeedback(opts?: { sound?: boolean; vibrate?: boolean }): void {
+  const doVibrate = opts?.vibrate !== false;
+  const doSound = opts?.sound !== false;
+  if (doVibrate) {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate([120, 70, 120]);
+      }
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
   }
+  if (!doSound) return;
   try {
     const AudioCtx =
       window.AudioContext ||
