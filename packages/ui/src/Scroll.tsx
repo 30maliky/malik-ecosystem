@@ -6,6 +6,8 @@ export interface ScrollProps {
    * - `"window"`: Global window overlay scrollbar (replaces legacy OverlayScrollbar).
    */
   mode?: "box" | "window";
+  /** Adds a soft dynamic opacity fade at top/bottom edges while more content is scrollable. */
+  fadeEdges?: boolean;
   children?: ReactNode;
   className?: string;
 }
@@ -15,6 +17,12 @@ function getWindowTrackInsets(): number {
   const top = Number.parseFloat(styles.getPropertyValue("--scrollbar-inset-top")) || 8;
   const bottom = Number.parseFloat(styles.getPropertyValue("--scrollbar-inset-bottom")) || 8;
   return top + bottom;
+}
+
+function getMobileRootScroller(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  if (document.documentElement.dataset.runtime !== "mobile") return null;
+  return document.getElementById("root");
 }
 
 function WindowScroll() {
@@ -29,9 +37,10 @@ function WindowScroll() {
   const dragStartScrollRef = useRef(0);
 
   const updateMetrics = useCallback(() => {
-    const doc = document.documentElement;
-    const viewportHeight = window.innerHeight;
-    const scrollHeight = doc.scrollHeight;
+    const mobileRoot = getMobileRootScroller();
+    const viewportHeight = mobileRoot ? mobileRoot.clientHeight : window.innerHeight;
+    const scrollHeight = mobileRoot ? mobileRoot.scrollHeight : document.documentElement.scrollHeight;
+    const scrollTop = mobileRoot ? mobileRoot.scrollTop : window.scrollY;
 
     if (scrollHeight <= viewportHeight + 2) {
       setThumbHeight(0);
@@ -43,7 +52,7 @@ function WindowScroll() {
     const nextHeight = Math.max(36, Math.round(trackHeight * ratio));
     const maxScroll = scrollHeight - viewportHeight;
     const maxTop = trackHeight - nextHeight;
-    const nextTop = maxScroll > 0 ? (window.scrollY / maxScroll) * maxTop : 0;
+    const nextTop = maxScroll > 0 ? (scrollTop / maxScroll) * maxTop : 0;
 
     setThumbHeight(nextHeight);
     setThumbTop(nextTop);
@@ -56,17 +65,22 @@ function WindowScroll() {
   }, []);
 
   useEffect(() => {
+    const mobileRoot = getMobileRootScroller();
     updateMetrics();
     function handleScroll() {
       updateMetrics();
       revealTemporarily();
     }
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    const scrollTarget: EventTarget = mobileRoot ?? window;
+    scrollTarget.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateMetrics);
     const observer = new ResizeObserver(() => updateMetrics());
-    observer.observe(document.body);
+    observer.observe(mobileRoot ?? document.body);
+    if (mobileRoot?.firstElementChild) {
+      observer.observe(mobileRoot.firstElementChild);
+    }
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      scrollTarget.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", updateMetrics);
       observer.disconnect();
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -76,14 +90,20 @@ function WindowScroll() {
   useEffect(() => {
     if (!dragging) return;
     function handleMouseMove(event: MouseEvent) {
-      const doc = document.documentElement;
-      const viewportHeight = window.innerHeight;
+      const mobileRoot = getMobileRootScroller();
+      const viewportHeight = mobileRoot ? mobileRoot.clientHeight : window.innerHeight;
+      const scrollHeight = mobileRoot ? mobileRoot.scrollHeight : document.documentElement.scrollHeight;
       const trackHeight = viewportHeight - getWindowTrackInsets();
-      const maxScroll = doc.scrollHeight - viewportHeight;
+      const maxScroll = scrollHeight - viewportHeight;
       const maxTop = trackHeight - thumbHeight;
       if (maxTop <= 0) return;
       const deltaY = event.clientY - dragStartYRef.current;
-      window.scrollTo({ top: dragStartScrollRef.current + (deltaY / maxTop) * maxScroll });
+      const nextTop = dragStartScrollRef.current + (deltaY / maxTop) * maxScroll;
+      if (mobileRoot) {
+        mobileRoot.scrollTop = nextTop;
+      } else {
+        window.scrollTo({ top: nextTop });
+      }
     }
     function handleMouseUp() {
       setDragging(false);
@@ -115,8 +135,9 @@ function WindowScroll() {
         }}
         onMouseDown={(event) => {
           event.preventDefault();
+          const mobileRoot = getMobileRootScroller();
           dragStartYRef.current = event.clientY;
-          dragStartScrollRef.current = window.scrollY;
+          dragStartScrollRef.current = mobileRoot ? mobileRoot.scrollTop : window.scrollY;
           setDragging(true);
         }}
       />
@@ -124,13 +145,22 @@ function WindowScroll() {
   );
 }
 
-function BoxScroll({ children, className = "" }: { children?: ReactNode; className?: string }) {
+function BoxScroll({
+  children,
+  fadeEdges = false,
+  className = ""
+}: {
+  children?: ReactNode;
+  fadeEdges?: boolean;
+  className?: string;
+}) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [thumbHeight, setThumbHeight] = useState(0);
   const [thumbTop, setThumbTop] = useState(0);
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [fade, setFade] = useState<{ top: boolean; bottom: boolean }>({ top: false, bottom: false });
 
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragStartYRef = useRef(0);
@@ -141,7 +171,15 @@ function BoxScroll({ children, className = "" }: { children?: ReactNode; classNa
     if (!el) return;
     const clientHeight = el.clientHeight;
     const scrollHeight = el.scrollHeight;
-    if (scrollHeight <= clientHeight + 2) {
+    const hasOverflow = scrollHeight > clientHeight + 2;
+
+    if (fadeEdges) {
+      const top = hasOverflow && el.scrollTop > 4;
+      const bottom = hasOverflow && el.scrollTop + clientHeight < scrollHeight - 4;
+      setFade((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+    }
+
+    if (!hasOverflow) {
       setThumbHeight(0);
       return;
     }
@@ -153,7 +191,7 @@ function BoxScroll({ children, className = "" }: { children?: ReactNode; classNa
     const nextTop = maxScroll > 0 ? (el.scrollTop / maxScroll) * maxTop : 0;
     setThumbHeight(nextHeight);
     setThumbTop(nextTop);
-  }, []);
+  }, [fadeEdges]);
 
   const revealTemporarily = useCallback(() => {
     setVisible(true);
@@ -165,10 +203,12 @@ function BoxScroll({ children, className = "" }: { children?: ReactNode; classNa
     const el = viewportRef.current;
     if (!el) return;
     updateMetrics();
+    const raf = requestAnimationFrame(updateMetrics);
     const observer = new ResizeObserver(() => updateMetrics());
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     return () => {
+      cancelAnimationFrame(raf);
       observer.disconnect();
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
@@ -199,14 +239,14 @@ function BoxScroll({ children, className = "" }: { children?: ReactNode; classNa
   }, [dragging, thumbHeight, revealTemporarily]);
 
   const isShown = visible || hovering || dragging;
+  const fadeCls = fadeEdges
+    ? `${fade.top ? " has-fade-top" : ""}${fade.bottom ? " has-fade-bottom" : ""}`
+    : "";
 
   return (
     <div
-      className={`ui-scroll-area ${className}`.trim()}
-      onMouseEnter={() => {
-        updateMetrics();
-        setHovering(true);
-      }}
+      className={`ui-scroll-area${fadeCls}${className ? ` ${className}` : ""}`}
+      onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >
       <div
@@ -248,10 +288,14 @@ function BoxScroll({ children, className = "" }: { children?: ReactNode; classNa
 
 /**
  * Single unified Scroll component across Malik Ecosystem.
- * - `<Scroll mode="window" />` renders the global window overlay scrollbar.
- * - `<Scroll className="...">...</Scroll>` renders a zero-layout-width scrollable container.
+ * - `<Scroll mode="window" />` renders the global window overlay scrollbar (tracks `#root` on mobile WebView to avoid native Android scrollbar).
+ * - `<Scroll fadeEdges className="...">...</Scroll>` renders a zero-layout-width scrollable container with optional soft edge fade masks.
  */
-export function Scroll({ mode = "box", children, className = "" }: ScrollProps) {
+export function Scroll({ mode = "box", fadeEdges = false, children, className = "" }: ScrollProps) {
   if (mode === "window") return <WindowScroll />;
-  return <BoxScroll className={className}>{children}</BoxScroll>;
+  return (
+    <BoxScroll fadeEdges={fadeEdges} className={className}>
+      {children}
+    </BoxScroll>
+  );
 }

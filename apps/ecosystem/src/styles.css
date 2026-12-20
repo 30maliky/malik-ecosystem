@@ -94,13 +94,43 @@ body,
   transform: rotate(18deg);
 }
 
-/* Hide native OS scrollbars cleanly everywhere (Desktop & Android WebView) so only custom OverlayScrollbar / ScrollArea renders */
+/* Hide native OS scrollbars cleanly everywhere (Desktop & Android WebView) so only custom Scroll renders */
+html,
+body,
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* On Android/iOS WebView, lock root document scroll so Android's native View scrollbar NEVER appears;
+   #root becomes the single zero-scrollbar viewport tracked by <Scroll mode="window" /> */
+html[data-runtime="mobile"],
+html[data-runtime="mobile"] body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-runtime="mobile"] #root {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html[data-runtime="mobile"] #root::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Scroll } from "./Scroll.js";
 import { Tooltip, type TooltipPlacement } from "./Tooltip.js";
 
@@ -123,48 +123,11 @@ function CardOutlineInner({
   const activeIndex = items.findIndex((item) => item.status === "active");
   const activeId = activeIndex >= 0 ? items[activeIndex]?.id : undefined;
   const activeBtnRef = useRef<HTMLButtonElement | HTMLDivElement | null>(null);
-  const bodyRef = useRef<HTMLDivElement | null>(null);
-  const [fadeState, setFadeState] = useState<{ top: boolean; bottom: boolean }>({
-    top: false,
-    bottom: false
-  });
 
   useEffect(() => {
     if (!activeId) return;
     activeBtnRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [activeId]);
-
-  useEffect(() => {
-    const bodyEl = bodyRef.current;
-    if (!bodyEl) return;
-    const viewport = bodyEl.querySelector<HTMLElement>(".ui-scroll-viewport");
-    if (!viewport) return;
-
-    const syncFade = () => {
-      const hasOverflow = viewport.scrollHeight - viewport.clientHeight > 4;
-      const top = hasOverflow && viewport.scrollTop > 4;
-      const bottom =
-        hasOverflow && viewport.scrollTop + viewport.clientHeight < viewport.scrollHeight - 4;
-      setFadeState((prev) =>
-        prev.top === top && prev.bottom === bottom ? prev : { top, bottom }
-      );
-    };
-
-    syncFade();
-    const raf = requestAnimationFrame(syncFade);
-    viewport.addEventListener("scroll", syncFade, { passive: true });
-    const ro = new ResizeObserver(syncFade);
-    ro.observe(viewport);
-    if (viewport.firstElementChild) {
-      ro.observe(viewport.firstElementChild);
-    }
-
-    return () => {
-      cancelAnimationFrame(raf);
-      viewport.removeEventListener("scroll", syncFade);
-      ro.disconnect();
-    };
-  }, [items.length, maxHeight]);
 
   return (
     <div
@@ -178,11 +141,8 @@ function CardOutlineInner({
       </div>
 
       {items.length > 0 && (
-        <div
-          ref={bodyRef}
-          className={`ui-card-outline-body${fadeState.top ? " has-fade-top" : ""}${fadeState.bottom ? " has-fade-bottom" : ""}`}
-        >
-          <Scroll className="ui-card-outline-scroll">
+        <div className="ui-card-outline-body">
+          <Scroll className="ui-card-outline-scroll" fadeEdges>
             <ol className="ui-outline-list">
               {items.map((item, idx) => {
                 const num = String(idx + 1).padStart(2, "0");

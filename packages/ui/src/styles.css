@@ -5164,29 +5164,30 @@ svg.lucide {
   padding-right: 4px;
 }
 
-.ui-card-outline-body.has-fade-bottom .ui-card-outline-scroll .ui-scroll-viewport {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+/* Unified dynamic scroll-edge opacity fade (works on any Scroll with fadeEdges: OutlineTree, Sidebar, etc.) */
+.ui-scroll-area.has-fade-bottom > .ui-scroll-viewport {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
 }
 
-.ui-card-outline-body.has-fade-top .ui-card-outline-scroll .ui-scroll-viewport {
+.ui-scroll-area.has-fade-top > .ui-scroll-viewport {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 22px, #000 100%);
 }
 
-.ui-card-outline-body.has-fade-top.has-fade-bottom .ui-card-outline-scroll .ui-scroll-viewport {
+.ui-scroll-area.has-fade-top.has-fade-bottom > .ui-scroll-viewport {
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
     #000 22px,
-    #000 calc(100% - 36px),
+    #000 calc(100% - 34px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
     #000 22px,
-    #000 calc(100% - 36px),
+    #000 calc(100% - 34px),
     transparent 100%
   );
 }

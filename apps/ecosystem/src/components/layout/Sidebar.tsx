@@ -246,7 +246,7 @@ export function Sidebar({
           />
         </div>
 
-        <Scroll className="nav-scroll-body">
+        <Scroll className="nav-scroll-body" fadeEdges>
           <div className="nav-sections">
             {filteredSections.map((section) => {
               const isOpen = !collapsedSections[section.id];
