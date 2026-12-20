@@ -1,11 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
-  Card,
+  Badge,
   Button,
-  SegmentedControl,
+  Card,
   Tooltip
 } from "@malik/ui";
-import { FarscaPanel } from "../FarscaPanel";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -17,8 +16,7 @@ import {
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
 
 export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { progress, register, selectedLessonId } = useFarscaStore();
-  const [wordLayout, setWordLayout] = useState<"table" | "cards">("table");
+  const { progress, register, selectedLessonId, curriculumVersion } = useFarscaStore();
 
   const lessons = curriculum.lessons;
   const lesson = lessons.find((l) => l.id === selectedLessonId) ?? lessons[lessons.length - 1];
@@ -31,6 +29,13 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
   const idx = lessons.findIndex((l) => l.id === lesson.id);
   const prevLesson = idx > 0 ? lessons[idx - 1] : null;
   const nextLesson = idx < lessons.length - 1 ? lessons[idx + 1] : null;
+
+  const isLessonReviewed =
+    lesson.wordIds.length > 0 &&
+    lesson.wordIds.every((wid) => {
+      const rec = progress.cards[`word:${wid}`];
+      return Boolean(rec && rec.reps >= 1);
+    });
 
   const selectLesson = (id: string) => {
     farscaActions.setSelectedLesson(id);
@@ -62,7 +67,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
           onClick: () => selectLesson(l.id)
         };
       }),
-    [lessons, lesson.id, progress.cards]
+    [lessons, lesson.id, progress.cards, curriculumVersion]
   );
 
   return (
@@ -74,33 +79,56 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
         items={outlineItems}
         compact
       >
-        <div className="fa-stack fa-lesson-main">
-          <Card variant="header"
+        <div className="fa-ed-flow">
+          {/* 1. Editorial Lesson Header (Unified Card variant="header") */}
+          <Card
+            variant="header"
             kicker={`DERS ${lesson.number} · ${lesson.date}`}
             title={lesson.title}
             description={lesson.summary}
+            badges={
+              <>
+                <Badge variant="neutral">
+                  {words.length} kelime{sentences.length > 0 ? ` · ${sentences.length} cümle` : ""}
+                </Badge>
+                {isLessonReviewed && (
+                  <Badge variant="success" dot>
+                    Çalışıldı
+                  </Badge>
+                )}
+              </>
+            }
           />
+
+          {/* 2. Grammar & Rules — Pure Editorial Typography (Zero Nested Boxes) */}
           {lesson.grammarNotes.length > 0 && (
-            <FarscaPanel
-              title="Dilbilgisi & Kurallar"
-              description="Bu derste işlenen temel yapı ve telaffuz notları"
-            >
-              <div className="fa-stack-sm">
+            <section className="fa-ed-section" aria-label="Dilbilgisi ve Kurallar">
+              <div className="fa-ed-section-head">
+                <span className="fa-ed-kicker">DİLBİLGİSİ &amp; KURALLAR</span>
+                <span className="fa-ed-sub">{lesson.grammarNotes.length} temel not</span>
+              </div>
+
+              <div className="fa-ed-notes">
                 {lesson.grammarNotes.map((g, i) => (
-                  <div key={i} className="fa-grammar-card">
-                    <div className="fa-grammar-title">{g.title}</div>
-                    <p className="fa-note">{g.body}</p>
-                  </div>
+                  <article key={i} className="fa-ed-note-block">
+                    <div className="fa-ed-note-head">
+                      <span className="fa-ed-num">{String(i + 1).padStart(2, "0")}</span>
+                      <h3 className="fa-ed-note-title">{g.title}</h3>
+                    </div>
+                    <p className="fa-ed-note-body">{g.body}</p>
+                  </article>
                 ))}
               </div>
-            </FarscaPanel>
+            </section>
           )}
 
+          {/* 3. Lesson Letters (for Alphabet lessons 1-9) */}
           {letters.length > 0 && (
-            <FarscaPanel
-              title={`Dersteki Harfler (${letters.length})`}
-              description="Yazım tahtasında incelemek için herhangi bir harfe tıkla"
-            >
+            <section className="fa-ed-section" aria-label="Dersteki Harfler">
+              <div className="fa-ed-section-head">
+                <span className="fa-ed-kicker">DERSTEKİ HARFLER · {letters.length}</span>
+                <span className="fa-ed-sub">Yazım tahtasında açmak için tıkla</span>
+              </div>
               <div className="fa-grid-4">
                 {letters.map((l) => (
                   <button
@@ -122,178 +150,154 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </button>
                 ))}
               </div>
-            </FarscaPanel>
+            </section>
           )}
 
-          <FarscaPanel
-            title={`Kelime Sözlüğü (${words.length})`}
-            description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
-            action={
-              <SegmentedControl
-                value={wordLayout}
-                onChange={(v) => setWordLayout(v as "table" | "cards")}
-                options={[
-                  { value: "table", label: "Liste" },
-                  { value: "cards", label: "Kart" }
-                ]}
-              />
-            }
-            noPadding={wordLayout === "table"}
-          >
-            {wordLayout === "table" ? (
-              <div className="fa-table-wrap">
-                <table className="fa-table">
-                  <thead>
-                    <tr>
-                      <th>Farsça</th>
-                      <th>Okunuş</th>
-                      <th className="fa-td-wide">Anlam &amp; Not</th>
-                      <th className="fa-td-letters">Harfler</th>
-                      <th className="fa-td-right">Ses</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {words.map((w) => {
-                      const disp = getWordDisplay(w, register);
-                      return (
-                        <tr key={w.id}>
-                          <td className="fa-td-nowrap">
-                            <span className="fa-text fa-sz-md" lang="fa">
-                              {disp.fa}
-                            </span>
-                          </td>
-                          <td className="fa-td-nowrap">
-                            <div className="fa-translit">{disp.translit}</div>
-                            {disp.differs && (
-                              <div className="fa-diff">
-                                {register === "spoken"
-                                  ? `Kitap: ${w.translit}`
-                                  : `Konuşma: ${w.spokenTranslit}`}
-                              </div>
-                            )}
-                          </td>
-                          <td className="fa-td-wide">
-                            <div className="fa-meaning">{w.tr}</div>
-                            <p className="fa-note">{w.note}</p>
-                          </td>
-                          <td className="fa-td-letters">
-                            <div className="fa-letter-chips">
-                              {w.letters.map((ch, i) => (
-                                <span key={`${w.id}-${i}`} className="fa-text fa-letter-chip" lang="fa">
-                                  {ch}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="fa-td-right">
-                            <div className="fa-actions">
-                              <Tooltip content="Dinle" placement="top">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  iconOnly
-                                  onClick={() => farscaActions.speak(disp.fa)}
-                                  aria-label="Dinle"
-                                >
-                                  <SpeakerIcon size={15} />
-                                </Button>
-                              </Tooltip>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => farscaActions.speak(disp.fa, 0.72)}
-                              >
-                                0.75x
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+          {/* 4. Vocabulary — Calm, Scannable Editorial List */}
+          {words.length > 0 && (
+            <section className="fa-ed-section" aria-label="Kelime Sözlüğü">
+              <div className="fa-ed-section-head">
+                <span className="fa-ed-kicker">KELİME SÖZLÜĞÜ · {words.length}</span>
+                <span className="fa-ed-sub">
+                  {register === "spoken" ? "Konuşma dili" : "Kitap dili"}
+                </span>
               </div>
-            ) : (
-              <div className="fa-grid-2">
+
+              <div className="fa-ed-list">
                 {words.map((w) => {
                   const disp = getWordDisplay(w, register);
+                  const altTranslit =
+                    register === "spoken" ? w.translit : w.spokenTranslit;
+                  const showAlt =
+                    disp.differs &&
+                    typeof altTranslit === "string" &&
+                    altTranslit.trim().length > 0 &&
+                    altTranslit.trim().toLowerCase() !== disp.translit.trim().toLowerCase();
+
                   return (
-                    <div key={w.id} className="fa-word-card">
-                      <div className="fa-row-between">
-                        <span className="fa-text fa-sz-lg" lang="fa">
+                    <div key={w.id} className="fa-ed-word-row">
+                      <button
+                        type="button"
+                        className="fa-ed-word-lead"
+                        onClick={() => farscaActions.speak(disp.fa)}
+                        title="Dinlemek için tıkla"
+                      >
+                        <span className="fa-text fa-ed-word-fa" lang="fa">
                           {disp.fa}
                         </span>
-                        <div className="fa-row">
+                        <span className="fa-ed-word-tr">{disp.translit}</span>
+                        {showAlt && (
+                          <span className="fa-ed-word-alt">
+                            {register === "spoken" ? `Kitap: ${altTranslit}` : `Konuşma: ${altTranslit}`}
+                          </span>
+                        )}
+                      </button>
+
+                      <div className="fa-ed-word-body">
+                        <div className="fa-ed-word-meaning">{w.tr}</div>
+                        {w.note && <p className="fa-ed-word-note">{w.note}</p>}
+                        {w.letters.length > 0 && (
+                          <div className="fa-ed-word-letters" aria-label="Harfler">
+                            {w.letters.map((ch, i) => (
+                              <span key={`${w.id}-${i}`} className="fa-text fa-ed-letter-pill" lang="fa">
+                                {ch}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="fa-ed-audio">
+                        <Tooltip content="Dinle" placement="top">
                           <Button
-                            variant="secondary"
+                            variant="ghost"
                             size="sm"
+                            iconOnly
                             onClick={() => farscaActions.speak(disp.fa)}
                             aria-label="Dinle"
                           >
-                            <SpeakerIcon size={16} />
+                            <SpeakerIcon size={15} />
                           </Button>
+                        </Tooltip>
+                        <Tooltip content="Yavaş dinle (0.75x)" placement="top">
                           <Button
-                            variant="secondary"
+                            variant="ghost"
                             size="sm"
                             onClick={() => farscaActions.speak(disp.fa, 0.72)}
                           >
                             0.75x
                           </Button>
-                        </div>
-                      </div>
-                      <div className="fa-stack-sm">
-                        <div className="fa-translit">{disp.translit}</div>
-                        <div className="fa-meaning">{w.tr}</div>
-                        <p className="fa-note">{w.note}</p>
+                        </Tooltip>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </FarscaPanel>
-
-          {sentences.length > 0 && (
-            <FarscaPanel title={`Örnek Cümleler (${sentences.length})`} noPadding>
-              {sentences.map((s) => {
-                const d = getSentenceDisplay(s, register);
-                return (
-                  <div key={s.id} className="fa-sentence-row">
-                    <div>
-                      <div className="fa-text fa-sz-md" lang="fa">
-                        {d.fa}
-                      </div>
-                      <div className="fa-row">
-                        <span className="fa-translit">{d.translit}</span>
-                        <span className="fa-note">— {s.tr}</span>
-                      </div>
-                    </div>
-                    <div className="fa-row">
-                      <Tooltip content="Normal hızda dinle" placement="top">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          iconOnly
-                          onClick={() => farscaActions.speak(d.fa)}
-                          aria-label="Dinle"
-                        >
-                          <SpeakerIcon size={15} />
-                        </Button>
-                      </Tooltip>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => farscaActions.speak(d.fa, 0.72)}
-                      >
-                        0.75x
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </FarscaPanel>
+            </section>
           )}
 
+          {/* 5. Example Sentences — Clean Aligned Editorial List */}
+          {sentences.length > 0 && (
+            <section className="fa-ed-section" aria-label="Örnek Cümleler">
+              <div className="fa-ed-section-head">
+                <span className="fa-ed-kicker">ÖRNEK CÜMLELER · {sentences.length}</span>
+                <span className="fa-ed-sub">Dinlemek için cümleye tıkla</span>
+              </div>
+
+              <div className="fa-ed-list">
+                {sentences.map((s, i) => {
+                  const d = getSentenceDisplay(s, register);
+                  return (
+                    <div key={s.id} className="fa-ed-sent-row">
+                      <span className="fa-ed-num">{String(i + 1).padStart(2, "0")}</span>
+
+                      <div className="fa-ed-sent-body">
+                        <button
+                          type="button"
+                          className="fa-text fa-ed-sent-fa"
+                          lang="fa"
+                          dir="rtl"
+                          onClick={() => farscaActions.speak(d.fa)}
+                        >
+                          {d.fa}
+                        </button>
+                        <div className="fa-ed-sent-sub">
+                          <span className="fa-ed-sent-translit">{d.translit}</span>
+                          <span className="fa-ed-sent-sep" aria-hidden="true">—</span>
+                          <span className="fa-ed-sent-tr">{s.tr}</span>
+                        </div>
+                      </div>
+
+                      <div className="fa-ed-audio">
+                        <Tooltip content="Dinle" placement="top">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            onClick={() => farscaActions.speak(d.fa)}
+                            aria-label="Dinle"
+                          >
+                            <SpeakerIcon size={15} />
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content="Yavaş dinle (0.75x)" placement="top">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => farscaActions.speak(d.fa, 0.72)}
+                          >
+                            0.75x
+                          </Button>
+                        </Tooltip>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 6. Lesson Navigation Footer */}
           <div className="fa-lesson-footer">
             <Button
               variant="secondary"

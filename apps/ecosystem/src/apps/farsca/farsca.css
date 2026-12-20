@@ -2768,3 +2768,322 @@
     padding: 14px;
   }
 }
+
+/* ===== Farsca Lessons Editorial Redesign (Calm, Zero Nested Boxes, Mobile-First) ===== */
+.fa-ed-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.fa-ed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fa-ed-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.fa-ed-kicker {
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fa-ed-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Grammar Notes — Pure Editorial Prose (No Box-in-Box) */
+.fa-ed-notes {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.fa-ed-note-block {
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fa-ed-note-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.fa-ed-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.fa-ed-note-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.fa-ed-note-body {
+  margin: 0;
+  padding-left: 26px;
+  font-size: 0.9rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  max-width: 74ch;
+}
+
+/* Shared Calm 1px-Bordered List Container (Words & Sentences) */
+.fa-ed-list {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Word Rows */
+.fa-ed-word-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.14s ease;
+}
+
+.fa-ed-word-row:last-child {
+  border-bottom: none;
+}
+
+.fa-ed-word-row:hover {
+  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
+}
+
+.fa-ed-word-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.fa-ed-word-fa {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  transition: color 0.14s ease;
+}
+
+.fa-ed-word-lead:hover .fa-ed-word-fa {
+  color: var(--accent-text);
+}
+
+.fa-ed-word-tr {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.fa-ed-word-alt {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.fa-ed-word-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fa-ed-word-meaning {
+  font-size: 0.92rem;
+  font-weight: 640;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.fa-ed-word-note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
+}
+
+.fa-ed-word-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+  direction: rtl;
+  justify-content: flex-end;
+  align-self: flex-start;
+}
+
+.fa-ed-letter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.fa-ed-audio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  opacity: 0.78;
+  transition: opacity 0.14s ease;
+}
+
+.fa-ed-word-row:hover .fa-ed-audio,
+.fa-ed-sent-row:hover .fa-ed-audio {
+  opacity: 1;
+}
+
+/* Example Sentence Rows */
+.fa-ed-sent-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.14s ease;
+}
+
+.fa-ed-sent-row:last-child {
+  border-bottom: none;
+}
+
+.fa-ed-sent-row:hover {
+  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
+}
+
+.fa-ed-sent-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fa-ed-sent-fa {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 1.28rem;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.fa-ed-sent-fa:hover {
+  color: var(--accent-text);
+}
+
+.fa-ed-sent-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.fa-ed-sent-translit {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.fa-ed-sent-sep {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.fa-ed-sent-tr {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .fa-ed-flow {
+    gap: 22px;
+  }
+
+  .fa-ed-note-body {
+    padding-left: 0;
+  }
+
+  .fa-ed-word-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+    padding: 14px;
+  }
+
+  .fa-ed-word-lead {
+    grid-column: 1;
+  }
+
+  .fa-ed-word-row .fa-ed-audio {
+    grid-column: 2;
+    grid-row: 1;
+    opacity: 1;
+  }
+
+  .fa-ed-word-body {
+    grid-column: 1 / -1;
+  }
+
+  .fa-ed-sent-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .fa-ed-sent-row .fa-ed-num {
+    display: none;
+  }
+
+  .fa-ed-sent-row .fa-ed-audio {
+    opacity: 1;
+  }
+}
