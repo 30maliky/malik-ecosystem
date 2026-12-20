@@ -26,10 +26,10 @@ function todayKey(): string {
 }
 
 export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { progress, register } = useFarscaStore();
+  const { progress, register, curriculumVersion } = useFarscaStore();
   const [wotdOffset, setWotdOffset] = useState(0);
 
-  const allCards = useMemo(() => getAllStudyCards(register), [register]);
+  const allCards = useMemo(() => getAllStudyCards(register), [register, curriculumVersion]);
   const dueCount = useMemo(
     () => allCards.filter((c) => isCardDue(progress, c.cardId)).length,
     [allCards, progress]
@@ -61,7 +61,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
     let hash = 0;
     for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
     return words[(hash + wotdOffset) % words.length] ?? null;
-  }, [wotdOffset]);
+  }, [wotdOffset, curriculumVersion]);
 
   const wotdDisp = wotd ? getWordDisplay(wotd, register) : null;
 

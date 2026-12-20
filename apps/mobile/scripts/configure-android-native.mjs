@@ -267,12 +267,6 @@ public class NativeDownloaderPlugin extends Plugin {
         );
     }
 
-    @Override
-    protected void handleOnDestroy() {
-        if (activeInstance == this) activeInstance = null;
-        super.handleOnDestroy();
-    }
-
     private synchronized void ensureEngineInitialized() throws Exception {
         if (ytDlpInitialized) return;
         YoutubeDL.getInstance().init(getContext().getApplicationContext());

@@ -81,10 +81,16 @@ export function DropdownMenu({
     });
     const gap = 6;
     const estHeight = menuRef.current?.offsetHeight || 220;
-    const width = align === "stretch" ? rect.width : Math.max(minWidth, menuRef.current?.offsetWidth || minWidth);
+    const maxViewportW = Math.max(180, window.innerWidth - 16);
+    const width = Math.min(
+      maxViewportW,
+      align === "stretch"
+        ? rect.width
+        : Math.max(minWidth, menuRef.current?.offsetWidth || minWidth)
+    );
 
-    const spaceBelow = window.innerHeight - rect.bottom - gap;
-    const spaceAbove = rect.top - gap;
+    const spaceBelow = window.innerHeight - rect.bottom - gap - 12;
+    const spaceAbove = rect.top - gap - 12;
     let dir: "down" | "up" = direction;
     if (direction === "down" && spaceBelow < estHeight && spaceAbove > spaceBelow) {
       dir = "up";
@@ -96,11 +102,16 @@ export function DropdownMenu({
     let left = align === "right" ? rect.right - width : rect.left;
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
 
+    const availH = Math.max(140, dir === "up" ? spaceAbove : spaceBelow);
     const style: CSSProperties = {
       position: "fixed",
       left: `${Math.round(left)}px`,
+      right: "auto",
+      maxWidth: `${Math.round(maxViewportW)}px`,
+      maxHeight: `${Math.round(availH)}px`,
+      overflowY: "auto",
       zIndex: 260,
-      ...(align === "stretch" ? { width: `${Math.round(rect.width)}px` } : { minWidth: `${minWidth}px` }),
+      ...(align === "stretch" ? { width: `${Math.round(width)}px` } : { minWidth: `${Math.min(minWidth, maxViewportW)}px` }),
       ...(dir === "up"
         ? { bottom: `${Math.round(window.innerHeight - rect.top + gap)}px`, top: "auto" }
         : { top: `${Math.round(rect.bottom + gap)}px`, bottom: "auto" })
@@ -122,7 +133,7 @@ export function DropdownMenu({
   useEffect(() => {
     if (!open) return;
 
-    function handleOutside(event: MouseEvent) {
+    function handleOutside(event: PointerEvent) {
       const target = event.target as Node;
       if (
         rootRef.current?.contains(target) ||
@@ -138,17 +149,23 @@ export function DropdownMenu({
       if (event.key === "Escape") setOpen(false);
     }
 
+    function handleForceClose() {
+      setOpen(false);
+    }
+
     function handleViewportChange() {
       updatePosition();
     }
 
-    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("malik:close-dropdowns", handleForceClose);
     window.addEventListener("resize", handleViewportChange);
     window.addEventListener("scroll", handleViewportChange, true);
     return () => {
-      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("pointerdown", handleOutside);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("malik:close-dropdowns", handleForceClose);
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("scroll", handleViewportChange, true);
     };

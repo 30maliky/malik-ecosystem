@@ -129,7 +129,8 @@ let bootstrapped = false;
 let cloudSyncCleanup: (() => void) | null = null;
 let cloudSyncUid: string | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-let currentRuntimeIsDesktop = false;
+let currentRuntimeIsDesktop =
+  typeof window !== "undefined" && Boolean(window.malikDesktop);
 
 const claimedRemoteJobs = new Set<string>();
 const lastFirestoreSyncAt = new Map<string, number>();

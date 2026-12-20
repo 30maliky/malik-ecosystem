@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import {
   Card,
-  Badge,
   Button,
   SegmentedControl,
   Tooltip
@@ -21,7 +19,6 @@ import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
 export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { progress, register, selectedLessonId } = useFarscaStore();
   const [wordLayout, setWordLayout] = useState<"table" | "cards">("table");
-  const [mobileMapOpen, setMobileMapOpen] = useState(false);
 
   const lessons = curriculum.lessons;
   const lesson = lessons.find((l) => l.id === selectedLessonId) ?? lessons[lessons.length - 1];
@@ -37,10 +34,11 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const selectLesson = (id: string) => {
     farscaActions.setSelectedLesson(id);
-    setMobileMapOpen(false);
-    const main = document.querySelector(".main-scroll-area");
-    if (main) main.scrollTop = 0;
-    else window.scrollTo({ top: 0, behavior: "smooth" });
+    if (document.documentElement.dataset.runtime === "mobile") {
+      document.getElementById("root")?.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const outlineItems = useMemo(
@@ -69,31 +67,6 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      {/* Mobile Collapsible Lesson Map */}
-      <div className="fa-mobile-map">
-        <button
-          type="button"
-          className="fa-mobile-map-toggle"
-          onClick={() => setMobileMapOpen((v) => !v)}
-          aria-expanded={mobileMapOpen}
-        >
-          <span>
-            Ders Haritası (Ders {lesson.number} / {lessons.length})
-          </span>
-          <ChevronDown size={16} className={`fa-chevron${mobileMapOpen ? " is-open" : ""}`} />
-        </button>
-        {mobileMapOpen && (
-          <div className="fa-mobile-map-body">
-            <Card variant="outline"
-              title="Farsça Dersleri"
-              badge={`${lessons.length} ders`}
-              items={outlineItems}
-              compact
-            />
-          </div>
-        )}
-      </div>
-
       <Card
         variant="outline"
         title="Farsça Dersleri"

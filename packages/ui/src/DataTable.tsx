@@ -218,13 +218,13 @@ export function DataTable<T extends Record<string, unknown>>({
 
   useEffect(() => {
     if (!colMenuOpen) return;
-    function handleOutside(e: MouseEvent) {
+    function handleOutside(e: PointerEvent) {
       if (colMenuRef.current && !colMenuRef.current.contains(e.target as Node)) {
         setColMenuOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
   }, [colMenuOpen]);
 
   const visibleColumns = useMemo(

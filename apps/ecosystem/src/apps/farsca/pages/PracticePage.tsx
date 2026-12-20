@@ -1183,7 +1183,20 @@ export function PracticePage() {
     }
 
     const q = quiz.questions[quiz.index];
-    if (!q) return null;
+    if (!q) {
+      return (
+        <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
+          <FarscaPanel title="Bu mod için uygun soru bulunamadı">
+            <p className="fa-note" style={{ margin: "0 0 12px" }}>
+              Seçili derste bu alıştırma türüne uygun kart yok. Başka bir ders veya mod seçebilirsin.
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => setMode("lobby")}>
+              Alıştırmalara Dön
+            </Button>
+          </FarscaPanel>
+        </div>
+      );
+    }
 
     if (q.kind === "builder") {
       const pickedUids = new Set(q.picked.map((p) => p.uid));
@@ -1645,7 +1658,7 @@ export function PracticePage() {
                         {d.total} kart · {d.due > 0 ? `${d.due} bekliyor` : "Tamamlandı"}
                       </span>
                     </div>
-                    <Progress value={d.pct} size="sm" />
+                    <Progress value={d.pct} size="sm" showValue={false} />
                     <span className="fa-dash-lesson-pct">%{d.pct}</span>
                   </button>
                 ))}

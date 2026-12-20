@@ -343,7 +343,7 @@ export function Select({
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
       const spaceBelow = window.innerHeight - rect.bottom;
-      const shouldOpenUp = spaceBelow < 260 && rect.top > spaceBelow;
+      const shouldOpenUp = spaceBelow < 260 && rect.top > (window.innerHeight - rect.bottom);
       setOpenUp(shouldOpenUp);
       const minW = Math.max(rect.width, 160);
       const maxLeft = Math.max(8, window.innerWidth - minW - 8);
@@ -646,7 +646,7 @@ export function MultiSelect({
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
       const spaceBelow = window.innerHeight - rect.bottom;
-      const shouldOpenUp = spaceBelow < 260 && rect.top > spaceBelow;
+      const shouldOpenUp = spaceBelow < 260 && rect.top > (window.innerHeight - rect.bottom);
       setOpenUp(shouldOpenUp);
       const minW = Math.max(rect.width, 160);
       const maxLeft = Math.max(8, window.innerWidth - minW - 8);
@@ -1480,7 +1480,7 @@ export function DateInput({
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
       const popWidth = 288;
-      const up = window.innerHeight - rect.bottom < 340 && rect.top > 340;
+      const up = window.innerHeight - rect.bottom < 340 && rect.top > (window.innerHeight - rect.bottom);
       setOpenUp(up);
       const left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8));
       setPopStyle({
@@ -1832,7 +1832,7 @@ export function TimeInput({
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
       const popWidth = 220;
-      const up = window.innerHeight - rect.bottom < 290 && rect.top > 290;
+      const up = window.innerHeight - rect.bottom < 290 && rect.top > (window.innerHeight - rect.bottom);
       setOpenUp(up);
       const left = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8));
       setPopStyle({

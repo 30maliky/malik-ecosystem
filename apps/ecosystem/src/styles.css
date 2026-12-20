@@ -2043,6 +2043,15 @@ body {
   --ui-sticky-top: 110px;
 }
 
+[data-runtime="mobile"] {
+  --scrollbar-inset-top: calc(var(--mobile-safe-top) + 8px);
+  --scrollbar-inset-bottom: calc(var(--mobile-safe-bottom) + 8px);
+}
+
+[data-runtime="mobile"] .ui-overlay-scrollbar {
+  z-index: 95;
+}
+
 [data-runtime="desktop"] .ui-toast-stack[class*="top"] {
   top: 44px;
 }
@@ -2208,9 +2217,9 @@ body {
       opacity 0.2s ease;
   }
 
-  /* On Electron desktop (e.g. high zoom), start drawer below the 34px custom titlebar */
+  /* On Electron desktop (e.g. high zoom), start drawer right below the 32px custom titlebar */
   [data-runtime="desktop"] .shell-sidebar {
-    top: 34px;
+    top: 32px;
   }
 
   .app-shell.sidebar-collapsed .shell-sidebar {

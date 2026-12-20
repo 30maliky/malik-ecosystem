@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Scroll } from "./Scroll.js";
 import { SearchIcon } from "./icons.js";
 import { useBodyScrollLock } from "./useBodyScrollLock.js";
@@ -137,7 +138,7 @@ export function CommandPalette({
 
   let flatCursor = 0;
 
-  return (
+  const paletteNode = (
     <div
       className="ui-cmd-backdrop"
       role="dialog"
@@ -230,4 +231,6 @@ export function CommandPalette({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(paletteNode, document.body) : paletteNode;
 }

@@ -96,7 +96,23 @@ function CardOutlineInner({
 
   useEffect(() => {
     if (!activeId) return;
-    activeBtnRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const itemEl = activeBtnRef.current;
+    if (!itemEl) return;
+    const viewport = itemEl.closest<HTMLElement>(".ui-scroll-viewport");
+    if (!viewport) return;
+    const itemRect = itemEl.getBoundingClientRect();
+    const vpRect = viewport.getBoundingClientRect();
+    if (itemRect.top < vpRect.top + 8) {
+      viewport.scrollTo({
+        top: Math.max(0, viewport.scrollTop + (itemRect.top - vpRect.top) - 16),
+        behavior: "smooth"
+      });
+    } else if (itemRect.bottom > vpRect.bottom - 8) {
+      viewport.scrollTo({
+        top: viewport.scrollTop + (itemRect.bottom - vpRect.bottom) + 16,
+        behavior: "smooth"
+      });
+    }
   }, [activeId]);
 
   return (

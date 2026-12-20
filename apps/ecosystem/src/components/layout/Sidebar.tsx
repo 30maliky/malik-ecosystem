@@ -197,6 +197,7 @@ export function Sidebar({
                 className="icon-btn sidebar-mobile-close"
                 onClick={(e) => {
                   e.stopPropagation();
+                  window.dispatchEvent(new CustomEvent("malik:close-dropdowns"));
                   onCloseMobile();
                 }}
                 aria-label="Menüyü kapat"

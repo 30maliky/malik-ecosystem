@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode
 } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "./Button.js";
 import { Scroll } from "./Scroll.js";
 import { CloseIcon } from "./icons.js";
@@ -230,7 +231,7 @@ export function Modal({
     .filter(Boolean)
     .join(" ");
 
-  return (
+  const modalNode = (
     <div
       className={backdropClass}
       onClick={handleBlockedDismiss}
@@ -278,6 +279,8 @@ export function Modal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 }
 
 export interface ConfirmOptions {

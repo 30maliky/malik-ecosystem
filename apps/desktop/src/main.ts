@@ -557,8 +557,7 @@ function setupZoom(window: BrowserWindow) {
 
   window.webContents.on("did-finish-load", () => {
     void window.webContents.setVisualZoomLevelLimits(1, 1);
-    const saved = getPreference<number>("zoom-level");
-    applyZoom(typeof saved === "number" ? saved : currentZoom, false);
+    applyZoom(currentZoom, false);
   });
 
   window.webContents.on("zoom-changed", (_event, direction) => {

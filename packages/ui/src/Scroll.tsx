@@ -64,8 +64,23 @@ function WindowScroll() {
     hideTimerRef.current = setTimeout(() => setVisible(false), 900);
   }, []);
 
+  const [runtimeKind, setRuntimeKind] = useState<string>(() =>
+    typeof document !== "undefined" ? (document.documentElement.dataset.runtime ?? "") : ""
+  );
+
   useEffect(() => {
-    const mobileRoot = getMobileRootScroller();
+    const syncRuntime = () => {
+      const next = document.documentElement.dataset.runtime ?? "";
+      setRuntimeKind((prev) => (prev === next ? prev : next));
+    };
+    syncRuntime();
+    const mo = new MutationObserver(syncRuntime);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-runtime"] });
+    return () => mo.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const mobileRoot = runtimeKind === "mobile" ? document.getElementById("root") : null;
     updateMetrics();
     function handleScroll() {
       updateMetrics();
@@ -76,16 +91,30 @@ function WindowScroll() {
     window.addEventListener("resize", updateMetrics);
     const observer = new ResizeObserver(() => updateMetrics());
     observer.observe(mobileRoot ?? document.body);
-    if (mobileRoot?.firstElementChild) {
-      observer.observe(mobileRoot.firstElementChild);
+    if (mobileRoot) {
+      for (const child of Array.from(mobileRoot.children)) {
+        observer.observe(child);
+      }
+    }
+    const childMo = mobileRoot
+      ? new MutationObserver(() => {
+          for (const child of Array.from(mobileRoot.children)) {
+            observer.observe(child);
+          }
+          updateMetrics();
+        })
+      : null;
+    if (mobileRoot && childMo) {
+      childMo.observe(mobileRoot, { childList: true });
     }
     return () => {
       scrollTarget.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", updateMetrics);
       observer.disconnect();
+      childMo?.disconnect();
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
-  }, [updateMetrics, revealTemporarily]);
+  }, [runtimeKind, updateMetrics, revealTemporarily]);
 
   useEffect(() => {
     if (!dragging) return;
@@ -206,13 +235,28 @@ function BoxScroll({
     const raf = requestAnimationFrame(updateMetrics);
     const observer = new ResizeObserver(() => updateMetrics());
     observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    for (const child of Array.from(el.children)) {
+      observer.observe(child);
+    }
+    const childMo = new MutationObserver(() => {
+      for (const child of Array.from(el.children)) {
+        observer.observe(child);
+      }
+      updateMetrics();
+    });
+    childMo.observe(el, { childList: true });
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      childMo.disconnect();
+    };
+  }, [updateMetrics]);
+
+  useEffect(() => {
+    return () => {
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
-  }, [updateMetrics, children]);
+  }, []);
 
   useEffect(() => {
     if (!dragging) return;

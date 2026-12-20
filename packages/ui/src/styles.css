@@ -5254,3 +5254,78 @@ svg.lucide {
     max-height: 272px;
   }
 }
+
+/* ===== Audit Fixes: Standalone Spinner, Contrast, Scroll Pointer-Events, Mobile Safety ===== */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Prevent invisible overlay scrollbars from intercepting right-edge taps/clicks */
+.ui-scroll-track,
+.ui-overlay-scrollbar {
+  pointer-events: none;
+}
+
+.ui-scroll-track.is-visible,
+.ui-scroll-track.is-dragging,
+.ui-overlay-scrollbar.is-visible,
+.ui-overlay-scrollbar.is-dragging {
+  pointer-events: auto;
+}
+
+/* WCAG contrast fix: dark ink on #FF9000 accent checkboxes & readable upcoming outline items */
+.ui-check-box.is-checked {
+  color: #141413;
+}
+
+.ui-outline-row.is-upcoming {
+  opacity: 0.64;
+}
+
+/* Mobile responsiveness for Card summary, Modal keyboard scroll, CommandPalette safe-area, DataTable */
+@media (max-width: 640px) {
+  .ui-card-summary {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .ui-card-summary-capsule {
+    width: 100%;
+    max-width: 100%;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .ui-card-summary-cell {
+    padding: 7px 10px;
+  }
+
+  .ui-modal-scroll {
+    max-height: none;
+  }
+
+  .ui-cmd-backdrop {
+    padding: calc(var(--mobile-safe-top, env(safe-area-inset-top, 0px)) + 16px) 12px
+      calc(var(--mobile-safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px) 12px;
+  }
+
+  .ui-table-toolbar {
+    padding: 0;
+  }
+
+  .ui-table-toolbar-right {
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+
+  .ui-table-page-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .ui-table-expand-btn {
+    width: 32px;
+    height: 32px;
+  }
+}

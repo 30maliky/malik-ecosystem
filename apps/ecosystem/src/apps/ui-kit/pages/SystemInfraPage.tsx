@@ -70,9 +70,7 @@ export function SystemInfraPage() {
                 variant="primary"
                 size="sm"
                 onClick={() => {
-                  window.dispatchEvent(
-                    new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })
-                  );
+                  window.dispatchEvent(new CustomEvent("malik:open-command-palette"));
                 }}
               >
                 Komut Paletini Aç
