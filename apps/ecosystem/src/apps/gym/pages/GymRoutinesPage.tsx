@@ -23,6 +23,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  NumberInput,
   Scroll,
   Tabs,
   Tooltip,
@@ -721,20 +722,18 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                       </div>
 
                       <div className="gym-draft-inputs">
-                        <label className="gym-mini-field">
+                        <div className="gym-mini-field">
                           <span>Set</span>
-                          <Input
-                            type="number"
+                          <NumberInput
                             min={1}
                             max={20}
-                            value={String(item.sets)}
-                            onChange={(e) =>
-                              updateDraftExercise(idx, {
-                                sets: Math.max(1, Number(e.target.value) || 1)
-                              })
+                            step={1}
+                            value={item.sets}
+                            onChange={(val) =>
+                              updateDraftExercise(idx, { sets: Math.max(1, Math.round(val)) })
                             }
                           />
-                        </label>
+                        </div>
                         <label className="gym-mini-field">
                           <span>Tekrar</span>
                           <Input
@@ -743,21 +742,19 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                             placeholder="8-12"
                           />
                         </label>
-                        <label className="gym-mini-field">
-                          <span>Dinlenme (sn)</span>
-                          <Input
-                            type="number"
+                        <div className="gym-mini-field">
+                          <span>Dinlenme</span>
+                          <NumberInput
                             min={15}
                             max={600}
                             step={15}
-                            value={String(item.restSec)}
-                            onChange={(e) =>
-                              updateDraftExercise(idx, {
-                                restSec: Math.max(15, Number(e.target.value) || 60)
-                              })
+                            suffix="sn"
+                            value={item.restSec}
+                            onChange={(val) =>
+                              updateDraftExercise(idx, { restSec: Math.max(15, Math.round(val)) })
                             }
                           />
-                        </label>
+                        </div>
                       </div>
                     </div>
                   );

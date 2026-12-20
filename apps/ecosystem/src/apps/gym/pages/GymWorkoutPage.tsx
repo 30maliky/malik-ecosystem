@@ -22,6 +22,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  NumberInput,
   Scroll,
   Select,
   Textarea,
@@ -751,39 +752,25 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </Tooltip>
 
                         <div className="gym-set-ui-input">
-                          <Input
-                            size="sm"
-                            type="number"
-                            inputMode="decimal"
+                          <NumberInput
+                            value={set.weight}
                             min={0}
+                            max={999}
                             step={2.5}
-                            value={set.weight === 0 ? "" : String(set.weight)}
-                            placeholder="0"
-                            aria-label={`Set ${setIdx + 1} ağırlık`}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              const parsed = raw === "" ? 0 : Math.max(0, Number(raw) || 0);
-                              handleUpdateSet(wex.id, set.id, { weight: parsed });
-                            }}
+                            suffix={unit}
+                            onChange={(val) => handleUpdateSet(wex.id, set.id, { weight: val })}
                           />
                         </div>
 
                         <div className="gym-set-ui-input">
-                          <Input
-                            size="sm"
-                            type="number"
-                            inputMode="numeric"
+                          <NumberInput
+                            value={set.reps}
                             min={0}
+                            max={200}
                             step={1}
-                            value={set.reps === 0 ? "" : String(set.reps)}
-                            placeholder="0"
-                            aria-label={`Set ${setIdx + 1} tekrar`}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              const parsed =
-                                raw === "" ? 0 : Math.max(0, Math.round(Number(raw) || 0));
-                              handleUpdateSet(wex.id, set.id, { reps: parsed });
-                            }}
+                            onChange={(val) =>
+                              handleUpdateSet(wex.id, set.id, { reps: Math.round(val) })
+                            }
                           />
                         </div>
 
