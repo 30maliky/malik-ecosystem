@@ -253,9 +253,9 @@ export function DropModal({ open, onClose }: ToolModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Yerel Aktarım (MalikDrop)"
+      title="Yerel Aktarım"
       icon={<Wifi size={16} />}
-      maxWidth={560}
+      maxWidth={540}
     >
       {isDesktop ? (
         <div className="drop-stack">
@@ -435,7 +435,7 @@ export function DropModal({ open, onClose }: ToolModalProps) {
           )}
         </div>
       ) : (
-        /* 100% In-App Mobile / Web LAN Transfer UI (Zero External Browser Redirect) */
+        /* Ultra-Clean Mobile / Web LAN Transfer UI */
         <div className="drop-stack">
           <input
             ref={mobileFileInputRef}
@@ -448,19 +448,21 @@ export function DropModal({ open, onClose }: ToolModalProps) {
             }}
           />
 
-          <div className="drop-status-bar">
+          <div className="drop-mob-top">
             <div className="drop-status-left">
               <span className={`drop-dot ${mobileConnected ? "is-on" : ""}`} />
               <div>
                 <div className="drop-status-title">
                   {mobileConnected
-                    ? `PC Bağlı · ${manualIp || savedEndpoint?.ip}`
-                    : "PC Bağlantısı Bekleniyor"}
+                    ? `Bağlı · ${manualIp || savedEndpoint?.ip}`
+                    : savedEndpoint
+                      ? `PC · ${savedEndpoint.ip}`
+                      : "PC Bulunamadı"}
                 </div>
                 <div className="drop-status-sub">
                   {mobileConnected
-                    ? "Uygulama içi tam hız Wi-Fi (internetsiz)"
-                    : mobileError ?? "PC'de Yerel Aktarım'ı aç, otomatik bağlanacak."}
+                    ? "Aynı Wi-Fi · İnternetsiz tam hız"
+                    : "Aynı Wi-Fi üzerinden doğrudan aktarım"}
                 </div>
               </div>
             </div>
@@ -469,16 +471,16 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 variant="ghost"
                 size="sm"
                 onClick={() => void refreshMobileLan()}
-                aria-label="Yenile"
+                aria-label="Yeniden bağlan"
               >
                 <RefreshCw size={13} />
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={() => setManualOpen((v) => !v)}
               >
-                {manualOpen ? "Kapat" : "IP / PIN"}
+                {manualOpen ? "Gizle" : "Ayarla"}
               </Button>
             </div>
           </div>
@@ -489,12 +491,12 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 <Input
                   value={manualIp}
                   onChange={(e) => setManualIp(e.target.value)}
-                  placeholder="PC IP (örn. 192.168.1.42)"
+                  placeholder="PC IP (192.168.1.x)"
                 />
                 <Input
                   value={manualPin}
                   onChange={(e) => setManualPin(e.target.value)}
-                  placeholder="6 hane PIN"
+                  placeholder="PIN"
                   maxLength={6}
                 />
               </div>
@@ -503,12 +505,12 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 size="sm"
                 onClick={() => void handleMobileSaveEndpoint()}
               >
-                Kaydet & Bağlan
+                Bağlan
               </Button>
             </div>
           )}
 
-          {mobileConnected && (
+          {mobileConnected ? (
             <>
               <button
                 type="button"
@@ -516,8 +518,8 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 onClick={() => mobileFileInputRef.current?.click()}
               >
                 <Upload size={18} />
-                <strong>PC'ye Fotoğraf, Video veya Dosya Gönder</strong>
-                <span>Sınırsız boyut · Doğrudan Wi-Fi üzerinden akar</span>
+                <strong>Dosya, Fotoğraf veya Video Gönder</strong>
+                <span>Sınırsız boyut · İnternetsiz tam Wi-Fi hızı</span>
               </button>
 
               {uploadProgress && (
@@ -554,15 +556,13 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 </Button>
               </div>
 
-              <div className="drop-feed">
-                <div className="drop-feed-head">
-                  <span>AKTARIM AKIŞI ({mobileItems.length})</span>
-                </div>
-                <div className="drop-feed-list">
-                  {mobileItems.length === 0 ? (
-                    <div className="drop-empty">Henüz paylaşılan dosya veya metin yok.</div>
-                  ) : (
-                    mobileItems.map((item) => (
+              {mobileItems.length > 0 && (
+                <div className="drop-feed">
+                  <div className="drop-feed-head">
+                    <span>AKTARIM AKIŞI ({mobileItems.length})</span>
+                  </div>
+                  <div className="drop-feed-list">
+                    {mobileItems.map((item) => (
                       <div key={item.id} className="drop-item">
                         <div className="drop-item-left">
                           <div className="drop-item-ico">
@@ -607,11 +607,43 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                           )}
                         </div>
                       </div>
-                    ))
-                  )}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </>
+          ) : (
+            <div className="drop-mob-wait">
+              <p className="drop-mob-wait-txt">
+                {mobileError ??
+                  "PC'de Yerel Aktarım'ı başlattığında aynı Wi-Fi üzerinden otomatik bağlanır."}
+              </p>
+              <div className="drop-mob-wait-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<RefreshCw size={13} />}
+                  onClick={() => void refreshMobileLan()}
+                >
+                  Tekrar Dene
+                </Button>
+                {activeBaseUrl && activePin && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      window.open(
+                        `${activeBaseUrl}/?pin=${encodeURIComponent(activePin)}`,
+                        "_blank",
+                        "noopener,noreferrer"
+                      )
+                    }
+                  >
+                    Tarayıcıda Aç
+                  </Button>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}

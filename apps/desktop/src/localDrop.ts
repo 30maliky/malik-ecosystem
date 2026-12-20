@@ -227,7 +227,7 @@ function buildMobileWebAppHtml(): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
 <meta name="theme-color" content="#141413" />
-<title>MalikDrop · Yerel Aktarım</title>
+<title>Yerel Aktarım</title>
 <style>
   :root{--bg:#141413;--surface:#1c1c1a;--elev:#232320;--border:rgba(255,255,255,.09);--text:#f4f4f1;--muted:#9a9992;--accent:#ff9000;--ok:#34d399;--err:#f87171}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -274,7 +274,7 @@ function buildMobileWebAppHtml(): string {
     <div class="brand">
       <span id="dot" class="dot"></span>
       <div>
-        <h1>MalikDrop</h1>
+        <h1>Yerel Aktarım</h1>
         <div class="sub" id="statusTxt">Yerel Wi-Fi · İnternetsiz Tam Hız</div>
       </div>
     </div>
