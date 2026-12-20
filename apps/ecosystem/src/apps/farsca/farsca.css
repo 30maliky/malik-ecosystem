@@ -455,14 +455,10 @@
 
 /* ===== Control Toolbar ===== */
 .fa-toolbar {
-  padding: 12px 20px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--shell-gap, 12px);
   flex-wrap: wrap;
 }
 

@@ -4,7 +4,7 @@ import {
   Badge,
   Button,
   Scroll,
-  SegmentedControl,
+  Select,
   Tooltip,
   useToast
 } from "@malik/ui";
@@ -98,53 +98,57 @@ export function ReaderPage() {
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
         badges={<Badge variant="neutral">{dlg.level}</Badge>}
         actions={
-          <Button
-            variant={isPlayingAll ? "danger" : "primary"}
-            size="md"
-            leftIcon={isPlayingAll ? <StopIcon size={13} /> : <PlayIcon size={13} />}
-            onClick={togglePlayAll}
-          >
-            {isPlayingAll ? "Durdur" : "Tümünü Dinle"}
-          </Button>
+          <div className="fa-toolbar-group">
+            {dialogues.length > 1 && (
+              <div style={{ width: "min(260px, 100%)", minWidth: 190 }}>
+                <Select
+                  value={dlg.id}
+                  onChange={pickDialogue}
+                  options={dialogues.map((d, idx) => ({
+                    value: d.id,
+                    label: `${idx + 1}. ${d.title}`,
+                    description: `${d.level} · ${d.lines.length} satır`
+                  }))}
+                />
+              </div>
+            )}
+            <Button
+              variant={isPlayingAll ? "danger" : "primary"}
+              size="md"
+              leftIcon={isPlayingAll ? <StopIcon size={13} /> : <PlayIcon size={13} />}
+              onClick={togglePlayAll}
+            >
+              {isPlayingAll ? "Durdur" : "Tümünü Dinle"}
+            </Button>
+          </div>
         }
       />
-
-      <div className="fa-toolbar">
-        <SegmentedControl
-          value={dlg.id}
-          onChange={pickDialogue}
-          options={dialogues.map((d, idx) => ({
-            value: d.id,
-            label: `${idx + 1}. ${d.title}`
-          }))}
-        />
-
-        <div className="fa-actions">
-          <button
-            type="button"
-            className={`fa-toggle-chip${showTranslit ? " is-active" : ""}`}
-            onClick={() => setShowTranslit((v) => !v)}
-          >
-            <span className="fa-toggle-dot" />
-            <span>Okunuş</span>
-          </button>
-          <button
-            type="button"
-            className={`fa-toggle-chip${showTr ? " is-active" : ""}`}
-            onClick={() => setShowTr((v) => !v)}
-          >
-            <span className="fa-toggle-dot" />
-            <span>Çeviri</span>
-          </button>
-        </div>
-      </div>
 
       <div className="fa-grid-12">
         <FarscaPanel
           className="fa-col-8"
           title="Diyalog Akışı"
           description={register === "spoken" ? "Konuşma dili görünümü" : "Kitap dili görünümü"}
-          action={<Badge variant="neutral">{dlg.lines.length} satır</Badge>}
+          action={
+            <div className="fa-actions">
+              <button
+                type="button"
+                className={`fa-toggle-chip${showTranslit ? " is-active" : ""}`}
+                onClick={() => setShowTranslit((v) => !v)}
+              >
+                <span className="fa-toggle-dot" />
+                <span>Okunuş</span>
+              </button>
+              <button
+                type="button"
+                className={`fa-toggle-chip${showTr ? " is-active" : ""}`}
+                onClick={() => setShowTr((v) => !v)}
+              >
+                <span className="fa-toggle-dot" />
+                <span>Çeviri</span>
+              </button>
+            </div>
+          }
           noPadding
         >
           <div className="fa-script-list">

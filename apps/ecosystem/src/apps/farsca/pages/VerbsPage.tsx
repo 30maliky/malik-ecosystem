@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   SegmentedControl,
+  Select,
   Tooltip
 } from "@malik/ui";
 import { FarscaPanel } from "../FarscaPanel";
@@ -104,32 +105,36 @@ export function VerbsPage() {
         description={verb.meaning}
         badges={<Badge variant="neutral">{verbs.length} fiil</Badge>}
         actions={
-          <SegmentedControl
-            value={selectedTense}
-            onChange={(v) => setSelectedTense(v as "present" | "past")}
-            options={[
-              { value: "present", label: "Şimdiki / Geniş" },
-              { value: "past", label: "Geçmiş Zaman" }
-            ]}
-          />
+          <div className="fa-toolbar-group">
+            {verbs.length > 1 && (
+              <div style={{ width: "min(250px, 100%)", minWidth: 190 }}>
+                <Select
+                  value={verb.id}
+                  searchable
+                  searchPlaceholder="Fiil ara..."
+                  onChange={(id) => {
+                    setSelectedVerbId(id);
+                    setSelectedRowIdx(0);
+                  }}
+                  options={verbs.map((v) => ({
+                    value: v.id,
+                    label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`,
+                    description: v.meaning
+                  }))}
+                />
+              </div>
+            )}
+            <SegmentedControl
+              value={selectedTense}
+              onChange={(v) => setSelectedTense(v as "present" | "past")}
+              options={[
+                { value: "present", label: "Şimdiki / Geniş" },
+                { value: "past", label: "Geçmiş Zaman" }
+              ]}
+            />
+          </div>
         }
       />
-
-      {verbs.length > 1 && (
-        <div className="fa-toolbar">
-          <SegmentedControl
-            value={verb.id}
-            onChange={(id) => {
-              setSelectedVerbId(id);
-              setSelectedRowIdx(0);
-            }}
-            options={verbs.map((v) => ({
-              value: v.id,
-              label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`
-            }))}
-          />
-        </div>
-      )}
 
       <div className="fa-grid-12">
         <FarscaPanel
