@@ -2923,6 +2923,289 @@
   font-weight: 500;
 }
 
+/* ===== Unified 7-Column Weekly Planner Board (Zero Box-in-Box) ===== */
+.gym-planner-board {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gym-planner-head {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gym-planner-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gym-planner-metrics {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gym-planner-metrics strong {
+  color: var(--text);
+  font-weight: 660;
+}
+
+.gym-planner-dots {
+  display: grid;
+  grid-template-columns: repeat(7, 26px);
+  gap: 4px;
+}
+
+.gym-planner-seg {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.gym-planner-seg.is-active {
+  background: var(--accent);
+}
+
+.gym-planner-seg.is-today {
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+}
+
+.gym-planner-preset-select {
+  width: 230px;
+  min-width: 0;
+}
+
+.gym-planner-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.gym-planner-cols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(156px, 1fr));
+  min-width: 1092px;
+  align-items: stretch;
+}
+
+.gym-planner-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 11px 12px;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+  position: relative;
+}
+
+.gym-planner-col:last-child {
+  border-right: none;
+}
+
+.gym-planner-col.is-today {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.gym-planner-col.is-today::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.gym-planner-col-top {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gym-planner-day-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gym-planner-day-name {
+  font-size: 0.82rem;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.gym-planner-today-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.gym-planner-day-sub {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.gym-planner-col-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.gym-planner-col-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+
+.gym-planner-ex-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.gym-planner-ex-item:last-child {
+  border-bottom: none;
+}
+
+.gym-planner-ex-name {
+  font-size: 0.75rem;
+  font-weight: 540;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+.gym-planner-ex-item:hover .gym-planner-ex-name {
+  color: var(--text);
+}
+
+.gym-planner-ex-spec {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.67rem;
+  font-weight: 650;
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.gym-planner-col-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+}
+
+.gym-planner-col-foot .ui-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.gym-planner-rest-slot {
+  flex: 1;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-muted);
+  opacity: 0.65;
+  font-size: 0.72rem;
+}
+
+.gym-planner-coverage {
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gym-planner-cov-lbl {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gym-planner-cov-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gym-planner-cov-pill {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.gym-planner-cov-pill strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--accent-text);
+  margin-left: 3px;
+}
+
+@media (max-width: 720px) {
+  .gym-planner-preset-select {
+    width: 100%;
+  }
+
+  .gym-planner-cols {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .gym-planner-col {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gym-planner-col:last-child {
+    border-bottom: none;
+  }
+
+  .gym-planner-rest-slot {
+    min-height: 44px;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+}
+
 .gym-done-today-body {
   display: flex;
   flex-direction: column;

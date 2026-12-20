@@ -3,6 +3,7 @@ import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore"
 import { getCloudFirestoreContext } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
 import { getCachedCatalogue, loadGymCatalogue } from "./catalogue";
+import { cloneTemplateToRoutine, STARTER_ROUTINES } from "./starterRoutines";
 import type {
   GymActiveSession,
   GymBodyEntry,
@@ -59,9 +60,17 @@ export function defaultWeeklyPlan(): GymWeeklyPlan {
   };
 }
 
+function createSeededStarterRoutines(): GymRoutine[] {
+  return STARTER_ROUTINES.map((tpl) => ({
+    ...cloneTemplateToRoutine(tpl),
+    id: tpl.id
+  }));
+}
+
 export function defaultGymData(): GymPersistedData {
   return {
-    routines: [],
+    routines: createSeededStarterRoutines(),
+    templatesSeeded: true,
     weeklyPlan: defaultWeeklyPlan(),
     workouts: [],
     customExercises: [],
@@ -80,8 +89,12 @@ function normalizeGymData(raw: unknown): GymPersistedData {
     obj.weeklyPlan && typeof obj.weeklyPlan === "object"
       ? (obj.weeklyPlan as Partial<GymWeeklyPlan>)
       : {};
+  const existingRoutines = Array.isArray(obj.routines) ? obj.routines : [];
+  // One-time seamless migration: if user has never had all 9 starter templates seeded and has 0 routines, seed them
+  const shouldSeed = !obj.templatesSeeded && existingRoutines.length === 0;
   return {
-    routines: Array.isArray(obj.routines) ? obj.routines : [],
+    routines: shouldSeed ? createSeededStarterRoutines() : existingRoutines,
+    templatesSeeded: true,
     weeklyPlan: {
       ...defaultWeeklyPlan(),
       ...rawPlan
@@ -226,11 +239,24 @@ export const gymActions = {
     await persistData({
       ...cur,
       routines: nextRoutines ?? cur.routines,
+      templatesSeeded: true,
       weeklyPlan: plan,
       settings: {
         ...cur.settings,
         ...(activeDays > 0 ? { weeklyGoal: activeDays } : {})
       }
+    });
+  },
+
+  async restoreStarterTemplates() {
+    const cur = storeState.data;
+    const existingNames = new Set(cur.routines.map((r) => r.name));
+    const missing = createSeededStarterRoutines().filter((r) => !existingNames.has(r.name));
+    if (missing.length === 0) return;
+    await persistData({
+      ...cur,
+      routines: [...cur.routines, ...missing],
+      templatesSeeded: true
     });
   },
 

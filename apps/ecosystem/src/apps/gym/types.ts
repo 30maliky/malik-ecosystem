@@ -143,6 +143,8 @@ export interface GymSettings {
 
 export interface GymPersistedData {
   routines: GymRoutine[];
+  /** Prevents re-seeding starter templates after user intentionally edits/deletes them */
+  templatesSeeded?: boolean;
   weeklyPlan: GymWeeklyPlan;
   workouts: GymWorkoutLog[];
   customExercises: GymExerciseRaw[];
