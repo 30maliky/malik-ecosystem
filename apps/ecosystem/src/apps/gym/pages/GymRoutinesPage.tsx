@@ -298,6 +298,7 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
   }
 
   const previewVideoUrl = previewEx ? getExerciseVideoUrl(previewEx.id, mediaBaseUrl) : null;
+  const previewStillUrl = previewEx ? getExerciseStillUrl(previewEx.id, mediaBaseUrl) : null;
 
   return (
     <div className="gym-page">
@@ -721,10 +722,13 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                 <video
                   key={previewEx.id}
                   src={previewVideoUrl}
+                  poster={previewStillUrl ?? undefined}
+                  preload="auto"
                   autoPlay
                   loop
                   muted
                   playsInline
+                  disablePictureInPicture
                   className="gym-modal-video"
                   onError={() => setVideoFailed(true)}
                 />

@@ -3747,3 +3747,13 @@
     font-size: 1.08rem;
   }
 }
+
+/* Hide Android WebView / WebKit native play-button overlay while looping clips buffer */
+video.gym-focus-video::-webkit-media-controls-start-playback-button,
+video.gym-modal-video::-webkit-media-controls-start-playback-button,
+video.gym-focus-video::-webkit-media-controls-overlay-play-button,
+video.gym-modal-video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+  opacity: 0;
+}

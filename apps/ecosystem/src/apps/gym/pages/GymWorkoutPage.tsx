@@ -13,6 +13,7 @@ import {
   Flame,
   Link2,
   Minus,
+  MoreHorizontal,
   Pause,
   Play,
   Plus,
@@ -27,6 +28,7 @@ import {
 import {
   Badge,
   Button,
+  DropdownMenu,
   EmptyState,
   Input,
   Modal,
@@ -584,6 +586,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   }
 
   const previewVideoUrl = previewEx ? getExerciseVideoUrl(previewEx.id, mediaBaseUrl) : null;
+  const previewStillUrl = previewEx ? getExerciseStillUrl(previewEx.id, mediaBaseUrl) : null;
 
   /* ===== NO ACTIVE SESSION VIEW (ULTRA-CLEAN WORKOUT PICKER, NO HEADER CARD) ===== */
   if (!session) {
@@ -848,6 +851,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     ? findExerciseInCatalogue(focusedWex.exerciseId, data.customExercises)
     : undefined;
   const focusedVideoUrl = focusedEx ? getExerciseVideoUrl(focusedEx.id, mediaBaseUrl) : null;
+  const focusedStillUrl = focusedEx ? getExerciseStillUrl(focusedEx.id, mediaBaseUrl) : null;
   const focusedPrevBest = focusedWex ? bestMap.get(focusedWex.exerciseId) : undefined;
   const focusedRestVal =
     focusedWex && REST_OPTIONS.some((o) => Number(o.value) === focusedWex.restSec)
@@ -1017,10 +1021,13 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                 ref={focusVideoRef}
                 key={focusedVideoUrl}
                 src={focusedVideoUrl}
+                poster={focusedStillUrl ?? undefined}
+                preload="auto"
                 autoPlay
                 loop
                 muted
                 playsInline
+                disablePictureInPicture
                 className="gym-focus-video"
                 onClick={toggleFocusVideoPlayback}
                 onError={() => setFocusVideoFailed(true)}
@@ -1082,36 +1089,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                     Video
                   </Button>
                 )}
-                <Tooltip content="Aynı kası çalıştıran alternatifle değiştir (Swap)" placement="top">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<ArrowLeftRight size={13} />}
-                    onClick={() => {
-                      setSwapQuery("");
-                      setSwapTargetWex(focusedWex);
-                    }}
-                  >
-                    Değiştir
-                  </Button>
-                </Tooltip>
-                <Tooltip
-                  content={
-                    focusedWex.supersetGroup
-                      ? "Süperset bağlantısını çöz"
-                      : "Sonraki hareketle süperset yap"
-                  }
-                  placement="top"
-                >
-                  <Button
-                    variant={focusedWex.supersetGroup ? "primary" : "ghost"}
-                    size="sm"
-                    onClick={() => void handleToggleSuperset(focusIdx)}
-                    aria-label="Süperset bağla"
-                  >
-                    <Link2 size={14} />
-                  </Button>
-                </Tooltip>
                 <div className="gym-rest-select-wrap">
                   <Select
                     value={focusedRestVal}
@@ -1120,21 +1097,61 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                     onChange={(val) => handleChangeRest(focusedWex.id, Number(val) || 90)}
                   />
                 </div>
-                <Tooltip content="Hareketi kaldır" placement="top">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      void handleRemoveExercise(
-                        focusedWex.id,
-                        focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId
-                      )
+                <DropdownMenu
+                  align="right"
+                  backdrop
+                  minWidth={210}
+                  trigger={(open) => (
+                    <Button
+                      variant={open ? "secondary" : "ghost"}
+                      size="sm"
+                      aria-label="Hareket seçenekleri"
+                    >
+                      <MoreHorizontal size={15} />
+                    </Button>
+                  )}
+                  sections={[
+                    {
+                      id: "ex-actions",
+                      items: [
+                        {
+                          id: "swap",
+                          label: "Hareketi Değiştir",
+                          icon: <ArrowLeftRight size={14} />,
+                          onSelect: () => {
+                            setSwapQuery("");
+                            setSwapTargetWex(focusedWex);
+                          }
+                        },
+                        {
+                          id: "superset",
+                          label: focusedWex.supersetGroup
+                            ? "Süperseti Çöz"
+                            : "Sonrakiyle Süperset",
+                          icon: <Link2 size={14} />,
+                          active: Boolean(focusedWex.supersetGroup),
+                          onSelect: () => void handleToggleSuperset(focusIdx)
+                        }
+                      ]
+                    },
+                    {
+                      id: "ex-danger",
+                      items: [
+                        {
+                          id: "remove",
+                          label: "Hareketi Kaldır",
+                          icon: <Trash2 size={14} />,
+                          danger: true,
+                          onSelect: () =>
+                            void handleRemoveExercise(
+                              focusedWex.id,
+                              focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId
+                            )
+                        }
+                      ]
                     }
-                    aria-label="Hareketi kaldır"
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </Tooltip>
+                  ]}
+                />
               </div>
             </div>
 
@@ -1430,10 +1447,13 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                 <video
                   key={previewEx.id}
                   src={previewVideoUrl}
+                  poster={previewStillUrl ?? undefined}
+                  preload="auto"
                   autoPlay
                   loop
                   muted
                   playsInline
+                  disablePictureInPicture
                   className="gym-modal-video"
                   onError={() => setVideoFailed(true)}
                 />

@@ -106,10 +106,12 @@ function ExerciseVideoStage({
         className="gym-modal-video"
         src={videoUrl}
         poster={stillUrl ?? undefined}
+        preload="auto"
         autoPlay
         loop
         muted
         playsInline
+        disablePictureInPicture
         onError={() => setFailed(true)}
       />
     </div>
