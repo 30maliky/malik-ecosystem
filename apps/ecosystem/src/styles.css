@@ -656,25 +656,34 @@ body {
 }
 
 .sidebar-action-btn {
-  min-height: 34px;
+  min-height: 36px;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 10px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.73rem;
+  font-size: 0.76rem;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
 }
 
+.sidebar-action-btn span {
+  display: inline-block;
+  line-height: 1;
+  transform: translateY(0.5px);
+}
+
 .sidebar-action-btn svg,
 .icon-btn svg,
 .nav-item svg {
+  display: block;
   flex-shrink: 0;
 }
 
