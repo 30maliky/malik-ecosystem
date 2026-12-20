@@ -207,11 +207,21 @@ export function AllComponentsPage() {
             Onay Penceresini Test Et
           </Button>
         </div>
-        <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Örnek Modal" maxWidth={440}>
-          <p style={{ margin: "0 0 12px", color: "var(--text-muted)", fontSize: "0.86rem" }}>
-            Odak ve scroll kilitli standart pencere bileşeni.
+        <Modal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          title="Örnek Modal"
+          maxWidth={440}
+          footer={
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <Button variant="secondary" onClick={() => setModalOpen(false)}>Vazgeç</Button>
+              <Button variant="primary" onClick={() => setModalOpen(false)}>Kapat</Button>
+            </div>
+          }
+        >
+          <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.86rem" }}>
+            Odak ve scroll kilitli standart pencere bileşeni. Top (başlık), Middle (içerik) ve isteğe bağlı Bottom (aksiyon butonları) yapısını kullanır.
           </p>
-          <Button variant="primary" onClick={() => setModalOpen(false)}>Kapat</Button>
         </Modal>
       </ShowcaseItem>
 

@@ -150,11 +150,6 @@ body {
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.shell-sidebar-inner:has(.ui-dropdown-root.has-backdrop.is-open),
-.shell-topbar:has(.ui-dropdown-root.has-backdrop.is-open) {
-  z-index: 98;
-}
-
 .app-shell.sidebar-collapsed .shell-sidebar {
   /* Exact width (-264px) so .shell-main preserves the 12px left padding of .app-shell */
   margin-left: -264px;

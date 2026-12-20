@@ -3706,27 +3706,15 @@ svg.lucide {
 }
 
 
-/* ===== DropdownMenu Optional Blur Backdrop ===== */
-.ui-dropdown-root.has-backdrop.is-open {
-  z-index: 98;
-}
-
+/* ===== DropdownMenu Optional Blur Backdrop (Portaled to document.body) ===== */
 .ui-dropdown-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1;
-  background: rgba(20, 20, 19, 0.36);
-  backdrop-filter: blur(3px);
+  z-index: 255;
+  background: rgba(20, 20, 19, 0.44);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   animation: ui-fade-in 0.16s ease-out forwards;
-}
-
-.ui-dropdown-root.has-backdrop.is-open .ui-dropdown-trigger-wrap {
-  position: relative;
-  z-index: 2;
-}
-
-.ui-dropdown-root.has-backdrop.is-open .ui-dropdown-menu {
-  z-index: 3;
 }
 
 /* ===== Shared UI Kit: Command Palette (Ctrl+K) ===== */
@@ -4968,8 +4956,8 @@ svg.lucide {
 
 .ui-section-card.is-clickable:hover,
 .ui-card-summary.is-clickable:hover {
-  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
-  background: color-mix(in srgb, var(--surface-elevated) 55%, var(--surface));
+  border-color: color-mix(in srgb, var(--text) 24%, var(--border));
+  background: var(--surface-elevated);
 }
 
 .ui-section-card.is-clickable:focus-visible,
