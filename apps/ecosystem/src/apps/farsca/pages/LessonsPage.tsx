@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import {
   Badge,
   Button,
@@ -14,6 +14,38 @@ import {
   useFarscaStore
 } from "../store";
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
+
+/**
+ * Renders mixed Turkish + Persian grammar text with crisp Vazirmatn inline Persian spans
+ * and clean callout extraction for "Örnek:" / "Önemli istisna:" / "Dikkat:" notes.
+ */
+function renderInlinePersian(text: string): ReactNode[] {
+  // Match Persian script runs (including ZWNJ \u200C and Arabic punctuation)
+  const parts = text.split(/([\u0600-\u06FF\u200C]+(?:\s+[\u0600-\u06FF\u200C]+)*)/g);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/[\u0600-\u06FF]/.test(part)) {
+      return (
+        <span key={idx} className="fa-text fa-ed-inline-fa" lang="fa" dir="rtl">
+          {part}
+        </span>
+      );
+    }
+    return <Fragment key={idx}>{part}</Fragment>;
+  });
+}
+
+function splitGrammarBody(body: string): { main: string; calloutLabel?: string; calloutText?: string } {
+  const match = body.match(/\s*(Önemli istisna|Örnekler|Örnek|Dikkat|Not|İpucu):\s*(.+)$/i);
+  if (!match || match.index === undefined || match.index < 12) {
+    return { main: body };
+  }
+  return {
+    main: body.slice(0, match.index).trim(),
+    calloutLabel: match[1],
+    calloutText: match[2]?.trim()
+  };
+}
 
 export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { progress, register, selectedLessonId, curriculumVersion } = useFarscaStore();
@@ -109,15 +141,24 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
               </div>
 
               <div className="fa-ed-notes">
-                {lesson.grammarNotes.map((g, i) => (
-                  <article key={i} className="fa-ed-note-block">
-                    <div className="fa-ed-note-head">
-                      <span className="fa-ed-num">{String(i + 1).padStart(2, "0")}</span>
-                      <h3 className="fa-ed-note-title">{g.title}</h3>
-                    </div>
-                    <p className="fa-ed-note-body">{g.body}</p>
-                  </article>
-                ))}
+                {lesson.grammarNotes.map((g, i) => {
+                  const { main, calloutLabel, calloutText } = splitGrammarBody(g.body);
+                  return (
+                    <article key={i} className="fa-ed-note-block">
+                      <div className="fa-ed-note-head">
+                        <span className="fa-ed-num-pill">{String(i + 1).padStart(2, "0")}</span>
+                        <h3 className="fa-ed-note-title">{renderInlinePersian(g.title)}</h3>
+                      </div>
+                      <p className="fa-ed-note-body">{renderInlinePersian(main)}</p>
+                      {calloutLabel && calloutText && (
+                        <div className="fa-ed-callout">
+                          <span className="fa-ed-callout-tag">{calloutLabel}</span>
+                          <span className="fa-ed-callout-text">{renderInlinePersian(calloutText)}</span>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             </section>
           )}

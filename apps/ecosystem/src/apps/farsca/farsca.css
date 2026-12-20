@@ -2805,7 +2805,7 @@
   color: var(--text-muted);
 }
 
-/* Grammar Notes — Clean Borderless Grid (Zero Lines, Zero Nested Boxes, 12px Gap) */
+/* Grammar Notes — Clean Single-Level Full-Width Cards (Zero Nested Boxes, 12px Grid) */
 .fa-ed-notes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2813,15 +2813,18 @@
 }
 
 .fa-ed-note-block {
-  padding: 6px 2px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
 .fa-ed-note-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
 }
 
@@ -2834,9 +2837,27 @@
   flex-shrink: 0;
 }
 
+.fa-ed-num-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
 .fa-ed-note-title {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 660;
   letter-spacing: -0.015em;
   line-height: 1.4;
@@ -2845,11 +2866,55 @@
 
 .fa-ed-note-body {
   margin: 0;
-  padding-left: 26px;
-  font-size: 0.9rem;
-  line-height: 1.75;
+  font-size: 0.88rem;
+  line-height: 1.78;
   color: var(--text-secondary);
-  max-width: 74ch;
+}
+
+.fa-ed-inline-fa {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 1.04em;
+  font-weight: 650;
+  line-height: 1.45;
+  vertical-align: baseline;
+}
+
+.fa-ed-note-title .fa-ed-inline-fa {
+  padding: 0 5px;
+  font-size: 1.05em;
+}
+
+.fa-ed-callout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-elevated));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  font-size: 0.84rem;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
+.fa-ed-callout-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.fa-ed-callout-text {
+  min-width: 0;
 }
 
 /* Shared Calm 1px-Bordered List Container (Words & Sentences) */
