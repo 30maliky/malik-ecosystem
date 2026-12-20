@@ -627,21 +627,6 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 >
                   Tekrar Dene
                 </Button>
-                {activeBaseUrl && activePin && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      window.open(
-                        `${activeBaseUrl}/?pin=${encodeURIComponent(activePin)}`,
-                        "_blank",
-                        "noopener,noreferrer"
-                      )
-                    }
-                  >
-                    Tarayıcıda Aç
-                  </Button>
-                )}
               </div>
             </div>
           )}

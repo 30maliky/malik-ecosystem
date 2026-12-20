@@ -13,7 +13,7 @@ const variablesGradlePath = path.join(androidDir, "variables.gradle");
 const mainActivityPath = path.join(javaPkgDir, "MainActivity.java");
 
 // Increment this integer ONLY when native Android shell capabilities change.
-export const NATIVE_SHELL_VERSION = 2;
+export const NATIVE_SHELL_VERSION = 3;
 
 const isDirectRun =
   typeof process.argv[1] === "string" &&
@@ -63,6 +63,14 @@ if (fs.existsSync(manifestPath)) {
     manifest = manifest.replace(
       `<uses-permission android:name="android.permission.INTERNET" />`,
       `<uses-permission android:name="android.permission.INTERNET" />\n    ${missingPerms.join("\n    ")}`
+    );
+  }
+
+  // Allow cleartext HTTP for local LAN Yerel Aktarım (192.168.x.x / 10.x.x.x) inside WebView
+  if (!manifest.includes("android:usesCleartextTraffic")) {
+    manifest = manifest.replace(
+      "<application",
+      `<application\n        android:usesCleartextTraffic="true"`
     );
   }
 
