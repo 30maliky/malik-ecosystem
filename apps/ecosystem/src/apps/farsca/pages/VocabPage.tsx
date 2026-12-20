@@ -189,10 +189,12 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
-        kicker={`SÖZLÜK · ${allWords.length} KELİME`}
+      <Card
+        variant="header"
+        kicker="SÖZLÜK"
         title="Farsça Kelime Hazinesi"
         description="Kelimeleri ara, filtrele, dinle ve detay notları için satırları genişlet."
+        badges={<Badge variant="neutral">{allWords.length} kelime</Badge>}
       />
 
       <DataTable<WordRow>

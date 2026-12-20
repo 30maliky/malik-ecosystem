@@ -532,10 +532,12 @@ export function SpeakingPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
-        kicker={`KONUŞMA STÜDYOSU · ${progress.stats.speakingSessions} PRATİK`}
+      <Card
+        variant="header"
+        kicker="KONUŞMA STÜDYOSU"
         title="Telaffuz & Gölgeleme"
         description="İran Farsçası sesini dinle, yavaş hızda veya 3x döngüde tekrarla ve kendi telaffuzunu kıyasla."
+        badges={<Badge variant="neutral">{progress.stats.speakingSessions} pratik</Badge>}
         actions={
           <Button
             variant="primary"
@@ -594,7 +596,7 @@ export function SpeakingPage() {
             />
           </div>
 
-          <Scroll className="fa-rail-scroll">
+          <Scroll className="fa-rail-scroll" fadeEdges>
             <div className="fa-nav-list">
               {items.map((it) => {
                 const active = it.id === current.id;

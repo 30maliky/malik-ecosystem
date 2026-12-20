@@ -91,10 +91,12 @@ export function ReaderPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
-        kicker={`OKUMA & DİYALOG · ${dlg.level}`}
+      <Card
+        variant="header"
+        kicker="OKUMA & DİYALOG"
         title={dlg.title}
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
+        badges={<Badge variant="neutral">{dlg.level}</Badge>}
         actions={
           <Button
             variant={isPlayingAll ? "danger" : "primary"}
@@ -220,7 +222,7 @@ export function ReaderPage() {
           noPadding={!inspectedWord}
         >
           {!inspectedWord ? (
-            <Scroll className="fa-scroll-420">
+            <Scroll className="fa-scroll-420" fadeEdges>
               <div className="fa-glossary-list">
                 {dialogueWords.map((w) => {
                   const d = getWordDisplay(w, register);

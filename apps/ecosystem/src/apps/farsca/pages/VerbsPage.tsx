@@ -97,10 +97,12 @@ export function VerbsPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
+      <Card
+        variant="header"
         kicker="FİİL MAKİNESİ"
         title={`${verb.infinitiveFa} · ${verb.infinitiveTranslit}`}
         description={verb.meaning}
+        badges={<Badge variant="neutral">{verbs.length} fiil</Badge>}
         actions={
           <SegmentedControl
             value={selectedTense}

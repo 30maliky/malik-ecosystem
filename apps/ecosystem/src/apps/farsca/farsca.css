@@ -3152,3 +3152,10 @@
     opacity: 1;
   }
 }
+
+/* Future-proof toolbar segmented controls against horizontal overflow on mobile / growing lists */
+.fa-toolbar > .ui-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  flex-shrink: 1;
+}

@@ -1538,10 +1538,16 @@ export function PracticePage() {
   // ==================== LOBBY ====================
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
+      <Card
+        variant="header"
         kicker="ALIŞTIRMALAR · SM-2"
         title="Tekrar & Test Merkezi"
         description={`${dueCount} kart tekrar bekliyor · ${masteredCount} kalıcı · %${accuracy} doğruluk`}
+        badges={
+          <Badge variant={dueCount > 0 ? "accent" : "success"} dot>
+            {dueCount > 0 ? `${dueCount} bekliyor` : "Tamamlandı"}
+          </Badge>
+        }
         actions={
           <Button
             variant="primary"
@@ -1576,7 +1582,7 @@ export function PracticePage() {
           />
         ) : (
           <div className="fa-toolbar-group">
-            <div style={{ width: 240 }}>
+            <div style={{ width: "min(240px, 100%)", flex: "1 1 180px" }}>
               <Select value={quizScope} onChange={setQuizScope} options={scopeOptions} />
             </div>
             <SegmentedControl
