@@ -12,13 +12,14 @@ import { Tooltip } from "@malik/ui";
 import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 
-const loadFoundationPage = () => import("./pages/GymFoundationPage");
+const loadDashboardPage = () => import("./pages/GymDashboardPage");
 const loadExercisesPage = () => import("./pages/GymExercisesPage");
 const loadRoutinesPage = () => import("./pages/GymRoutinesPage");
 const loadWorkoutPage = () => import("./pages/GymWorkoutPage");
+const loadHistoryPage = () => import("./pages/GymHistoryPage");
 
-const GymFoundationPage = lazy(async () => ({
-  default: (await loadFoundationPage()).GymFoundationPage
+const GymDashboardPage = lazy(async () => ({
+  default: (await loadDashboardPage()).GymDashboardPage
 }));
 const GymExercisesPage = lazy(async () => ({
   default: (await loadExercisesPage()).GymExercisesPage
@@ -28,6 +29,9 @@ const GymRoutinesPage = lazy(async () => ({
 }));
 const GymWorkoutPage = lazy(async () => ({
   default: (await loadWorkoutPage()).GymWorkoutPage
+}));
+const GymHistoryPage = lazy(async () => ({
+  default: (await loadHistoryPage()).GymHistoryPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -86,10 +90,11 @@ const gymApp: EcosystemAppDefinition = {
   ],
   preloadPages() {
     void Promise.allSettled([
-      loadFoundationPage(),
+      loadDashboardPage(),
       loadExercisesPage(),
       loadRoutinesPage(),
-      loadWorkoutPage()
+      loadWorkoutPage(),
+      loadHistoryPage()
     ]);
   },
   renderPage(routeId, ctx) {
@@ -101,22 +106,10 @@ const gymApp: EcosystemAppDefinition = {
       case "exercises":
         return <GymExercisesPage />;
       case "history":
-        return (
-          <GymFoundationPage
-            ctx={ctx}
-            sectionTitle="Geçmiş & Vücut"
-            sectionDesc="Adım 5'te antrenman günlüğü, 1RM gelişimi ve vücut ağırlığı takibi eklenecek."
-          />
-        );
+        return <GymHistoryPage ctx={ctx} />;
       case "dashboard":
       default:
-        return (
-          <GymFoundationPage
-            ctx={ctx}
-            sectionTitle="Spor Stüdyosu"
-            sectionDesc="Adım 1 altyapısı hazır: 6.554 Türkçe egzersiz kataloğu, yerel .mp4 video köprüsü ve Firebase eşitleme."
-          />
-        );
+        return <GymDashboardPage ctx={ctx} />;
     }
   },
   renderSidebarBottom(ctx) {
