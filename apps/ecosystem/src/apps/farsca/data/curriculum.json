@@ -3,7 +3,7 @@
     "title": "Farsça Stüdyosu",
     "subtitle": "Sıfırdan 6 Ayda Akıcı Farsça — Kişisel Öğrenme Merkezi",
     "version": "2.0.0",
-    "lastUpdated": "2026-12-16",
+    "lastUpdated": "2026-12-20",
     "totalAlphabetCount": 32
   },
   "lessons": [
@@ -119,6 +119,10 @@
         {
           "title": "Temel Cümle Kalıbı: این ... است",
           "body": "Farsça da Türkçe gibi yüklemi sonda olan (SOV) bir dildir. Resmî/kitap dilinde 'این کتاب است' (In ketāb ast), günlük konuşmada ise 'این کتابه' (In ketāb-e) şeklinde söylenir."
+        },
+        {
+          "title": "Kişi Zamirleri (من، تو، ما، شما) ve Olmak (بودن) Temeli",
+          "body": "Temel zamirler: من (man = ben), تو (to = sen), ما (mā = biz), شما (şomā = siz / kibar hitap). Olmak fiili بودن (budan) bu zamirlerle çekilir: من هستم (benim), تو هستی (sensin), او/این است (o/bu ...-dir). Günlük konuşmada 'شما' tek bir kişiye saygı göstermek için de sıkça kullanılır."
         }
       ],
       "letterIds": [
@@ -151,8 +155,12 @@
       "summary": "Arapçada olmayıp sadece Farsçada yer alan 4 tanıdık ses ve günlük kelimeler.",
       "grammarNotes": [
         {
-          "title": "Nokta ve Çizgi Farkıyla Yeni Sesler",
-          "body": "ب (1 nokta = b) → پ (3 nokta = p). ک (1 çizgi = k) → گ (2 çizgi = g). ر (noktasız = r) → ژ (3 nokta = j)."
+          "title": "Nokta ve Çizgi Farkıyla 4 Yeni Ses (پ، چ، ژ، گ)",
+          "body": "Arapçada bulunmayan ama Farsçada (ve Türkçede) olan 4 özel harf mevcut harflere nokta veya çizgi eklenerek üretilir: ب (1 nokta = b) → پ (3 nokta = p), ج (1 nokta = c) → چ (3 nokta = ç), ر (noktasız = r) → ژ (3 nokta = j), ک (1 çizgi = k) → گ (2 çizgi = g)."
+        },
+        {
+          "title": "Birleşim Kuralı ve Günlük Konuşma İpuçları",
+          "body": "Bu 4 harften yalnızca ژ (j), kardeşi ر gibi kendisinden sonraki harfe birleşmez (ژاپن). Günlük İran konuşmasında چای (çāy) genellikle چایی (çāyi) diye söylenir; چشم (çaşm = göz) kelimesi ise günlük hayatta 'tabii, baş üstüne' anlamında çok sık kullanılır."
         }
       ],
       "letterIds": [
@@ -187,6 +195,10 @@
         {
           "title": "ه (He) Harfinin Konuma Göre Sesi",
           "body": "ه harfi kelime başında ve ortasında normal 'h' sesi verir (هوا = havā). Kelime sonunda ise çoğu zaman sessiz 'h' değil, kısa '-e' sesi olarak okunur (نامه = nāme, میوه = mive, بچه = baççe)."
+        },
+        {
+          "title": "Konuşma Dilinde ān → un Dönüşümü (زبان → زبون)",
+          "body": "İran günlük konuşmasının en meşhur ses değişimi 'ا + ن' (ān) hecesinin 'ون' (un) olarak telaffuz edilmesidir: Ders 1'deki نان (nān) → نون (nun), bu dersteki زبان (zabān) → زبون (zabun) ve جان (cān) → جون (cun) olur. Yazıda her zaman kitap hali korunur."
         }
       ],
       "letterIds": [
@@ -2414,7 +2426,7 @@
         "ر"
       ],
       "category": "Aile",
-      "note": "Resmi ve edebi 'anne' kelimesi; günlük konuşmada مامان (māmān) da çok yaygındır. Ders 4'teki پدر (pedar = baba) ile çift oluşturur."
+      "note": "Resmi ve edebi 'anne' kelimesi; günlük konuşmada مامان (māmān) da çok yaygındır. Ders 5'teki پدر (pedar = baba) ile çift oluşturur."
     },
     {
       "id": "baradar",
@@ -2887,7 +2899,7 @@
         "ن"
       ],
       "category": "Zaman",
-      "note": "Günlük konuşmada 'şu an / şimdi' demenin en yaygın yolu: الان می‌آم (Şimdi geliyorum)."
+      "note": "Günlük konuşmada 'şu an / şimdi' demenin en yaygın yolu: الان میام (Alān miyām = Şimdi geliyorum)."
     },
     {
       "id": "komak",
@@ -3059,6 +3071,88 @@
   ],
   "sentences": [
     {
+      "id": "s40",
+      "lessonId": "ders-1",
+      "fa": "بابا، آب!",
+      "translit": "Bābā, āb!",
+      "spokenFa": "بابا، آب!",
+      "spokenTranslit": "Bābā, āb!",
+      "tr": "Baba, su!",
+      "tokens": [
+        "بابا",
+        "آب"
+      ]
+    },
+    {
+      "id": "s41",
+      "lessonId": "ders-1",
+      "fa": "مامان، نان!",
+      "translit": "Māmān, nān!",
+      "spokenFa": "مامان، نون!",
+      "spokenTranslit": "Māmān, nun!",
+      "tr": "Anne, ekmek!",
+      "tokens": [
+        "مامان",
+        "نان"
+      ]
+    },
+    {
+      "id": "s42",
+      "lessonId": "ders-2",
+      "fa": "سلام بابا!",
+      "translit": "Salām bābā!",
+      "spokenFa": "سلام بابا!",
+      "spokenTranslit": "Salām bābā!",
+      "tr": "Merhaba baba!",
+      "tokens": [
+        "سلام",
+        "بابا"
+      ]
+    },
+    {
+      "id": "s43",
+      "lessonId": "ders-2",
+      "fa": "سلام مامان! انار، آب.",
+      "translit": "Salām māmān! Anār, āb.",
+      "spokenFa": "سلام مامان! انار، آب.",
+      "spokenTranslit": "Salām māmān! Anār, āb.",
+      "tr": "Merhaba anne! Nar, su.",
+      "tokens": [
+        "سلام",
+        "مامان",
+        "انار",
+        "آب"
+      ]
+    },
+    {
+      "id": "s44",
+      "lessonId": "ders-3",
+      "fa": "دو سیب، دو انار.",
+      "translit": "Do sib, do anār.",
+      "spokenFa": "دو تا سیب، دو تا انار.",
+      "spokenTranslit": "Do tā sib, do tā anār.",
+      "tr": "İki elma, iki nar.",
+      "tokens": [
+        "دو",
+        "سیب",
+        "دو",
+        "انار"
+      ]
+    },
+    {
+      "id": "s45",
+      "lessonId": "ders-3",
+      "fa": "سلام ایران!",
+      "translit": "Salām Irān!",
+      "spokenFa": "سلام ایران!",
+      "spokenTranslit": "Salām Irān!",
+      "tr": "Merhaba İran!",
+      "tokens": [
+        "سلام",
+        "ایران"
+      ]
+    },
+    {
       "id": "s1",
       "lessonId": "ders-4",
       "fa": "این کتاب است.",
@@ -3069,6 +3163,34 @@
       "tokens": [
         "این",
         "کتاب",
+        "است"
+      ]
+    },
+    {
+      "id": "s3",
+      "lessonId": "ders-4",
+      "fa": "این سیب است.",
+      "translit": "In sib ast.",
+      "spokenFa": "این سیبه.",
+      "spokenTranslit": "In sib-e.",
+      "tr": "Bu elmadır.",
+      "tokens": [
+        "این",
+        "سیب",
+        "است"
+      ]
+    },
+    {
+      "id": "s46",
+      "lessonId": "ders-4",
+      "fa": "این شیر است.",
+      "translit": "In şir ast.",
+      "spokenFa": "این شیره.",
+      "spokenTranslit": "In şir-e.",
+      "tr": "Bu süttür.",
+      "tokens": [
+        "این",
+        "شیر",
         "است"
       ]
     },
@@ -3087,16 +3209,30 @@
       ]
     },
     {
-      "id": "s3",
-      "lessonId": "ders-4",
-      "fa": "این سیب است.",
-      "translit": "In sib ast.",
-      "spokenFa": "این سیبه.",
-      "spokenTranslit": "In sib-e.",
-      "tr": "Bu elmadır.",
+      "id": "s47",
+      "lessonId": "ders-5",
+      "fa": "این توپ است.",
+      "translit": "In tup ast.",
+      "spokenFa": "این توپه.",
+      "spokenTranslit": "In tup-e.",
+      "tr": "Bu toptur.",
       "tokens": [
         "این",
-        "سیب",
+        "توپ",
+        "است"
+      ]
+    },
+    {
+      "id": "s48",
+      "lessonId": "ders-5",
+      "fa": "این پاستا است.",
+      "translit": "In pāstā ast.",
+      "spokenFa": "این پاستاست.",
+      "spokenTranslit": "In pāstā-st.",
+      "tr": "Bu makarnadır.",
+      "tokens": [
+        "این",
+        "پاستا",
         "است"
       ]
     },
@@ -4543,7 +4679,7 @@
       "meaning": "Olmak (Temel Ek Fiil)",
       "presentStem": "هست (hast)",
       "pastStem": "بود (bud)",
-      "note": "Farsçanın en temel fiilidir. Ders 4'te öğrendiğimiz 'است' (ast) bu fiilin 'o (-dir)' çekimidir. İlerleyen derslerde diğer fiilleri de bu makineye ekleyeceğiz.",
+      "note": "Farsçanın en temel fiilidir. Ders 4'te öğrendiğimiz 'است' (ast) bu fiilin 'o (-dir)' çekimidir. Günlük konuşmada önceki kelimeye '-e / -ye / -st' olarak yapışır.",
       "tenses": {
         "present": {
           "label": "Şimdiki / Geniş Zaman (Olmak)",
