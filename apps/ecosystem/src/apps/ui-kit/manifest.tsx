@@ -36,7 +36,7 @@ const uiKitApp: EcosystemAppDefinition = {
   subtitle: "Tasarım Sistemi",
   description: "Ortak @malik/ui bileşen kütüphanesi canlı sergi ve test alanı",
   order: 99,
-  hiddenFromHub: false,
+  hiddenFromHub: true,
   searchPlaceholder: "Bileşen veya sayfa ara...",
   icon: <LayoutGrid size={16} strokeWidth={1.7} />,
   defaultRoute: "overview",

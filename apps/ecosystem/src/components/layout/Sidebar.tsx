@@ -71,6 +71,7 @@ export function Sidebar({
       {
         id: "ui-kit",
         label: "UI Kit",
+        active: app.id === "ui-kit",
         shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.openUiKit) : undefined,
         icon: <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />,
         onSelect: () => onSelectApp("ui-kit")
