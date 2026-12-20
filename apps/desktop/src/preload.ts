@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { MouseMacroConfig, MouseMacroStatus } from "@malik/shared";
+import type { LocalDropStatus, MouseMacroConfig, MouseMacroStatus } from "@malik/shared";
 
 interface DesktopUpdateStatus {
   state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
@@ -185,6 +185,33 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       ipcRenderer.on("downloader:progress", handler);
       return () => {
         ipcRenderer.removeListener("downloader:progress", handler);
+      };
+    }
+  },
+  drop: {
+    getStatus: () => ipcRenderer.invoke("drop:getStatus") as Promise<LocalDropStatus>,
+    start: () => ipcRenderer.invoke("drop:start") as Promise<LocalDropStatus>,
+    stop: () => ipcRenderer.invoke("drop:stop") as Promise<LocalDropStatus>,
+    addFiles: (filePaths?: string[]) =>
+      ipcRenderer.invoke("drop:addFiles", filePaths) as Promise<LocalDropStatus>,
+    sendText: (text: string) =>
+      ipcRenderer.invoke("drop:sendText", text) as Promise<LocalDropStatus>,
+    copyText: (text: string) => ipcRenderer.invoke("drop:copyText", text) as Promise<boolean>,
+    removeItem: (id: string) =>
+      ipcRenderer.invoke("drop:removeItem", id) as Promise<LocalDropStatus>,
+    clearItems: () => ipcRenderer.invoke("drop:clearItems") as Promise<LocalDropStatus>,
+    chooseReceiveDir: () =>
+      ipcRenderer.invoke("drop:chooseReceiveDir") as Promise<LocalDropStatus>,
+    openReceiveDir: () => ipcRenderer.invoke("drop:openReceiveDir") as Promise<boolean>,
+    showInFolder: (filePath: string) =>
+      ipcRenderer.invoke("drop:showInFolder", filePath) as Promise<boolean>,
+    onStatus: (listener: (status: LocalDropStatus) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: LocalDropStatus) => {
+        listener(status);
+      };
+      ipcRenderer.on("drop:status", handler);
+      return () => {
+        ipcRenderer.removeListener("drop:status", handler);
       };
     }
   },

@@ -9,6 +9,7 @@ import { registerDialogIpc } from "./dialogs";
 import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
 import { registerEngineIpc } from "./engineRunner";
 import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
+import { registerLocalDropIpc, stopLocalDropServer } from "./localDrop";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
 import { registerTtsIpc } from "./tts";
 import { loadWindowState, trackWindowState } from "./windowState";
@@ -403,6 +404,7 @@ function setupEcosystemIpc() {
   registerFarscaCurriculumIpc(getWindow);
   registerMacroIpc(getWindow);
   registerDownloaderIpc(getWindow);
+  registerLocalDropIpc(getWindow);
 
   ipcMain.handle("auth:googleExternal", async () => {
     const distDir = app.isPackaged
@@ -840,6 +842,7 @@ if (!gotSingleInstanceLock) {
     }
     stopAllDownloads();
     stopMacroEngine();
+    void stopLocalDropServer();
     stopFarscaCurriculumWatcher();
     closeDatabase();
   });

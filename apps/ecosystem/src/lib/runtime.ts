@@ -5,6 +5,7 @@ import type {
   EngineCallRequest,
   EngineCallResponse,
   EngineHealth,
+  LocalDropStatus,
   MediaInspectResult,
   MouseMacroConfig,
   MouseMacroStatus,
@@ -110,6 +111,20 @@ interface DesktopBridge {
     cancel: (id: string) => Promise<boolean>;
     showInFolder: (filePath: string) => Promise<boolean>;
     onProgress: (listener: (evt: DownloadProgressEvent) => void) => () => void;
+  };
+  drop?: {
+    getStatus: () => Promise<LocalDropStatus>;
+    start: () => Promise<LocalDropStatus>;
+    stop: () => Promise<LocalDropStatus>;
+    addFiles: (filePaths?: string[]) => Promise<LocalDropStatus>;
+    sendText: (text: string) => Promise<LocalDropStatus>;
+    copyText: (text: string) => Promise<boolean>;
+    removeItem: (id: string) => Promise<LocalDropStatus>;
+    clearItems: () => Promise<LocalDropStatus>;
+    chooseReceiveDir: () => Promise<LocalDropStatus>;
+    openReceiveDir: () => Promise<boolean>;
+    showInFolder: (filePath: string) => Promise<boolean>;
+    onStatus: (listener: (status: LocalDropStatus) => void) => () => void;
   };
   updater?: {
     check: () => Promise<{ ok: boolean; packaged: boolean }>;

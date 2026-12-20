@@ -100,3 +100,29 @@ export interface DownloadProgressEvent {
   fileSizeBytes?: number;
   error?: string;
 }
+
+export interface LocalDropItem {
+  id: string;
+  kind: "file" | "text";
+  direction: "pc_to_device" | "device_to_pc";
+  name: string;
+  sizeBytes?: number;
+  mimeType?: string;
+  text?: string;
+  filePath?: string;
+  createdAt: string;
+  fromDevice?: string;
+}
+
+export interface LocalDropStatus {
+  running: boolean;
+  port: number;
+  ip: string | null;
+  ips: string[];
+  url: string | null;
+  pin: string;
+  receiveDir: string;
+  items: LocalDropItem[];
+  connectedClients: number;
+  error?: string;
+}
