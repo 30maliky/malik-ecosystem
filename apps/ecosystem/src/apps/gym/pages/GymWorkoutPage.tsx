@@ -1055,6 +1055,45 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
 
               {renderExerciseSetTable(focusedWex)}
             </section>
+
+            {/* Frameless Minimal Bottom Bar — aligned flush right underneath the exercise card */}
+            <footer className="gym-live-bottom-bar">
+              <div className="gym-live-bottom-stats">
+                <span className="gym-live-inline-stat is-accent">
+                  {formatDurationClock(elapsedSec)}
+                </span>
+                <span className="gym-live-inline-sep" aria-hidden="true">·</span>
+                <span className="gym-live-inline-stat">
+                  <strong>{stats.completedSets}/{stats.totalSets}</strong> set
+                </span>
+                <span className="gym-live-inline-sep" aria-hidden="true">·</span>
+                <span className="gym-live-inline-stat">
+                  <strong>{formatVolume(stats.totalVolume, unit)}</strong>
+                </span>
+                {stats.prCount > 0 && (
+                  <>
+                    <span className="gym-live-inline-sep" aria-hidden="true">·</span>
+                    <span className="gym-live-inline-stat is-success">
+                      <strong>{stats.prCount} PR</strong>
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="gym-live-hud-actions">
+                <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
+                  İptal
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Flag size={13} />}
+                  onClick={openFinishModal}
+                >
+                  Bitir
+                </Button>
+              </div>
+            </footer>
           </div>
 
           {/* PC Right Side Arrow */}
@@ -1069,46 +1108,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           </button>
         </div>
       ) : null}
-
-      {/* Frameless Minimal Bottom Bar: Left = SÜRE / SET / HACİM · Right = İptal / Bitir */}
-      <footer className="gym-live-bottom-bar">
-        <div className="gym-live-bottom-stats">
-          <div className="gym-live-bottom-stat">
-            <span className="gym-live-hud-lbl">SÜRE</span>
-            <span className="gym-live-hud-val is-accent">{formatDurationClock(elapsedSec)}</span>
-          </div>
-          <div className="gym-live-bottom-stat">
-            <span className="gym-live-hud-lbl">SET</span>
-            <span className="gym-live-hud-val">
-              {stats.completedSets}/{stats.totalSets}
-            </span>
-          </div>
-          <div className="gym-live-bottom-stat">
-            <span className="gym-live-hud-lbl">HACİM</span>
-            <span className="gym-live-hud-val">{formatVolume(stats.totalVolume, unit)}</span>
-          </div>
-          {stats.prCount > 0 && (
-            <div className="gym-live-bottom-stat">
-              <span className="gym-live-hud-lbl">PR</span>
-              <span className="gym-live-hud-val is-success">{stats.prCount}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="gym-live-hud-actions">
-          <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
-            İptal
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Flag size={13} />}
-            onClick={openFinishModal}
-          >
-            Bitir
-          </Button>
-        </div>
-      </footer>
 
       {/* Pro Rest Timer Modal (opens automatically when a set is completed) */}
       <Modal

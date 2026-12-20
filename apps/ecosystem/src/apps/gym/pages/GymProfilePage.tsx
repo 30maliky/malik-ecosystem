@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  DateInput,
   EmptyState,
   Input,
   Modal,
@@ -138,12 +139,12 @@ export function GymProfilePage() {
 
   const [weightModalOpen, setWeightModalOpen] = useState(false);
   const [mDate, setMDate] = useState(todayDateInput);
-  const [mWeight, setMWeight] = useState("");
-  const [mFat, setMFat] = useState("");
-  const [mWaist, setMWaist] = useState("");
-  const [mChest, setMChest] = useState("");
-  const [mArm, setMArm] = useState("");
-  const [mThigh, setMThigh] = useState("");
+  const [mWeight, setMWeight] = useState<number>(75);
+  const [mFat, setMFat] = useState<number>(0);
+  const [mWaist, setMWaist] = useState<number>(0);
+  const [mChest, setMChest] = useState<number>(0);
+  const [mArm, setMArm] = useState<number>(0);
+  const [mThigh, setMThigh] = useState<number>(0);
   const [mNote, setMNote] = useState("");
 
   const bodyAnalysis = useMemo(
@@ -194,39 +195,36 @@ export function GymProfilePage() {
   function openWeightModal() {
     const latest = data.bodyEntries[0];
     setMDate(todayDateInput());
-    setMWeight(latest ? String(latest.weightKg) : "");
-    setMFat(latest?.bodyFatPct ? String(latest.bodyFatPct) : "");
-    setMWaist(latest?.waistCm ? String(latest.waistCm) : "");
-    setMChest(latest?.chestCm ? String(latest.chestCm) : "");
-    setMArm(latest?.armCm ? String(latest.armCm) : "");
-    setMThigh(latest?.thighCm ? String(latest.thighCm) : "");
+    setMWeight(latest ? latest.weightKg : data.settings.targetWeightKg ?? 75);
+    setMFat(latest?.bodyFatPct ?? 0);
+    setMWaist(latest?.waistCm ?? 0);
+    setMChest(latest?.chestCm ?? 0);
+    setMArm(latest?.armCm ?? 0);
+    setMThigh(latest?.thighCm ?? 0);
     setMNote("");
     setWeightModalOpen(true);
   }
 
-  function parseOptNum(raw: string, min: number, max: number): number | undefined {
-    const t = raw.trim().replace(",", ".");
-    if (!t) return undefined;
-    const n = Number(t);
+  function optPositive(n: number, min: number, max: number): number | undefined {
     if (!Number.isFinite(n) || n < min || n > max) return undefined;
     return Math.round(n * 10) / 10;
   }
 
   async function handleSaveBodyEntry() {
-    const w = parseOptNum(mWeight, 20, 400);
+    const w = optPositive(mWeight, 20, 400);
     if (!w) {
-      toast({ variant: "warning", title: "Geçerli bir kilo değeri gir (örn. 76.5)" });
+      toast({ variant: "warning", title: "Geçerli bir ağırlık değeri gir (en az 20)" });
       return;
     }
     const entry: GymBodyEntry = {
       id: `body-${Date.now()}`,
       date: mDate || todayDateInput(),
       weightKg: w,
-      bodyFatPct: parseOptNum(mFat, 2, 65),
-      waistCm: parseOptNum(mWaist, 40, 200),
-      chestCm: parseOptNum(mChest, 50, 200),
-      armCm: parseOptNum(mArm, 15, 80),
-      thighCm: parseOptNum(mThigh, 25, 120),
+      bodyFatPct: optPositive(mFat, 2, 65),
+      waistCm: optPositive(mWaist, 40, 200),
+      chestCm: optPositive(mChest, 50, 200),
+      armCm: optPositive(mArm, 15, 80),
+      thighCm: optPositive(mThigh, 25, 120),
       note: mNote.trim() || undefined
     };
     await gymActions.addBodyEntry(entry);
@@ -523,18 +521,17 @@ export function GymProfilePage() {
         )}
       </div>
 
-      {/* Body Composition Entry Modal */}
+      {/* Body Composition Entry Modal (using native @malik/ui DateInput + NumberInput) */}
       <Modal
         open={weightModalOpen}
         onClose={() => setWeightModalOpen(false)}
         title="Vücut Ölçümü Kaydet"
+        icon={<Scale size={16} />}
         maxWidth={500}
         footer={
           <div className="gym-modal-footer">
-            <Button variant="secondary" size="sm" onClick={() => setWeightModalOpen(false)}>
-              Vazgeç
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => void handleSaveBodyEntry()}>
+            <span />
+            <Button variant="primary" size="md" onClick={() => void handleSaveBodyEntry()}>
               Kaydet
             </Button>
           </div>
@@ -542,90 +539,95 @@ export function GymProfilePage() {
       >
         <div className="gym-form-stack">
           <div className="gym-field-row">
-            <label className="gym-field">
+            <div className="gym-field">
               <span className="gym-field-lbl">Tarih</span>
-              <Input type="date" value={mDate} onChange={(e) => setMDate(e.target.value)} />
-            </label>
-            <label className="gym-field">
-              <span className="gym-field-lbl">Ağırlık ({unit}) *</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                placeholder="76.5"
+              <DateInput value={mDate} onChange={setMDate} />
+            </div>
+            <div className="gym-field">
+              <span className="gym-field-lbl">Ağırlık *</span>
+              <NumberInput
                 value={mWeight}
-                onChange={(e) => setMWeight(e.target.value)}
+                min={20}
+                max={400}
+                step={0.5}
+                suffix={unit}
+                onChange={setMWeight}
               />
-            </label>
+            </div>
           </div>
+
+          <div className="gym-modal-section-sep">OPSİYONEL ÖLÇÜMLER (0 = BOŞ)</div>
+
           <div className="gym-field-row">
-            <label className="gym-field">
-              <span className="gym-field-lbl">Yağ Oranı (%)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                placeholder="15.0"
+            <div className="gym-field">
+              <span className="gym-field-lbl">Yağ Oranı</span>
+              <NumberInput
                 value={mFat}
-                onChange={(e) => setMFat(e.target.value)}
+                min={0}
+                max={65}
+                step={0.5}
+                suffix="%"
+                onChange={setMFat}
               />
-            </label>
-            <label className="gym-field">
-              <span className="gym-field-lbl">Bel Çevresi (cm)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                placeholder="82"
+            </div>
+            <div className="gym-field">
+              <span className="gym-field-lbl">Bel Çevresi</span>
+              <NumberInput
                 value={mWaist}
-                onChange={(e) => setMWaist(e.target.value)}
+                min={0}
+                max={200}
+                step={0.5}
+                suffix="cm"
+                onChange={setMWaist}
               />
-            </label>
+            </div>
           </div>
+
           <div className="gym-field-row">
-            <label className="gym-field">
-              <span className="gym-field-lbl">Göğüs (cm)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                placeholder="102"
+            <div className="gym-field">
+              <span className="gym-field-lbl">Göğüs</span>
+              <NumberInput
                 value={mChest}
-                onChange={(e) => setMChest(e.target.value)}
+                min={0}
+                max={200}
+                step={0.5}
+                suffix="cm"
+                onChange={setMChest}
               />
-            </label>
-            <label className="gym-field">
-              <span className="gym-field-lbl">Kol / Biceps (cm)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                placeholder="38"
+            </div>
+            <div className="gym-field">
+              <span className="gym-field-lbl">Kol / Biceps</span>
+              <NumberInput
                 value={mArm}
-                onChange={(e) => setMArm(e.target.value)}
+                min={0}
+                max={80}
+                step={0.5}
+                suffix="cm"
+                onChange={setMArm}
               />
-            </label>
+            </div>
           </div>
+
           <div className="gym-field-row">
-            <label className="gym-field">
-              <span className="gym-field-lbl">Bacak (cm)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                placeholder="58"
+            <div className="gym-field">
+              <span className="gym-field-lbl">Bacak</span>
+              <NumberInput
                 value={mThigh}
-                onChange={(e) => setMThigh(e.target.value)}
+                min={0}
+                max={120}
+                step={0.5}
+                suffix="cm"
+                onChange={setMThigh}
               />
-            </label>
-            <label className="gym-field">
-              <span className="gym-field-lbl">Not (Opsiyonel)</span>
+            </div>
+            <div className="gym-field">
+              <span className="gym-field-lbl">Not</span>
               <Input
                 placeholder="Sabah aç karnına"
                 value={mNote}
                 onChange={(e) => setMNote(e.target.value)}
               />
-            </label>
+            </div>
           </div>
         </div>
       </Modal>

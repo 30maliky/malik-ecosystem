@@ -3224,14 +3224,13 @@ video.gym-modal-video::-webkit-media-controls-overlay-play-button {
   opacity: 0;
 }
 
-/* ===== Frameless Minimal Bottom Workout Bar ===== */
+/* ===== Frameless Minimal Bottom Workout Bar (flush directly under exercise card) ===== */
 .gym-live-bottom-bar {
-  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0;
+  padding: 2px 2px 0;
   border: none;
   background: transparent;
 }
@@ -3239,38 +3238,35 @@ video.gym-modal-video::-webkit-media-controls-overlay-play-button {
 .gym-live-bottom-stats {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.gym-live-bottom-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.gym-live-hud-lbl {
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.gym-live-hud-val {
+.gym-live-inline-stat {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-.gym-live-hud-val.is-accent {
-  color: var(--accent-text);
+.gym-live-inline-stat strong {
+  color: var(--text);
+  font-weight: 680;
 }
 
-.gym-live-hud-val.is-success {
+.gym-live-inline-stat.is-accent {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.gym-live-inline-stat.is-success strong {
   color: var(--success);
+}
+
+.gym-live-inline-sep {
+  color: var(--border-strong);
+  font-size: 0.78rem;
 }
 
 .gym-live-hud-actions {
@@ -3280,12 +3276,19 @@ video.gym-modal-video::-webkit-media-controls-overlay-play-button {
   flex-shrink: 0;
 }
 
-/* ===== Focus Stage with PC Side Arrows + Mobile Touch Swipe + Bottom HUD + Rest Modal ===== */
+.gym-modal-section-sep {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* ===== Focus Stage with PC Side Arrows + Mobile Touch Swipe + Rest Modal ===== */
 .gym-live-page {
-  min-height: calc(100vh - 110px);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 }
 
 .gym-focus-stage-wrap {
