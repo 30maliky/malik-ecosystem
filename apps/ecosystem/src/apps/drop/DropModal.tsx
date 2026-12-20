@@ -60,8 +60,6 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
   // Desktop state
   const [textDraft, setTextDraft] = useState("");
-  const userStoppedRef = useRef(false);
-  const prevOpenRef = useRef(false);
 
   // Mobile in-app LAN client state (100% inside the app — zero external browser redirect)
   const [manualOpen, setManualOpen] = useState(false);
@@ -84,15 +82,6 @@ export function DropModal({ open, onClose }: ToolModalProps) {
       setManualPin(savedEndpoint.pin);
     }
   }, [savedEndpoint?.ip, savedEndpoint?.pin]);
-
-  // Auto-start LAN server ONLY when modal transitions closed -> open and user did NOT manually stop it
-  useEffect(() => {
-    const justOpened = open && !prevOpenRef.current;
-    prevOpenRef.current = open;
-    if (justOpened && isDesktop && !userStoppedRef.current && status && !status.running && !loading) {
-      void dropActions.start();
-    }
-  }, [open, isDesktop, status, loading]);
 
   const activeBaseUrl = useMemo(() => {
     const ip = (manualIp || savedEndpoint?.ip || "").trim();
@@ -166,10 +155,8 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
   async function handleToggleDesktopServer() {
     if (status?.running) {
-      userStoppedRef.current = true;
       await dropActions.stop();
     } else {
-      userStoppedRef.current = false;
       await dropActions.start();
     }
   }
