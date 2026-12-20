@@ -11,10 +11,10 @@ const config: CapacitorConfig = {
   backgroundColor: "#141413",
   server: {
     androidScheme: "https",
-    cleartext: false
+    cleartext: true
   },
   android: {
-    allowMixedContent: false,
+    allowMixedContent: true,
     captureInput: true,
     webContentsDebuggingEnabled: false
   },

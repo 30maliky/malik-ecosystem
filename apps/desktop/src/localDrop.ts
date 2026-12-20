@@ -17,7 +17,42 @@ let currentPin = "";
 let receiveDir = "";
 let items: LocalDropItem[] = [];
 const sseClients = new Set<http.ServerResponse>();
+const activeClientIps = new Map<string, number>();
+let clientSweepTimer: ReturnType<typeof setInterval> | null = null;
 let windowGetter: (() => BrowserWindow | null) | null = null;
+
+const CLIENT_TTL_MS = 45_000;
+
+function extractClientKey(req: http.IncomingMessage): string {
+  const addr = req.socket?.remoteAddress || "unknown";
+  return addr.replace(/^::ffff:/, "");
+}
+
+function recordActiveClient(req: http.IncomingMessage) {
+  const key = extractClientKey(req);
+  const prevCount = getConnectedClientCount();
+  activeClientIps.set(key, Date.now());
+  if (getConnectedClientCount() !== prevCount) {
+    broadcastStatus();
+  }
+}
+
+function pruneStaleClients(): boolean {
+  const now = Date.now();
+  let removed = false;
+  for (const [ip, lastSeen] of activeClientIps.entries()) {
+    if (now - lastSeen > CLIENT_TTL_MS) {
+      activeClientIps.delete(ip);
+      removed = true;
+    }
+  }
+  return removed;
+}
+
+function getConnectedClientCount(): number {
+  pruneStaleClients();
+  return Math.max(sseClients.size, activeClientIps.size);
+}
 
 function isPrivateLanIpv4(addr: string): boolean {
   if (addr.startsWith("192.168.")) return true;
@@ -147,7 +182,7 @@ function buildStatus(error?: string): LocalDropStatus {
     pin: currentPin,
     receiveDir,
     items,
-    connectedClients: sseClients.size,
+    connectedClients: getConnectedClientCount(),
     ...(error ? { error } : {})
   };
 }
@@ -505,6 +540,8 @@ function handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse) 
     return;
   }
 
+  recordActiveClient(req);
+
   // 3. List items
   if (req.method === "GET" && urlObj.pathname === "/api/items") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -702,6 +739,11 @@ export async function startLocalDropServer(): Promise<LocalDropStatus> {
   try {
     currentPort = await listenOnAvailablePort(srv, DEFAULT_PORT);
     server = srv;
+    if (!clientSweepTimer) {
+      clientSweepTimer = setInterval(() => {
+        if (pruneStaleClients()) broadcastStatus();
+      }, 10_000);
+    }
     broadcastStatus();
     return buildStatus();
   } catch (err) {
@@ -710,6 +752,11 @@ export async function startLocalDropServer(): Promise<LocalDropStatus> {
 }
 
 export async function stopLocalDropServer(): Promise<LocalDropStatus> {
+  if (clientSweepTimer) {
+    clearInterval(clientSweepTimer);
+    clientSweepTimer = null;
+  }
+  activeClientIps.clear();
   for (const res of Array.from(sseClients)) {
     try {
       res.end();
@@ -722,6 +769,9 @@ export async function stopLocalDropServer(): Promise<LocalDropStatus> {
   if (server) {
     const srv = server;
     server = null;
+    if (typeof srv.closeAllConnections === "function") {
+      srv.closeAllConnections();
+    }
     await new Promise<void>((resolve) => srv.close(() => resolve()));
   }
   broadcastStatus();

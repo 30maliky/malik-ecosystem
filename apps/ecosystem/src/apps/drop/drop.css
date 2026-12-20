@@ -239,6 +239,66 @@
   gap: 8px;
 }
 
+.drop-manual-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+}
+
+.drop-upload-zone {
+  width: 100%;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, var(--border));
+  border-radius: 12px;
+  padding: 20px 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  color: var(--accent-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.drop-upload-zone:hover {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border-color: var(--accent);
+}
+
+.drop-upload-zone strong {
+  font-size: 0.86rem;
+  color: var(--text);
+}
+
+.drop-upload-zone span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.drop-prog-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+}
+
+.drop-prog-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 560px) {
   .drop-connect-card {
     grid-template-columns: minmax(0, 1fr);
