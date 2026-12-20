@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
-  Calculator,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -32,7 +31,6 @@ import {
   Modal,
   NumberInput,
   Scroll,
-  SegmentedControl,
   Select,
   Textarea,
   Tooltip,
@@ -46,7 +44,6 @@ import {
   getExerciseStillUrl,
   getExerciseVideoUrl
 } from "../catalogue";
-import { PlateCalculatorModal } from "../components/PlateCalculatorModal";
 import {
   createSessionFromRoutine,
   estimateRoutineDurationMin,
@@ -126,9 +123,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const unit = data.settings.weightUnit;
   const mediaBaseUrl = data.settings.mediaBaseUrl;
 
-  const [viewMode, setViewMode] = useState<"focus" | "grid">(
-    data.settings.workoutViewMode ?? "focus"
-  );
   const [focusIdx, setFocusIdx] = useState(0);
   const [videoExpanded, setVideoExpanded] = useState(true);
   const [videoPaused, setVideoPaused] = useState(false);
@@ -236,8 +230,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const [pickerQuery, setPickerQuery] = useState("");
   const [swapTargetWex, setSwapTargetWex] = useState<GymWorkoutExerciseLog | null>(null);
   const [swapQuery, setSwapQuery] = useState("");
-  const [plateModalOpen, setPlateModalOpen] = useState(false);
-  const [plateInitWeight, setPlateInitWeight] = useState(60);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishName, setFinishName] = useState("");
@@ -619,27 +611,14 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           title="Canlı Antrenman"
           description="Bir program seçip başla veya boş antrenman aç. Set tamamladıkça dinlenme sayacı otomatik çalışır."
           actions={
-            <div className="gym-tags-row">
-              <Button
-                variant="secondary"
-                size="md"
-                leftIcon={<Calculator size={14} />}
-                onClick={() => {
-                  setPlateInitWeight(60);
-                  setPlateModalOpen(true);
-                }}
-              >
-                Plaka / 1RM
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                leftIcon={<Plus size={14} strokeWidth={2} />}
-                onClick={() => void handleStartEmptyWorkout()}
-              >
-                Boş Antrenman
-              </Button>
-            </div>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus size={14} strokeWidth={2} />}
+              onClick={() => void handleStartEmptyWorkout()}
+            >
+              Boş Antrenman
+            </Button>
           }
         />
 
@@ -703,14 +682,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
             </div>
           </>
         )}
-
-        <PlateCalculatorModal
-          open={plateModalOpen}
-          onClose={() => setPlateModalOpen(false)}
-          initialWeight={plateInitWeight}
-          barWeight={data.settings.barWeightKg ?? 20}
-          unit={unit}
-        />
       </div>
     );
   }
@@ -871,28 +842,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
         }
         actions={
           <div className="gym-tags-row">
-            <SegmentedControl
-              value={viewMode}
-              onChange={(v) => setViewMode(v === "grid" ? "grid" : "focus")}
-              options={[
-                { value: "focus", label: "Odak" },
-                { value: "grid", label: "Liste" }
-              ]}
-            />
-            <Tooltip content="Plaka & 1RM Hesaplayıcı" placement="bottom">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  const firstW = focusedWex?.sets[0]?.weight ?? 60;
-                  setPlateInitWeight(firstW > 0 ? firstW : 60);
-                  setPlateModalOpen(true);
-                }}
-                aria-label="Plaka hesaplayıcı"
-              >
-                <Calculator size={14} />
-              </Button>
-            </Tooltip>
             <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
               İptal
             </Button>
@@ -965,7 +914,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
             </Button>
           }
         />
-      ) : viewMode === "focus" && focusedWex ? (
+      ) : focusedWex ? (
         /* ===== FOCUS MODE (Single Exercise, Spacious, Animated Video Stage) ===== */
         <div className="gym-focus-shell">
           {/* Numbered Stepper Pills */}
@@ -1191,112 +1140,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
             )}
           </div>
         </div>
-      ) : (
-        /* ===== 2-COLUMN GRID MODE ===== */
-        <>
-          <div className="gym-workout-list">
-            {session.exercises.map((wex, exIdx) => {
-              const ex = findExerciseInCatalogue(wex.exerciseId, data.customExercises);
-              const title = ex ? capitalizeFirst(ex.n) : wex.exerciseId;
-              const prevBest = bestMap.get(wex.exerciseId);
-              const restValue = REST_OPTIONS.some((o) => Number(o.value) === wex.restSec)
-                ? String(wex.restSec)
-                : "90";
-
-              return (
-                <section key={wex.id} className="gym-workout-ex-card">
-                  <div className="gym-workout-ex-head">
-                    <button
-                      type="button"
-                      className="gym-workout-ex-title-btn"
-                      onClick={() => openPreview(wex.exerciseId)}
-                      title="Video ve yapılış adımlarını gör"
-                    >
-                      <span className="gym-routine-ex-idx">
-                        {String(exIdx + 1).padStart(2, "0")}
-                      </span>
-                      <div className="gym-workout-ex-copy">
-                        <div className="gym-routine-card-title-wrap">
-                          <span className="gym-workout-ex-title">{title}</span>
-                          {wex.supersetGroup && (
-                            <Badge variant="accent">SS {wex.supersetGroup}</Badge>
-                          )}
-                        </div>
-                        <span className="gym-workout-ex-sub">
-                          {ex ? labelTarget(ex.tg) : "Egzersiz"}
-                          {prevBest
-                            ? ` · Önceki en iyi: ${prevBest.bestWeight} ${unit} × ${prevBest.bestReps}`
-                            : ""}
-                        </span>
-                      </div>
-                    </button>
-
-                    <div className="gym-workout-ex-actions">
-                      <Tooltip content="Hareketi değiştir (Swap)" placement="top">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSwapQuery("");
-                            setSwapTargetWex(wex);
-                          }}
-                          aria-label="Hareketi değiştir"
-                        >
-                          <ArrowLeftRight size={13} />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content="Süperset bağla/çöz" placement="top">
-                        <Button
-                          variant={wex.supersetGroup ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => void handleToggleSuperset(exIdx)}
-                          aria-label="Süperset"
-                        >
-                          <Link2 size={13} />
-                        </Button>
-                      </Tooltip>
-                      <div className="gym-rest-select-wrap">
-                        <Select
-                          value={restValue}
-                          options={REST_OPTIONS}
-                          backdrop
-                          onChange={(val) => handleChangeRest(wex.id, Number(val) || 90)}
-                        />
-                      </div>
-                      <Tooltip content="Hareketi kaldır" placement="top">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void handleRemoveExercise(wex.id, title)}
-                          aria-label="Hareketi kaldır"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </Tooltip>
-                    </div>
-                  </div>
-
-                  {renderExerciseSetTable(wex)}
-                </section>
-              );
-            })}
-          </div>
-
-          <div className="gym-workout-bottom-bar">
-            <Button
-              variant="secondary"
-              size="md"
-              leftIcon={<Plus size={14} />}
-              onClick={() => {
-                setPickerQuery("");
-                setPickerOpen(true);
-              }}
-            >
-              Antrenmana Hareket Ekle
-            </Button>
-          </div>
-        </>
-      )}
+      ) : null}
 
       {/* Swap Same-Muscle Exercise Modal */}
       <Modal
@@ -1448,15 +1292,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           </Scroll>
         </div>
       </Modal>
-
-      {/* Plate & 1RM Calculator Modal */}
-      <PlateCalculatorModal
-        open={plateModalOpen}
-        onClose={() => setPlateModalOpen(false)}
-        initialWeight={plateInitWeight}
-        barWeight={data.settings.barWeightKg ?? 20}
-        unit={unit}
-      />
 
       {/* Finish Workout Summary Modal */}
       <Modal

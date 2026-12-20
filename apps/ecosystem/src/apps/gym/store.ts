@@ -11,6 +11,8 @@ import type {
   GymProgressPhoto,
   GymRoutine,
   GymSettings,
+  GymWeekdayKey,
+  GymWeeklyPlan,
   GymWorkoutLog
 } from "./types";
 
@@ -41,14 +43,26 @@ export function defaultGymSettings(): GymSettings {
     bodySilhouette: "male",
     restSound: true,
     restVibrate: true,
-    workoutViewMode: "focus",
     barWeightKg: 20
+  };
+}
+
+export function defaultWeeklyPlan(): GymWeeklyPlan {
+  return {
+    mon: null,
+    tue: null,
+    wed: null,
+    thu: null,
+    fri: null,
+    sat: null,
+    sun: null
   };
 }
 
 export function defaultGymData(): GymPersistedData {
   return {
     routines: [],
+    weeklyPlan: defaultWeeklyPlan(),
     workouts: [],
     customExercises: [],
     bodyEntries: [],
@@ -62,8 +76,16 @@ function normalizeGymData(raw: unknown): GymPersistedData {
   const base = defaultGymData();
   if (!raw || typeof raw !== "object") return base;
   const obj = raw as Partial<GymPersistedData>;
+  const rawPlan =
+    obj.weeklyPlan && typeof obj.weeklyPlan === "object"
+      ? (obj.weeklyPlan as Partial<GymWeeklyPlan>)
+      : {};
   return {
     routines: Array.isArray(obj.routines) ? obj.routines : [],
+    weeklyPlan: {
+      ...defaultWeeklyPlan(),
+      ...rawPlan
+    },
     workouts: Array.isArray(obj.workouts) ? obj.workouts : [],
     customExercises: Array.isArray(obj.customExercises) ? obj.customExercises : [],
     bodyEntries: Array.isArray(obj.bodyEntries) ? obj.bodyEntries : [],
@@ -173,9 +195,42 @@ export const gymActions = {
 
   async deleteRoutine(routineId: string) {
     const cur = storeState.data;
+    const nextPlan: GymWeeklyPlan = { ...cur.weeklyPlan };
+    (Object.keys(nextPlan) as GymWeekdayKey[]).forEach((k) => {
+      if (nextPlan[k] === routineId) nextPlan[k] = null;
+    });
     await persistData({
       ...cur,
-      routines: cur.routines.filter((r) => r.id !== routineId)
+      routines: cur.routines.filter((r) => r.id !== routineId),
+      weeklyPlan: nextPlan
+    });
+  },
+
+  async setDayPlan(day: GymWeekdayKey, routineId: string | null) {
+    const cur = storeState.data;
+    const nextPlan: GymWeeklyPlan = { ...cur.weeklyPlan, [day]: routineId };
+    const activeDays = Object.values(nextPlan).filter(Boolean).length;
+    await persistData({
+      ...cur,
+      weeklyPlan: nextPlan,
+      settings: {
+        ...cur.settings,
+        ...(activeDays > 0 ? { weeklyGoal: activeDays } : {})
+      }
+    });
+  },
+
+  async setWeeklyPlan(plan: GymWeeklyPlan, nextRoutines?: GymRoutine[]) {
+    const cur = storeState.data;
+    const activeDays = Object.values(plan).filter(Boolean).length;
+    await persistData({
+      ...cur,
+      routines: nextRoutines ?? cur.routines,
+      weeklyPlan: plan,
+      settings: {
+        ...cur.settings,
+        ...(activeDays > 0 ? { weeklyGoal: activeDays } : {})
+      }
     });
   },
 

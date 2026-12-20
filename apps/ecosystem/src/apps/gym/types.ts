@@ -102,6 +102,25 @@ export interface GymProgressPhoto {
   note?: string;
 }
 
+export type GymWeekdayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+export type GymWeeklyPlan = Record<GymWeekdayKey, string | null>;
+
+export const GYM_WEEKDAYS: { key: GymWeekdayKey; label: string; short: string }[] = [
+  { key: "mon", label: "Pazartesi", short: "Pzt" },
+  { key: "tue", label: "Salı", short: "Sal" },
+  { key: "wed", label: "Çarşamba", short: "Çar" },
+  { key: "thu", label: "Perşembe", short: "Per" },
+  { key: "fri", label: "Cuma", short: "Cum" },
+  { key: "sat", label: "Cumartesi", short: "Cmt" },
+  { key: "sun", label: "Pazar", short: "Paz" }
+];
+
+export function getTodayWeekdayKey(date: Date = new Date()): GymWeekdayKey {
+  const map: GymWeekdayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  return map[date.getDay()] ?? "mon";
+}
+
 export interface GymSettings {
   weeklyGoal: number;
   defaultRestSec: number;
@@ -118,14 +137,13 @@ export interface GymSettings {
   restSound?: boolean;
   /** Rest timer mobile vibration */
   restVibrate?: boolean;
-  /** Default live workout view: single-exercise Focus Mode or 2-col Grid */
-  workoutViewMode?: "focus" | "grid";
   /** Standard barbell weight for plate calculator (default 20 kg / 45 lb) */
   barWeightKg?: number;
 }
 
 export interface GymPersistedData {
   routines: GymRoutine[];
+  weeklyPlan: GymWeeklyPlan;
   workouts: GymWorkoutLog[];
   customExercises: GymExerciseRaw[];
   bodyEntries: GymBodyEntry[];

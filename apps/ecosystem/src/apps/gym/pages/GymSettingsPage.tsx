@@ -77,25 +77,6 @@ export function GymSettingsPage({ ctx }: { ctx: AppRuntimeContext }) {
 
             <div className="gym-setting-row">
               <div>
-                <div className="gym-setting-lbl">Canlı Antrenman Görünümü</div>
-                <div className="gym-setting-desc">Tek tek odak modu veya 2 sütunlu liste</div>
-              </div>
-              <SegmentedControl
-                value={s.workoutViewMode ?? "focus"}
-                onChange={(v) =>
-                  void gymActions.updateSettings({
-                    workoutViewMode: v === "grid" ? "grid" : "focus"
-                  })
-                }
-                options={[
-                  { value: "focus", label: "Odak" },
-                  { value: "grid", label: "Liste" }
-                ]}
-              />
-            </div>
-
-            <div className="gym-setting-row">
-              <div>
                 <div className="gym-setting-lbl">Ağırlık Birimi</div>
                 <div className="gym-setting-desc">Tüm setler, 1RM ve vücut ölçümleri</div>
               </div>
