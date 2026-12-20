@@ -37,8 +37,7 @@ function collectStrings(curr) {
   for (const l of curr.letters || []) {
     add(l.char);
     add(l.altChar);
-    add(l.nameFa);
-    if (l.example) add(l.example.fa);
+    for (const ex of l.examples || []) add(ex);
   }
   for (const w of curr.words || []) {
     add(w.fa);
@@ -47,6 +46,7 @@ function collectStrings(curr) {
   for (const s of curr.sentences || []) {
     add(s.fa);
     add(s.spokenFa);
+    for (const t of s.tokens || []) add(typeof t === "string" ? t : t?.fa);
   }
   for (const d of curr.dialogues || []) {
     for (const line of d.lines || []) {
@@ -56,13 +56,11 @@ function collectStrings(curr) {
   }
   for (const v of curr.verbs || []) {
     add(v.infinitiveFa);
-    add(v.stemFa);
-    for (const conj of Object.values(v.conjugations || {})) {
-      if (Array.isArray(conj)) {
-        for (const row of conj) {
-          add(row?.fa);
-          add(row?.spokenFa);
-        }
+    for (const tense of Object.values(v.tenses || {})) {
+      for (const f of tense?.forms || []) {
+        add(f.fa);
+        add(f.spokenFa);
+        add(f.exampleFa);
       }
     }
   }

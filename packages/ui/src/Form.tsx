@@ -359,6 +359,9 @@ export function Select({
         left: Math.round(rect.left),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
+        fontSize: window.getComputedStyle(
+          rootRef.current?.querySelector(".ui-select-trigger") ?? document.body
+        ).fontSize,
         zIndex: 258
       });
       const spaceBelow = vpH - rect.bottom - 14;
@@ -721,6 +724,9 @@ export function MultiSelect({
         left: Math.round(rect.left),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
+        fontSize: window.getComputedStyle(
+          rootRef.current?.querySelector(".ui-select-trigger") ?? document.body
+        ).fontSize,
         zIndex: 258
       });
       const spaceBelow = vpH - rect.bottom - 14;
