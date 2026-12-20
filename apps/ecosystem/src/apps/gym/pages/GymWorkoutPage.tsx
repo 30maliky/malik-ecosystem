@@ -118,6 +118,7 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const [videoPaused, setVideoPaused] = useState(false);
   const [focusVideoFailed, setFocusVideoFailed] = useState(false);
   const focusVideoRef = useRef<HTMLVideoElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [pickedRoutineId, setPickedRoutineId] = useState<string>("");
 
@@ -817,19 +818,266 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const sessionProgressPct =
     stats.totalSets > 0 ? Math.min(100, Math.round((stats.completedSets / stats.totalSets) * 100)) : 0;
 
+  const restRingRadius = 74;
+  const restRingCircumference = 2 * Math.PI * restRingRadius;
+  const restRingOffset = restRingCircumference * (1 - restPct / 100);
+  const nextUndoneSetIdx = focusedWex ? focusedWex.sets.findIndex((s) => !s.done) : -1;
+
+  function handleStageTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0];
+    if (!t) return;
+    swipeStartRef.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function handleStageTouchEnd(e: React.TouchEvent) {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t || !session) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (dx < 0 && focusIdx < session.exercises.length - 1) {
+      setFocusIdx((i) => i + 1);
+    } else if (dx > 0 && focusIdx > 0) {
+      setFocusIdx((i) => i - 1);
+    }
+  }
+
   return (
-    <div className="gym-page">
-      {/* Sleek Live Workout HUD Strip */}
-      <header className="gym-live-hud">
+    <div className="gym-page gym-live-page">
+      {/* Empty Session */}
+      {session.exercises.length === 0 ? (
+        <EmptyState
+          icon={<Dumbbell size={26} strokeWidth={1.6} />}
+          title="Antrenmana hareket ekle"
+          description="6.554 egzersiz içinden istediğin hareketi seçip set ve ağırlık kaydına başla."
+          action={
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Plus size={14} />}
+              onClick={() => setPickerOpen(true)}
+            >
+              Hareket Ekle
+            </Button>
+          }
+        />
+      ) : focusedWex ? (
+        /* ===== FOCUS MODE (PC: Left/Right < > Arrows · Mobile: Horizontal Touch Swipe) ===== */
+        <div
+          className="gym-focus-stage-wrap"
+          onTouchStart={handleStageTouchStart}
+          onTouchEnd={handleStageTouchEnd}
+        >
+          {/* PC Left Side Arrow */}
+          <button
+            type="button"
+            className="gym-stage-arrow is-left"
+            disabled={focusIdx <= 0}
+            onClick={() => setFocusIdx((i) => Math.max(0, i - 1))}
+            aria-label="Önceki hareket"
+          >
+            <ChevronLeft size={20} />
+          </button>
+
+          {/* Center Focus Column */}
+          <div className="gym-focus-shell">
+            {/* Minimal Numbered Stepper Pills */}
+            <div className="gym-focus-stepper is-centered">
+              <div className="gym-focus-pills">
+                {session.exercises.map((wex, idx) => {
+                  const allDone = wex.sets.length > 0 && wex.sets.every((s) => s.done);
+                  const someDone = wex.sets.some((s) => s.done);
+                  const isActive = idx === focusIdx;
+                  return (
+                    <button
+                      key={wex.id}
+                      type="button"
+                      className={`gym-focus-pill ${isActive ? "is-active" : ""} ${
+                        allDone ? "is-complete" : someDone ? "is-partial" : ""
+                      }`}
+                      onClick={() => setFocusIdx(idx)}
+                    >
+                      <span>{idx + 1}</span>
+                      {wex.supersetGroup && (
+                        <em className="gym-focus-ss-dot">{wex.supersetGroup}</em>
+                      )}
+                    </button>
+                  );
+                })}
+                <Tooltip content="Yeni hareket ekle" placement="top">
+                  <button
+                    type="button"
+                    className="gym-focus-pill is-add"
+                    onClick={() => {
+                      setPickerQuery("");
+                      setPickerOpen(true);
+                    }}
+                    aria-label="Hareket ekle"
+                  >
+                    <Plus size={13} />
+                  </button>
+                </Tooltip>
+              </div>
+            </div>
+
+            {/* Spacious Video Stage */}
+            {focusedVideoUrl && !focusVideoFailed && videoExpanded && (
+              <div className="gym-focus-video-stage">
+                <video
+                  ref={focusVideoRef}
+                  key={focusedVideoUrl}
+                  src={focusedVideoUrl}
+                  poster={focusedStillUrl ?? undefined}
+                  preload="auto"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  className="gym-focus-video"
+                  onClick={toggleFocusVideoPlayback}
+                  onError={() => setFocusVideoFailed(true)}
+                />
+                <button
+                  type="button"
+                  className="gym-focus-video-chip is-left"
+                  onClick={() => setVideoExpanded(false)}
+                >
+                  <EyeOff size={12} /> Küçült
+                </button>
+                <button
+                  type="button"
+                  className="gym-focus-video-chip is-right"
+                  onClick={toggleFocusVideoPlayback}
+                >
+                  {videoPaused ? <Play size={12} /> : <Pause size={12} />}
+                  {videoPaused ? "Oynat" : "Duraklat"}
+                </button>
+              </div>
+            )}
+
+            {/* Focused Exercise Card */}
+            <section className="gym-workout-ex-card">
+              <div className="gym-workout-ex-head gym-focus-ex-head">
+                <button
+                  type="button"
+                  className="gym-workout-ex-title-btn"
+                  onClick={() => openPreview(focusedWex.exerciseId)}
+                >
+                  <div className="gym-workout-ex-copy">
+                    <div className="gym-routine-card-title-wrap">
+                      <span className="gym-focus-ex-title">
+                        {focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId}
+                      </span>
+                      {focusedWex.supersetGroup && (
+                        <Badge variant="accent">Süperset {focusedWex.supersetGroup}</Badge>
+                      )}
+                    </div>
+                    <span className="gym-workout-ex-sub">
+                      {focusedEx
+                        ? `${labelTarget(focusedEx.tg)} · ${labelEquipment(focusedEx.eq)}`
+                        : "Egzersiz"}
+                      {focusedPrevBest
+                        ? ` · Önceki en iyi: ${focusedPrevBest.bestWeight} ${unit} × ${focusedPrevBest.bestReps}`
+                        : ""}
+                    </span>
+                  </div>
+                </button>
+
+                <div className="gym-workout-ex-actions">
+                  {focusedVideoUrl && !focusVideoFailed && !videoExpanded && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Eye size={13} />}
+                      onClick={() => setVideoExpanded(true)}
+                    >
+                      Video
+                    </Button>
+                  )}
+                  <DropdownMenu
+                    align="right"
+                    backdrop
+                    minWidth={210}
+                    trigger={(open) => (
+                      <Button
+                        variant={open ? "secondary" : "ghost"}
+                        size="sm"
+                        aria-label="Hareket seçenekleri"
+                      >
+                        <MoreHorizontal size={15} />
+                      </Button>
+                    )}
+                    sections={[
+                      {
+                        id: "ex-actions",
+                        items: [
+                          {
+                            id: "swap",
+                            label: "Hareketi Değiştir",
+                            icon: <ArrowLeftRight size={14} />,
+                            onSelect: () => {
+                              setSwapQuery("");
+                              setSwapTargetWex(focusedWex);
+                            }
+                          },
+                          {
+                            id: "superset",
+                            label: focusedWex.supersetGroup
+                              ? "Süperseti Çöz"
+                              : "Sonrakiyle Süperset",
+                            icon: <Link2 size={14} />,
+                            active: Boolean(focusedWex.supersetGroup),
+                            onSelect: () => void handleToggleSuperset(focusIdx)
+                          }
+                        ]
+                      },
+                      {
+                        id: "ex-danger",
+                        items: [
+                          {
+                            id: "remove",
+                            label: "Hareketi Kaldır",
+                            icon: <Trash2 size={14} />,
+                            danger: true,
+                            onSelect: () =>
+                              void handleRemoveExercise(
+                                focusedWex.id,
+                                focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId
+                              )
+                          }
+                        ]
+                      }
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {renderExerciseSetTable(focusedWex)}
+            </section>
+          </div>
+
+          {/* PC Right Side Arrow */}
+          <button
+            type="button"
+            className="gym-stage-arrow is-right"
+            disabled={focusIdx >= session.exercises.length - 1}
+            onClick={() => setFocusIdx((i) => Math.min(session.exercises.length - 1, i + 1))}
+            aria-label="Sonraki hareket"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      ) : null}
+
+      {/* Bottom HUD Dock: Left = SÜRE / SET / HACİM · Right = İptal / Bitir */}
+      <footer className="gym-live-hud gym-live-bottom-hud">
         <div className="gym-live-hud-progress" aria-hidden="true">
           <div className="gym-live-hud-progress-fill" style={{ width: `${sessionProgressPct}%` }} />
         </div>
         <div className="gym-live-hud-row">
-          <div className="gym-live-hud-title-wrap">
-            <span className="gym-live-hud-dot" aria-hidden="true" />
-            <h1 className="gym-live-hud-title">{session.name}</h1>
-          </div>
-
           <div className="gym-live-hud-stats">
             <div className="gym-live-hud-stat">
               <span className="gym-live-hud-lbl">SÜRE</span>
@@ -867,284 +1115,72 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
             </Button>
           </div>
         </div>
-      </header>
+      </footer>
 
-      {/* Rest Timer Bar (only visible while actively counting down after a completed set) */}
-      {restEndMs !== null && (
-        <div className="gym-rest-bar is-running" role="status" aria-live="polite">
-          <div className="gym-rest-top">
-            <div className="gym-rest-left">
-              <Timer size={15} className="gym-rest-ico" />
-              <span className="gym-rest-lbl">Dinlenme</span>
-              <span className="gym-rest-clock">{formatDurationClock(restRemainingSec)}</span>
-            </div>
-            <div className="gym-rest-controls">
+      {/* Pro Rest Timer Modal (opens automatically when a set is completed) */}
+      <Modal
+        open={restEndMs !== null}
+        onClose={cancelRestTimer}
+        title="Dinlenme"
+        icon={<Timer size={16} />}
+        maxWidth={380}
+        footer={
+          <div className="gym-rest-modal-footer">
+            <div className="gym-rest-modal-adj">
               <Button variant="secondary" size="sm" onClick={() => adjustRestTimer(-15)}>
-                -15s
+                -15 sn
               </Button>
               <Button variant="secondary" size="sm" onClick={() => adjustRestTimer(15)}>
-                +15s
-              </Button>
-              <Button variant="ghost" size="sm" onClick={cancelRestTimer} aria-label="Sayacı kapat">
-                <X size={14} />
+                +15 sn
               </Button>
             </div>
-          </div>
-          <div className="gym-rest-track">
-            <div className="gym-rest-fill" style={{ width: `${restPct}%` }} />
-          </div>
-        </div>
-      )}
-
-      {/* Empty Session */}
-      {session.exercises.length === 0 ? (
-        <EmptyState
-          icon={<Dumbbell size={26} strokeWidth={1.6} />}
-          title="Antrenmana hareket ekle"
-          description="6.554 egzersiz içinden istediğin hareketi seçip set ve ağırlık kaydına başla."
-          action={
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Plus size={14} />}
-              onClick={() => setPickerOpen(true)}
-            >
-              Hareket Ekle
+            <Button variant="primary" size="sm" onClick={cancelRestTimer}>
+              Atla
             </Button>
-          }
-        />
-      ) : focusedWex ? (
-        /* ===== FOCUS MODE (Single Exercise, Spacious, Animated Video Stage) ===== */
-        <div className="gym-focus-shell">
-          {/* Numbered Stepper Pills */}
-          <div className="gym-focus-stepper">
-            <div className="gym-focus-pills">
-              {session.exercises.map((wex, idx) => {
-                const allDone = wex.sets.length > 0 && wex.sets.every((s) => s.done);
-                const someDone = wex.sets.some((s) => s.done);
-                const isActive = idx === focusIdx;
-                return (
-                  <button
-                    key={wex.id}
-                    type="button"
-                    className={`gym-focus-pill ${isActive ? "is-active" : ""} ${
-                      allDone ? "is-complete" : someDone ? "is-partial" : ""
-                    }`}
-                    onClick={() => setFocusIdx(idx)}
-                  >
-                    <span>{idx + 1}</span>
-                    {wex.supersetGroup && (
-                      <em className="gym-focus-ss-dot">{wex.supersetGroup}</em>
-                    )}
-                  </button>
-                );
-              })}
-              <Tooltip content="Yeni hareket ekle" placement="top">
-                <button
-                  type="button"
-                  className="gym-focus-pill is-add"
-                  onClick={() => {
-                    setPickerQuery("");
-                    setPickerOpen(true);
-                  }}
-                  aria-label="Hareket ekle"
-                >
-                  <Plus size={13} />
-                </button>
-              </Tooltip>
-            </div>
-
-            <div className="gym-focus-arrows">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={focusIdx <= 0}
-                onClick={() => setFocusIdx((i) => Math.max(0, i - 1))}
-                aria-label="Önceki hareket"
-              >
-                <ChevronLeft size={15} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={focusIdx >= session.exercises.length - 1}
-                onClick={() => setFocusIdx((i) => Math.min(session.exercises.length - 1, i + 1))}
-                aria-label="Sonraki hareket"
-              >
-                <ChevronRight size={15} />
-              </Button>
+          </div>
+        }
+      >
+        <div className="gym-rest-modal-body">
+          <div className="gym-rest-ring-wrap" role="status" aria-live="polite">
+            <svg viewBox="0 0 180 180" className="gym-rest-ring-svg" aria-hidden="true">
+              <circle
+                cx="90"
+                cy="90"
+                r={restRingRadius}
+                fill="none"
+                stroke="var(--border)"
+                strokeWidth="7"
+              />
+              <circle
+                cx="90"
+                cy="90"
+                r={restRingRadius}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={restRingCircumference}
+                strokeDashoffset={restRingOffset}
+                transform="rotate(-90 90 90)"
+                className="gym-rest-ring-fill"
+              />
+            </svg>
+            <div className="gym-rest-ring-center">
+              <span className="gym-rest-ring-time">{formatDurationClock(restRemainingSec)}</span>
+              <span className="gym-rest-ring-sub">kalan süre</span>
             </div>
           </div>
 
-          {/* Spacious Video Stage */}
-          {focusedVideoUrl && !focusVideoFailed && videoExpanded && (
-            <div className="gym-focus-video-stage">
-              <video
-                ref={focusVideoRef}
-                key={focusedVideoUrl}
-                src={focusedVideoUrl}
-                poster={focusedStillUrl ?? undefined}
-                preload="auto"
-                autoPlay
-                loop
-                muted
-                playsInline
-                disablePictureInPicture
-                className="gym-focus-video"
-                onClick={toggleFocusVideoPlayback}
-                onError={() => setFocusVideoFailed(true)}
-              />
-              <button
-                type="button"
-                className="gym-focus-video-chip is-left"
-                onClick={() => setVideoExpanded(false)}
-              >
-                <EyeOff size={12} /> Küçült
-              </button>
-              <button
-                type="button"
-                className="gym-focus-video-chip is-right"
-                onClick={toggleFocusVideoPlayback}
-              >
-                {videoPaused ? <Play size={12} /> : <Pause size={12} />}
-                {videoPaused ? "Oynat" : "Duraklat"}
-              </button>
+          {focusedEx && (
+            <div className="gym-rest-next-hint">
+              <span className="gym-rest-next-lbl">
+                {nextUndoneSetIdx >= 0 ? `Sıradaki · Set ${nextUndoneSetIdx + 1}` : "Sonraki harekete hazırlan"}
+              </span>
+              <strong className="gym-rest-next-name">{capitalizeFirst(focusedEx.n)}</strong>
             </div>
           )}
-
-          {/* Focused Exercise Card */}
-          <section className="gym-workout-ex-card">
-            <div className="gym-workout-ex-head gym-focus-ex-head">
-              <button
-                type="button"
-                className="gym-workout-ex-title-btn"
-                onClick={() => openPreview(focusedWex.exerciseId)}
-              >
-                <div className="gym-workout-ex-copy">
-                  <div className="gym-routine-card-title-wrap">
-                    <span className="gym-focus-ex-title">
-                      {focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId}
-                    </span>
-                    {focusedWex.supersetGroup && (
-                      <Badge variant="accent">Süperset {focusedWex.supersetGroup}</Badge>
-                    )}
-                  </div>
-                  <span className="gym-workout-ex-sub">
-                    {focusedEx
-                      ? `${labelTarget(focusedEx.tg)} · ${labelEquipment(focusedEx.eq)}`
-                      : "Egzersiz"}
-                    {focusedPrevBest
-                      ? ` · Önceki en iyi: ${focusedPrevBest.bestWeight} ${unit} × ${focusedPrevBest.bestReps}`
-                      : ""}
-                  </span>
-                </div>
-              </button>
-
-              <div className="gym-workout-ex-actions">
-                {focusedVideoUrl && !focusVideoFailed && !videoExpanded && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Eye size={13} />}
-                    onClick={() => setVideoExpanded(true)}
-                  >
-                    Video
-                  </Button>
-                )}
-                <DropdownMenu
-                  align="right"
-                  backdrop
-                  minWidth={210}
-                  trigger={(open) => (
-                    <Button
-                      variant={open ? "secondary" : "ghost"}
-                      size="sm"
-                      aria-label="Hareket seçenekleri"
-                    >
-                      <MoreHorizontal size={15} />
-                    </Button>
-                  )}
-                  sections={[
-                    {
-                      id: "ex-actions",
-                      items: [
-                        {
-                          id: "swap",
-                          label: "Hareketi Değiştir",
-                          icon: <ArrowLeftRight size={14} />,
-                          onSelect: () => {
-                            setSwapQuery("");
-                            setSwapTargetWex(focusedWex);
-                          }
-                        },
-                        {
-                          id: "superset",
-                          label: focusedWex.supersetGroup
-                            ? "Süperseti Çöz"
-                            : "Sonrakiyle Süperset",
-                          icon: <Link2 size={14} />,
-                          active: Boolean(focusedWex.supersetGroup),
-                          onSelect: () => void handleToggleSuperset(focusIdx)
-                        }
-                      ]
-                    },
-                    {
-                      id: "ex-danger",
-                      items: [
-                        {
-                          id: "remove",
-                          label: "Hareketi Kaldır",
-                          icon: <Trash2 size={14} />,
-                          danger: true,
-                          onSelect: () =>
-                            void handleRemoveExercise(
-                              focusedWex.id,
-                              focusedEx ? capitalizeFirst(focusedEx.n) : focusedWex.exerciseId
-                            )
-                        }
-                      ]
-                    }
-                  ]}
-                />
-              </div>
-            </div>
-
-            {renderExerciseSetTable(focusedWex)}
-          </section>
-
-          {/* Bottom Prev / Next Bar */}
-          <div className="gym-focus-nav-foot">
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<ChevronLeft size={14} />}
-              disabled={focusIdx <= 0}
-              onClick={() => setFocusIdx((i) => Math.max(0, i - 1))}
-            >
-              Önceki Hareket
-            </Button>
-            {focusIdx < session.exercises.length - 1 ? (
-              <Button
-                variant="primary"
-                size="sm"
-                rightIcon={<ChevronRight size={14} />}
-                onClick={() => setFocusIdx((i) => Math.min(session.exercises.length - 1, i + 1))}
-              >
-                Sonraki Hareket
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<Flag size={13} />}
-                onClick={openFinishModal}
-              >
-                Antrenmanı Bitir
-              </Button>
-            )}
-          </div>
         </div>
-      ) : null}
+      </Modal>
 
       {/* Swap Same-Muscle Exercise Modal */}
       <Modal

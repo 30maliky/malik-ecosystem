@@ -3352,3 +3352,170 @@ video.gym-modal-video::-webkit-media-controls-overlay-play-button {
     padding: 5px 8px;
   }
 }
+
+/* ===== Focus Stage with PC Side Arrows + Mobile Touch Swipe + Bottom HUD + Rest Modal ===== */
+.gym-live-page {
+  min-height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.gym-focus-stage-wrap {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.gym-stage-arrow {
+  width: 44px;
+  height: 76px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.gym-stage-arrow:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--surface-elevated);
+}
+
+.gym-stage-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.gym-focus-stepper.is-centered {
+  justify-content: center;
+}
+
+.gym-live-bottom-hud {
+  margin-top: auto;
+}
+
+.gym-rest-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 0 4px;
+}
+
+.gym-rest-ring-wrap {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  display: grid;
+  place-items: center;
+}
+
+.gym-rest-ring-svg {
+  width: 180px;
+  height: 180px;
+  display: block;
+}
+
+.gym-rest-ring-fill {
+  transition: stroke-dashoffset 0.25s linear;
+}
+
+.gym-rest-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.gym-rest-ring-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 2.15rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.gym-rest-ring-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.gym-rest-next-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  width: 100%;
+}
+
+.gym-rest-next-lbl {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.gym-rest-next-name {
+  font-size: 0.86rem;
+  font-weight: 660;
+  color: var(--text);
+}
+
+.gym-rest-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.gym-rest-modal-adj {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .gym-focus-stage-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .gym-stage-arrow {
+    display: none;
+  }
+
+  .gym-live-bottom-hud .gym-live-hud-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gym-live-bottom-hud .gym-live-hud-stats {
+    order: 0;
+  }
+
+  .gym-live-bottom-hud .gym-live-hud-actions {
+    width: 100%;
+  }
+
+  .gym-live-bottom-hud .gym-live-hud-actions .ui-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
