@@ -302,8 +302,9 @@ function ensureTray(): void {
   if (tray) return;
   const iconPath = getBrandIconPath();
   const icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  if (icon.isEmpty()) return;
   tray = new Tray(icon);
-  tray.setToolTip("Malik Ecosystem — Arka planda çalışıyor");
+  tray.setToolTip(getCloseToTrayEnabled() ? "Malik Ecosystem — Arka planda çalışıyor" : "Malik Ecosystem");
   tray.setContextMenu(
     Menu.buildFromTemplate([
       {
@@ -547,11 +548,7 @@ function setupEcosystemIpc() {
   ipcMain.handle("system:setCloseToTray", (_event, enabled: boolean) => {
     const next = Boolean(enabled);
     setPreference("close-to-tray", next);
-    if (next) {
-      ensureTray();
-    } else if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
-      destroyTray();
-    }
+    ensureTray();
     return { ok: true, enabled: next };
   });
 }
@@ -817,9 +814,7 @@ if (!gotSingleInstanceLock) {
     await initDatabase();
     setupAutoUpdater();
     setupEcosystemIpc();
-    if (getCloseToTrayEnabled()) {
-      ensureTray();
-    }
+    ensureTray();
     createMainWindow();
 
     app.on("activate", () => {
