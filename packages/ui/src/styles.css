@@ -4261,14 +4261,24 @@ svg.lucide {
   padding-left: 30px;
 }
 
-/* Active item: trunk is accent down to center, then muted gray below center */
+/* Active item: trunk switches from accent to muted gray at the exact tangent pixel (y = 50% - 9px) where the orange elbow peels off */
 .ui-outline-item.is-active-item {
   --outline-line: var(--outline-line-accent);
   --outline-trunk: linear-gradient(
     to bottom,
     var(--outline-line-accent) 0%,
-    var(--outline-line-accent) 50%,
-    var(--outline-line-muted) 50%,
+    var(--outline-line-accent) calc(50% - 7px),
+    var(--outline-line-muted) calc(50% - 7px),
+    var(--outline-line-muted) 100%
+  );
+}
+
+.ui-outline-item.is-active-item:first-child {
+  --outline-trunk: linear-gradient(
+    to bottom,
+    var(--outline-line-accent) 0%,
+    var(--outline-line-accent) calc(50% - 5px),
+    var(--outline-line-muted) calc(50% - 5px),
     var(--outline-line-muted) 100%
   );
 }
