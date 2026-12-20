@@ -129,7 +129,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   return (
     <div className="gym-page">
-      {/* 1. Clean Summary Hero */}
+      {/* 1. Top Summary Card */}
       <Card
         variant="summary"
         progress={weeklyPct}
@@ -171,111 +171,108 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
         }
       />
 
-      {/* 2. Calm 2-Column Primary Focus */}
-      <div className="gym-dash-grid">
-        {/* Left: Single Actionable Next Workout */}
+      {/* 2. Tight, Zero-Dead-Space 2-Column Main Grid */}
+      <div className="gym-dash-layout">
+        {/* Left: Next / Active Workout (Single clean header, 2-col compact exercise list) */}
         <section className="gym-panel">
-          <div className="gym-panel-head">
-            <div>
-              <h2 className="gym-panel-title">
-                {data.activeSession ? "Aktif Antrenman" : "Bugünkü Antrenman"}
-              </h2>
-              <p className="gym-panel-desc">
-                {data.activeSession ? "Kaldığın yerden devam et" : "Sıradaki planlı seansın"}
-              </p>
-            </div>
-            {data.activeSession ? (
-              <Badge variant="accent" dot>
-                Canlı
-              </Badge>
-            ) : (
-              <Button variant="ghost" size="sm" onClick={() => ctx.navigate("routines")}>
-                Programlar
-              </Button>
-            )}
-          </div>
-
-          <div className="gym-panel-body">
-            {data.activeSession && activeStats ? (
-              <div className="gym-dash-next">
-                <div className="gym-dash-next-title">{data.activeSession.name}</div>
-                <div className="gym-routine-meta">
-                  <span>{data.activeSession.exercises.length} hareket</span>
-                  <span>·</span>
-                  <span>
-                    {activeStats.completedSets}/{activeStats.totalSets} set
-                  </span>
-                  <span>·</span>
-                  <span>{formatVolume(activeStats.totalVolume, unit)}</span>
+          {data.activeSession && activeStats ? (
+            <>
+              <div className="gym-panel-head">
+                <div>
+                  <div className="gym-routine-card-title-wrap">
+                    <h2 className="gym-panel-title">{data.activeSession.name}</h2>
+                    <Badge variant="accent" dot>
+                      Canlı
+                    </Badge>
+                  </div>
+                  <p className="gym-panel-desc">
+                    {data.activeSession.exercises.length} hareket · {activeStats.completedSets}/
+                    {activeStats.totalSets} set · {formatVolume(activeStats.totalVolume, unit)}
+                  </p>
                 </div>
-                <div className="gym-dash-next-actions">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    leftIcon={<Play size={14} />}
-                    onClick={() => ctx.navigate("workout")}
-                  >
-                    Antrenmana Devam Et
-                  </Button>
-                </div>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Play size={13} />}
+                  onClick={() => ctx.navigate("workout")}
+                >
+                  Devam Et
+                </Button>
               </div>
-            ) : suggestedRoutine ? (
-              <div className="gym-dash-next">
-                <div className="gym-routine-card-title-wrap">
-                  <span className="gym-dash-next-title">{suggestedRoutine.name}</span>
-                  {suggestedRoutine.split && (
-                    <Badge variant="neutral">{suggestedRoutine.split}</Badge>
-                  )}
-                </div>
-                <div className="gym-routine-meta">
-                  <span>{suggestedRoutine.exercises.length} hareket</span>
-                  <span>·</span>
-                  <span className="gym-routine-meta-ico">
-                    <Clock size={12} /> ~{estimateRoutineDurationMin(suggestedRoutine.exercises)} dk
-                  </span>
-                </div>
-
-                <div className="gym-dash-ex-preview">
-                  {suggestedRoutine.exercises.slice(0, 4).map((item, idx) => {
-                    const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
-                    return (
-                      <div key={`${item.exerciseId}-${idx}`} className="gym-dash-ex-line">
-                        <span className="gym-routine-ex-idx">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="gym-routine-ex-name">
-                          {ex ? capitalizeFirst(ex.n) : item.exerciseId}
-                        </span>
-                        <span className="gym-routine-ex-spec">
-                          {item.sets}×{item.reps}
-                        </span>
-                      </div>
-                    );
-                  })}
-                  {suggestedRoutine.exercises.length > 4 && (
-                    <div className="gym-dash-more">
-                      +{suggestedRoutine.exercises.length - 4} hareket daha
+              <div className="gym-dash-ex-grid">
+                {data.activeSession.exercises.slice(0, 6).map((wex, idx) => {
+                  const ex = findExerciseInCatalogue(wex.exerciseId, data.customExercises);
+                  const done = wex.sets.filter((s) => s.done).length;
+                  return (
+                    <div key={wex.id} className="gym-dash-ex-item">
+                      <span className="gym-routine-ex-idx">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="gym-routine-ex-name">
+                        {ex ? capitalizeFirst(ex.n) : wex.exerciseId}
+                      </span>
+                      <span className="gym-routine-ex-spec">
+                        {done}/{wex.sets.length}
+                      </span>
                     </div>
-                  )}
+                  );
+                })}
+              </div>
+            </>
+          ) : suggestedRoutine ? (
+            <>
+              <div className="gym-panel-head">
+                <div>
+                  <div className="gym-routine-card-title-wrap">
+                    <h2 className="gym-panel-title">{suggestedRoutine.name}</h2>
+                    {suggestedRoutine.split && (
+                      <Badge variant="neutral">{suggestedRoutine.split}</Badge>
+                    )}
+                  </div>
+                  <p className="gym-panel-desc">
+                    Sıradaki seans · {suggestedRoutine.exercises.length} hareket ·{" "}
+                    <Clock size={11} style={{ verticalAlign: "-1px" }} /> ~
+                    {estimateRoutineDurationMin(suggestedRoutine.exercises)} dk
+                  </p>
                 </div>
-
-                <div className="gym-dash-next-actions">
+                <div className="gym-tags-row">
+                  <Button variant="ghost" size="sm" onClick={() => ctx.navigate("workout")}>
+                    Değiştir
+                  </Button>
                   <Button
                     variant="primary"
-                    size="md"
-                    leftIcon={<Play size={14} />}
+                    size="sm"
+                    leftIcon={<Play size={13} />}
                     onClick={() => void handleQuickStart(suggestedRoutine)}
                   >
-                    Antrenmanı Başlat
-                  </Button>
-                  <Button variant="secondary" size="md" onClick={() => ctx.navigate("workout")}>
-                    Farklı Seç
+                    Başlat
                   </Button>
                 </div>
               </div>
-            ) : (
+
+              <div className="gym-dash-ex-grid">
+                {suggestedRoutine.exercises.slice(0, 6).map((item, idx) => {
+                  const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
+                  return (
+                    <div key={`${item.exerciseId}-${idx}`} className="gym-dash-ex-item">
+                      <span className="gym-routine-ex-idx">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="gym-routine-ex-name">
+                        {ex ? capitalizeFirst(ex.n) : item.exerciseId}
+                      </span>
+                      <span className="gym-routine-ex-spec">
+                        {item.sets}×{item.reps}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="gym-panel-body">
               <EmptyState
-                icon={<Sparkles size={24} strokeWidth={1.6} />}
+                icon={<Sparkles size={22} strokeWidth={1.6} />}
                 title="Başlamak için bir program seç"
                 description="Hazır PPL, Upper/Lower veya Full Body şablonlarından tek tıkla ekleyebilirsin."
                 action={
@@ -299,84 +296,82 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
                 }
               />
-            )}
-          </div>
+            </div>
+          )}
         </section>
 
-        {/* Right: Minimal Weekly Strip + Quick Shortcuts */}
-        <section className="gym-panel">
-          <div className="gym-panel-head">
-            <div>
+        {/* Right: Compact Weekly Strip + Clean Flat Shortcut Panel (No Dead Height, No Nested Boxes) */}
+        <div className="gym-dash-side-col">
+          <section className="gym-panel">
+            <div className="gym-panel-head gym-panel-head-compact">
               <h2 className="gym-panel-title">Haftalık Ritim</h2>
-              <p className="gym-panel-desc">Bu haftaki antrenman günlerin</p>
+              <span className="gym-routine-meta">
+                {weekSummary.weekWorkouts}/{weeklyGoal} gün
+              </span>
             </div>
-            <span className="gym-routine-meta">
-              {weekSummary.weekWorkouts}/{weeklyGoal} gün
-            </span>
-          </div>
-
-          <div className="gym-panel-body gym-dash-right-body">
-            <div className="gym-week-strip">
-              {weekSummary.days.map((d) => (
-                <div
-                  key={d.key}
-                  className={`gym-week-day ${d.trained ? "is-trained" : ""} ${
-                    d.isToday ? "is-today" : ""
-                  }`}
-                >
-                  <span className="gym-week-day-lbl">{d.label}</span>
-                  <span className="gym-week-day-dot" aria-hidden="true" />
-                </div>
-              ))}
+            <div className="gym-panel-body gym-panel-body-compact">
+              <div className="gym-week-strip">
+                {weekSummary.days.map((d) => (
+                  <div
+                    key={d.key}
+                    className={`gym-week-day ${d.trained ? "is-trained" : ""} ${
+                      d.isToday ? "is-today" : ""
+                    }`}
+                  >
+                    <span className="gym-week-day-lbl">{d.label}</span>
+                    <span className="gym-week-day-dot" aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
             </div>
+          </section>
 
-            <div className="gym-quick-nav-list">
+          <section className="gym-panel">
+            <div className="gym-quick-nav-flat">
               <button
                 type="button"
                 className="gym-quick-nav-row"
                 onClick={() => ctx.navigate("stats")}
               >
-                <Activity size={15} className="gym-rest-ico" />
-                <span>İstatistikler, Isı Haritası & Yapısal Denge</span>
-                <ArrowRight size={14} className="gym-rest-ico-muted" />
+                <Activity size={14} className="gym-rest-ico" />
+                <span>İstatistikler & Yapısal Denge</span>
+                <ArrowRight size={13} className="gym-rest-ico-muted" />
               </button>
               <button
                 type="button"
                 className="gym-quick-nav-row"
                 onClick={() => ctx.navigate("profile")}
               >
-                <User size={15} className="gym-rest-ico" />
-                <span>Profil, Vücut Ölçümleri & Spor Kılavuzu</span>
-                <ArrowRight size={14} className="gym-rest-ico-muted" />
+                <User size={14} className="gym-rest-ico" />
+                <span>Profil, Vücut & Kılavuz</span>
+                <ArrowRight size={13} className="gym-rest-ico-muted" />
               </button>
               <button
                 type="button"
                 className="gym-quick-nav-row"
                 onClick={() => ctx.navigate("exercises")}
               >
-                <Library size={15} className="gym-rest-ico" />
+                <Library size={14} className="gym-rest-ico" />
                 <span>Kasları Keşfet & 6.554 Egzersiz</span>
-                <ArrowRight size={14} className="gym-rest-ico-muted" />
+                <ArrowRight size={13} className="gym-rest-ico-muted" />
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
-      {/* 3. Recent Workouts (Only shown when user has logged workouts) */}
+      {/* 3. Recent Workouts (Only when workouts exist) */}
       {data.workouts.length > 0 && (
         <section className="gym-panel">
-          <div className="gym-panel-head">
-            <div>
-              <h2 className="gym-panel-title">Son Antrenmanlar</h2>
-            </div>
+          <div className="gym-panel-head gym-panel-head-compact">
+            <h2 className="gym-panel-title">Son Antrenmanlar</h2>
             <Button
               variant="ghost"
               size="sm"
               rightIcon={<ArrowRight size={13} />}
               onClick={() => ctx.navigate("stats")}
             >
-              Tümünü Gör
+              Tümü
             </Button>
           </div>
           <div className="gym-recent-list">
