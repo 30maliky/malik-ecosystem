@@ -430,10 +430,12 @@ export function GymStatsPage({ ctx }: { ctx: AppRuntimeContext }) {
                   </div>
 
                   <div className="gym-balance-track">
-                    <div
-                      className="gym-balance-left"
-                      style={{ width: `${pair.leftPct}%` }}
-                    />
+                    {pair.status !== "empty" && (
+                      <div
+                        className="gym-balance-left"
+                        style={{ width: `${pair.leftPct}%` }}
+                      />
+                    )}
                     <div className="gym-balance-mid" aria-hidden="true" />
                   </div>
 
