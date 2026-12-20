@@ -2769,18 +2769,18 @@
   }
 }
 
-/* ===== Farsca Lessons Editorial Redesign (Calm, Zero Nested Boxes, Mobile-First) ===== */
+/* ===== Farsca Lessons Editorial Redesign (Calm, Zero Dividers, Global 12px Grid) ===== */
 .fa-ed-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--shell-gap, 12px);
   min-width: 0;
 }
 
 .fa-ed-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--shell-gap, 12px);
   min-width: 0;
 }
 
@@ -2788,8 +2788,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 2px;
+  gap: var(--shell-gap, 12px);
+  padding: 6px 2px 0;
 }
 
 .fa-ed-kicker {
@@ -2805,19 +2805,18 @@
   color: var(--text-muted);
 }
 
-/* Grammar Notes — Pure Editorial Prose (No Box-in-Box) */
+/* Grammar Notes — Clean Borderless Grid (Zero Lines, Zero Nested Boxes, 12px Gap) */
 .fa-ed-notes {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--shell-gap, 12px);
 }
 
 .fa-ed-note-block {
-  padding: 18px 4px;
-  border-bottom: 1px solid var(--border);
+  padding: 6px 2px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .fa-ed-note-head {
@@ -3046,7 +3045,7 @@
 
 @media (max-width: 640px) {
   .fa-ed-flow {
-    gap: 22px;
+    gap: var(--shell-gap, 12px);
   }
 
   .fa-ed-note-body {
