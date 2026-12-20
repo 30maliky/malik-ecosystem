@@ -2180,6 +2180,11 @@ body {
       opacity 0.2s ease;
   }
 
+  /* On Electron desktop (e.g. high zoom), start drawer below the 34px custom titlebar */
+  [data-runtime="desktop"] .shell-sidebar {
+    top: 34px;
+  }
+
   .app-shell.sidebar-collapsed .shell-sidebar {
     margin: 0 !important;
     transform: translateX(-100%);

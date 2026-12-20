@@ -4262,7 +4262,10 @@ svg.lucide {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  --outline-line: color-mix(in srgb, var(--accent) 58%, var(--canvas));
+  --outline-line-accent: color-mix(in srgb, var(--accent) 62%, var(--canvas));
+  --outline-line-muted: var(--border-strong);
+  --outline-line: var(--outline-line-accent);
+  --outline-next-line: var(--outline-line-accent);
 }
 
 .ui-outline-item {
@@ -4270,43 +4273,48 @@ svg.lucide {
   padding-left: 30px;
 }
 
+/* Active item: upper elbow is accent, lower continuation to below items is muted gray */
+.ui-outline-item.is-active-item {
+  --outline-line: var(--outline-line-accent);
+  --outline-next-line: var(--outline-line-muted);
+}
+
+/* Items below active: both elbow and continuation spine are muted gray */
+.ui-outline-item.is-below-active {
+  --outline-line: var(--outline-line-muted);
+  --outline-next-line: var(--outline-line-muted);
+}
+
+/* Lower straight continuation spine (exact 1.5px width, starts right at curve tangent) */
 .ui-outline-item:not(:last-child)::before {
   content: "";
   position: absolute;
   left: 16px;
-  top: 0;
-  bottom: -4px;
-  width: 2px;
-  background: var(--outline-line);
+  top: calc(50% - 9px);
+  bottom: 0;
+  width: 1.5px;
+  background: var(--outline-next-line);
   pointer-events: none;
   z-index: 1;
 }
 
-.ui-outline-item:first-child:not(:last-child)::before {
-  top: -8px;
-}
-
+/* Upper vertical segment + smooth curved elbow into row center (exact 1.5px stroke, zero overlap) */
 .ui-outline-item::after {
   content: "";
   position: absolute;
   left: 16px;
-  top: calc(50% - 9px);
+  top: -4px;
   width: 22px;
-  height: 10px;
-  border-left: 2px solid var(--outline-line);
-  border-bottom: 2px solid var(--outline-line);
+  height: calc(50% + 5px);
+  border-left: 1.5px solid var(--outline-line);
+  border-bottom: 1.5px solid var(--outline-line);
   border-bottom-left-radius: 9px;
   box-sizing: border-box;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
-.ui-outline-item:last-child::after {
-  top: 0;
-  height: calc(50% + 1px);
-}
-
-.ui-outline-item:first-child:last-child::after {
+.ui-outline-item:first-child::after {
   top: -8px;
   height: calc(50% + 9px);
 }
@@ -4466,11 +4474,6 @@ svg.lucide {
 .ui-outline-tree.is-compact .ui-outline-item::after {
   left: 13px;
   width: 17px;
-}
-
-.ui-outline-tree.is-compact .ui-outline-item:first-child:last-child::after {
-  top: -8px;
-  height: calc(50% + 9px);
 }
 
 .ui-outline-tree.is-compact .ui-outline-row {

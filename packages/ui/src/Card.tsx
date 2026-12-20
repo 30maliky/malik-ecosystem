@@ -120,7 +120,8 @@ function CardOutlineInner({
   maxHeight = "calc(100vh - 104px)",
   className = ""
 }: Omit<CardOutlineProps, "variant" | "children" | "railWidth">) {
-  const activeId = items.find((item) => item.status === "active")?.id;
+  const activeIndex = items.findIndex((item) => item.status === "active");
+  const activeId = activeIndex >= 0 ? items[activeIndex]?.id : undefined;
   const activeBtnRef = useRef<HTMLButtonElement | HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -146,15 +147,29 @@ function CardOutlineInner({
               {items.map((item, idx) => {
                 const num = String(idx + 1).padStart(2, "0");
                 const isInteractive = Boolean(item.onClick);
-                const isActive = item.status === "active";
-                const statusCls =
-                  item.status === "done"
-                    ? " is-done"
-                    : isActive
-                      ? " is-active"
-                      : item.status === "upcoming"
-                        ? " is-upcoming"
-                        : "";
+                const isActive = idx === activeIndex;
+                const isBelow =
+                  activeIndex >= 0
+                    ? idx > activeIndex
+                    : item.status === "upcoming";
+                const isAbove =
+                  activeIndex >= 0
+                    ? idx < activeIndex
+                    : item.status === "done";
+
+                const itemStateCls = isActive
+                  ? " is-active-item"
+                  : isBelow
+                    ? " is-below-active"
+                    : " is-above-active";
+
+                const statusCls = isActive
+                  ? " is-active"
+                  : isBelow
+                    ? " is-upcoming"
+                    : isAbove || item.status === "done"
+                      ? " is-done"
+                      : "";
 
                 const inner = (
                   <>
@@ -172,7 +187,7 @@ function CardOutlineInner({
                 );
 
                 return (
-                  <li key={item.id} className="ui-outline-item">
+                  <li key={item.id} className={`ui-outline-item${itemStateCls}`}>
                     {isInteractive ? (
                       <button
                         ref={isActive ? (el) => { activeBtnRef.current = el; } : undefined}
