@@ -34,7 +34,6 @@ import {
   Modal,
   NumberInput,
   Scroll,
-  Select,
   Textarea,
   Tooltip,
   useConfirm,
@@ -104,17 +103,6 @@ function setKindTooltip(kind?: GymSetLog["kind"]): string {
   if (kind === "drop") return "Drop set (değiştirmek için tıkla)";
   return "Normal set (Isınma / Drop için tıkla)";
 }
-
-const REST_OPTIONS = [
-  { value: "45", label: "45 sn" },
-  { value: "60", label: "60 sn" },
-  { value: "90", label: "90 sn" },
-  { value: "120", label: "120 sn" },
-  { value: "150", label: "150 sn" },
-  { value: "180", label: "180 sn" }
-];
-
-const QUICK_REST_PRESETS = [60, 90, 120, 180];
 
 export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { catalogueReady, data } = useGymStore();
@@ -588,27 +576,10 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const previewVideoUrl = previewEx ? getExerciseVideoUrl(previewEx.id, mediaBaseUrl) : null;
   const previewStillUrl = previewEx ? getExerciseStillUrl(previewEx.id, mediaBaseUrl) : null;
 
-  /* ===== NO ACTIVE SESSION VIEW (ULTRA-CLEAN WORKOUT PICKER, NO HEADER CARD) ===== */
+  /* ===== NO ACTIVE SESSION VIEW (ULTRA-CLEAN DIRECT PROGRAM PICKER) ===== */
   if (!session) {
     return (
       <div className="gym-page">
-        <div className="gym-live-launcher-head">
-          <div>
-            <h1 className="gym-live-launcher-title">Bugün Ne Çalışıyoruz?</h1>
-            <p className="gym-live-launcher-sub">
-              Yapacağın programı seç, hareketlerini gör ve tek tıkla başla.
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<Plus size={14} />}
-            onClick={() => void handleStartEmptyWorkout()}
-          >
-            Boş Başlat
-          </Button>
-        </div>
-
         {todayCompletedWorkouts.length > 0 && (
           <div className="gym-today-done-strip">
             <CheckCircle2 size={15} />
@@ -623,21 +594,11 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           <EmptyState
             icon={<Dumbbell size={28} strokeWidth={1.6} />}
             title="Henüz kayıtlı program yok"
-            description="Programlar sayfasından program ekleyebilir veya hemen boş bir antrenman başlatabilirsin."
+            description="Programlar sayfasından program eklediğinde buradan tek tıkla başlatabilirsin."
             action={
-              <div className="gym-tags-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leftIcon={<Play size={14} />}
-                  onClick={() => void handleStartEmptyWorkout()}
-                >
-                  Boş Antrenman Başlat
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => ctx.navigate("routines")}>
-                  Programlara Git
-                </Button>
-              </div>
+              <Button variant="primary" size="sm" onClick={() => ctx.navigate("routines")}>
+                Programlara Git
+              </Button>
             }
           />
         ) : (
@@ -853,49 +814,63 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
   const focusedVideoUrl = focusedEx ? getExerciseVideoUrl(focusedEx.id, mediaBaseUrl) : null;
   const focusedStillUrl = focusedEx ? getExerciseStillUrl(focusedEx.id, mediaBaseUrl) : null;
   const focusedPrevBest = focusedWex ? bestMap.get(focusedWex.exerciseId) : undefined;
-  const focusedRestVal =
-    focusedWex && REST_OPTIONS.some((o) => Number(o.value) === focusedWex.restSec)
-      ? String(focusedWex.restSec)
-      : "90";
+  const sessionProgressPct =
+    stats.totalSets > 0 ? Math.min(100, Math.round((stats.completedSets / stats.totalSets) * 100)) : 0;
 
   return (
     <div className="gym-page">
-      <div className="gym-live-topbar">
-        <div className="gym-live-topbar-left">
-          <h1 className="gym-live-launcher-title">{session.name}</h1>
-          <span className="gym-live-summary-line">
-            <span className="gym-live-clock">{formatDurationClock(elapsedSec)}</span>
-            <span>·</span>
-            <span>
-              {stats.completedSets} / {stats.totalSets} set
-            </span>
-            <span>·</span>
-            <span>{formatVolume(stats.totalVolume, unit)}</span>
-            {stats.prCount > 0 && (
-              <>
-                <span>·</span>
-                <span className="gym-live-pr-text">{stats.prCount} PR</span>
-              </>
-            )}
-          </span>
+      {/* Sleek Live Workout HUD Strip */}
+      <header className="gym-live-hud">
+        <div className="gym-live-hud-progress" aria-hidden="true">
+          <div className="gym-live-hud-progress-fill" style={{ width: `${sessionProgressPct}%` }} />
         </div>
-        <div className="gym-tags-row">
-          <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
-            İptal
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Flag size={13} />}
-            onClick={openFinishModal}
-          >
-            Bitir
-          </Button>
-        </div>
-      </div>
+        <div className="gym-live-hud-row">
+          <div className="gym-live-hud-title-wrap">
+            <span className="gym-live-hud-dot" aria-hidden="true" />
+            <h1 className="gym-live-hud-title">{session.name}</h1>
+          </div>
 
-      {/* Rest Timer Bar */}
-      {restEndMs !== null ? (
+          <div className="gym-live-hud-stats">
+            <div className="gym-live-hud-stat">
+              <span className="gym-live-hud-lbl">SÜRE</span>
+              <span className="gym-live-hud-val is-accent">{formatDurationClock(elapsedSec)}</span>
+            </div>
+            <div className="gym-live-hud-stat">
+              <span className="gym-live-hud-lbl">SET</span>
+              <span className="gym-live-hud-val">
+                {stats.completedSets}/{stats.totalSets}
+              </span>
+            </div>
+            <div className="gym-live-hud-stat">
+              <span className="gym-live-hud-lbl">HACİM</span>
+              <span className="gym-live-hud-val">{formatVolume(stats.totalVolume, unit)}</span>
+            </div>
+            {stats.prCount > 0 && (
+              <div className="gym-live-hud-stat">
+                <span className="gym-live-hud-lbl">PR</span>
+                <span className="gym-live-hud-val is-success">{stats.prCount}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="gym-live-hud-actions">
+            <Button variant="ghost" size="sm" onClick={() => void handleCancelWorkout()}>
+              İptal
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Flag size={13} />}
+              onClick={openFinishModal}
+            >
+              Bitir
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Rest Timer Bar (only visible while actively counting down after a completed set) */}
+      {restEndMs !== null && (
         <div className="gym-rest-bar is-running" role="status" aria-live="polite">
           <div className="gym-rest-top">
             <div className="gym-rest-left">
@@ -917,19 +892,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           </div>
           <div className="gym-rest-track">
             <div className="gym-rest-fill" style={{ width: `${restPct}%` }} />
-          </div>
-        </div>
-      ) : (
-        <div className="gym-rest-inline">
-          <span className="gym-rest-inline-lbl">
-            <Timer size={13} /> Dinlenme Sayacı
-          </span>
-          <div className="gym-rest-controls">
-            {QUICK_REST_PRESETS.map((sec) => (
-              <Button key={sec} variant="ghost" size="sm" onClick={() => startRestTimer(sec)}>
-                {sec}s
-              </Button>
-            ))}
           </div>
         </div>
       )}
@@ -1089,14 +1051,6 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
                     Video
                   </Button>
                 )}
-                <div className="gym-rest-select-wrap">
-                  <Select
-                    value={focusedRestVal}
-                    options={REST_OPTIONS}
-                    backdrop
-                    onChange={(val) => handleChangeRest(focusedWex.id, Number(val) || 90)}
-                  />
-                </div>
                 <DropdownMenu
                   align="right"
                   backdrop

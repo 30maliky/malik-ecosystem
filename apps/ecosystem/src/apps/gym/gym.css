@@ -3223,3 +3223,132 @@ video.gym-modal-video::-webkit-media-controls-overlay-play-button {
   -webkit-appearance: none;
   opacity: 0;
 }
+
+/* ===== Pro Live Workout HUD Strip ===== */
+.gym-live-hud {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gym-live-hud-progress {
+  height: 2px;
+  width: 100%;
+  background: var(--border);
+}
+
+.gym-live-hud-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.gym-live-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.gym-live-hud-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.gym-live-hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.gym-live-hud-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gym-live-hud-stats {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  overflow: hidden;
+}
+
+.gym-live-hud-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 12px;
+  border-right: 1px solid var(--border);
+}
+
+.gym-live-hud-stat:last-child {
+  border-right: none;
+}
+
+.gym-live-hud-lbl {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gym-live-hud-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.gym-live-hud-val.is-accent {
+  color: var(--accent-text);
+}
+
+.gym-live-hud-val.is-success {
+  color: var(--success);
+}
+
+.gym-live-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .gym-live-hud-row {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .gym-live-hud-stats {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    order: 3;
+  }
+
+  .gym-live-hud-stat {
+    padding: 5px 8px;
+  }
+}
