@@ -5053,8 +5053,20 @@ svg.lucide {
 /* Mobile responsiveness for Card summary, Modal keyboard scroll, CommandPalette safe-area, DataTable */
 @media (max-width: 640px) {
   .ui-card-summary {
-    padding: 14px 16px;
+    padding: 14px 14px;
     gap: 12px;
+  }
+
+  .ui-card-summary-left {
+    gap: 12px;
+  }
+
+  .ui-card-summary-title {
+    font-size: 1.02rem;
+  }
+
+  .ui-card-summary-desc {
+    font-size: 0.78rem;
   }
 
   .ui-card-summary-capsule {
@@ -5064,7 +5076,13 @@ svg.lucide {
   }
 
   .ui-card-summary-cell {
-    padding: 7px 10px;
+    padding: 7px 9px;
+    min-width: 0;
+  }
+
+  .ui-card-summary-val {
+    font-size: 0.92rem;
+    white-space: nowrap;
   }
 
   .ui-modal-scroll {

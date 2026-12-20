@@ -4,28 +4,51 @@ let cachedCatalogue: GymExerciseRaw[] | null = null;
 let inflightLoad: Promise<GymExerciseRaw[]> | null = null;
 let byIdMap: Map<string, GymExerciseRaw> | null = null;
 
+function buildCatalogueCandidates(): string[] {
+  const rel = "offline-hubs/gym/catalogue.json";
+  const candidates: string[] = [];
+  const baseUrl = (import.meta.env.BASE_URL || "/").trim();
+  const isFileProtocol = typeof window !== "undefined" && window.location.protocol === "file:";
+
+  if (isFileProtocol) {
+    candidates.push(`./${rel}`);
+    candidates.push(`/${rel}`);
+  } else {
+    const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+    if (normalizedBase && normalizedBase !== "./") {
+      candidates.push(`${normalizedBase}${rel}`);
+    }
+    candidates.push(`/${rel}`);
+    candidates.push(`./${rel}`);
+  }
+
+  return Array.from(new Set(candidates));
+}
+
 export async function loadGymCatalogue(): Promise<GymExerciseRaw[]> {
-  if (cachedCatalogue) return cachedCatalogue;
+  if (cachedCatalogue && cachedCatalogue.length > 0) return cachedCatalogue;
   if (inflightLoad) return inflightLoad;
 
   inflightLoad = (async () => {
-    try {
-      const res = await fetch("./offline-hubs/gym/catalogue.json", { cache: "force-cache" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as GymExerciseRaw[];
-      if (Array.isArray(data)) {
-        cachedCatalogue = data;
-        byIdMap = new Map(data.map((item) => [item.id, item]));
-        return data;
+    const urls = buildCatalogueCandidates();
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "force-cache" });
+        if (!res.ok) continue;
+        const data = (await res.json()) as GymExerciseRaw[];
+        if (Array.isArray(data) && data.length > 0) {
+          cachedCatalogue = data;
+          byIdMap = new Map(data.map((item) => [item.id, item]));
+          return data;
+        }
+      } catch (err) {
+        console.warn(`[gym] Failed to fetch catalogue from ${url}:`, err);
       }
-      return [];
-    } catch (err) {
-      console.warn("[gym] Failed to load exercise catalogue:", err);
-      return [];
-    } finally {
-      inflightLoad = null;
     }
-  })();
+    return [];
+  })().finally(() => {
+    inflightLoad = null;
+  });
 
   return inflightLoad;
 }

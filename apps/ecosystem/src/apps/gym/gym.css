@@ -3257,11 +3257,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .gym-week-plan-strip {
-    grid-template-columns: repeat(7, minmax(84px, 1fr));
-    overflow-x: auto;
-  }
-
   .gym-dash-grid,
   .gym-dash-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -3269,6 +3264,86 @@
 }
 
 @media (max-width: 640px) {
+  .gym-week-plan-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: hidden;
+  }
+
+  .gym-week-plan-cell {
+    align-items: center;
+    justify-content: center;
+    padding: 11px 4px;
+    gap: 7px;
+    text-align: center;
+    position: relative;
+  }
+
+  .gym-week-plan-cell.is-today::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .gym-week-plan-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gym-week-plan-day {
+    font-size: 0.7rem;
+  }
+
+  .gym-week-plan-name {
+    display: none;
+  }
+
+  .gym-panel-head {
+    padding: 13px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .gym-panel-head-compact {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .gym-panel-head:not(.gym-panel-head-compact) > .ui-btn,
+  .gym-panel-head:not(.gym-panel-head-compact) .gym-tags-row {
+    width: 100%;
+  }
+
+  .gym-panel-head:not(.gym-panel-head-compact) .gym-tags-row .ui-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .gym-panel-body {
+    padding: 13px 14px;
+  }
+
+  .gym-rest-day-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .gym-rest-day-banner > .ui-btn,
+  .gym-rest-day-banner .gym-tags-row {
+    width: 100%;
+  }
+
+  .gym-rest-day-banner .gym-tags-row .ui-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
   .gym-dash-ex-grid {
     grid-template-columns: minmax(0, 1fr);
   }

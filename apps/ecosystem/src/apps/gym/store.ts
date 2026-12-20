@@ -160,15 +160,20 @@ async function reloadFromDb() {
 export async function ensureGymInitialized(): Promise<void> {
   if (!cloudListenerBound && typeof window !== "undefined") {
     cloudListenerBound = true;
-    window.addEventListener("malik:cloud-sync-applied", () => {
-      void reloadFromDb();
-    });
+    const handleCloudUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ appId?: string; key?: string }>).detail;
+      if (!detail?.appId || detail.appId === STORAGE_APP_ID) {
+        void reloadFromDb();
+      }
+    };
+    window.addEventListener("malik:cloud-data-updated", handleCloudUpdate);
+    window.addEventListener("malik:cloud-sync-applied", handleCloudUpdate);
   }
 
-  if (!storeState.catalogueReady) {
+  if (storeState.catalogueCount === 0) {
     void loadGymCatalogue().then((items) => {
       setState({
-        catalogueReady: true,
+        catalogueReady: items.length > 0,
         catalogueCount: items.length
       });
     });
