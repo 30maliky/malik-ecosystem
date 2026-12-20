@@ -5329,3 +5329,28 @@ svg.lucide {
     height: 32px;
   }
 }
+
+/* ===== Upgraded Select Popover (Unified Scroll + fadeEdges + Generous Height + Backdrop Spotlight) ===== */
+.ui-select-popover {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ui-select-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 316px;
+}
+
+.ui-select-list-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+.ui-select-spotlight .ui-select-trigger {
+  width: 100%;
+  height: 100%;
+}

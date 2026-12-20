@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Card,
   Badge,
@@ -16,7 +16,7 @@ import {
   useFarscaStore
 } from "../store";
 import { stopPersianAudio } from "../audio";
-import { BookmarkPlusIcon, PlayIcon, SpeakerIcon, StopIcon } from "../icons";
+import { BookmarkPlusIcon, SpeakerIcon } from "../icons";
 
 export function ReaderPage() {
   const { progress, register, selectedDialogueId } = useFarscaStore();
@@ -25,17 +25,13 @@ export function ReaderPage() {
   const [showTranslit, setShowTranslit] = useState(true);
   const [showTr, setShowTr] = useState(progress.settings.readerShowTrDefault);
   const [inspectedWordId, setInspectedWordId] = useState<string | null>(null);
-  const [playingLineIdx, setPlayingLineIdx] = useState(-1);
-  const playTokenRef = useRef(0);
 
   const dialogues = curriculum.dialogues;
   const dlg = dialogues.find((d) => d.id === selectedDialogueId) ?? dialogues[0];
   const inspectedWord = curriculum.words.find((w) => w.id === inspectedWordId) || null;
-  const isPlayingAll = playingLineIdx >= 0;
 
   useEffect(() => {
     return () => {
-      playTokenRef.current += 1;
       stopPersianAudio();
     };
   }, []);
@@ -50,35 +46,8 @@ export function ReaderPage() {
 
   if (!dlg) return null;
 
-  const stopPlayback = () => {
-    playTokenRef.current += 1;
-    setPlayingLineIdx(-1);
-    stopPersianAudio();
-  };
-
-  const togglePlayAll = async () => {
-    if (isPlayingAll) {
-      stopPlayback();
-      return;
-    }
-    const token = ++playTokenRef.current;
-    for (let i = 0; i < dlg.lines.length; i++) {
-      if (playTokenRef.current !== token) break;
-      setPlayingLineIdx(i);
-      const line = dlg.lines[i];
-      if (!line) continue;
-      const text = register === "spoken" && line.spokenFa ? line.spokenFa : line.fa;
-      await farscaActions.speak(text);
-      if (playTokenRef.current !== token) break;
-      await new Promise((r) => setTimeout(r, 360));
-    }
-    if (playTokenRef.current === token) {
-      setPlayingLineIdx(-1);
-    }
-  };
-
   const pickDialogue = (id: string) => {
-    stopPlayback();
+    stopPersianAudio();
     farscaActions.setSelectedDialogue(id);
     setInspectedWordId(null);
   };
@@ -98,29 +67,20 @@ export function ReaderPage() {
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
         badges={<Badge variant="neutral">{dlg.level}</Badge>}
         actions={
-          <div className="fa-header-controls">
-            {dialogues.length > 1 && (
-              <div className="fa-header-select">
-                <Select
-                  value={dlg.id}
-                  onChange={pickDialogue}
-                  options={dialogues.map((d, idx) => ({
-                    value: d.id,
-                    label: `${idx + 1}. ${d.title}`,
-                    description: `${d.level} · ${d.lines.length} satır`
-                  }))}
-                />
-              </div>
-            )}
-            <Button
-              variant={isPlayingAll ? "danger" : "primary"}
-              size="md"
-              leftIcon={isPlayingAll ? <StopIcon size={13} /> : <PlayIcon size={13} />}
-              onClick={togglePlayAll}
-            >
-              {isPlayingAll ? "Durdur" : "Tümünü Dinle"}
-            </Button>
-          </div>
+          dialogues.length > 1 ? (
+            <div className="fa-header-select">
+              <Select
+                value={dlg.id}
+                backdrop
+                onChange={pickDialogue}
+                options={dialogues.map((d, idx) => ({
+                  value: d.id,
+                  label: `${idx + 1}. ${d.title}`,
+                  description: `${d.level} · ${d.lines.length} satır`
+                }))}
+              />
+            </div>
+          ) : undefined
         }
       />
 
@@ -155,9 +115,8 @@ export function ReaderPage() {
             {dlg.lines.map((line, idx) => {
               const speakText = register === "spoken" && line.spokenFa ? line.spokenFa : line.fa;
               const isSpkA = line.speaker === "A";
-              const isActive = playingLineIdx === idx;
               return (
-                <div key={idx} className={`fa-script-row${isActive ? " is-playing" : ""}`}>
+                <div key={idx} className="fa-script-row">
                   <div className="fa-reader-controls">
                     <span className={`fa-speaker-badge ${isSpkA ? "is-a" : "is-b"}`}>
                       {line.speaker}

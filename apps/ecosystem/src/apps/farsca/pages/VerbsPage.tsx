@@ -105,34 +105,25 @@ export function VerbsPage() {
         description={verb.meaning}
         badges={<Badge variant="neutral">{verbs.length} fiil</Badge>}
         actions={
-          <div className="fa-header-controls">
-            {verbs.length > 1 && (
-              <div className="fa-header-select">
-                <Select
-                  value={verb.id}
-                  searchable
-                  searchPlaceholder="Fiil ara..."
-                  onChange={(id) => {
-                    setSelectedVerbId(id);
-                    setSelectedRowIdx(0);
-                  }}
-                  options={verbs.map((v) => ({
-                    value: v.id,
-                    label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`,
-                    description: v.meaning
-                  }))}
-                />
-              </div>
-            )}
-            <SegmentedControl
-              value={selectedTense}
-              onChange={(v) => setSelectedTense(v as "present" | "past")}
-              options={[
-                { value: "present", label: "Şimdiki / Geniş" },
-                { value: "past", label: "Geçmiş Zaman" }
-              ]}
-            />
-          </div>
+          verbs.length > 1 ? (
+            <div className="fa-header-select">
+              <Select
+                value={verb.id}
+                backdrop
+                searchable
+                searchPlaceholder="Fiil ara..."
+                onChange={(id) => {
+                  setSelectedVerbId(id);
+                  setSelectedRowIdx(0);
+                }}
+                options={verbs.map((v) => ({
+                  value: v.id,
+                  label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`,
+                  description: v.meaning
+                }))}
+              />
+            </div>
+          ) : undefined
         }
       />
 
@@ -142,9 +133,14 @@ export function VerbsPage() {
           title={tense.label}
           description={`Kök: ${activeStem} · Canlı formülü görmek için bir satıra tıkla`}
           action={
-            <Badge variant="neutral">
-              {register === "spoken" ? "Konuşma Dili" : "Kitap Dili"}
-            </Badge>
+            <SegmentedControl
+              value={selectedTense}
+              onChange={(v) => setSelectedTense(v as "present" | "past")}
+              options={[
+                { value: "present", label: "Şimdiki / Geniş" },
+                { value: "past", label: "Geçmiş Zaman" }
+              ]}
+            />
           }
           noPadding
         >
