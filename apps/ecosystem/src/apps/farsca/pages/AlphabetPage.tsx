@@ -90,8 +90,10 @@ export function AlphabetPage() {
       // ignore if unsupported
     }
     const rect = canvas.getBoundingClientRect();
+    const accent =
+      getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#FF9000";
     ctx.lineWidth = brushWidth;
-    ctx.strokeStyle = "#FF9000";
+    ctx.strokeStyle = accent;
     ctx.beginPath();
     ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
   };
@@ -120,10 +122,12 @@ export function AlphabetPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card variant="header"
-        kicker="FARS ALFABESİ · 32 / 32 HARF"
+      <Card
+        variant="header"
+        kicker="FARS ALFABESİ"
         title="Harf & Yazım Stüdyosu"
         description="Tüm Farsça harflerin başta, ortada ve sonda birleşme formlarını incele ve çizim tahtasında pratik yap."
+        badges={<Badge variant="neutral">{allLetters.length}/32 harf</Badge>}
         actions={
           <SegmentedControl
             value={filter}
@@ -289,6 +293,7 @@ export function AlphabetPage() {
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={stopDrawing}
+                onPointerCancel={stopDrawing}
                 onPointerLeave={stopDrawing}
               />
             </div>

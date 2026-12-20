@@ -783,6 +783,7 @@
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
 }
 
 /* ===== Reader Dialogues ===== */
