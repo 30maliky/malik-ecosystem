@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Card,
-  Badge,
   Button,
   Scroll,
   Select,
@@ -65,7 +64,6 @@ export function ReaderPage() {
         kicker="OKUMA & DİYALOG"
         title={dlg.title}
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
-        badges={<Badge variant="neutral">{dlg.level}</Badge>}
         actions={
           dialogues.length > 1 ? (
             <div className="fa-header-select">

@@ -103,7 +103,6 @@ export function VerbsPage() {
         kicker="FİİL MAKİNESİ"
         title={`${verb.infinitiveFa} · ${verb.infinitiveTranslit}`}
         description={verb.meaning}
-        badges={<Badge variant="neutral">{verbs.length} fiil</Badge>}
         actions={
           verbs.length > 1 ? (
             <div className="fa-header-select">

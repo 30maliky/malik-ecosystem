@@ -537,7 +537,6 @@ export function SpeakingPage() {
         kicker="KONUŞMA STÜDYOSU"
         title="Telaffuz & Gölgeleme"
         description="İran Farsçası sesini dinle, yavaş hızda veya 3x döngüde tekrarla ve kendi telaffuzunu kıyasla."
-        badges={<Badge variant="neutral">{progress.stats.speakingSessions} pratik</Badge>}
         actions={
           <Button
             variant="primary"
