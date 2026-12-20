@@ -4261,14 +4261,14 @@ svg.lucide {
   padding-left: 30px;
 }
 
-/* Active item: trunk switches from accent to muted gray at the exact tangent pixel (y = 50% - 9px) where the orange elbow peels off */
+/* Active item: trunk blends smoothly from accent to muted gray right at the elbow tangent */
 .ui-outline-item.is-active-item {
   --outline-line: var(--outline-line-accent);
   --outline-trunk: linear-gradient(
     to bottom,
     var(--outline-line-accent) 0%,
-    var(--outline-line-accent) calc(50% - 7px),
-    var(--outline-line-muted) calc(50% - 7px),
+    var(--outline-line-accent) calc(50% - 8px),
+    var(--outline-line-muted) calc(50% - 4px),
     var(--outline-line-muted) 100%
   );
 }
@@ -4277,8 +4277,8 @@ svg.lucide {
   --outline-trunk: linear-gradient(
     to bottom,
     var(--outline-line-accent) 0%,
-    var(--outline-line-accent) calc(50% - 5px),
-    var(--outline-line-muted) calc(50% - 5px),
+    var(--outline-line-accent) calc(50% - 6px),
+    var(--outline-line-muted) calc(50% - 2px),
     var(--outline-line-muted) 100%
   );
 }
@@ -5125,11 +5125,11 @@ svg.lucide {
   color: var(--danger);
 }
 
-/* Outline Card — Guaranteed Right Rail Layout + Internal Scroll for Long Lists */
+/* Outline Card — Uniform 16px Spacing on All 4 Sides (Top, Right, Bottom, Left) */
 .ui-card-outline-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--ui-outline-rail-w, 268px);
-  gap: 24px;
+  gap: 16px;
   align-items: start;
   width: 100%;
 }
@@ -5143,12 +5143,13 @@ svg.lucide {
   top: var(--ui-sticky-top, 82px);
   align-self: start;
   min-width: 0;
+  padding-right: 4px;
 }
 
 .ui-card-outline {
   display: flex;
   flex-direction: column;
-  max-height: var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 24px));
+  max-height: var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 16px));
 }
 
 .ui-card-outline-body {
@@ -5159,7 +5160,7 @@ svg.lucide {
 }
 
 .ui-card-outline-scroll {
-  max-height: calc(var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 24px)) - 44px);
+  max-height: calc(var(--ui-outline-max-h, calc(100vh - var(--ui-sticky-top, 82px) - 16px)) - 44px);
   padding-right: 4px;
 }
 
