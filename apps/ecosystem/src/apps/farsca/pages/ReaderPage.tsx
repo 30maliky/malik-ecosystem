@@ -98,9 +98,9 @@ export function ReaderPage() {
         description="Diyalogdaki kelimelere tıklayarak telaffuzunu dinle, harflerini ve anlamını çöz."
         badges={<Badge variant="neutral">{dlg.level}</Badge>}
         actions={
-          <div className="fa-toolbar-group">
+          <div className="fa-header-controls">
             {dialogues.length > 1 && (
-              <div style={{ width: "min(260px, 100%)", minWidth: 190 }}>
+              <div className="fa-header-select">
                 <Select
                   value={dlg.id}
                   onChange={pickDialogue}

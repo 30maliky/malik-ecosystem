@@ -3155,3 +3155,34 @@
   overflow-x: auto;
   flex-shrink: 1;
 }
+
+/* Single-row aligned controls inside Card variant="header" actions */
+.fa-header-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.fa-header-select {
+  width: 215px;
+  flex-shrink: 0;
+}
+
+.fa-header-select .ui-select-trigger {
+  height: 34px;
+  min-height: 34px;
+}
+
+@media (max-width: 720px) {
+  .fa-header-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .fa-header-select {
+    width: 100%;
+  }
+}

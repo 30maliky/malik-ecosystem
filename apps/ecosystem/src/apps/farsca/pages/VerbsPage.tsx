@@ -105,9 +105,9 @@ export function VerbsPage() {
         description={verb.meaning}
         badges={<Badge variant="neutral">{verbs.length} fiil</Badge>}
         actions={
-          <div className="fa-toolbar-group">
+          <div className="fa-header-controls">
             {verbs.length > 1 && (
-              <div style={{ width: "min(250px, 100%)", minWidth: 190 }}>
+              <div className="fa-header-select">
                 <Select
                   value={verb.id}
                   searchable
