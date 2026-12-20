@@ -26,7 +26,7 @@ import "../ui-kit.css";
 
 const MODULE_OPTIONS = [
   { value: "farsca", label: "Farsça Çalışma", description: "Kelime & dilbilgisi" },
-  { value: "fizik", label: "Fizik", description: "Formül & soru bankası" },
+  { value: "downloader", label: "Hızlı İndirici", description: "Video, ses & dosya indirme" },
   { value: "pdf", label: "PDF Tools", description: "Birleştirme & sıkıştırma" },
   { value: "notlar", label: "Notlar", description: "Yerel Markdown arşivi" }
 ];
@@ -54,7 +54,7 @@ export function InputsPage() {
   const [otp, setOtp] = useState("");
   const [note, setNote] = useState("Auto-grow destekli ve özel ScrollArea ile sarılı metin alanı.");
   const [selectedModule, setSelectedModule] = useState("farsca");
-  const [selectedModules, setSelectedModules] = useState<string[]>(["farsca", "fizik"]);
+  const [selectedModules, setSelectedModules] = useState<string[]>(["farsca", "downloader"]);
   const [quality, setQuality] = useState("balanced");
   const [tags, setTags] = useState<string[]>(["Farsça", "SQLite", "Offline"]);
   const [storageMode, setStorageMode] = useState("backup");

@@ -117,7 +117,7 @@ function flushHubDb(appId: string): void {
 /**
  * Initializes the modular SQLite database architecture:
  * - `Documents/MalikEcosystem/malik.db`: Ecosystem-level preferences (theme, shortcuts, sidebar, zoom)
- * - `Documents/MalikEcosystem/hubs/<appId>.db`: Dedicated isolated SQLite database per Hub (farsca.db, fizik.db, ...)
+ * - `Documents/MalikEcosystem/hubs/<appId>.db`: Dedicated isolated SQLite database per Hub (farsca.db, downloader.db, ...)
  * Automatically migrates any legacy `app_data` rows from `malik.db` into their per-Hub databases on first run.
  */
 export async function initDatabase(): Promise<void> {

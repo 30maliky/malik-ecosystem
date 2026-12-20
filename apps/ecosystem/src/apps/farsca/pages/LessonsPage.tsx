@@ -348,7 +348,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
           </div>
         </div>
 
-        {/* Desktop Sticky Right Outline Rail (Matches Fizik & AERO 101) */}
+        {/* Desktop Sticky Right Outline Rail */}
         <aside className="fa-study-rail">
           <OutlineTree
             title="Farsça Dersleri"

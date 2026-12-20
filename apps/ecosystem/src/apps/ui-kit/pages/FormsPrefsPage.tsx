@@ -41,7 +41,7 @@ const INITIAL_VALUES: RecordValues = {
 
 const CATEGORIES = [
   { value: "farsca", label: "Farsça Çalışma" },
-  { value: "fizik", label: "Fizik" },
+  { value: "downloader", label: "Hızlı İndirici" },
   { value: "pdf", label: "PDF Tools" }
 ];
 

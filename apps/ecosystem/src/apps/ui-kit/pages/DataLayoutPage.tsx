@@ -26,7 +26,7 @@ type StudyRow = {
   id: string;
   term: string;
   meaning: string;
-  module: "Farsça" | "Fizik" | "PDF Tools";
+  module: "Farsça" | "Sistem" | "PDF Tools";
   level: number;
   status: "Öğrenildi" | "Tekrar" | "Yeni";
   note: string;
@@ -49,16 +49,16 @@ const INITIAL_ROWS: StudyRow[] = [
     module: "Farsça",
     level: 2,
     status: "Tekrar",
-    note: "Fizik terimlerinde de sıkça geçer."
+    note: "Günlük konuşma ve edebiyatta sıkça geçer."
   },
   {
     id: "3",
-    term: "Bernoulli Denklemi",
-    meaning: "Akışkan enerjisi korunumu",
-    module: "Fizik",
+    term: "SM-2 Tekrar Algoritması",
+    meaning: "Aralıklı tekrar zamanlayıcısı",
+    module: "Sistem",
     level: 3,
     status: "Tekrar",
-    note: "P + ½ρv² + ρgh = sabit (sıkıştırılamaz akış)."
+    note: "Unutma eğrisine göre kart aralıklarını dinamik ayarlar."
   },
   {
     id: "4",
@@ -80,12 +80,12 @@ const INITIAL_ROWS: StudyRow[] = [
   },
   {
     id: "6",
-    term: "Reynolds Sayısı",
-    meaning: "Laminer / türbülanslı akış ölçütü",
-    module: "Fizik",
+    term: "Firebase Bulut Eşitleme",
+    meaning: "Masaüstü ve mobil arasında canlı veri senkronizasyonu",
+    module: "Sistem",
     level: 3,
     status: "Öğrenildi",
-    note: "Re = ρvL / μ — boyutsuz sayı."
+    note: "Çevrimdışı önbellek destekli Firestore mimarisi."
   },
   {
     id: "7",
@@ -112,14 +112,14 @@ const ACCORDION_ITEMS = [
     )
   },
   {
-    id: "bernoulli",
-    title: "Bernoulli Enerji Korunumu",
-    subtitle: "Sıkıştırılamaz ve sürtünmesiz akış",
-    badge: "Fizik",
+    id: "sm2",
+    title: "SM-2 Aralıklı Tekrar",
+    subtitle: "Uzun süreli hafıza planlaması",
+    badge: "Sistem",
     content: (
       <p style={{ margin: 0 }}>
-        Akış çizgisi boyunca statik basınç, dinamik basınç ve hidrostatik potansiyel toplamı sabit
-        kalır: <code>P + ½ρv² + ρgh = sabit</code>.
+        Her kartın kolaylık katsayısı (ease factor) ve tekrar aralığı <code>1–4</code> puanlarına
+        göre otomatik hesaplanır.
       </p>
     )
   },
@@ -180,7 +180,7 @@ export function DataLayoutPage() {
   const filters = useMemo<DataTableFilterOption<StudyRow>[]>(
     () => [
       { id: "farsca", label: "Farsça", predicate: (r) => r.module === "Farsça" },
-      { id: "fizik", label: "Fizik", predicate: (r) => r.module === "Fizik" },
+      { id: "sistem", label: "Sistem", predicate: (r) => r.module === "Sistem" },
       { id: "pdf", label: "PDF Tools", predicate: (r) => r.module === "PDF Tools" },
       { id: "review", label: "Tekrar Gerekli", predicate: (r) => r.status === "Tekrar" }
     ],

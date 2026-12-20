@@ -2366,7 +2366,7 @@
   touch-action: none;
 }
 
-/* ===== Editorial Study Split & Sticky Right Outline Rail (Matches Fizik & AERO 101) ===== */
+/* ===== Editorial Study Split & Sticky Right Outline Rail ===== */
 .fa-study-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 264px;

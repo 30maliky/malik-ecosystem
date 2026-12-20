@@ -40,7 +40,7 @@ description: >-
 
 ## 3. İki Tür Hub Mimarisi (Otomatik Keşif)
 `apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem hub'ı otomatik keşfeder:
-- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, Fizik Stüdyosu, UI Kit, Ayarlar). Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
+- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, UI Kit, Ayarlar). Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
 - **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Fare Makrosu).
 - Masaüstüne özel hub'lar (`desktopOnly: true`) mobilde tamamen gizlenir.
 

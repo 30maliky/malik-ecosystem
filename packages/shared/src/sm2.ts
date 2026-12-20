@@ -1,6 +1,6 @@
 /**
  * Shared SM-2 Spaced Repetition engine used across Malik Ecosystem learning Hubs
- * (Farsça Stüdyosu, Fizik Stüdyosu, and future study modules).
+ * (Farsça Stüdyosu and future study modules).
  */
 
 export type Sm2Quality = 1 | 2 | 3 | 4;
