@@ -104,7 +104,8 @@ export interface GymProgressPhoto {
 
 export type GymWeekdayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
-export type GymWeeklyPlan = Record<GymWeekdayKey, string | null>;
+/** Ordered list of assigned routine IDs for each weekday (empty array = Rest Day) */
+export type GymWeeklyPlan = Record<GymWeekdayKey, string[]>;
 
 export const GYM_WEEKDAYS: { key: GymWeekdayKey; label: string; short: string }[] = [
   { key: "mon", label: "Pazartesi", short: "Pzt" },

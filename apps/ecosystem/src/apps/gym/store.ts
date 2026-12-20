@@ -50,13 +50,13 @@ export function defaultGymSettings(): GymSettings {
 
 export function defaultWeeklyPlan(): GymWeeklyPlan {
   return {
-    mon: null,
-    tue: null,
-    wed: null,
-    thu: null,
-    fri: null,
-    sat: null,
-    sun: null
+    mon: [],
+    tue: [],
+    wed: [],
+    thu: [],
+    fri: [],
+    sat: [],
+    sun: []
   };
 }
 
@@ -87,18 +87,26 @@ function normalizeGymData(raw: unknown): GymPersistedData {
   const obj = raw as Partial<GymPersistedData>;
   const rawPlan =
     obj.weeklyPlan && typeof obj.weeklyPlan === "object"
-      ? (obj.weeklyPlan as Partial<GymWeeklyPlan>)
+      ? (obj.weeklyPlan as Record<string, unknown>)
       : {};
+  const normalizedPlan = defaultWeeklyPlan();
+  for (const key of Object.keys(normalizedPlan) as GymWeekdayKey[]) {
+    const val = rawPlan[key];
+    if (Array.isArray(val)) {
+      normalizedPlan[key] = Array.from(
+        new Set(val.filter((x): x is string => typeof x === "string" && x.length > 0))
+      );
+    } else if (typeof val === "string" && val.length > 0) {
+      normalizedPlan[key] = [val];
+    }
+  }
   const existingRoutines = Array.isArray(obj.routines) ? obj.routines : [];
   // One-time seamless migration: if user has never had all 9 starter templates seeded and has 0 routines, seed them
   const shouldSeed = !obj.templatesSeeded && existingRoutines.length === 0;
   return {
     routines: shouldSeed ? createSeededStarterRoutines() : existingRoutines,
     templatesSeeded: true,
-    weeklyPlan: {
-      ...defaultWeeklyPlan(),
-      ...rawPlan
-    },
+    weeklyPlan: normalizedPlan,
     workouts: Array.isArray(obj.workouts) ? obj.workouts : [],
     customExercises: Array.isArray(obj.customExercises) ? obj.customExercises : [],
     bodyEntries: Array.isArray(obj.bodyEntries) ? obj.bodyEntries : [],
@@ -208,9 +216,9 @@ export const gymActions = {
 
   async deleteRoutine(routineId: string) {
     const cur = storeState.data;
-    const nextPlan: GymWeeklyPlan = { ...cur.weeklyPlan };
+    const nextPlan: GymWeeklyPlan = defaultWeeklyPlan();
     (Object.keys(nextPlan) as GymWeekdayKey[]).forEach((k) => {
-      if (nextPlan[k] === routineId) nextPlan[k] = null;
+      nextPlan[k] = (cur.weeklyPlan[k] ?? []).filter((id) => id !== routineId);
     });
     await persistData({
       ...cur,
@@ -219,10 +227,11 @@ export const gymActions = {
     });
   },
 
-  async setDayPlan(day: GymWeekdayKey, routineId: string | null) {
+  async setDayPlan(day: GymWeekdayKey, routineIds: string[]) {
     const cur = storeState.data;
-    const nextPlan: GymWeeklyPlan = { ...cur.weeklyPlan, [day]: routineId };
-    const activeDays = Object.values(nextPlan).filter(Boolean).length;
+    const cleaned = Array.from(new Set(routineIds.filter(Boolean)));
+    const nextPlan: GymWeeklyPlan = { ...cur.weeklyPlan, [day]: cleaned };
+    const activeDays = Object.values(nextPlan).filter((ids) => ids.length > 0).length;
     await persistData({
       ...cur,
       weeklyPlan: nextPlan,
@@ -235,7 +244,7 @@ export const gymActions = {
 
   async setWeeklyPlan(plan: GymWeeklyPlan, nextRoutines?: GymRoutine[]) {
     const cur = storeState.data;
-    const activeDays = Object.values(plan).filter(Boolean).length;
+    const activeDays = Object.values(plan).filter((ids) => ids.length > 0).length;
     await persistData({
       ...cur,
       routines: nextRoutines ?? cur.routines,

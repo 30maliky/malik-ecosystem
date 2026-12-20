@@ -166,13 +166,21 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     [data.routines]
   );
 
-  const todayRoutine = useMemo(() => {
-    const rid = data.weeklyPlan[todayKey];
-    return rid ? routineById.get(rid) ?? null : null;
-  }, [data.weeklyPlan, todayKey, routineById]);
+  const todayRoutines = useMemo(
+    () =>
+      (data.weeklyPlan[todayKey] ?? [])
+        .map((id) => routineById.get(id))
+        .filter((r): r is GymRoutine => Boolean(r)),
+    [data.weeklyPlan, todayKey, routineById]
+  );
+
+  const todayRoutine = todayRoutines[0] ?? null;
 
   const hasWeeklyPlan = useMemo(
-    () => Object.values(data.weeklyPlan).some((rid) => Boolean(rid && routineById.has(rid))),
+    () =>
+      Object.values(data.weeklyPlan).some((ids) =>
+        ids.some((rid) => routineById.has(rid))
+      ),
     [data.weeklyPlan, routineById]
   );
 
@@ -182,9 +190,10 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
     for (let offset = 1; offset <= 7; offset++) {
       const wd = GYM_WEEKDAYS[(todayIdx + offset) % 7];
       if (!wd) continue;
-      const rid = data.weeklyPlan[wd.key];
-      const rtn = rid ? routineById.get(rid) : undefined;
-      if (rtn) return { dayLabel: wd.label, routine: rtn };
+      const firstRtn = (data.weeklyPlan[wd.key] ?? [])
+        .map((id) => routineById.get(id))
+        .find((r): r is GymRoutine => Boolean(r));
+      if (firstRtn) return { dayLabel: wd.label, routine: firstRtn };
     }
     return null;
   }, [hasWeeklyPlan, todayKey, data.weeklyPlan, routineById]);
@@ -660,7 +669,16 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   /* ===== NO ACTIVE SESSION VIEW (TODAY-FOCUSED) ===== */
   if (!session) {
-    const doneToday = todayCompletedWorkouts.length > 0;
+    const completedRoutineIdsToday = new Set(
+      todayCompletedWorkouts.map((w) => w.routineId).filter(Boolean) as string[]
+    );
+    const remainingTodayRoutines = todayRoutines.filter(
+      (r) => !completedRoutineIdsToday.has(r.id)
+    );
+    const doneToday =
+      todayRoutines.length > 0
+        ? remainingTodayRoutines.length === 0
+        : todayCompletedWorkouts.length > 0;
     const todayLabel = todayWeekday?.label ?? "Bugün";
 
     return (
@@ -671,20 +689,24 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
           title={
             doneToday
               ? "Bugünün Antrenmanı Tamamlandı"
-              : todayRoutine
-                ? todayRoutine.name
-                : hasWeeklyPlan
-                  ? "Bugün Dinlenme Günü"
-                  : "Canlı Antrenman"
+              : todayRoutines.length > 1
+                ? `Bugün ${todayRoutines.length} Antrenman Var`
+                : todayRoutine
+                  ? todayRoutine.name
+                  : hasWeeklyPlan
+                    ? "Bugün Dinlenme Günü"
+                    : "Canlı Antrenman"
           }
           description={
             doneToday
               ? `Bugün ${todayCompletedWorkouts.length} antrenman kaydettin. Harika iş!`
-              : todayRoutine
-                ? `${todayRoutine.exercises.length} hareket · ${todayRoutine.exercises.reduce((a, e) => a + e.sets, 0)} set · ~${estimateRoutineDurationMin(todayRoutine.exercises)} dk`
-                : hasWeeklyPlan && nextScheduled
-                  ? `Sıradaki planlı antrenman: ${nextScheduled.dayLabel} (${nextScheduled.routine.name})`
-                  : "Haftalık planını kurduğunda bugünkü antrenmanın burada tek tıkla hazır gelir."
+              : todayRoutines.length > 1
+                ? `${remainingTodayRoutines.length} / ${todayRoutines.length} seans bekliyor · İstediğinle başla`
+                : todayRoutine
+                  ? `${todayRoutine.exercises.length} hareket · ${todayRoutine.exercises.reduce((a, e) => a + e.sets, 0)} set · ~${estimateRoutineDurationMin(todayRoutine.exercises)} dk`
+                  : hasWeeklyPlan && nextScheduled
+                    ? `Sıradaki planlı antrenman: ${nextScheduled.dayLabel} (${nextScheduled.routine.name})`
+                    : "Haftalık planını kurduğunda bugünkü antrenmanın burada tek tıkla hazır gelir."
           }
           actions={
             <div className="gym-tags-row">
@@ -803,6 +825,61 @@ export function GymWorkoutPage({ ctx }: { ctx: AppRuntimeContext }) {
               </div>
             </div>
           </section>
+        ) : todayRoutines.length > 1 ? (
+          /* STATE B-MULTI: Multiple scheduled routines today — let user pick which one to start */
+          <div className="gym-today-multi-grid">
+            {todayRoutines.map((rtn) => {
+              const isDone = completedRoutineIdsToday.has(rtn.id);
+              return (
+                <section key={rtn.id} className="gym-panel">
+                  <div className="gym-panel-head">
+                    <div>
+                      <div className="gym-routine-card-title-wrap">
+                        <h2 className="gym-panel-title">{rtn.name}</h2>
+                        {isDone ? (
+                          <Badge variant="success">Tamamlandı</Badge>
+                        ) : rtn.split ? (
+                          <Badge variant="neutral">{rtn.split}</Badge>
+                        ) : null}
+                      </div>
+                      <p className="gym-panel-desc">
+                        <Clock size={11} style={{ verticalAlign: "-1px" }} /> ~
+                        {estimateRoutineDurationMin(rtn.exercises)} dk · {rtn.exercises.length}{" "}
+                        hareket · {rtn.exercises.reduce((a, e) => a + e.sets, 0)} set
+                      </p>
+                    </div>
+                    <Button
+                      variant={isDone ? "ghost" : "primary"}
+                      size="sm"
+                      leftIcon={<Play size={13} />}
+                      onClick={() => void handleStartFromRoutine(rtn)}
+                    >
+                      {isDone ? "Tekrar" : "Başlat"}
+                    </Button>
+                  </div>
+
+                  <div className="gym-dash-ex-grid">
+                    {rtn.exercises.map((item, idx) => {
+                      const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
+                      return (
+                        <div key={`${rtn.id}-${item.exerciseId}-${idx}`} className="gym-dash-ex-item">
+                          <span className="gym-routine-ex-idx">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className="gym-routine-ex-name">
+                            {ex ? capitalizeFirst(ex.n) : item.exerciseId}
+                          </span>
+                          <span className="gym-routine-ex-spec">
+                            {item.sets}×{item.reps}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         ) : todayRoutine ? (
           /* STATE B: Today has a scheduled routine waiting to start */
           <section className="gym-panel">

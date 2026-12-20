@@ -647,6 +647,13 @@ export interface MultiSelectProps {
   placeholder?: string;
   emptyLabel?: string;
   searchable?: boolean;
+  searchPlaceholder?: string;
+  /** Blurs and dims the background when open (keeping only the trigger & menu sharp). */
+  backdrop?: boolean;
+  /** Renders a single-line compact summary inside narrow triggers instead of wrapping tag chips. */
+  compactLabel?: boolean;
+  /** Noun used in compact summary when 2+ items are selected (default: "seçili"). */
+  selectionUnit?: string;
   hasError?: boolean;
   disabled?: boolean;
   onChange: (values: string[]) => void;
@@ -658,6 +665,10 @@ export function MultiSelect({
   options,
   placeholder = "Birden fazla seçin...",
   searchable = true,
+  searchPlaceholder = "Seçenek ara...",
+  backdrop = false,
+  compactLabel = false,
+  selectionUnit = "seçili",
   hasError = false,
   disabled = false,
   onChange
@@ -665,13 +676,15 @@ export function MultiSelect({
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties | undefined>(undefined);
-  const [, setTriggerStyle] = useState<CSSProperties | undefined>(undefined);
+  const [triggerStyle, setTriggerStyle] = useState<CSSProperties | undefined>(undefined);
   const [query, setQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useBodyScrollLock(open && backdrop);
 
   const selectedOptions = useMemo(
     () => options.filter((opt) => values.includes(opt.value)),
@@ -818,23 +831,34 @@ export function MultiSelect({
     }
   }
 
-  return (
+  const triggerNode = (
     <div
-      ref={rootRef}
-      className={`ui-select-root ${open ? "is-open" : ""}`}
-      onKeyDown={handleKeyDown}
+      id={id}
+      role="combobox"
+      tabIndex={disabled ? -1 : 0}
+      aria-expanded={open}
+      aria-haspopup="listbox"
+      className={`ui-select-trigger ${compactLabel ? "" : "ui-multiselect-trigger"} ${hasError ? "has-error" : ""} ${open ? "is-open" : ""}`}
+      onClick={() => {
+        if (!disabled) setOpen((prev) => !prev);
+      }}
     >
-      <div
-        id={id}
-        role="combobox"
-        tabIndex={disabled ? -1 : 0}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        className={`ui-select-trigger ui-multiselect-trigger ${hasError ? "has-error" : ""} ${open ? "is-open" : ""}`}
-        onClick={() => {
-          if (!disabled) setOpen((prev) => !prev);
-        }}
-      >
+      {compactLabel ? (
+        <span className="ui-select-trigger-content">
+          {selectedOptions.length === 0 ? (
+            <span className="ui-select-value is-placeholder">{placeholder}</span>
+          ) : selectedOptions.length === 1 ? (
+            <span className="ui-select-value">{selectedOptions[0]?.label}</span>
+          ) : (
+            <>
+              <span className="ui-select-badge">{selectedOptions.length}</span>
+              <span className="ui-select-value">
+                {selectedOptions.length} {selectionUnit}
+              </span>
+            </>
+          )}
+        </span>
+      ) : (
         <div className="ui-chip-list">
           {selectedOptions.length === 0 ? (
             <span className="ui-select-value is-placeholder">{placeholder}</span>
@@ -857,110 +881,141 @@ export function MultiSelect({
             ))
           )}
         </div>
+      )}
 
-        <span className="ui-select-actions">
-          {selectedOptions.length > 0 && !disabled && (
-            <button
-              type="button"
-              className="ui-select-clear"
-              aria-label="Tümünü temizle"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange([]);
-              }}
-            >
-              <CloseIcon size={11} />
-            </button>
-          )}
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            width="15"
-            height="15"
-            className={`ui-select-arrow ${open ? "is-open" : ""}`}
-            aria-hidden="true"
+      <span className="ui-select-actions">
+        {selectedOptions.length > 0 && !disabled && (
+          <button
+            type="button"
+            className="ui-select-clear"
+            aria-label="Tümünü temizle"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange([]);
+            }}
           >
-            <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      </div>
+            <CloseIcon size={11} />
+          </button>
+        )}
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          width="15"
+          height="15"
+          className={`ui-select-arrow ${open ? "is-open" : ""}`}
+          aria-hidden="true"
+        >
+          <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </div>
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      className={`ui-select-root ${open ? "is-open" : ""}`}
+      onKeyDown={handleKeyDown}
+    >
+      {triggerNode}
 
       {open &&
         popoverStyle &&
         createPortal(
-          <div
-            ref={popoverRef}
-            className={`panel ui-select-popover ${openUp ? "is-dir-up" : ""}`}
-            style={popoverStyle}
-            role="listbox"
-            aria-multiselectable="true"
-            onKeyDown={handleKeyDown}
-          >
-          {searchable && (
-            <div className="ui-select-search">
-              <SearchIcon size={14} />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Etiket ara..."
+          <>
+            {backdrop && (
+              <div
+                className="ui-dropdown-backdrop"
+                aria-hidden="true"
+                onClick={() => setOpen(false)}
               />
-              {query && (
-                <button
-                  type="button"
-                  className="ui-select-clear"
-                  aria-label="Aramayı temizle"
-                  onClick={() => setQuery("")}
-                >
-                  <CloseIcon size={11} />
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="ui-select-list">
-            {filteredOptions.length === 0 ? (
-              <div className="ui-select-empty">Sonuç bulunamadı.</div>
-            ) : (
-              filteredOptions.map((opt, index) => {
-                const isSelected = values.includes(opt.value);
-                const isHighlighted = index === highlightedIndex;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    disabled={opt.disabled}
-                    className={[
-                      "ui-select-option",
-                      isSelected ? "is-selected" : "",
-                      isHighlighted ? "is-highlighted" : ""
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => toggleValue(opt.value)}
-                  >
-                    <span className="ui-select-option-main">
-                      <span className={`ui-check-box ${isSelected ? "is-checked" : ""}`} aria-hidden="true">
-                        {isSelected ? <CheckIcon size={11} /> : null}
-                      </span>
-                      <span className="ui-select-option-text">
-                        <span className="ui-select-option-label">{opt.label}</span>
-                        {opt.description && (
-                          <span className="ui-select-option-desc">{opt.description}</span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })
             )}
-          </div>
+            {backdrop && triggerStyle && (
+              <div
+                ref={spotlightRef}
+                className="ui-select-spotlight"
+                style={triggerStyle}
+                onKeyDown={handleKeyDown}
+              >
+                {triggerNode}
+              </div>
+            )}
+            <div
+              ref={popoverRef}
+              className={`panel ui-select-popover ${openUp ? "is-dir-up" : ""}`}
+              style={popoverStyle}
+              role="listbox"
+              aria-multiselectable="true"
+              onKeyDown={handleKeyDown}
+            >
+            {searchable && (
+              <div className="ui-select-search">
+                <SearchIcon size={14} />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="ui-select-clear"
+                    aria-label="Aramayı temizle"
+                    onClick={() => setQuery("")}
+                  >
+                    <CloseIcon size={11} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <Scroll className="ui-select-scroll" fadeEdges>
+              <div className="ui-select-list-inner">
+                {filteredOptions.length === 0 ? (
+                  <div className="ui-select-empty">Sonuç bulunamadı.</div>
+                ) : (
+                  filteredOptions.map((opt, index) => {
+                    const isSelected = values.includes(opt.value);
+                    const isHighlighted = index === highlightedIndex;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        disabled={opt.disabled}
+                        className={[
+                          "ui-select-option",
+                          isSelected ? "is-selected" : "",
+                          isHighlighted ? "is-highlighted" : ""
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        onMouseEnter={() => setHighlightedIndex(index)}
+                        onClick={() => toggleValue(opt.value)}
+                      >
+                        <span className="ui-select-option-main">
+                          <span className={`ui-check-box ${isSelected ? "is-checked" : ""}`} aria-hidden="true">
+                            {isSelected ? <CheckIcon size={11} /> : null}
+                          </span>
+                          {opt.badge && <span className="ui-select-badge">{opt.badge}</span>}
+                          <span className="ui-select-option-text">
+                            <span className="ui-select-option-label">{opt.label}</span>
+                            {opt.description && (
+                              <span className="ui-select-option-desc">{opt.description}</span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </Scroll>
 
           <div className="ui-select-footer">
             <span className="ui-select-footer-count">
@@ -989,9 +1044,10 @@ export function MultiSelect({
               )}
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+          </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 }

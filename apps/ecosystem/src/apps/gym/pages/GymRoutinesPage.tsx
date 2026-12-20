@@ -23,6 +23,7 @@ import {
   EmptyState,
   Input,
   Modal,
+  MultiSelect,
   NumberInput,
   Scroll,
   Select,
@@ -163,36 +164,40 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
   );
 
   const daySelectOptions = useMemo(
-    () => [
-      { value: "__rest", label: "Dinlenme" },
-      ...data.routines.map((r) => ({
+    () =>
+      data.routines.map((r) => ({
         value: r.id,
         label: r.name,
         badge: r.split
-      }))
-    ],
+      })),
     [data.routines]
   );
 
   // Live weekly schedule summary + planned muscle volume coverage
   const weekPlanStats = useMemo(() => {
     let activeDays = 0;
+    let totalPrograms = 0;
     let totalSets = 0;
     let totalMin = 0;
     const muscleSets = new Map<string, number>();
 
     for (const wd of GYM_WEEKDAYS) {
-      const rid = data.weeklyPlan[wd.key];
-      const rtn = rid ? routineById.get(rid) : undefined;
-      if (!rtn) continue;
+      const rids = data.weeklyPlan[wd.key] ?? [];
+      const dayRoutines = rids
+        .map((id) => routineById.get(id))
+        .filter((r): r is GymRoutine => Boolean(r));
+      if (dayRoutines.length === 0) continue;
       activeDays += 1;
-      totalMin += estimateRoutineDurationMin(rtn.exercises);
-      for (const item of rtn.exercises) {
-        totalSets += item.sets || 0;
-        const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
-        if (ex) {
-          const lbl = labelTarget(ex.tg);
-          muscleSets.set(lbl, (muscleSets.get(lbl) ?? 0) + (item.sets || 0));
+      totalPrograms += dayRoutines.length;
+      for (const rtn of dayRoutines) {
+        totalMin += estimateRoutineDurationMin(rtn.exercises);
+        for (const item of rtn.exercises) {
+          totalSets += item.sets || 0;
+          const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
+          if (ex) {
+            const lbl = labelTarget(ex.tg);
+            muscleSets.set(lbl, (muscleSets.get(lbl) ?? 0) + (item.sets || 0));
+          }
         }
       }
     }
@@ -204,6 +209,7 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
 
     return {
       activeDays,
+      totalPrograms,
       restDays: 7 - activeDays,
       totalSets,
       totalMin,
@@ -314,7 +320,8 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
     const plan: GymWeeklyPlan = defaultWeeklyPlan();
     for (const wd of GYM_WEEKDAYS) {
       const tplId = preset.days[wd.key];
-      plan[wd.key] = tplId ? tplToRoutineId.get(tplId) ?? null : null;
+      const mapped = tplId ? tplToRoutineId.get(tplId) : undefined;
+      plan[wd.key] = mapped ? [mapped] : [];
     }
 
     await gymActions.setWeeklyPlan(plan, nextRoutines);
@@ -511,8 +518,8 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
               </div>
               <div className="gym-planner-dots" aria-hidden="true">
                 {GYM_WEEKDAYS.map((wd) => {
-                  const active = Boolean(
-                    data.weeklyPlan[wd.key] && routineById.has(data.weeklyPlan[wd.key] ?? "")
+                  const active = (data.weeklyPlan[wd.key] ?? []).some((id) =>
+                    routineById.has(id)
                   );
                   return (
                     <span
@@ -541,16 +548,24 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
           <div className="gym-planner-scroll">
             <div className="gym-planner-cols">
               {GYM_WEEKDAYS.map((day) => {
-                const assignedId = data.weeklyPlan[day.key];
-                const routine = assignedId ? routineById.get(assignedId) : undefined;
+                const assignedIds = (data.weeklyPlan[day.key] ?? []).filter((id) =>
+                  routineById.has(id)
+                );
+                const dayRoutines = assignedIds
+                  .map((id) => routineById.get(id))
+                  .filter((r): r is GymRoutine => Boolean(r));
                 const isToday = day.key === todayKey;
-                const estMin = routine ? estimateRoutineDurationMin(routine.exercises) : 0;
+                const totalExCount = dayRoutines.reduce((a, r) => a + r.exercises.length, 0);
+                const estMin = dayRoutines.reduce(
+                  (a, r) => a + estimateRoutineDurationMin(r.exercises),
+                  0
+                );
 
                 return (
                   <div
                     key={day.key}
                     className={`gym-planner-col ${isToday ? "is-today" : ""} ${
-                      routine ? "is-active" : "is-rest"
+                      dayRoutines.length > 0 ? "is-active" : "is-rest"
                     }`}
                   >
                     <div className="gym-planner-col-top">
@@ -559,58 +574,87 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                         {isToday && <span className="gym-planner-today-dot" title="Bugün" />}
                       </div>
                       <span className="gym-planner-day-sub">
-                        {routine ? `${routine.exercises.length} hrk · ~${estMin} dk` : "Dinlenme"}
+                        {dayRoutines.length > 0
+                          ? `${totalExCount} hrk · ~${estMin} dk`
+                          : "Dinlenme"}
                       </span>
                     </div>
 
                     <div className="gym-planner-col-select">
-                      <Select
-                        value={routine ? routine.id : "__rest"}
+                      <MultiSelect
+                        values={assignedIds}
                         options={daySelectOptions}
+                        placeholder="Dinlenme"
+                        searchPlaceholder="Şablon ara..."
                         backdrop
-                        onChange={(val) =>
-                          void gymActions.setDayPlan(day.key, val === "__rest" ? null : val)
-                        }
+                        compactLabel
+                        selectionUnit="program"
+                        onChange={(vals) => void gymActions.setDayPlan(day.key, vals)}
                       />
                     </div>
 
-                    {routine ? (
+                    {dayRoutines.length > 0 ? (
                       <>
                         <div className="gym-planner-col-list">
-                          {routine.exercises.map((item, idx) => {
-                            const ex = findExerciseInCatalogue(
-                              item.exerciseId,
-                              data.customExercises
-                            );
-                            return (
-                              <button
-                                key={`${item.exerciseId}-${idx}`}
-                                type="button"
-                                className="gym-planner-ex-item"
-                                onClick={() => openPreview(item.exerciseId)}
-                                title="Video ve yapılış önizlemesi"
-                              >
-                                <span className="gym-planner-ex-name">
-                                  {ex ? capitalizeFirst(ex.n) : item.exerciseId}
-                                </span>
-                                <span className="gym-planner-ex-spec">
-                                  {item.sets}×{item.reps}
-                                </span>
-                              </button>
-                            );
-                          })}
+                          {dayRoutines.map((routine, rIdx) => (
+                            <div
+                              key={routine.id}
+                              className={`gym-planner-group ${rIdx > 0 ? "has-divider" : ""}`}
+                            >
+                              {dayRoutines.length > 1 && (
+                                <div className="gym-planner-subhead">
+                                  <span className="gym-planner-subhead-name">{routine.name}</span>
+                                  <button
+                                    type="button"
+                                    className="gym-planner-subhead-play"
+                                    title={`"${routine.name}" başlat`}
+                                    onClick={() => void handleStartWorkout(routine)}
+                                  >
+                                    <Play size={10} />
+                                  </button>
+                                </div>
+                              )}
+                              {routine.exercises.map((item, idx) => {
+                                const ex = findExerciseInCatalogue(
+                                  item.exerciseId,
+                                  data.customExercises
+                                );
+                                return (
+                                  <button
+                                    key={`${routine.id}-${item.exerciseId}-${idx}`}
+                                    type="button"
+                                    className="gym-planner-ex-item"
+                                    onClick={() => openPreview(item.exerciseId)}
+                                    title="Video ve yapılış önizlemesi"
+                                  >
+                                    <span className="gym-planner-ex-name">
+                                      {ex ? capitalizeFirst(ex.n) : item.exerciseId}
+                                    </span>
+                                    <span className="gym-planner-ex-spec">
+                                      {item.sets}×{item.reps}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ))}
                         </div>
 
-                        <div className="gym-planner-col-foot">
-                          <Button
-                            variant={isToday ? "primary" : "ghost"}
-                            size="sm"
-                            leftIcon={<Play size={12} />}
-                            onClick={() => void handleStartWorkout(routine)}
-                          >
-                            Başlat
-                          </Button>
-                        </div>
+                        {dayRoutines.length === 1 && dayRoutines[0] && (
+                          <div className="gym-planner-col-foot">
+                            <Button
+                              variant={isToday ? "primary" : "ghost"}
+                              size="sm"
+                              leftIcon={<Play size={12} />}
+                              onClick={() => {
+                                const first = dayRoutines[0];
+                                if (first) void handleStartWorkout(first);
+                              }}
+                            >
+                              Başlat
+                            </Button>
+                          </div>
+                        )}
                       </>
                     ) : (
                       <div className="gym-planner-rest-slot">
@@ -702,8 +746,8 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                 const totalSets = routine.exercises.reduce((acc, e) => acc + (e.sets || 0), 0);
                 const estMin = estimateRoutineDurationMin(routine.exercises);
                 const muscles = collectMuscleTags(routine.exercises, data.customExercises);
-                const assignedDays = GYM_WEEKDAYS.filter(
-                  (d) => data.weeklyPlan[d.key] === routine.id
+                const assignedDays = GYM_WEEKDAYS.filter((d) =>
+                  (data.weeklyPlan[d.key] ?? []).includes(routine.id)
                 ).map((d) => d.short);
 
                 return (

@@ -3352,3 +3352,64 @@
     padding: 11px 14px;
   }
 }
+
+/* Multi-routine day groups inside 7-column planner & multi-session launcher */
+.gym-planner-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gym-planner-group.has-divider {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.gym-planner-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px 4px;
+}
+
+.gym-planner-subhead-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--accent-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gym-planner-subhead-play {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.gym-planner-subhead-play:hover {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.gym-today-multi-row {
+  cursor: default;
+}
+
+.gym-today-multi-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-gap, 12px);
+}
