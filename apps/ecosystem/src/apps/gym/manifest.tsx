@@ -15,6 +15,7 @@ import type { EcosystemAppDefinition } from "../../core/types";
 const loadFoundationPage = () => import("./pages/GymFoundationPage");
 const loadExercisesPage = () => import("./pages/GymExercisesPage");
 const loadRoutinesPage = () => import("./pages/GymRoutinesPage");
+const loadWorkoutPage = () => import("./pages/GymWorkoutPage");
 
 const GymFoundationPage = lazy(async () => ({
   default: (await loadFoundationPage()).GymFoundationPage
@@ -24,6 +25,9 @@ const GymExercisesPage = lazy(async () => ({
 }));
 const GymRoutinesPage = lazy(async () => ({
   default: (await loadRoutinesPage()).GymRoutinesPage
+}));
+const GymWorkoutPage = lazy(async () => ({
+  default: (await loadWorkoutPage()).GymWorkoutPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -81,18 +85,17 @@ const gymApp: EcosystemAppDefinition = {
     }
   ],
   preloadPages() {
-    void Promise.allSettled([loadFoundationPage(), loadExercisesPage(), loadRoutinesPage()]);
+    void Promise.allSettled([
+      loadFoundationPage(),
+      loadExercisesPage(),
+      loadRoutinesPage(),
+      loadWorkoutPage()
+    ]);
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
       case "workout":
-        return (
-          <GymFoundationPage
-            ctx={ctx}
-            sectionTitle="Canlı Antrenman"
-            sectionDesc="Adım 4'te salonda tek elle set girişi, dinlenme sayacı ve anlık PR takibi eklenecek."
-          />
-        );
+        return <GymWorkoutPage ctx={ctx} />;
       case "routines":
         return <GymRoutinesPage ctx={ctx} />;
       case "exercises":
