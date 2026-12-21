@@ -1,0 +1,138 @@
+import { Check, Minus, Plus, Trophy } from "lucide-react";
+import { Button, NumberInput, Tooltip } from "@malik/ui";
+import type { GymSetLog, GymWorkoutExerciseLog } from "../../types";
+import { estimateOneRepMax, isSetPR, type ExerciseHistoryBest } from "../../workoutStats";
+import { cycleSetKind, setKindLabel, setKindTooltip } from "./helpers";
+
+export interface ExerciseSetTableProps {
+  wex: GymWorkoutExerciseLog;
+  unit: "kg" | "lb";
+  bestMap: Map<string, ExerciseHistoryBest>;
+  onUpdateSet: (
+    wexId: string,
+    setId: string,
+    patch: Partial<GymSetLog>,
+    triggerRestSec?: number
+  ) => void;
+  onAddSet: (wexId: string) => void;
+  onRemoveLastSet: (wexId: string) => void;
+}
+
+/** Aktif hareketin set tablosu ve set ekle/sil alt çubuğu. */
+export function ExerciseSetTable({
+  wex,
+  unit,
+  bestMap,
+  onUpdateSet,
+  onAddSet,
+  onRemoveLastSet
+}: ExerciseSetTableProps) {
+  return (
+    <>
+      <div className="gym-set-table">
+        <div className="gym-set-head-row">
+          <span>SET</span>
+          <span>AĞIRLIK ({unit.toUpperCase()})</span>
+          <span>TEKRAR</span>
+          <span>1RM</span>
+          <span className="gym-set-check-col">OK</span>
+        </div>
+
+        {wex.sets.map((set, setIdx) => {
+          const pr = isSetPR(set, wex.exerciseId, bestMap);
+          const orm =
+            set.weight > 0 && set.reps > 0 ? estimateOneRepMax(set.weight, set.reps) : 0;
+          return (
+            <div
+              key={set.id}
+              className={`gym-set-row ${set.done ? "is-done" : ""} ${
+                set.kind === "warmup" ? "is-warmup" : ""
+              }`}
+            >
+              <Tooltip content={setKindTooltip(set.kind)} placement="top">
+                <button
+                  type="button"
+                  className={`gym-set-kind-btn ${
+                    set.kind === "warmup" ? "is-warmup" : set.kind === "drop" ? "is-drop" : ""
+                  }`}
+                  onClick={() => onUpdateSet(wex.id, set.id, { kind: cycleSetKind(set.kind) })}
+                >
+                  {setKindLabel(set.kind, setIdx)}
+                </button>
+              </Tooltip>
+
+              <div className="gym-set-ui-input">
+                <NumberInput
+                  value={set.weight}
+                  min={0}
+                  max={999}
+                  step={2.5}
+                  suffix={unit}
+                  onChange={(val) => onUpdateSet(wex.id, set.id, { weight: val })}
+                />
+              </div>
+
+              <div className="gym-set-ui-input">
+                <NumberInput
+                  value={set.reps}
+                  min={0}
+                  max={200}
+                  step={1}
+                  onChange={(val) => onUpdateSet(wex.id, set.id, { reps: Math.round(val) })}
+                />
+              </div>
+
+              <div className="gym-set-orm-cell">
+                {pr ? (
+                  <span className="gym-pr-pill" title="Yeni kişisel rekor!">
+                    <Trophy size={11} /> PR
+                  </span>
+                ) : (
+                  <span className="gym-set-orm-val">{orm > 0 ? `${orm}` : "—"}</span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className={`gym-set-check-btn ${set.done ? "is-done" : ""}`}
+                aria-label={set.done ? "Set işaretini kaldır" : "Seti tamamla"}
+                onClick={() => {
+                  const nextDone = !set.done;
+                  onUpdateSet(
+                    wex.id,
+                    set.id,
+                    { done: nextDone },
+                    nextDone ? wex.restSec : undefined
+                  );
+                }}
+              >
+                <Check size={15} strokeWidth={2.5} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="gym-workout-ex-foot">
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<Plus size={13} />}
+          onClick={() => onAddSet(wex.id)}
+        >
+          Set Ekle
+        </Button>
+        {wex.sets.length > 1 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<Minus size={13} />}
+            onClick={() => onRemoveLastSet(wex.id)}
+          >
+            Son Seti Sil
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}
