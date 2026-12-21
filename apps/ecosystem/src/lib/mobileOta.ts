@@ -54,10 +54,6 @@ export type MobileOtaCheckResult =
   | { status: "ready"; version: string; notes?: string }
   | { status: "error"; error: string };
 
-const DEFAULT_OTA_MANIFEST_URL =
-  "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/ota-manifest.json";
-const DEFAULT_ANDROID_MANIFEST_URL =
-  "https://github.com/30maliky/malik-ecosystem/releases/download/android-latest/android-manifest.json";
 const NO_CACHE_HEADERS = {
   "Cache-Control": "no-cache, no-store, must-revalidate",
   Pragma: "no-cache"
@@ -127,10 +123,6 @@ export function useMobileOtaState(): MobileOtaState {
     () => otaState,
     () => otaState
   );
-}
-
-function getManifestUrl(): string {
-  return (import.meta.env.VITE_OTA_MANIFEST_URL ?? "").trim() || DEFAULT_OTA_MANIFEST_URL;
 }
 
 function getFallbackBuildVersion(): string {
@@ -398,95 +390,27 @@ export async function checkMobileOtaUpdate(
           });
           return { status: "available", version: displayVer, notes: pendingNativeApkManifest.notes };
         }
-      } else if (!registry && shellInfo.available && shellInfo.nativeShellVersion >= 2) {
-        // Legacy fallback: android-manifest.json
-        try {
-          const apkManifestRes = await fetchWithTimeout(DEFAULT_ANDROID_MANIFEST_URL, Math.min(timeoutMs, 8_000));
-          if (apkManifestRes.status >= 200 && apkManifestRes.status < 300) {
-            const apkRemote = (
-              typeof apkManifestRes.data === "string"
-                ? JSON.parse(apkManifestRes.data)
-                : apkManifestRes.data
-            ) as Partial<AndroidShellManifest> | undefined;
-            if (
-              apkRemote &&
-              typeof apkRemote.nativeShellVersion === "number" &&
-              apkRemote.nativeShellVersion > shellInfo.nativeShellVersion &&
-              typeof apkRemote.apkUrl === "string" &&
-              apkRemote.apkUrl.startsWith("https://")
-            ) {
-              const displayVer = formatDisplayVersion(apkRemote.version);
-              if (ignoreDismissed || dismissedVersion !== displayVer) {
-                pendingNativeApkManifest = {
-                  nativeShellVersion: apkRemote.nativeShellVersion,
-                  version: normalizeVersionString(apkRemote.version),
-                  apkUrl: apkRemote.apkUrl,
-                  checksum: typeof apkRemote.checksum === "string" ? apkRemote.checksum : undefined,
-                  notes: apkRemote.notes || "Yeni Android sistem özellikleri (tek dokunuşla güncellenir)."
-                };
-                pendingRemoteManifest = null;
-                setOtaState({
-                  kind: "mobile",
-                  phase: "available",
-                  version: displayVer,
-                  notes: pendingNativeApkManifest.notes,
-                  percent: 0,
-                  error: null
-                });
-                return { status: "available", version: displayVer, notes: pendingNativeApkManifest.notes };
-              }
-            }
-          }
-        } catch {
-          // Non-fatal: continue seamlessly to Layer 1 OTA
-        }
       }
 
       pendingNativeApkManifest = null;
 
-      // Layer 1 check: read OTA info from ReleaseRegistry first, fallback to legacy ota-manifest.json
-      let remote: MobileOtaManifest | null = null;
-      if (registry?.ota?.version && registry.ota.url && registry.ota.sha256?.trim()) {
-        remote = {
-          version: normalizeVersionString(registry.ota.version),
-          url: registry.ota.url,
-          checksum: registry.ota.sha256.trim(),
-          releasedAt: registry.ota.releasedAt,
-          notes: registry.ota.notes
-        };
-      } else {
-        const manifestRes = await fetchWithTimeout(getManifestUrl(), timeoutMs);
-        if (manifestRes.status < 200 || manifestRes.status >= 300) {
-          if (isBootCheck) setOtaState({ phase: "done", error: null });
-          return { status: "error", error: `Manifest HTTP ${manifestRes.status}` };
-        }
-
-        const parsed = (
-          typeof manifestRes.data === "string" ? JSON.parse(manifestRes.data) : manifestRes.data
-        ) as Partial<MobileOtaManifest> | undefined;
-
-        if (
-          !parsed ||
-          typeof parsed.version !== "string" ||
-          typeof parsed.url !== "string" ||
-          typeof parsed.checksum !== "string" ||
-          !parsed.checksum.trim()
-        ) {
-          if (isBootCheck) setOtaState({ phase: "done", error: null });
-          return { status: "error", error: "Geçersiz OTA manifest biçimi (checksum eksik)." };
-        }
-
-        remote = {
-          version: normalizeVersionString(parsed.version),
-          url: parsed.url,
-          checksum: parsed.checksum.trim(),
-          releasedAt: parsed.releasedAt,
-          notes: parsed.notes
-        };
-      }
-
       const activeVersion = await resolveActiveVersion();
       const displayActive = formatDisplayVersion(activeVersion);
+
+      // Layer 1 check: read OTA info directly from unified ReleaseRegistry (ota-data/registry.json)
+      if (!registry?.ota?.version || !registry.ota.url || !registry.ota.sha256?.trim()) {
+        if (isBootCheck) setOtaState({ phase: "done", error: null });
+        return { status: "up-to-date", version: displayActive };
+      }
+
+      const remote: MobileOtaManifest = {
+        version: normalizeVersionString(registry.ota.version),
+        url: registry.ota.url,
+        checksum: registry.ota.sha256.trim(),
+        releasedAt: registry.ota.releasedAt,
+        notes: registry.ota.notes
+      };
+
       const displayRemote = formatDisplayVersion(remote.version);
 
       if (compareSemver(remote.version, activeVersion) <= 0) {
@@ -550,42 +474,18 @@ async function checkDesktopManifestUpdate(
   }
 
   try {
-    let remote: MobileOtaManifest | null = null;
-
     const registry = await fetchReleaseRegistry(timeoutMs);
-    if (registry?.ota?.version && registry.ota.url) {
-      remote = {
-        version: normalizeVersionString(registry.ota.version),
-        url: registry.ota.url,
-        checksum: registry.ota.sha256,
-        releasedAt: registry.ota.releasedAt,
-        notes: registry.ota.notes
-      };
-    } else {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-      const resp = await fetch(withCacheBust(getManifestUrl()), {
-        cache: "no-store",
-        signal: controller.signal
-      });
-      window.clearTimeout(timer);
-      if (resp.ok) {
-        const parsed = (await resp.json()) as Partial<MobileOtaManifest>;
-        if (parsed?.version && typeof parsed.url === "string" && parsed.url.trim()) {
-          remote = {
-            version: normalizeVersionString(parsed.version),
-            url: parsed.url.trim(),
-            checksum: typeof parsed.checksum === "string" ? parsed.checksum : undefined,
-            releasedAt: typeof parsed.releasedAt === "string" ? parsed.releasedAt : undefined,
-            notes: typeof parsed.notes === "string" ? parsed.notes : undefined
-          };
-        }
-      }
-    }
-
-    if (!remote) {
+    if (!registry?.ota?.version || !registry.ota.url) {
       return { status: "up-to-date", version: displayActive };
     }
+
+    const remote: MobileOtaManifest = {
+      version: normalizeVersionString(registry.ota.version),
+      url: registry.ota.url,
+      checksum: registry.ota.sha256,
+      releasedAt: registry.ota.releasedAt,
+      notes: registry.ota.notes
+    };
 
     const displayRemote = formatDisplayVersion(remote.version);
     if (compareSemver(remote.version, activeVersion) <= 0) {

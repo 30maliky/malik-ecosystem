@@ -1063,48 +1063,6 @@ export const cloudSync = {
     }
   },
 
-  getAuthDomain(): string | null {
-    return (
-      (typeof firebaseApp?.options?.authDomain === "string" ? firebaseApp.options.authDomain : null) ??
-      getEnvFirebaseConfig()?.authDomain ??
-      null
-    );
-  },
-
-  async completeDesktopBrowserPopupAuth(
-    authState: string
-  ): Promise<{ ok: boolean; error?: string }> {
-    await initCloudSync();
-    if (!firebaseAuth) {
-      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
-    }
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const result = await signInWithPopup(firebaseAuth, provider);
-      const cred = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = cred?.idToken;
-      const accessToken = cred?.accessToken;
-      if (!idToken && !accessToken) {
-        return { ok: false, error: "Google kimlik belirteci alınamadı." };
-      }
-      const resp = await fetch("/__desktop_auth_callback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state: authState, idToken, accessToken })
-      });
-      if (!resp.ok) {
-        return { ok: false, error: "Masaüstü uygulamasına kimlik bilgisi iletilemedi." };
-      }
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Google girişi tamamlanamadı."
-      };
-    }
-  },
-
   async signOut(): Promise<void> {
     if (!firebaseAuth) return;
     detachRealtimeListeners();

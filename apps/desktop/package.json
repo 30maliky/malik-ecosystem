@@ -11,7 +11,6 @@
     "test": "tsc && node --test test/*.test.mjs",
     "dev": "tsc && node scripts/dev.mjs",
     "start": "node scripts/launch.mjs",
-    "shortcut:win": "node scripts/create-shortcuts.mjs",
     "package:win": "npm run build --workspace=@malik/ecosystem && npm run build && npx --yes electron-builder --win",
     "package:mac": "npm run build --workspace=@malik/ecosystem && npm run build && npx --yes electron-builder --mac"
   },

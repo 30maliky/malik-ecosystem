@@ -22,7 +22,6 @@ import { setShortcutsSnapshot, useShortcuts, type ShortcutMap } from "./core/sho
 import { initDesktopUpdate, initMobileOta, useMobileOtaState } from "./lib/mobileOta";
 import { getClientRuntime } from "./lib/runtime";
 import { registerPwaServiceWorker } from "./lib/updater";
-import { DesktopBrowserAuthBridge } from "./app/DesktopBrowserAuthBridge";
 import { MobileOtaGateView } from "./app/MobileOtaGateView";
 import { StatusBanners, type UpdateBannerData } from "./app/StatusBanners";
 import { useThemeController } from "./app/useThemeController";
@@ -31,15 +30,6 @@ import { useGlobalShortcuts } from "./app/useGlobalShortcuts";
 import { useCommandItems } from "./app/useCommandItems";
 
 export function App() {
-  const desktopAuthState = useMemo(() => {
-    if (window.malikDesktop) return null;
-    return new URLSearchParams(window.location.search).get("desktop_auth_state");
-  }, []);
-
-  if (desktopAuthState) {
-    return <DesktopBrowserAuthBridge authState={desktopAuthState} />;
-  }
-
   return <EcosystemAppInner />;
 }
 
