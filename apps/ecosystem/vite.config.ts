@@ -79,8 +79,8 @@ const rootPkg = JSON.parse(
 export default defineConfig({
   base: "./",
   define: {
-    __APP_VERSION__: JSON.stringify(rootPkg.version ?? "0.1.0"),
-    __OTA_BUILD_VERSION__: JSON.stringify(process.env.VITE_OTA_VERSION || rootPkg.version || "0.1.0")
+    __APP_VERSION__: JSON.stringify(process.env.VITE_OTA_VERSION || rootPkg.version || "1.0.0"),
+    __OTA_BUILD_VERSION__: JSON.stringify(process.env.VITE_OTA_VERSION || rootPkg.version || "1.0.0")
   },
   plugins: [react(), localReleaseDownloadsPlugin()],
   // Single source of truth for brand logos at the monorepo root (assets/brand/)

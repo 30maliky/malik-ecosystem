@@ -1826,14 +1826,14 @@ body {
 }
 
 .ota-notes {
-  margin-top: 6px;
-  padding: 10px 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-elevated);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .ota-notes-label {
@@ -1843,11 +1843,32 @@ body {
   color: var(--accent-text);
 }
 
-.ota-notes-text {
+.ota-notes-list {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ota-notes-item {
+  position: relative;
+  padding-left: 14px;
+  font-size: 0.8rem;
+  line-height: 1.48;
   color: var(--text-secondary);
+}
+
+.ota-notes-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.56em;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 .auth-gate-kicker.is-error {
@@ -1881,46 +1902,14 @@ body {
   word-break: break-word;
 }
 
-.ota-actions {
+.ota-gate-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.ota-btn-primary,
-.ota-btn-secondary {
-  flex: 1;
-  height: 40px;
-  border-radius: 10px;
-  font-size: 0.84rem;
-  font-weight: 650;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
-}
-
-.ota-btn-primary {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #111110;
-}
-
-.ota-btn-primary:hover {
-  opacity: 0.92;
-}
-
-.ota-btn-secondary {
-  border: 1px solid var(--border);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
   background: var(--surface-elevated);
-  color: var(--text-secondary);
-}
-
-.ota-btn-secondary:hover {
-  background: var(--surface-hover);
-  color: var(--text);
 }
 
 .app-offline-pill {
