@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { LocalDropStatus } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
+import { buildLanBaseUrl } from "./lanGuard";
 
 export interface SavedDropEndpoint {
   url: string;
@@ -177,7 +178,9 @@ export const dropActions = {
   async saveManualEndpoint(ip: string, port: number, pin: string) {
     const cleanIp = ip.trim();
     const cleanPin = pin.trim();
-    const url = `http://${cleanIp}:${port}/?pin=${encodeURIComponent(cleanPin)}`;
+    const baseUrl = buildLanBaseUrl(cleanIp, port);
+    if (!baseUrl) return null;
+    const url = `${baseUrl}/?pin=${encodeURIComponent(cleanPin)}`;
     const next: SavedDropEndpoint = {
       url,
       ip: cleanIp,

@@ -10,10 +10,14 @@ const config: CapacitorConfig = {
   webDir: "../ecosystem/dist",
   backgroundColor: "#141413",
   server: {
-    androidScheme: "https",
-    cleartext: true
+    // Uygulama üretimde https://localhost üzerinden sunulur; dev live-reload sunucusu
+    // kullanılmadığı için server.cleartext: true gereksizdir ve kaldırılmıştır.
+    // Yerel ağ HTTP politikası res/xml/network_security_config.xml ile yönetilir.
+    androidScheme: "https"
   },
   android: {
+    // https://localhost WebView içinden aynı Wi-Fi'daki PC'ye (Yerel Aktarım / http://<LAN-IP>:47831)
+    // istek atabilmek için gereklidir; uygulama katmanında lanGuard.ts yalnızca özel LAN IP'lerine izin verir.
     allowMixedContent: true,
     captureInput: true,
     webContentsDebuggingEnabled: false

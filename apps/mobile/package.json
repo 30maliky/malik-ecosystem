@@ -8,7 +8,8 @@
     "sync": "cap sync",
     "add:android": "cap add android",
     "open:android": "cap open android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^7.0.0",

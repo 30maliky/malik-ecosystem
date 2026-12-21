@@ -15,6 +15,7 @@ import {
 import type { LocalDropItem } from "@malik/shared";
 import { Badge, Button, Input, Modal, Progress, useToast } from "@malik/ui";
 import type { ToolModalProps } from "../../core/types";
+import { buildLanBaseUrl } from "./lanGuard";
 import { generateQrMatrix } from "./qrCode";
 import { dropActions, useDropStore } from "./store";
 import "./drop.css";
@@ -87,7 +88,8 @@ export function DropModal({ open, onClose }: ToolModalProps) {
     const ip = (manualIp || savedEndpoint?.ip || "").trim();
     const port = savedEndpoint?.port || 47831;
     if (!ip) return null;
-    return `http://${ip}:${port}`;
+    // Cleartext HTTP yalnızca özel/LAN IP'lere kurulur (bkz. lanGuard.ts).
+    return buildLanBaseUrl(ip, port);
   }, [manualIp, savedEndpoint]);
 
   const activePin = (manualPin || savedEndpoint?.pin || "").trim();
@@ -244,6 +246,14 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
   async function handleMobileSaveEndpoint() {
     if (!manualIp.trim() || !manualPin.trim()) return;
+    if (!buildLanBaseUrl(manualIp, savedEndpoint?.port || 47831)) {
+      toast({
+        variant: "danger",
+        title: "Geçersiz adres",
+        description: "Yalnızca yerel ağ IP'leri kabul edilir (192.168.x.x, 10.x.x.x, 172.16-31.x.x)."
+      });
+      return;
+    }
     await dropActions.saveManualEndpoint(manualIp, savedEndpoint?.port || 47831, manualPin);
     setManualOpen(false);
     void refreshMobileLan();
