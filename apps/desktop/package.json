@@ -6,7 +6,7 @@
   "description": "Electron desktop client for Malik Ecosystem.",
   "main": "./dist/main.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/gen-oauth-config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsc && node --test test/*.test.mjs",
     "dev": "tsc && node scripts/dev.mjs",
