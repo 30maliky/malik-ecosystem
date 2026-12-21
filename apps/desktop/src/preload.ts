@@ -45,7 +45,9 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       return () => {
         ipcRenderer.removeListener("window:maximized", handler);
       };
-    }
+    },
+    setCompactMode: (compact: boolean, height?: number) =>
+      ipcRenderer.invoke("window:setCompactMode", compact, height) as Promise<{ ok: boolean }>
   },
   system: {
     getAutoLaunch: () =>

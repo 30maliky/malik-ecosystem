@@ -45,6 +45,7 @@ interface DesktopBridge {
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;
     onMaximizedChange: (listener: (maximized: boolean) => void) => () => void;
+    setCompactMode?: (compact: boolean, height?: number) => Promise<{ ok: boolean }>;
   };
   system?: {
     getAutoLaunch: () => Promise<{ enabled: boolean; packaged: boolean }>;

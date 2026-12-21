@@ -612,6 +612,27 @@ function setupEcosystemIpc() {
     }
   });
 
+  ipcMain.handle("window:setCompactMode", (_event, compact: boolean, height?: number) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { ok: false };
+    if (compact) {
+      const targetH = Math.max(340, Math.min(620, Math.round(height || 390)));
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      mainWindow.setMinimumSize(420, 320);
+      mainWindow.setResizable(false);
+      mainWindow.setMaximizable(false);
+      mainWindow.setSize(420, targetH, true);
+      mainWindow.center();
+      return { ok: true };
+    }
+    const saved = loadWindowState();
+    mainWindow.setMinimumSize(760, 540);
+    mainWindow.setResizable(true);
+    mainWindow.setMaximizable(true);
+    mainWindow.setSize(saved.width, saved.height, true);
+    mainWindow.center();
+    return { ok: true };
+  });
+
   ipcMain.handle("system:getCloseToTray", () => {
     return { enabled: getCloseToTrayEnabled() };
   });
@@ -793,14 +814,18 @@ function createMainWindow(): BrowserWindow {
   const savedBounds = loadWindowState();
   const savedTheme = getPreference<string>("theme") === "dark" ? "dark" : "light";
   const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
+  const needsOnboarding = app.isPackaged && getPreference<boolean>("onboarding-done") !== true;
 
   const window = new BrowserWindow({
-    width: savedBounds.width,
-    height: savedBounds.height,
-    x: savedBounds.x,
-    y: savedBounds.y,
-    minWidth: 760,
-    minHeight: 540,
+    width: needsOnboarding ? 420 : savedBounds.width,
+    height: needsOnboarding ? 340 : savedBounds.height,
+    x: needsOnboarding ? undefined : savedBounds.x,
+    y: needsOnboarding ? undefined : savedBounds.y,
+    minWidth: needsOnboarding ? 420 : 760,
+    minHeight: needsOnboarding ? 300 : 540,
+    resizable: !needsOnboarding,
+    maximizable: !needsOnboarding,
+    center: needsOnboarding,
     title: "Malik Ecosystem",
     icon: iconPath,
     backgroundColor: savedTheme === "dark" ? "#141413" : "#e9e9e6",
@@ -820,11 +845,13 @@ function createMainWindow(): BrowserWindow {
   });
 
   mainWindow = window;
-  trackWindowState(window);
+  if (!needsOnboarding) {
+    trackWindowState(window);
+  }
   setupZoom(window);
 
   window.once("ready-to-show", () => {
-    if (savedBounds.isMaximized) {
+    if (!needsOnboarding && savedBounds.isMaximized) {
       window.maximize();
     }
     window.show();

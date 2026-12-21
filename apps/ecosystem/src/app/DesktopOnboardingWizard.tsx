@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { ArrowRight, Loader2, Moon, Sun } from "lucide-react";
 import { formatDisplayVersion, type ThemeMode } from "@malik/shared";
 import { Badge, Button, LogoLoader, SettingsList, SettingsRow, useConfirm } from "@malik/ui";
@@ -6,6 +6,7 @@ import { cloudSync, useCloudSyncState } from "../core/cloudSync";
 import { ecosystemServices } from "../core/services";
 import { loadGymCatalogue } from "../apps/gym/catalogue";
 import { loadFarscaCurriculumAuto } from "../apps/farsca/curriculumLoader";
+import { getActiveAppVersion } from "../lib/mobileOta";
 import { APP_VERSION } from "../lib/updater";
 import type { ClientRuntime } from "../lib/runtime";
 
@@ -82,11 +83,31 @@ export function DesktopOnboardingWizard({
   const installing = previewMode ? previewState === "installing" : installingLocal;
   const [installLabel, setInstallLabel] = useState("Tercihler uygulanıyor ve çevrimdışı içerikler hazırlanıyor...");
   const [localError, setLocalError] = useState<string | null>(null);
+  const [activeVersion, setActiveVersion] = useState<string>(() => formatDisplayVersion(APP_VERSION));
 
   // Desktop-only OS options
   const [desktopShortcut, setDesktopShortcut] = useState(true);
   const [autoLaunch, setAutoLaunch] = useState(true);
   const [closeToTray, setCloseToTray] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    void getActiveAppVersion()
+      .then((ver) => {
+        if (alive && ver) setActiveVersion(formatDisplayVersion(ver));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Keep Desktop onboarding window tightly fitted to content height
+  useEffect(() => {
+    if (previewMode || runtimeKind !== "desktop") return;
+    const height = isSignedIn && !installing ? 470 : 336;
+    void window.malikDesktop?.window?.setCompactMode?.(true, height);
+  }, [installing, isSignedIn, previewMode, runtimeKind]);
 
   async function handleGoogleSignIn() {
     setLocalError(null);
@@ -155,9 +176,12 @@ export function DesktopOnboardingWizard({
       await ecosystemServices.db.setPref("onboarding-done", true);
 
       setInstallLabel("Hazır");
+      if (runtimeKind === "desktop") {
+        await window.malikDesktop?.window?.setCompactMode?.(false);
+      }
       window.setTimeout(() => {
         onComplete();
-      }, 450);
+      }, 350);
     } catch (err) {
       setInstallingLocal(false);
       setInstallLabel("");
@@ -167,10 +191,10 @@ export function DesktopOnboardingWizard({
 
   const displayError = localError || cloud.error;
   const isAuthBusy = signingIn || cloud.status === "connecting";
-  const displayVersion = formatDisplayVersion(APP_VERSION);
+  const isDesktopCompact = runtimeKind === "desktop" && !previewMode;
 
   return (
-    <div className="onboarding-shell">
+    <div className={`onboarding-shell${isDesktopCompact ? " is-desktop-compact" : ""}`}>
       <div className={`onboarding-stack${previewMode && previewDevice === "mobile" ? " is-preview-mobile" : ""}`}>
         {previewMode && (
           <div className="onboarding-preview-switcher" role="tablist" aria-label="Önizleme durumları">
@@ -226,7 +250,7 @@ export function DesktopOnboardingWizard({
             </span>
             <div className="onboarding-brand-copy">
               <span className="onboarding-brand-name">Malik Ecosystem</span>
-              <Badge variant="neutral">{displayVersion}</Badge>
+              <Badge variant="neutral">{activeVersion}</Badge>
             </div>
           </div>
 
@@ -341,16 +365,29 @@ export function DesktopOnboardingWizard({
           ) : null}
         </section>
 
-        {/* BOTTOM BAND: Left Vazgeç, Right #FF9000 Kurulumu Başlat */}
+        {/* BOTTOM BAND: Desktop = Vazgeç (uninstall); Mobile = hidden before sign-in, Çıkış Yap after sign-in */}
         <footer className="onboarding-band-bot">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={installing}
-            onClick={() => void handleCancel()}
-          >
-            Vazgeç
-          </Button>
+          {isDesktop ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={installing}
+              onClick={() => void handleCancel()}
+            >
+              Vazgeç
+            </Button>
+          ) : isSignedIn ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={installing}
+              onClick={() => void handleCancel()}
+            >
+              Çıkış Yap
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button
             variant="primary"
             size="md"

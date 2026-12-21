@@ -465,7 +465,7 @@ function EcosystemAppInner() {
   return (
     <ToastProvider>
       <ConfirmProvider>
-        {runtime.kind === "desktop" && <DesktopTitlebar />}
+        {runtime.kind === "desktop" && !needsOnboarding && <DesktopTitlebar />}
         {runtime.kind === "mobile" && (
           <>
             <div className="mobile-status-scrim" aria-hidden="true" />

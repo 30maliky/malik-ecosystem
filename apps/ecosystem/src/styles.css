@@ -2427,6 +2427,38 @@ body {
   padding-top: 56px;
 }
 
+[data-runtime="desktop"] .onboarding-shell.is-desktop-compact {
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  min-height: 100vh;
+}
+
+.onboarding-shell.is-desktop-compact .onboarding-stack {
+  max-width: none;
+  min-height: 100vh;
+}
+
+.onboarding-shell.is-desktop-compact .onboarding-surface {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+}
+
+.onboarding-shell.is-desktop-compact .onboarding-band-top {
+  -webkit-app-region: drag;
+}
+
+.onboarding-shell.is-desktop-compact .onboarding-band-top button {
+  -webkit-app-region: no-drag;
+}
+
+.onboarding-shell.is-desktop-compact .onboarding-band-mid {
+  flex: 1;
+  justify-content: center;
+}
+
 .onboarding-stack {
   width: 100%;
   max-width: 420px;
