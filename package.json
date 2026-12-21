@@ -17,7 +17,7 @@
     "sync:mobile": "npm run build --workspace=@malik/ecosystem && npm run sync --workspace=@malik/mobile",
     "build": "npm run build --workspace=@malik/shared && npm run build --workspace=@malik/ui && npm run build --workspace=@malik/ecosystem && npm run build --workspace=@malik/desktop",
     "typecheck": "npm run typecheck --workspace=@malik/shared && npm run typecheck --workspace=@malik/ui && npm run typecheck --workspace=@malik/ecosystem && npm run typecheck --workspace=@malik/desktop && npm run typecheck --workspace=@malik/mobile",
-    "test": "npm run test --workspace=@malik/shared && npm run test --workspace=@malik/desktop"
+    "test": "npm run test --workspace=@malik/shared && npm run test --workspace=@malik/desktop && npm run test --workspace=@malik/ui && npm run test --workspace=@malik/ecosystem && npm run test --workspace=@malik/mobile"
   },
   "devDependencies": {
     "typescript": "^5.8.2"

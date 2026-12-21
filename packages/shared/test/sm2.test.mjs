@@ -63,10 +63,71 @@ describe("@malik/shared SM-2 engine", () => {
   });
 
   it("formats SM-2 intervals in Turkish cleanly", () => {
+    assert.equal(formatSm2Interval(-5), "10 dk");
     assert.equal(formatSm2Interval(0), "10 dk");
+    assert.equal(formatSm2Interval(0.25), "6 saat");
     assert.equal(formatSm2Interval(0.5), "12 saat");
+    assert.equal(formatSm2Interval(1), "1 gün");
     assert.equal(formatSm2Interval(4), "4 gün");
+    assert.equal(formatSm2Interval(29), "29 gün");
+    assert.equal(formatSm2Interval(30), "1 ay");
     assert.equal(formatSm2Interval(45), "1.5 ay");
     assert.equal(formatSm2Interval(60), "2 ay");
+  });
+
+  it("handles reps === 1 transitions for Hard, Good, and Easy", () => {
+    const base = { reps: 1, intervalDays: 1, ease: 2.5, lapses: 0, dueAt: NOW, lastReviewedAt: NOW - 1000 };
+
+    const hard = computeNextSm2(base, 2, NOW);
+    assert.equal(hard.reps, 2);
+    assert.equal(hard.intervalDays, 2);
+    assert.equal(hard.ease, 2.35);
+    assert.equal(hard.dueAt, NOW + 2 * 24 * 60 * 60 * 1000);
+    assert.equal(hard.lastReviewedAt, NOW);
+
+    const good = computeNextSm2(base, 3, NOW);
+    assert.equal(good.reps, 2);
+    assert.equal(good.intervalDays, 4);
+    assert.equal(good.ease, 2.5);
+
+    const easy = computeNextSm2(base, 4, NOW);
+    assert.equal(easy.reps, 2);
+    assert.equal(easy.intervalDays, 6);
+    assert.equal(easy.ease, 2.65);
+  });
+
+  it("handles reps >= 2 multipliers and enforces minimum 1-day interval floor", () => {
+    const mature = { reps: 2, intervalDays: 10, ease: 2.5, lapses: 1 };
+
+    const hard = computeNextSm2(mature, 2, NOW);
+    assert.equal(hard.reps, 3);
+    assert.equal(hard.intervalDays, 12);
+    assert.equal(hard.ease, 2.35);
+    assert.equal(hard.lapses, 1);
+
+    const easy = computeNextSm2(mature, 4, NOW);
+    assert.equal(easy.reps, 3);
+    assert.equal(easy.intervalDays, 33);
+    assert.equal(easy.ease, 2.65);
+
+    const tiny = computeNextSm2({ reps: 2, intervalDays: 0.2, ease: 1.3 }, 2, NOW);
+    assert.equal(tiny.intervalDays, 1);
+    assert.equal(tiny.ease, 1.3);
+  });
+
+  it("treats undefined records as due and respects exact dueAt boundary", () => {
+    assert.equal(isSm2Due(undefined, NOW), true);
+    assert.equal(isSm2Due({ dueAt: NOW - 1 }, NOW), true);
+    assert.equal(isSm2Due({ dueAt: NOW }, NOW), true);
+    assert.equal(isSm2Due({ dueAt: NOW + 1 }, NOW), false);
+  });
+
+  it("accumulates lapses across repeated failures", () => {
+    const fail1 = computeNextSm2({ reps: 3, intervalDays: 15, ease: 2.5, lapses: 2 }, 1, NOW);
+    const fail2 = computeNextSm2(fail1, 1, NOW + 60_000);
+    assert.equal(fail1.lapses, 3);
+    assert.equal(fail2.lapses, 4);
+    assert.equal(fail2.reps, 0);
+    assert.equal(fail2.lastReviewedAt, NOW + 60_000);
   });
 });
