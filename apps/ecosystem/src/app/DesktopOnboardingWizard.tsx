@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from "react";
-import { ArrowRight, Check, Loader2, Moon, Sun } from "lucide-react";
+import { ArrowRight, Loader2, Moon, Sun } from "lucide-react";
 import { formatDisplayVersion, type ThemeMode } from "@malik/shared";
-import { Button, useConfirm } from "@malik/ui";
+import { Badge, Button, LogoLoader, SettingsList, SettingsRow, useConfirm } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../core/cloudSync";
 import { ecosystemServices } from "../core/services";
 import { loadGymCatalogue } from "../apps/gym/catalogue";
@@ -19,7 +19,7 @@ export interface DesktopOnboardingWizardProps {
 
 function GoogleMark() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
@@ -40,7 +40,7 @@ function GoogleMark() {
   );
 }
 
-function OnboardingToggleRow({
+function InlinePillSwitch({
   label,
   checked,
   onChange
@@ -50,19 +50,16 @@ function OnboardingToggleRow({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <div className="onboarding-toggle-row">
-      <span className="onboarding-toggle-label">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        className={`onboarding-switch${checked ? " is-checked" : ""}`}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="onboarding-switch-thumb" aria-hidden="true" />
-      </button>
-    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`onboarding-switch${checked ? " is-checked" : ""}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="onboarding-switch-thumb" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -75,14 +72,15 @@ export function DesktopOnboardingWizard({
 }: DesktopOnboardingWizardProps) {
   const cloud = useCloudSyncState();
   const confirm = useConfirm();
-  const isDesktop = runtimeKind === "desktop";
-
-  const [previewSignedIn, setPreviewSignedIn] = useState(false);
-  const isSignedIn = previewMode ? previewSignedIn : Boolean(cloud.userUid);
+  const [previewDevice, setPreviewDevice] = useState<"pc" | "mobile">("pc");
+  const [previewState, setPreviewState] = useState<"signin" | "ready" | "installing">("signin");
+  const isDesktop = previewMode ? previewDevice === "pc" : runtimeKind === "desktop";
+  const isSignedIn = previewMode ? previewState !== "signin" : Boolean(cloud.userUid);
 
   const [signingIn, setSigningIn] = useState(false);
-  const [installing, setInstalling] = useState(false);
-  const [installLabel, setInstallLabel] = useState("");
+  const [installingLocal, setInstallingLocal] = useState(false);
+  const installing = previewMode ? previewState === "installing" : installingLocal;
+  const [installLabel, setInstallLabel] = useState("Tercihler uygulanıyor ve çevrimdışı içerikler hazırlanıyor...");
   const [localError, setLocalError] = useState<string | null>(null);
 
   // Desktop-only OS options
@@ -93,7 +91,7 @@ export function DesktopOnboardingWizard({
   async function handleGoogleSignIn() {
     setLocalError(null);
     if (previewMode) {
-      setPreviewSignedIn(true);
+      setPreviewState("ready");
       return;
     }
     setSigningIn(true);
@@ -105,7 +103,12 @@ export function DesktopOnboardingWizard({
   }
 
   async function handleCancel() {
-    if (isDesktop) {
+    if (previewMode) {
+      setPreviewState("signin");
+      return;
+    }
+
+    if (runtimeKind === "desktop") {
       const ok = await confirm({
         title: "Kurulumdan vazgeçilsin mi?",
         description: "Uygulama kendini bilgisayardan tamamen kaldıracaktır.",
@@ -113,10 +116,6 @@ export function DesktopOnboardingWizard({
         cancelLabel: "Geri Dön"
       });
       if (!ok) return;
-      if (previewMode) {
-        setPreviewSignedIn(false);
-        return;
-      }
       const res = await window.malikDesktop?.system?.uninstallSelf?.();
       if (res && !res.ok && res.error) {
         setLocalError(res.error);
@@ -124,11 +123,6 @@ export function DesktopOnboardingWizard({
       return;
     }
 
-    // Mobile / Web: sign out if signed in
-    if (previewMode) {
-      setPreviewSignedIn(false);
-      return;
-    }
     if (cloud.userUid) {
       await cloudSync.signOut();
     }
@@ -137,38 +131,35 @@ export function DesktopOnboardingWizard({
   async function handleStartInstall() {
     if (!isSignedIn || installing) return;
     setLocalError(null);
-    setInstalling(true);
+    if (previewMode) {
+      setInstallLabel("Tercihler uygulanıyor ve çevrimdışı içerikler hazırlanıyor...");
+      setPreviewState("installing");
+      return;
+    }
+    setInstallingLocal(true);
 
     try {
       setInstallLabel("Tercihler uygulanıyor...");
-      if (!previewMode) {
-        await ecosystemServices.db.setPref("theme", theme);
-        if (isDesktop) {
-          await window.malikDesktop?.system?.setDesktopShortcut?.(desktopShortcut);
-          await window.malikDesktop?.system?.setAutoLaunch?.(autoLaunch);
-          await window.malikDesktop?.system?.setCloseToTray?.(closeToTray);
-        }
-      } else {
-        await new Promise((r) => setTimeout(r, 450));
+      await ecosystemServices.db.setPref("theme", theme);
+      if (runtimeKind === "desktop") {
+        await window.malikDesktop?.system?.setDesktopShortcut?.(desktopShortcut);
+        await window.malikDesktop?.system?.setAutoLaunch?.(autoLaunch);
+        await window.malikDesktop?.system?.setCloseToTray?.(closeToTray);
       }
 
       setInstallLabel("Çevrimdışı içerikler hazırlanıyor...");
-      if (!previewMode) {
-        await Promise.all([
-          loadGymCatalogue().catch(() => []),
-          loadFarscaCurriculumAuto().catch(() => null)
-        ]);
-        await ecosystemServices.db.setPref("onboarding-done", true);
-      } else {
-        await new Promise((r) => setTimeout(r, 600));
-      }
+      await Promise.all([
+        loadGymCatalogue().catch(() => []),
+        loadFarscaCurriculumAuto().catch(() => null)
+      ]);
+      await ecosystemServices.db.setPref("onboarding-done", true);
 
       setInstallLabel("Hazır");
       window.setTimeout(() => {
         onComplete();
-      }, 350);
+      }, 450);
     } catch (err) {
-      setInstalling(false);
+      setInstallingLocal(false);
       setInstallLabel("");
       setLocalError(err instanceof Error ? err.message : "Kurulum tamamlanamadı.");
     }
@@ -180,20 +171,62 @@ export function DesktopOnboardingWizard({
 
   return (
     <div className="onboarding-shell">
-      <main className="onboarding-col" aria-label="Malik Ecosystem Kurulumu">
-        {/* Top bar: 32x32 logo + brand/version + theme icon */}
-        <header className="onboarding-head">
+      <div className={`onboarding-stack${previewMode && previewDevice === "mobile" ? " is-preview-mobile" : ""}`}>
+        {previewMode && (
+          <div className="onboarding-preview-switcher" role="tablist" aria-label="Önizleme durumları">
+            <button
+              type="button"
+              className={`onboarding-preview-tab${previewDevice === "pc" ? " is-active" : ""}`}
+              onClick={() => setPreviewDevice("pc")}
+            >
+              PC
+            </button>
+            <button
+              type="button"
+              className={`onboarding-preview-tab${previewDevice === "mobile" ? " is-active" : ""}`}
+              onClick={() => setPreviewDevice("mobile")}
+            >
+              Telefon
+            </button>
+            <span className="onboarding-preview-sep" aria-hidden="true" />
+            {(
+              [
+                { id: "signin", label: "Giriş" },
+                { id: "ready", label: "Hazır" },
+                { id: "installing", label: "Kuruluyor" }
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={previewState === tab.id}
+                className={`onboarding-preview-tab${previewState === tab.id ? " is-active" : ""}`}
+                onClick={() => {
+                  setLocalError(null);
+                  setPreviewState(tab.id);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <main className="onboarding-surface" aria-label="Malik Ecosystem Kurulumu">
+        {/* TOP BAND: Continuous animated LogoLoader + brand + version badge + Lucide theme button */}
+        <header className="onboarding-band-top">
           <div className="onboarding-brand">
-            <img
-              src="./logo-circle.png"
-              alt="Malik Ecosystem"
-              width={32}
-              height={32}
-              className="onboarding-logo-img"
-            />
+            <span className="onboarding-logo-wrap">
+              <LogoLoader
+                size={26}
+                inline
+                loop
+                label="Malik Ecosystem"
+              />
+            </span>
             <div className="onboarding-brand-copy">
               <span className="onboarding-brand-name">Malik Ecosystem</span>
-              <span className="onboarding-brand-ver">{displayVersion}</span>
+              <Badge variant="neutral">{displayVersion}</Badge>
             </div>
           </div>
 
@@ -211,8 +244,8 @@ export function DesktopOnboardingWizard({
           </button>
         </header>
 
-        {/* Middle section */}
-        <div className="onboarding-body">
+        {/* MIDDLE BAND: Auth / Ready Preferences / Installing Progress */}
+        <section className="onboarding-band-mid">
           <div className="onboarding-heading">
             <h1 className="onboarding-title">
               {installing
@@ -221,10 +254,19 @@ export function DesktopOnboardingWizard({
                   ? "Kuruluma hazır"
                   : "Google ile giriş yap"}
             </h1>
-            {!isSignedIn && !installing && (
+            {installing ? (
+              <p className="onboarding-desc">{installLabel}</p>
+            ) : !isSignedIn ? (
               <p className="onboarding-desc">
                 Devam etmek için yetkili Google hesabınla oturum aç.
               </p>
+            ) : (
+              <div className="onboarding-account-line">
+                <span className="onboarding-account-dot" aria-hidden="true" />
+                <span className="onboarding-account-email">
+                  {cloud.userEmail ?? "30maliky@gmail.com"}
+                </span>
+              </div>
             )}
           </div>
 
@@ -235,9 +277,8 @@ export function DesktopOnboardingWizard({
           )}
 
           {installing ? (
-            <div className="onboarding-progress-line" aria-live="polite">
-              <Loader2 size={16} className="spin" aria-hidden="true" />
-              <span>{installLabel}</span>
+            <div className="onboarding-bar-track" aria-live="polite">
+              <div className="onboarding-bar-fill" />
             </div>
           ) : !isSignedIn ? (
             <button
@@ -248,48 +289,60 @@ export function DesktopOnboardingWizard({
             >
               <span className="google-signin-left">
                 {isAuthBusy ? (
-                  <Loader2 size={18} className="spin" aria-hidden="true" />
+                  <Loader2 size={17} className="spin" aria-hidden="true" />
                 ) : (
                   <GoogleMark />
                 )}
                 <span>{isAuthBusy ? "Doğrulanıyor..." : "Google ile Giriş Yap"}</span>
               </span>
-              <ArrowRight size={16} strokeWidth={1.9} className="google-signin-arrow" aria-hidden="true" />
+              <ArrowRight
+                size={15}
+                strokeWidth={1.9}
+                className="google-signin-arrow"
+                aria-hidden="true"
+              />
             </button>
-          ) : (
-            <>
-              <div className="onboarding-account-line">
-                <Check size={15} strokeWidth={2.4} aria-hidden="true" />
-                <span className="onboarding-account-email">
-                  {cloud.userEmail ?? "Yetkili hesap doğrulandı"}
-                </span>
-              </div>
-
-              {isDesktop && (
-                <div className="onboarding-toggle-list">
-                  <OnboardingToggleRow
+          ) : isDesktop ? (
+            <SettingsList className="onboarding-settings-list">
+              <SettingsRow
+                label="Masaüstü kısayolu"
+                description="Masaüstüne uygulama simgesi ekle"
+                control={
+                  <InlinePillSwitch
                     label="Masaüstü kısayolu"
                     checked={desktopShortcut}
                     onChange={setDesktopShortcut}
                   />
-                  <OnboardingToggleRow
-                    label="PC açılınca otomatik başlat"
+                }
+              />
+              <SettingsRow
+                label="PC açılınca başlat"
+                description="Oturum açıldığında hazır beklesin"
+                control={
+                  <InlinePillSwitch
+                    label="PC açılınca başlat"
                     checked={autoLaunch}
                     onChange={setAutoLaunch}
                   />
-                  <OnboardingToggleRow
-                    label="Kapatınca sistem tepsisinde çalış"
+                }
+              />
+              <SettingsRow
+                label="Sistem tepsisinde çalış"
+                description="X ile kapatınca arka planda kalsın"
+                control={
+                  <InlinePillSwitch
+                    label="Sistem tepsisinde çalış"
                     checked={closeToTray}
                     onChange={setCloseToTray}
                   />
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                }
+              />
+            </SettingsList>
+          ) : null}
+        </section>
 
-        {/* Bottom bar: left Vazgeç, right #FF9000 Kurulumu Başlat */}
-        <footer className="onboarding-footer">
+        {/* BOTTOM BAND: Left Vazgeç, Right #FF9000 Kurulumu Başlat */}
+        <footer className="onboarding-band-bot">
           <Button
             variant="ghost"
             size="sm"
@@ -308,6 +361,7 @@ export function DesktopOnboardingWizard({
           </Button>
         </footer>
       </main>
+      </div>
     </div>
   );
 }
