@@ -1065,6 +1065,14 @@ export const cloudSync = {
     }
   },
 
+  getAuthDomain(): string | null {
+    return (
+      (typeof firebaseApp?.options?.authDomain === "string" ? firebaseApp.options.authDomain : null) ??
+      getEnvFirebaseConfig()?.authDomain ??
+      null
+    );
+  },
+
   async startDesktopBrowserRedirectAuth(): Promise<{ ok: boolean; error?: string }> {
     await initCloudSync();
     if (!firebaseAuth) {

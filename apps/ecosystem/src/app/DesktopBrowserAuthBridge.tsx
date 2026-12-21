@@ -14,13 +14,26 @@ export function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const url = new URL(window.location.href);
-    const isReturn = url.searchParams.get("oauth_ret") === "1";
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const idToken = hashParams.get("id_token") ?? "";
+    const accessToken = hashParams.get("access_token") ?? "";
 
-    if (isReturn) {
+    // 1) Same-origin Firebase Hosting köprüsünden token ile dönüldüyse doğrudan masaüstüne ilet
+    if (idToken || accessToken) {
+      // Fragment'i adres çubuğundan anında temizle
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
       void (async () => {
-        const res = await cloudSync.consumeDesktopBrowserRedirectAuth(authState);
-        if (res.ok) {
+        try {
+          const resp = await fetch("/__desktop_auth_callback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ state: authState, idToken, accessToken })
+          });
+          if (!resp.ok) {
+            setPhase("error");
+            setErrorText("Masaüstü uygulamasına kimlik bilgisi iletilemedi.");
+            return;
+          }
           setPhase("done");
           window.setTimeout(() => {
             try {
@@ -29,29 +42,26 @@ export function DesktopBrowserAuthBridge({ authState }: { authState: string }) {
               // Tarayıcı otomatik kapatmayı engelleyebilir
             }
           }, 700);
-          return;
+        } catch (err) {
+          setPhase("error");
+          setErrorText(err instanceof Error ? err.message : "Oturum aktarılamadı.");
         }
-        if (res.noResult) {
-          setPhase("fallback");
-          return;
-        }
-        setPhase("error");
-        setErrorText(res.error ?? "Google girişi tamamlanamadı.");
       })();
       return;
     }
 
-    // İlk açılış: URL'ye dönüş işareti koy ve doğrudan Google hesap seçme ekranına yönlendir
-    url.searchParams.set("oauth_ret", "1");
-    window.history.replaceState(null, "", url.toString());
+    // 2) İlk açılış: Chrome üçüncü taraf depolama kısıtını aşmak için
+    //    same-origin Firebase Hosting (/desktop-auth.html) üzerinden doğrudan Google'a yönlendir
+    const authDomain = cloudSync.getAuthDomain();
+    if (authDomain) {
+      const port = window.location.port || "41731";
+      const target = `https://${authDomain}/desktop-auth.html?state=${encodeURIComponent(authState)}&port=${encodeURIComponent(port)}`;
+      window.location.replace(target);
+      return;
+    }
 
-    void (async () => {
-      const res = await cloudSync.startDesktopBrowserRedirectAuth();
-      if (!res.ok) {
-        setPhase("fallback");
-        if (res.error) setErrorText(res.error);
-      }
-    })();
+    // authDomain okunamazsa yedek popup ekranını göster
+    setPhase("fallback");
   }, [authState]);
 
   async function handlePopupFallback() {
