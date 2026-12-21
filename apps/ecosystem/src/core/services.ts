@@ -7,10 +7,6 @@ import type {
 } from "@malik/shared";
 import { cloudSync } from "./cloudSync";
 import {
-  publishFarscaCurriculumToCloud,
-  readCachedCloudFarsca
-} from "./contentSync";
-import {
   idbGetPref,
   idbListAppData,
   idbReadAppData,
@@ -31,14 +27,6 @@ interface NativeTtsPlugin {
 }
 
 const NativeTts = registerPlugin<NativeTtsPlugin>("NativeTts");
-
-function resolveOfflineHubUrl(relativePath: string): string {
-  const clean = relativePath.replace(/^\/+/, "");
-  if (typeof window !== "undefined" && window.location.protocol === "file:") {
-    return `./${clean}`;
-  }
-  return `/${clean}`;
-}
 
 export const ecosystemServices: EcosystemServices = {
   db: {
@@ -171,69 +159,6 @@ export const ecosystemServices: EcosystemServices = {
         }
       }
       return { ok: false, removed: 0 };
-    }
-  },
-
-  farsca: {
-    async loadCurriculum(fallbackData: unknown) {
-      const score = (d: unknown): number => {
-        if (!d || typeof d !== "object") return 0;
-        const obj = d as { lessons?: unknown[]; words?: unknown[] };
-        const l = Array.isArray(obj.lessons) ? obj.lessons.length : 0;
-        const w = Array.isArray(obj.words) ? obj.words.length : 0;
-        return l * 1000 + w;
-      };
-      const fallbackScore = score(fallbackData);
-
-      if (window.malikDesktop?.farsca) {
-        const res = await window.malikDesktop.farsca.loadCurriculum(fallbackData);
-        if (res.ok && res.data && score(res.data) >= fallbackScore) {
-          void publishFarscaCurriculumToCloud(res.data);
-          return res;
-        }
-        // Bundled curriculum is newer than stale local hub file — use bundled and sync to cloud
-        void publishFarscaCurriculumToCloud(fallbackData);
-        return {
-          ok: true,
-          data: fallbackData,
-          path: "bundled/farsca/curriculum.json",
-          source: "fallback" as const
-        };
-      }
-      const cloudCached = await readCachedCloudFarsca();
-      if (cloudCached && score(cloudCached) >= fallbackScore) {
-        return {
-          ok: true,
-          data: cloudCached,
-          path: "firebase/content/farsca",
-          source: "external" as const
-        };
-      }
-      try {
-        const res = await fetch(resolveOfflineHubUrl("offline-hubs/farsca/curriculum.json"), {
-          cache: "no-cache"
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (score(data) >= fallbackScore) {
-            return {
-              ok: true,
-              data,
-              path: "offline-hubs/farsca/curriculum.json",
-              source: "external" as const
-            };
-          }
-        }
-      } catch {
-        // Fall through to bundled fallback data
-      }
-      return { ok: true, data: fallbackData, path: "bundled/farsca/curriculum.json", source: "fallback" as const };
-    },
-    onCurriculumChanged(listener: (payload: { timestamp: number }) => void) {
-      if (window.malikDesktop?.farsca?.onCurriculumChanged) {
-        return window.malikDesktop.farsca.onCurriculumChanged(listener);
-      }
-      return () => {};
     }
   },
 

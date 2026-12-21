@@ -138,24 +138,6 @@ contextBridge.exposeInMainWorld("malikDesktop", {
         removed: number;
       }>
   },
-  farsca: {
-    loadCurriculum: (fallbackData: unknown) =>
-      ipcRenderer.invoke("farsca:loadCurriculum", fallbackData) as Promise<{
-        ok: boolean;
-        data?: unknown;
-        path: string;
-        source: "external" | "seeded" | "fallback";
-      }>,
-    onCurriculumChanged: (listener: (payload: { timestamp: number }) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, payload: { timestamp: number }) => {
-        listener(payload);
-      };
-      ipcRenderer.on("farsca:curriculumChanged", handler);
-      return () => {
-        ipcRenderer.removeListener("farsca:curriculumChanged", handler);
-      };
-    }
-  },
   macro: {
     getStatus: () => ipcRenderer.invoke("macro:getStatus") as Promise<MouseMacroStatus>,
     start: (config?: Partial<MouseMacroConfig>) =>

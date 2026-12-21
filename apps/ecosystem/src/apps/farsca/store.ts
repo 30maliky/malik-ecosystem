@@ -281,9 +281,6 @@ let farscaWatcherBound = false;
 export async function initFarscaStore(): Promise<void> {
   if (!farscaWatcherBound && typeof window !== "undefined") {
     farscaWatcherBound = true;
-    ecosystemServices.farsca.onCurriculumChanged(() => {
-      void hydrateExternalCurriculum();
-    });
     window.addEventListener("malik:cloud-content-updated", (event) => {
       const detail = (event as CustomEvent<{ hub?: string }>).detail;
       if (detail?.hub === "farsca") {

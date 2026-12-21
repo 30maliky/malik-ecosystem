@@ -20,8 +20,12 @@ export function resolveSafeChildPath(baseDir: string, untrustedName: string): st
   if (typeof untrustedName !== "string" || !untrustedName.trim() || untrustedName.includes("\0")) {
     return null;
   }
+  const safeName = path.win32.basename(untrustedName);
+  if (!safeName || safeName === "." || safeName === "..") {
+    return null;
+  }
   const normalizedBase = path.resolve(baseDir);
-  const candidate = path.resolve(normalizedBase, path.basename(untrustedName));
+  const candidate = path.resolve(normalizedBase, safeName);
   if (!candidate.startsWith(normalizedBase + path.sep)) {
     return null;
   }

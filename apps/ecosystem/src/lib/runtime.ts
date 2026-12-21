@@ -88,15 +88,6 @@ interface DesktopBridge {
     cacheInfo: () => Promise<{ count: number; dir: string }>;
     clearCache: () => Promise<{ ok: boolean; removed: number }>;
   };
-  farsca?: {
-    loadCurriculum: (fallbackData: unknown) => Promise<{
-      ok: boolean;
-      data?: unknown;
-      path: string;
-      source: "external" | "seeded" | "fallback";
-    }>;
-    onCurriculumChanged?: (listener: (payload: { timestamp: number }) => void) => () => void;
-  };
   macro?: {
     getStatus: () => Promise<MouseMacroStatus>;
     start: (config?: Partial<MouseMacroConfig>) => Promise<MouseMacroStatus>;

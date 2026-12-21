@@ -8,7 +8,6 @@ import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPre
 import { registerDialogIpc } from "./dialogs";
 import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
 import { registerEngineIpc } from "./engineRunner";
-import { registerFarscaCurriculumIpc, stopFarscaCurriculumWatcher } from "./farscaCurriculum";
 import { registerLocalDropIpc, stopLocalDropServer } from "./localDrop";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
 import { registerTtsIpc } from "./tts";
@@ -196,7 +195,7 @@ function startLocalStaticServer(distDir: string): Promise<string> {
       let target = isInsideRoot ? candidate : path.join(normalizedRoot, "index.html");
       if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
         // Fallback for relative asset paths requested from nested SPA routes (e.g. /ui-kit/assets/index.js)
-        const assetsMatch = rel.match(/(?:^|\/)((?:assets|offline-hubs)\/.+)$/);
+        const assetsMatch = rel.match(/(?:^|\/)(assets\/.+)$/);
         if (assetsMatch?.[1]) {
           const rootAsset = path.resolve(normalizedRoot, assetsMatch[1]);
           if (
@@ -403,7 +402,6 @@ function setupEcosystemIpc() {
   registerDialogIpc();
   registerEngineIpc();
   registerTtsIpc();
-  registerFarscaCurriculumIpc(getWindow);
   registerMacroIpc(getWindow);
   registerDownloaderIpc(getWindow);
   registerLocalDropIpc(getWindow);
@@ -839,7 +837,6 @@ if (!gotSingleInstanceLock) {
     stopAllDownloads();
     stopMacroEngine();
     void stopLocalDropServer();
-    stopFarscaCurriculumWatcher();
     closeDatabase();
   });
 
