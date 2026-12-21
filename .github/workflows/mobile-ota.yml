@@ -22,6 +22,7 @@ permissions:
 jobs:
   publish-ota:
     name: Build & Publish Unified OTA (ota-data)
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip-ota]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
