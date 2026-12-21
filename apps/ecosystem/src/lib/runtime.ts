@@ -51,6 +51,9 @@ interface DesktopBridge {
     setAutoLaunch: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
     getCloseToTray?: () => Promise<{ enabled: boolean }>;
     setCloseToTray?: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean }>;
+    getDesktopShortcut?: () => Promise<{ enabled: boolean }>;
+    setDesktopShortcut?: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
+    uninstallSelf?: () => Promise<{ ok: boolean; error?: string }>;
   };
   versions: {
     electron: string;

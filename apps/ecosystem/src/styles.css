@@ -2411,3 +2411,101 @@ body {
     padding: 12px 14px;
   }
 }
+
+/* ==================== First-Run Onboarding (Desktop & Mobile) ==================== */
+
+.onboarding-main {
+  max-width: 440px;
+}
+
+.onboarding-card {
+  width: 100%;
+}
+
+.onboarding-logo-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
+.onboarding-body {
+  gap: 16px;
+}
+
+.onboarding-account-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.onboarding-account-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #141413;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-account-email {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onboarding-prefs {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  overflow: hidden;
+}
+
+.onboarding-pref-row {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.onboarding-pref-row:last-child {
+  border-bottom: none;
+}
+
+.onboarding-progress-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.onboarding-progress-box svg {
+  color: var(--accent);
+}
+
+.onboarding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}

@@ -67,6 +67,21 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       ipcRenderer.invoke("system:setCloseToTray", enabled) as Promise<{
         ok: boolean;
         enabled: boolean;
+      }>,
+    getDesktopShortcut: () =>
+      ipcRenderer.invoke("system:getDesktopShortcut") as Promise<{
+        enabled: boolean;
+      }>,
+    setDesktopShortcut: (enabled: boolean) =>
+      ipcRenderer.invoke("system:setDesktopShortcut", enabled) as Promise<{
+        ok: boolean;
+        enabled: boolean;
+        error?: string;
+      }>,
+    uninstallSelf: () =>
+      ipcRenderer.invoke("system:uninstallSelf") as Promise<{
+        ok: boolean;
+        error?: string;
       }>
   },
   versions: {

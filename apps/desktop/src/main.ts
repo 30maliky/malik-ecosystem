@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -620,6 +621,73 @@ function setupEcosystemIpc() {
     setPreference("close-to-tray", next);
     ensureTray();
     return { ok: true, enabled: next };
+  });
+
+  ipcMain.handle("system:getDesktopShortcut", () => {
+    if (process.platform !== "win32") return { enabled: false };
+    const lnkPath = path.join(app.getPath("desktop"), "Malik Ecosystem.lnk");
+    return { enabled: fs.existsSync(lnkPath) };
+  });
+
+  ipcMain.handle("system:setDesktopShortcut", (_event, enabled: boolean) => {
+    if (process.platform !== "win32") return { ok: true, enabled: false };
+    const next = Boolean(enabled);
+    const lnkPath = path.join(app.getPath("desktop"), "Malik Ecosystem.lnk");
+    try {
+      if (next) {
+        const icoPath = app.isPackaged
+          ? path.join(__dirname, "..", "brand", "malik-ecosystem.ico")
+          : path.resolve(__dirname, "..", "..", "..", "assets", "brand", "malik-ecosystem.ico");
+        const ok = shell.writeShortcutLink(lnkPath, "create", {
+          target: process.execPath,
+          cwd: path.dirname(process.execPath),
+          icon: fs.existsSync(icoPath) ? icoPath : process.execPath,
+          iconIndex: 0,
+          description: "Malik Ecosystem"
+        });
+        return { ok, enabled: ok };
+      }
+      if (fs.existsSync(lnkPath)) {
+        fs.unlinkSync(lnkPath);
+      }
+      return { ok: true, enabled: false };
+    } catch (err) {
+      return {
+        ok: false,
+        enabled: fs.existsSync(lnkPath),
+        error: err instanceof Error ? err.message : "Masaüstü kısayolu güncellenemedi."
+      };
+    }
+  });
+
+  ipcMain.handle("system:uninstallSelf", () => {
+    if (!app.isPackaged || process.platform !== "win32") {
+      return {
+        ok: false,
+        error: "Kendini kaldırma yalnızca kurulu Windows (.exe) uygulamasında çalışır."
+      };
+    }
+    const exeDir = path.dirname(app.getPath("exe"));
+    const uninstaller = path.join(exeDir, "Uninstall Malik Ecosystem.exe");
+    if (!fs.existsSync(uninstaller)) {
+      return { ok: false, error: "Kaldırma dosyası bulunamadı." };
+    }
+    try {
+      const child = spawn(uninstaller, ["/S"], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
+      child.unref();
+      isQuitting = true;
+      setTimeout(() => app.quit(), 150);
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Kaldırma başlatılamadı."
+      };
+    }
   });
 }
 
