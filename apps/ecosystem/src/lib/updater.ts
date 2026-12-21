@@ -117,11 +117,27 @@ export type UpdateCheckOutcome =
  */
 export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateCheckOutcome> {
   if (runtime.kind === "desktop" && window.malikDesktop?.updater) {
-    const res = await window.malikDesktop.updater.check();
-    if (!res.packaged) {
-      return { status: "up-to-date", currentVersion: APP_VERSION };
+    const [nativeRes, otaRes] = await Promise.all([
+      window.malikDesktop.updater.check().catch(() => ({ ok: false, packaged: false })),
+      checkMobileOtaUpdate({ ignoreDismissed: true, timeoutMs: 10_000 })
+    ]);
+
+    if (otaRes.status === "available" || otaRes.status === "ready") {
+      return {
+        status: "update-available",
+        version: otaRes.version,
+        notes: otaRes.notes
+      };
     }
-    return res.ok ? { status: "desktop-checking" } : { status: "offline" };
+
+    if (!nativeRes.packaged) {
+      return {
+        status: "up-to-date",
+        currentVersion: otaRes.status === "up-to-date" ? otaRes.version : APP_VERSION
+      };
+    }
+
+    return nativeRes.ok ? { status: "desktop-checking" } : { status: "offline" };
   }
 
   if (runtime.kind === "mobile") {

@@ -121,6 +121,14 @@ interface DesktopBridge {
     check: () => Promise<{ ok: boolean; packaged: boolean }>;
     install: () => Promise<void>;
     onStatus: (listener: (status: DesktopUpdateStatus) => void) => () => void;
+    getOtaState?: () => Promise<{ packaged: boolean; appVersion: string; otaVersion: string | null }>;
+    applyOta?: (manifest: {
+      version: string;
+      url: string;
+      checksum?: string;
+      releasedAt?: string;
+      notes?: string;
+    }) => Promise<{ ok: boolean; version?: string; error?: string }>;
   };
 }
 

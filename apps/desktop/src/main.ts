@@ -5,6 +5,12 @@ import path from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
 import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
+import {
+  downloadAndStageDesktopOta,
+  resolveActiveWebDistDir,
+  rollbackDesktopOta,
+  type DesktopOtaManifest
+} from "./desktopOta";
 import { registerDialogIpc } from "./dialogs";
 import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
 import { registerEngineIpc } from "./engineRunner";
@@ -18,6 +24,10 @@ const LOCAL_UI_PORT = 41731;
 let localUiServer: http.Server | null = null;
 let localUiPort: number = LOCAL_UI_PORT;
 let localUiUrlPromise: Promise<string> | null = null;
+let localStaticRoot = "";
+let activeOtaVersion: string | null = null;
+let activeUiSource: "ota" | "builtin" = "builtin";
+let otaRollbackAttempted = false;
 let pendingDesktopAuth: {
   state: string;
   resolve: (res: { ok: boolean; idToken?: string; accessToken?: string; error?: string }) => void;
@@ -42,10 +52,23 @@ const STATIC_MIME: Record<string, string> = {
   ".ttf": "font/ttf"
 };
 
-function startLocalStaticServer(distDir: string): Promise<string> {
-  if (localUiUrlPromise) return localUiUrlPromise;
+function getDesktopOtaRootDir(): string {
+  return path.join(app.getPath("userData"), "ota");
+}
 
-  const normalizedRoot = path.resolve(distDir);
+function getBuiltinWebDistDir(): string {
+  return path.join(__dirname, "..", "web-dist");
+}
+
+function setLocalStaticRoot(nextDir: string): void {
+  localStaticRoot = path.resolve(nextDir);
+}
+
+function startLocalStaticServer(distDir: string): Promise<string> {
+  if (!localStaticRoot) {
+    setLocalStaticRoot(distDir);
+  }
+  if (localUiUrlPromise) return localUiUrlPromise;
 
   localUiUrlPromise = new Promise<string>((resolve) => {
     const server = http.createServer((req, res) => {
@@ -187,19 +210,20 @@ function startLocalStaticServer(distDir: string): Promise<string> {
         return;
       }
 
+      const currentRoot = localStaticRoot;
       const rel = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
-      const candidate = path.resolve(normalizedRoot, rel);
+      const candidate = path.resolve(currentRoot, rel);
       const isInsideRoot =
-        candidate === normalizedRoot || candidate.startsWith(normalizedRoot + path.sep);
+        candidate === currentRoot || candidate.startsWith(currentRoot + path.sep);
 
-      let target = isInsideRoot ? candidate : path.join(normalizedRoot, "index.html");
+      let target = isInsideRoot ? candidate : path.join(currentRoot, "index.html");
       if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
         // Fallback for relative asset paths requested from nested SPA routes (e.g. /ui-kit/assets/index.js)
         const assetsMatch = rel.match(/(?:^|\/)(assets\/.+)$/);
         if (assetsMatch?.[1]) {
-          const rootAsset = path.resolve(normalizedRoot, assetsMatch[1]);
+          const rootAsset = path.resolve(currentRoot, assetsMatch[1]);
           if (
-            rootAsset.startsWith(normalizedRoot + path.sep) &&
+            rootAsset.startsWith(currentRoot + path.sep) &&
             fs.existsSync(rootAsset) &&
             !fs.statSync(rootAsset).isDirectory()
           ) {
@@ -214,7 +238,7 @@ function startLocalStaticServer(distDir: string): Promise<string> {
           res.end("Not Found");
           return;
         }
-        target = path.join(normalizedRoot, "index.html");
+        target = path.join(currentRoot, "index.html");
       }
 
       const ext = path.extname(target).toLowerCase();
@@ -390,6 +414,53 @@ function setupAutoUpdater() {
     if (app.isPackaged) {
       autoUpdater.quitAndInstall();
     }
+  });
+
+  ipcMain.handle("updater:getOtaState", () => {
+    return {
+      packaged: app.isPackaged,
+      appVersion: app.getVersion(),
+      otaVersion: activeOtaVersion
+    };
+  });
+
+  ipcMain.handle("updater:applyOta", async (_event, manifest: DesktopOtaManifest) => {
+    const res = await downloadAndStageDesktopOta(getDesktopOtaRootDir(), manifest, (percent) => {
+      broadcastUpdateStatus({
+        state: "downloading",
+        version: manifest?.version,
+        percent
+      });
+    });
+
+    if (!res.ok || !res.dir) {
+      broadcastUpdateStatus({
+        state: "error",
+        version: manifest?.version,
+        message: res.error || "OTA güncellemesi uygulanamadı."
+      });
+      return res;
+    }
+
+    activeOtaVersion = res.version ?? manifest.version;
+    activeUiSource = "ota";
+    otaRollbackAttempted = false;
+    setLocalStaticRoot(res.dir);
+    broadcastUpdateStatus({
+      state: "downloaded",
+      version: activeOtaVersion
+    });
+
+    const targetDir = res.dir;
+    setTimeout(() => {
+      void startLocalStaticServer(targetDir).then((url) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          void mainWindow.loadURL(url);
+        }
+      });
+    }, 500);
+
+    return res;
   });
 }
 
@@ -714,6 +785,19 @@ function createMainWindow(): BrowserWindow {
 
   window.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
     console.error(`[desktop] Failed to load UI (${errorCode}): ${errorDescription}`);
+    if (app.isPackaged && activeUiSource === "ota" && !otaRollbackAttempted) {
+      otaRollbackAttempted = true;
+      const rb = rollbackDesktopOta(getDesktopOtaRootDir(), getBuiltinWebDistDir());
+      activeOtaVersion = rb.activeVersion;
+      activeUiSource = rb.activeVersion ? "ota" : "builtin";
+      setLocalStaticRoot(rb.activeDir);
+      void startLocalStaticServer(rb.activeDir).then((url) => {
+        if (!window.isDestroyed()) {
+          void window.loadURL(url);
+        }
+      });
+      return;
+    }
     window.show();
   });
 
@@ -767,8 +851,12 @@ function createMainWindow(): BrowserWindow {
   });
 
   if (app.isPackaged) {
-    const distDir = path.join(__dirname, "..", "web-dist");
-    void startLocalStaticServer(distDir).then((url) => window.loadURL(url));
+    const resolved = resolveActiveWebDistDir(getDesktopOtaRootDir(), getBuiltinWebDistDir());
+    activeOtaVersion = resolved.version;
+    activeUiSource = resolved.source;
+    otaRollbackAttempted = false;
+    setLocalStaticRoot(resolved.dir);
+    void startLocalStaticServer(resolved.dir).then((url) => window.loadURL(url));
     setTimeout(() => {
       void autoUpdater.checkForUpdates().catch(() => undefined);
     }, 3000);

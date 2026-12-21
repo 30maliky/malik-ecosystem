@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "author": "Malik Yalçıntuna",
-  "description": "Electron desktop client for Malik Design System.",
+  "description": "Electron desktop client for Malik Ecosystem.",
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc",
@@ -17,8 +17,16 @@
   },
   "build": {
     "appId": "com.malik.ecosystem",
-    "productName": "Malik Design System",
+    "productName": "Malik Ecosystem",
     "electronVersion": "35.7.5",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "30maliky",
+        "repo": "malik-ecosystem",
+        "releaseType": "release"
+      }
+    ],
     "directories": {
       "output": "release"
     },
@@ -49,7 +57,17 @@
         "nsis",
         "portable"
       ],
-      "icon": "../../assets/brand/logo-circle.png"
+      "icon": "../../assets/brand/malik-ecosystem.ico",
+      "artifactName": "Malik-Ecosystem-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Malik Ecosystem",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     },
     "mac": {
       "target": [

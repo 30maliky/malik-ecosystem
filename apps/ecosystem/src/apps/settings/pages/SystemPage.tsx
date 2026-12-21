@@ -21,7 +21,7 @@ export function SystemPage({ ctx }: SystemPageProps) {
   const apps = getAllApps();
 
   useEffect(() => {
-    if (ctx.runtime.kind !== "mobile") return;
+    if (ctx.runtime.kind !== "mobile" && ctx.runtime.kind !== "desktop") return;
     void getActiveAppVersion().then(setVersion);
   }, [ctx.runtime.kind]);
 
@@ -90,7 +90,7 @@ export function SystemPage({ ctx }: SystemPageProps) {
         <div className="stg-kv-grid">
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Ekosistem Sürümü</span>
-            <span className="stg-kv-val">{version.startsWith("0.1.0-") ? version : `v${version}`}</span>
+            <span className="stg-kv-val">{version.includes("-") ? version : `v${version}`}</span>
           </div>
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Aktif İstemci</span>

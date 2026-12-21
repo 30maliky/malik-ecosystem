@@ -92,8 +92,10 @@ let pendingRemoteManifest: MobileOtaManifest | null = null;
 let pendingNativeApkManifest: AndroidShellManifest | null = null;
 let dismissedVersion: string | null = null;
 let desktopUserApproved = false;
+let desktopNativeAvailable = false;
 let desktopNativeDownloaded = false;
 let desktopNativePercent = 0;
+let desktopOtaApplying = false;
 let checkInFlight: Promise<MobileOtaCheckResult> | null = null;
 let lastCheckedAt = 0;
 
@@ -132,6 +134,13 @@ export async function getActiveAppVersion(): Promise<string> {
 async function resolveActiveVersion(): Promise<string> {
   try {
     if (!Capacitor.isNativePlatform()) {
+      const desktopUpdater = window.malikDesktop?.updater;
+      if (desktopUpdater?.getOtaState) {
+        const state = await desktopUpdater.getOtaState();
+        if (state?.otaVersion) {
+          return state.otaVersion;
+        }
+      }
       return getFallbackBuildVersion();
     }
     const cur = await CapacitorUpdater.current();
@@ -157,17 +166,70 @@ export async function confirmAndDownloadUpdate(): Promise<void> {
   if (otaState.kind === "desktop") {
     desktopUserApproved = true;
     const updater = window.malikDesktop?.updater;
+
+    // Layer 2: Native Electron .exe update takes priority when available or downloaded
     if (desktopNativeDownloaded && updater) {
-      setOtaState({ phase: "applying", percent: 100 });
+      setOtaState({ phase: "applying", percent: 100, error: null });
       await updater.install();
       return;
     }
-    if (updater && desktopNativePercent > 0) {
-      setOtaState({ phase: "downloading", percent: desktopNativePercent });
+    if (updater && (desktopNativeAvailable || desktopNativePercent > 0)) {
+      setOtaState({
+        phase: "downloading",
+        percent: Math.max(2, desktopNativePercent),
+        error: null
+      });
+      if (desktopNativePercent === 0) {
+        void updater.check().catch(() => undefined);
+      }
       return;
     }
+
+    // Layer 1: Desktop UI OTA hot-update (ota-manifest.json -> applyOta)
+    if (pendingRemoteManifest && updater?.applyOta) {
+      const manifest = pendingRemoteManifest;
+      desktopOtaApplying = true;
+      setOtaState({
+        kind: "desktop",
+        phase: "downloading",
+        version: manifest.version,
+        notes: manifest.notes,
+        percent: 2,
+        error: null
+      });
+      try {
+        const res = await updater.applyOta(manifest);
+        if (res?.ok) {
+          setOtaState({
+            kind: "desktop",
+            phase: "applying",
+            version: res.version ?? manifest.version,
+            percent: 100,
+            error: null
+          });
+          return;
+        }
+        setOtaState({
+          kind: "desktop",
+          phase: "error",
+          percent: 0,
+          error: res?.error || "Masaüstü OTA güncellemesi uygulanamadı."
+        });
+      } catch (err) {
+        setOtaState({
+          kind: "desktop",
+          phase: "error",
+          percent: 0,
+          error: err instanceof Error ? err.message : "Masaüstü OTA güncellemesi uygulanamadı."
+        });
+      } finally {
+        desktopOtaApplying = false;
+      }
+      return;
+    }
+
     // Local / unpacked desktop build: reload cleanly to pick up latest assets
-    setOtaState({ phase: "applying", percent: 100 });
+    setOtaState({ phase: "applying", percent: 100, error: null });
     window.setTimeout(() => {
       window.location.reload();
     }, 350);
@@ -415,9 +477,22 @@ async function checkDesktopManifestUpdate(
   options: { timeoutMs?: number; ignoreDismissed?: boolean } = {}
 ): Promise<MobileOtaCheckResult> {
   const { timeoutMs = 5_000, ignoreDismissed = false } = options;
-  const activeVersion = getFallbackBuildVersion();
-  // Only compare when desktop build was stamped with a commit-based version (e.g. 0.1.0-abc1234)
-  if (!activeVersion.includes("-")) {
+  const desktopUpdater = window.malikDesktop?.updater;
+
+  let desktopPackaged = false;
+  if (desktopUpdater?.getOtaState) {
+    try {
+      const otaInfo = await desktopUpdater.getOtaState();
+      desktopPackaged = Boolean(otaInfo?.packaged);
+    } catch {
+      desktopPackaged = false;
+    }
+  }
+
+  const activeVersion = await resolveActiveVersion();
+
+  // In dev/unpacked mode (packaged === false), never block startup with an update gate
+  if (!desktopPackaged && !ignoreDismissed) {
     return { status: "up-to-date", version: activeVersion };
   }
 
@@ -433,21 +508,35 @@ async function checkDesktopManifestUpdate(
       return { status: "up-to-date", version: activeVersion };
     }
     const remote = (await resp.json()) as Partial<MobileOtaManifest>;
-    if (!remote?.version || remote.version === activeVersion) {
+    if (!remote?.version || typeof remote.url !== "string" || !remote.url.trim()) {
+      return { status: "up-to-date", version: activeVersion };
+    }
+    if (remote.version === activeVersion) {
+      pendingRemoteManifest = null;
       return { status: "up-to-date", version: activeVersion };
     }
     if (!ignoreDismissed && dismissedVersion === remote.version) {
       return { status: "up-to-date", version: activeVersion };
     }
 
-    setOtaState({
-      kind: "desktop",
-      phase: "available",
+    pendingRemoteManifest = {
       version: remote.version,
-      notes: remote.notes,
-      percent: 0,
-      error: null
-    });
+      url: remote.url,
+      checksum: typeof remote.checksum === "string" ? remote.checksum : undefined,
+      releasedAt: typeof remote.releasedAt === "string" ? remote.releasedAt : undefined,
+      notes: typeof remote.notes === "string" ? remote.notes : undefined
+    };
+
+    if (!desktopNativeAvailable && !desktopNativeDownloaded) {
+      setOtaState({
+        kind: "desktop",
+        phase: "available",
+        version: remote.version,
+        notes: remote.notes,
+        percent: 0,
+        error: null
+      });
+    }
     return { status: "available", version: remote.version, notes: remote.notes };
   } catch {
     return { status: "up-to-date", version: activeVersion };
@@ -504,10 +593,11 @@ export function initDesktopUpdate(): () => void {
 
   return updater.onStatus((status) => {
     if (status.state === "checking") {
-      if (otaState.phase !== "available") {
+      if (otaState.phase !== "available" && !desktopOtaApplying) {
         setOtaState({ kind: "desktop", phase: "checking", percent: 0, error: null });
       }
     } else if (status.state === "available") {
+      desktopNativeAvailable = true;
       const ver = status.version ? `v${status.version}` : undefined;
       if (ver && dismissedVersion === ver) return;
       setOtaState({
@@ -519,7 +609,17 @@ export function initDesktopUpdate(): () => void {
         error: null
       });
     } else if (status.state === "downloading") {
-      desktopNativePercent = Math.max(2, Math.min(99, Math.round(status.percent ?? 0)));
+      const pct = Math.max(2, Math.min(99, Math.round(status.percent ?? 0)));
+      if (desktopOtaApplying) {
+        setOtaState({
+          kind: "desktop",
+          phase: "downloading",
+          percent: pct,
+          error: null
+        });
+        return;
+      }
+      desktopNativePercent = pct;
       if (desktopUserApproved) {
         setOtaState({
           kind: "desktop",
@@ -529,6 +629,7 @@ export function initDesktopUpdate(): () => void {
         });
       }
     } else if (status.state === "downloaded") {
+      desktopNativeAvailable = true;
       desktopNativeDownloaded = true;
       desktopNativePercent = 100;
       const ver = status.version ? `v${status.version}` : otaState.version;
@@ -552,6 +653,18 @@ export function initDesktopUpdate(): () => void {
           percent: 0,
           error: null
         });
+      }
+    } else if (status.state === "error") {
+      if (desktopOtaApplying) return;
+      if (otaState.phase === "downloading") {
+        setOtaState({
+          kind: "desktop",
+          phase: "error",
+          percent: 0,
+          error: status.message || "Masaüstü güncellemesi indirilemedi."
+        });
+      } else if (otaState.phase === "checking") {
+        setOtaState({ kind: "desktop", phase: "done", percent: 0, error: null });
       }
     } else {
       if (otaState.phase === "checking") {

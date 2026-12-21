@@ -200,6 +200,25 @@ contextBridge.exposeInMainWorld("malikDesktop", {
   updater: {
     check: () => ipcRenderer.invoke("updater:check") as Promise<{ ok: boolean; packaged: boolean }>,
     install: () => ipcRenderer.invoke("updater:install") as Promise<void>,
+    getOtaState: () =>
+      ipcRenderer.invoke("updater:getOtaState") as Promise<{
+        packaged: boolean;
+        appVersion: string;
+        otaVersion: string | null;
+      }>,
+    applyOta: (manifest: {
+      version: string;
+      url: string;
+      checksum?: string;
+      releasedAt?: string;
+      notes?: string;
+    }) =>
+      ipcRenderer.invoke("updater:applyOta", manifest) as Promise<{
+        ok: boolean;
+        dir?: string;
+        version?: string;
+        error?: string;
+      }>,
     onStatus: (listener: (status: DesktopUpdateStatus) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, status: DesktopUpdateStatus) => {
         listener(status);

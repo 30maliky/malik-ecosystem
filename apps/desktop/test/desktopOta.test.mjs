@@ -1,0 +1,192 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const {
+  sanitizeOtaVersion,
+  verifySha256,
+  readOtaState,
+  writeOtaState,
+  resolveActiveWebDistDir,
+  rollbackDesktopOta,
+  pruneOldOtaBundles
+} = require("../dist/desktopOta.js");
+
+function makeTempDir(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function createBundle(otaRoot, version, withIndex = true) {
+  const dir = path.join(otaRoot, "bundles", version);
+  fs.mkdirSync(dir, { recursive: true });
+  if (withIndex) {
+    fs.writeFileSync(path.join(dir, "index.html"), `<html><body>${version}</body></html>`, "utf8");
+  }
+  return dir;
+}
+
+test("sanitizeOtaVersion keeps valid characters and prevents path traversal", () => {
+  assert.equal(sanitizeOtaVersion("0.1.0-a1b2c3d"), "0.1.0-a1b2c3d");
+  assert.equal(sanitizeOtaVersion("  v1.2.3_beta.4  "), "v1.2.3_beta.4");
+  assert.equal(sanitizeOtaVersion("../../etc/passwd"), "etcpasswd");
+  assert.equal(sanitizeOtaVersion("..\\..\\0.1.0-abc"), "0.1.0-abc");
+  assert.equal(sanitizeOtaVersion(".."), "");
+  assert.equal(sanitizeOtaVersion("."), "");
+  assert.equal(sanitizeOtaVersion("///"), "");
+  assert.equal(sanitizeOtaVersion(""), "");
+});
+
+test("verifySha256 validates matching and mismatching hashes case-insensitively", async () => {
+  const tmpDir = makeTempDir("malik-ota-sha-");
+  try {
+    const filePath = path.join(tmpDir, "bundle.zip");
+    const content = Buffer.from("malik-desktop-ota-payload-12345");
+    fs.writeFileSync(filePath, content);
+
+    const expectedHex = crypto.createHash("sha256").update(content).digest("hex");
+    assert.equal(await verifySha256(filePath, expectedHex), true);
+    assert.equal(await verifySha256(filePath, expectedHex.toUpperCase()), true);
+
+    const wrongHex = "0".repeat(64);
+    assert.equal(await verifySha256(filePath, wrongHex), false);
+    assert.equal(await verifySha256(filePath, "not-a-valid-hex"), false);
+    assert.equal(await verifySha256(path.join(tmpDir, "missing.zip"), expectedHex), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("resolveActiveWebDistDir returns builtin, valid ota, or falls back on missing index.html / escape", () => {
+  const tmpDir = makeTempDir("malik-ota-resolve-");
+  try {
+    const otaRoot = path.join(tmpDir, "ota");
+    const builtinDir = path.join(tmpDir, "web-dist");
+    fs.mkdirSync(builtinDir, { recursive: true });
+    fs.writeFileSync(path.join(builtinDir, "index.html"), "<html>builtin</html>", "utf8");
+
+    // 1. No state -> builtin
+    const initial = resolveActiveWebDistDir(otaRoot, builtinDir);
+    assert.deepEqual(initial, { dir: path.resolve(builtinDir), version: null, source: "builtin" });
+
+    // 2. Valid OTA bundle -> ota
+    const v1Dir = createBundle(otaRoot, "0.1.0-1111111", true);
+    writeOtaState(otaRoot, {
+      activeVersion: "0.1.0-1111111",
+      activeDir: v1Dir,
+      previousVersion: null,
+      previousDir: null,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+    const resolvedOta = resolveActiveWebDistDir(otaRoot, builtinDir);
+    assert.deepEqual(resolvedOta, {
+      dir: path.resolve(v1Dir),
+      version: "0.1.0-1111111",
+      source: "ota"
+    });
+
+    // 3. Missing index.html -> builtin fallback
+    const brokenDir = createBundle(otaRoot, "0.1.0-2222222", false);
+    writeOtaState(otaRoot, {
+      activeVersion: "0.1.0-2222222",
+      activeDir: brokenDir,
+      previousVersion: null,
+      previousDir: null,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+    const fallbackBroken = resolveActiveWebDistDir(otaRoot, builtinDir);
+    assert.deepEqual(fallbackBroken, { dir: path.resolve(builtinDir), version: null, source: "builtin" });
+
+    // 4. activeDir outside otaRootDir -> builtin fallback
+    writeOtaState(otaRoot, {
+      activeVersion: "0.1.0-evil",
+      activeDir: builtinDir,
+      previousVersion: null,
+      previousDir: null,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+    const fallbackEscape = resolveActiveWebDistDir(otaRoot, builtinDir);
+    assert.deepEqual(fallbackEscape, { dir: path.resolve(builtinDir), version: null, source: "builtin" });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("rollbackDesktopOta falls back to previous bundle first, then builtin, recording failedVersions", () => {
+  const tmpDir = makeTempDir("malik-ota-rollback-");
+  try {
+    const otaRoot = path.join(tmpDir, "ota");
+    const builtinDir = path.join(tmpDir, "web-dist");
+    fs.mkdirSync(builtinDir, { recursive: true });
+
+    const v1Dir = createBundle(otaRoot, "0.1.0-v1", true);
+    const v2Dir = createBundle(otaRoot, "0.1.0-v2", true);
+
+    writeOtaState(otaRoot, {
+      activeVersion: "0.1.0-v2",
+      activeDir: v2Dir,
+      previousVersion: "0.1.0-v1",
+      previousDir: v1Dir,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+
+    // First rollback: v2 -> v1
+    const firstRb = rollbackDesktopOta(otaRoot, builtinDir);
+    assert.deepEqual(firstRb, {
+      rolledBack: true,
+      activeDir: path.resolve(v1Dir),
+      activeVersion: "0.1.0-v1"
+    });
+    const stateAfterFirst = readOtaState(otaRoot);
+    assert.deepEqual(stateAfterFirst.failedVersions, ["0.1.0-v2"]);
+    assert.equal(stateAfterFirst.activeVersion, "0.1.0-v1");
+    assert.equal(stateAfterFirst.previousVersion, null);
+
+    // Second rollback: v1 -> builtin
+    const secondRb = rollbackDesktopOta(otaRoot, builtinDir);
+    assert.deepEqual(secondRb, {
+      rolledBack: true,
+      activeDir: path.resolve(builtinDir),
+      activeVersion: null
+    });
+    const stateAfterSecond = readOtaState(otaRoot);
+    assert.deepEqual(stateAfterSecond.failedVersions, ["0.1.0-v2", "0.1.0-v1"]);
+    assert.equal(stateAfterSecond.activeVersion, null);
+
+    // Third rollback when already on builtin: no-op
+    const thirdRb = rollbackDesktopOta(otaRoot, builtinDir);
+    assert.deepEqual(thirdRb, {
+      rolledBack: false,
+      activeDir: path.resolve(builtinDir),
+      activeVersion: null
+    });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("pruneOldOtaBundles deletes old bundle directories while keeping active and previous versions", () => {
+  const tmpDir = makeTempDir("malik-ota-prune-");
+  try {
+    const otaRoot = path.join(tmpDir, "ota");
+    const v1Dir = createBundle(otaRoot, "0.1.0-v1", true);
+    const v2Dir = createBundle(otaRoot, "0.1.0-v2", true);
+    const v3Dir = createBundle(otaRoot, "0.1.0-v3", true);
+
+    pruneOldOtaBundles(otaRoot, new Set(["0.1.0-v2", "0.1.0-v3"]));
+
+    assert.equal(fs.existsSync(v1Dir), false);
+    assert.equal(fs.existsSync(v2Dir), true);
+    assert.equal(fs.existsSync(v3Dir), true);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
