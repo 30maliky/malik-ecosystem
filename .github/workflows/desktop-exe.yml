@@ -49,8 +49,19 @@ jobs:
           $env:VITE_OTA_VERSION = "0.1.0-$shortSha"
           npm run build
 
-      - name: Package & Publish Windows NSIS Installer
+      - name: Package Windows NSIS Installer
         working-directory: apps/desktop
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Publish GitHub Release for Auto-Updater
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --win nsis --publish always
+        run: |
+          $ver = "0.1.${{ github.run_number }}"
+          $tag = "v$ver"
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $commitMsg = git log -1 --pretty=%s
+          $notes = "Otomatik Windows masaüstü kurulumu (Malik Ecosystem $ver).`n`n- Surum: $ver (0.1.0-$shortSha)`n- Degisiklik: $commitMsg"
+          $files = Get-ChildItem apps/desktop/release -File | Where-Object { $_.Name -match '(\.exe|\.blockmap|latest\.yml)$' } | ForEach-Object { $_.FullName }
+          if (-not $files) { throw "No installer artifacts found in apps/desktop/release" }
+          gh release create $tag $files --title "Malik Ecosystem Desktop $ver" --notes $notes --target $env:GITHUB_SHA --latest

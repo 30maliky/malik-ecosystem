@@ -117,7 +117,7 @@ const VALID_CONFIG: FirebaseWebConfig = {
 
 const MOCK_USER = {
   uid: "uid-42",
-  email: "malik@example.com",
+  email: "30maliky@gmail.com",
   displayName: "Malik",
   photoURL: "https://example.com/avatar.png"
 } as User;
@@ -195,7 +195,7 @@ describe("cloudSync", () => {
     const profileCall = setDocMock.mock.calls.find((c) => c[0]?.path === "users/uid-42");
     expect(profileCall).toBeDefined();
     expect(profileCall?.[1]).toMatchObject({
-      email: "malik@example.com",
+      email: "30maliky@gmail.com",
       schemaVersion: 2
     });
 

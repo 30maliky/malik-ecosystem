@@ -843,6 +843,8 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
       error: null
     });
 
+    const ALLOWED_OWNER_EMAIL = "30maliky@gmail.com";
+
     authUnsub = onAuthStateChanged(firebaseAuth, (user) => {
       currentUser = user;
       if (!user) {
@@ -856,6 +858,24 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
           userUid: null,
           error: null
         });
+        return;
+      }
+
+      if ((user.email ?? "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
+        currentUser = null;
+        detachRealtimeListeners();
+        setState({
+          authReady: true,
+          status: "signed_out",
+          userEmail: null,
+          userName: null,
+          userPhotoUrl: null,
+          userUid: null,
+          error: `Bu kişisel ekosistem yalnızca yetkili hesap (${ALLOWED_OWNER_EMAIL}) ile kullanılabilir.`
+        });
+        if (firebaseAuth) {
+          void signOut(firebaseAuth).catch(() => undefined);
+        }
         return;
       }
 
