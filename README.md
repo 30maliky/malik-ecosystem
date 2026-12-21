@@ -13,8 +13,8 @@ Malik/
 │   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, MathExpression/KaTeX, DataTable, Modal vb.)
 ├── apps/
 │   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Araç Hub'ları)
-│   ├── desktop/         # Electron kabuğu (yerel önbellek, canlı dosya izleyici, Edge TTS, yt-dlp/ffmpeg, makro, Python köprüsü)
-│   └── mobile/          # Capacitor Android Super Shell v2 (yerel yt-dlp/ffmpeg, Drive REST v3, OTA + uygulama içi APK güncelleyici)
+│   ├── desktop/         # Electron kabuğu (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg, LAN Drop, makro, Python köprüsü)
+│   └── mobile/          # Capacitor Android Super Shell v4 (modüler native betik, NativeTtsPlugin, yt-dlp/ffmpeg, Drive REST v3, OTA + APK güncelleyici)
 ├── engines/
 │   └── python/          # Polyglot Python arka plan motoru (fa-IR konuşma tanıma, sistem araçları)
 └── assets/brand/        # Marka logoları, manifest, sw.js ve version.json
@@ -35,6 +35,12 @@ Firestore: users/{uid}/
 ```
 
 İndirilen tüm medya/dosyalar hem masaüstünde hem telefonda doğrudan **Google Drive → `İndirilenler`** klasörüne kaydedilir.
+
+### Sıfır Statik Veri & CDN Mimarisi
+
+Ana repoda büyük veri `.json` dosyaları veya ses klipleri tutulmaz:
+- **Gym Kataloğu (6.554 egzersiz):** `30maliky/malik-ecosystem-data` CDN'inden (`jsDelivr` + `raw.githubusercontent`) çekilir ve **IndexedDB**'de `stale-while-revalidate` (SHA-256 doğrulamalı) olarak çevrimdışı önbelleklenir. Egzersiz videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akıtılır.
+- **Farsça Müfredatı & Sesler:** Müfredat **Firebase Firestore** (`users/{uid}/content/farsca`) + **IndexedDB** ile tüm cihazlarda çift yönlü senkronize edilir (sıfır kurulumda CDN'den otomatik seed). Telaffuz sesleri masaüstünde Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip cihaz önbelleğinde saklanır.
 
 ---
 
@@ -90,3 +96,11 @@ Tüm ekosistem, gezinme ve çalışma kısayolları **Ayarlar → Klavye Kısayo
 | `/` | Aktif uygulamanın menüsünde hızlı arama |
 | `↑` / `↓` | Aktif uygulamanın sayfaları arasında gezin |
 | `Esc` | Aramayı temizle / açık pencereyi kapat / çalışma oturumunu bitir |
+
+---
+
+## Katkı, Güvenlik & Lisans
+
+- Geliştirme ve katkı kuralları için [CONTRIBUTING.md](CONTRIBUTING.md)
+- Güvenlik mimarisi ve bildirim süreci için [SECURITY.md](SECURITY.md)
+- Lisans: [MIT License](LICENSE)

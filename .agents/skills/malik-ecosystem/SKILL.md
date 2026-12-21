@@ -15,14 +15,14 @@ description: >-
 - `packages/ui` (`@malik/ui`): Paylaşımlı UI bileşen kütüphanesi (`src/styles.css` + `./dist/index.js`).
   - **KRİTİK KURAL:** `packages/ui/src/` altında herhangi bir `.ts`/`.tsx` dosyasını değiştirdikten sonra `@malik/ecosystem`'ı derlemeden önce **MUTLAKA `npm.cmd run build --workspace=@malik/ui`** çalıştır (CSS doğrudan `src/styles.css`'ten export edilir ama JS `dist/index.js`'ten okunur!).
 - `apps/ecosystem` (`@malik/ecosystem`): Ana React + Vite uygulaması (Hub + `AppHost` + otomatik keşfedilen hub'lar).
-- `apps/desktop` (`@malik/desktop`): Electron ana süreç ve preload köprüsü (yerel önbellek, canlı dosya izleyici, Edge TTS, yt-dlp/ffmpeg indirici, Windows makro motoru, Python köprüsü).
-- `apps/mobile` (`@malik/mobile`): Capacitor Android kabuğu (`Super Shell v2` — yerel `yt-dlp`/`ffmpeg`, Google Drive REST v3 yükleme, pano, titreşim, Share Target, uygulama içi APK güncelleyici ve `@capgo/capacitor-updater` OTA).
+- `apps/desktop` (`@malik/desktop`): Electron ana süreç ve preload köprüsü (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg indirici, yerel LAN aktarım sunucusu, Windows makro motoru, Python köprüsü).
+- `apps/mobile` (`@malik/mobile`): Capacitor Android kabuğu (`Super Shell v4` — modüler `scripts/native/` üretimi, yerel `yt-dlp`/`ffmpeg`, `NativeTtsPlugin` canlı Farsça TTS + disk önbelleği, Google Drive REST v3 yükleme, `network_security_config.xml`, Share Target, uygulama içi APK güncelleyici ve `@capgo/capacitor-updater` OTA).
 
 ### Komutlar (Windows PowerShell 5.1)
 - PowerShell 5.1'de `&&` yerine `;` ve `$LASTEXITCODE` kullan, `npm` yerine `npm.cmd` tercih et.
 - Tam doğrulama:
   - `npm.cmd run typecheck` (5/5 workspace)
-  - `npm.cmd test` (`@malik/shared` + `@malik/desktop` güvenlik testleri)
+  - `npm.cmd test` (5/5 workspace: `@malik/shared`, `@malik/desktop`, `@malik/ui`, `@malik/ecosystem`, `@malik/mobile`)
   - `npm.cmd run build` (sırayla `shared` → `ui` → `ecosystem` → `desktop`)
 - **Mobil OTA & APK Kuralı:**
   - `main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak `ota-latest` sürümüne değişmez `malik-ota-bundle-<sha>.zip` + `ota-manifest.json` yayınlar.
@@ -40,13 +40,14 @@ description: >-
 
 ## 3. İki Tür Hub Mimarisi (Otomatik Keşif)
 `apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem hub'ı otomatik keşfeder:
-- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, UI Kit, Ayarlar). Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
-- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Fare Makrosu).
+- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, Gym, UI Kit, Ayarlar). Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
+- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Yerel Aktarım / Drop, Fare Makrosu).
 - Masaüstüne özel hub'lar (`desktopOnly: true`) mobilde tamamen gizlenir.
 
 ## 4. Veri, Bulut Senkronizasyonu ve Güvenlik Disiplini
 - **Firebase-Öncelikli Bulut Mimarisi:** Tüm kullanıcı verileri, çalışma ilerlemeleri ve tercihler Google oturumu ile Firebase Firestore altında (`users/{uid}/hubs/*`, `users/{uid}/settings/*`, `users/{uid}/downloadQueue/*`) saklanır; cihazda yalnızca çevrimdışı önbellek tutulur. Giriş yalnızca Google ile yapılır (e-posta/şifre yok).
 - **Hızlı İndirici:** Hem PC'de hem telefonda tek linkle otomatik tür algılayarak (Video/Ses/Resim/Dosya) doğrudan Google Drive'daki `İndirilenler` klasörüne kaydeder; ayar ve geçmişi **Ayarlar → Hızlı İndirici** altındadır.
-- **Sıfır `localStorage` / `sessionStorage`:** Tarayıcı deposu kullanılmaz; tüm tercihler `ecosystemServices.db` + `cloudSync` üzerinden yönetilir.
+- **Sıfır Statik Veri & Medya:** Ana repoda statik veri `.json` (egzersiz kataloğu, müfredat) veya `.mp3` ses dosyası tutulmaz. Gym kataloğu (6.554 egzersiz) `30maliky/malik-ecosystem-data` CDN'inden çekilip IndexedDB'de (`stale-while-revalidate`) önbelleklenir; Gym videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akar; Farsça müfredatı Firestore + IndexedDB'de tutulur (sıfır kurulumda CDN'den otomatik seed); Farsça sesler PC'de Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip diskte önbelleklenir.
+- **Sıfır `localStorage` / `sessionStorage`:** Ana uygulamada tarayıcı deposu kullanılmaz; tüm tercihler `ecosystemServices.db` + `cloudSync` üzerinden yönetilir.
 - **Sıfır `spawnSync` / `execSync`:** `apps/desktop/src/` altında tüm harici komut çağrıları (`yt-dlp`, `ffmpeg`, `uv`, `python`, PowerShell) asenkron (`execFile` / `spawn`) çalışır.
 - **Path Güvenliği:** Tüm dış dosya, klasör ve hub ID girdileri `apps/desktop/src/security.ts` (`sanitizeHubId`, `resolveSafeChildPath`) ve klasör doğrulaması üzerinden geçirilir.
