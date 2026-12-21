@@ -9,7 +9,12 @@ export interface UseBootLoaderOptions {
   transitionsEnabled: boolean;
 }
 
-/** Açılış logosu ve hub/uygulama geçiş animasyonunun durum makinesini yönetir. */
+/**
+ * Açılış logosu ve hub/uygulama geçiş animasyonunun durum makinesini yönetir.
+ * İlk açılışta her zaman en az 1 tam LogoLoader döngüsü oynar; bu sırada önce
+ * güncelleme kontrolü (isOtaChecking), ardından oturum kontrolü (authReady)
+ * tamamlanır ve ekran sıçramadan hedef görünüme geçer.
+ */
 export function useBootLoader({
   needsInteractiveGate,
   authReady,
@@ -18,6 +23,7 @@ export function useBootLoader({
 }: UseBootLoaderOptions) {
   const [loaderPhase, setLoaderPhase] = useState<BootLoaderPhase>("playing");
   const [loaderKey, setLoaderKey] = useState(0);
+  const [initialBootDone, setInitialBootDone] = useState(false);
   const transitionsEnabledRef = useRef(transitionsEnabled);
 
   useEffect(() => {
@@ -35,6 +41,15 @@ export function useBootLoader({
   }, []);
 
   useEffect(() => {
+    // İlk açılışta en az 1 tam LogoLoader döngüsü + güncelleme ve oturum kontrolü tamamlanana kadar bekle
+    if (!initialBootDone) {
+      if (loaderPhase === "cycle-done" && !isOtaChecking && authReady) {
+        setInitialBootDone(true);
+        setLoaderPhase("fading");
+      }
+      return;
+    }
+
     if (needsInteractiveGate) {
       setLoaderPhase((prev) => (prev === "playing" || prev === "cycle-done" ? "paused" : prev));
       return;
@@ -49,7 +64,7 @@ export function useBootLoader({
     if (loaderPhase === "cycle-done" && authReady && !isOtaChecking) {
       setLoaderPhase("fading");
     }
-  }, [needsInteractiveGate, loaderPhase, authReady, isOtaChecking]);
+  }, [initialBootDone, needsInteractiveGate, loaderPhase, authReady, isOtaChecking]);
 
   useEffect(() => {
     if (loaderPhase !== "playing") return undefined;
@@ -69,8 +84,9 @@ export function useBootLoader({
   }, [loaderPhase]);
 
   const showBootSplash =
-    !needsInteractiveGate &&
-    (loaderPhase === "playing" || loaderPhase === "cycle-done" || loaderPhase === "fading");
+    !initialBootDone ||
+    (!needsInteractiveGate &&
+      (loaderPhase === "playing" || loaderPhase === "cycle-done" || loaderPhase === "fading"));
 
   return {
     loaderPhase,

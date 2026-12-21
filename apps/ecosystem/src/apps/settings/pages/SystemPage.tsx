@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
 import { formatDisplayVersion, type EngineHealth } from "@malik/shared";
-import { Badge, Button, useToast } from "@malik/ui";
+import { Badge, Button, useConfirm, useToast } from "@malik/ui";
+import { cloudSync, useCloudSyncState } from "../../../core/cloudSync";
 import { getAllApps } from "../../../core/registry";
 import type { AppRuntimeContext } from "../../../core/types";
 import { APP_VERSION, checkForAppUpdate } from "../../../lib/updater";
@@ -17,7 +19,10 @@ interface SystemPageProps {
 
 export function SystemPage({ ctx }: SystemPageProps) {
   const { toast } = useToast();
+  const confirm = useConfirm();
+  const cloud = useCloudSyncState();
   const isDesktop = ctx.runtime.kind === "desktop";
+  const [signingOut, setSigningOut] = useState(false);
   const [version, setVersion] = useState(() => formatDisplayVersion(APP_VERSION));
   const [checking, setChecking] = useState(false);
   const [health, setHealth] = useState<EngineHealth | null>(null);
@@ -46,6 +51,22 @@ export function SystemPage({ ctx }: SystemPageProps) {
       cancelled = true;
     };
   }, []);
+
+  async function handleSignOut() {
+    const ok = await confirm({
+      title: "Oturum kapatılsın mı?",
+      description: "Google hesabından çıkış yapılacak. Tekrar giriş yaptığında bulut verilerin otomatik yüklenir.",
+      confirmLabel: "Çıkış Yap",
+      cancelLabel: "Vazgeç"
+    });
+    if (!ok) return;
+    setSigningOut(true);
+    try {
+      await cloudSync.signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   async function handleCheckUpdate() {
     setChecking(true);
@@ -130,6 +151,30 @@ export function SystemPage({ ctx }: SystemPageProps) {
             <span className="stg-kv-label">Kayıtlı Uygulama</span>
             <span className="stg-kv-val">{apps.length} modül</span>
           </div>
+        </div>
+      </section>
+
+      <section className="stg-section" aria-label="Hesap ve Oturum">
+        <div className="stg-section-head">
+          <div>
+            <h2 className="stg-section-title">Hesap &amp; Oturum</h2>
+            <p className="stg-section-desc">
+              {cloud.userEmail
+                ? `Bağlı hesap: ${cloud.userEmail}`
+                : "Aktif Google oturumu bulunmuyor."}
+            </p>
+          </div>
+          {cloud.userUid && (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<LogOut size={14} />}
+              loading={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              Çıkış Yap
+            </Button>
+          )}
         </div>
       </section>
 

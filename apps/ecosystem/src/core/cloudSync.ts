@@ -844,11 +844,14 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
     });
 
     const ALLOWED_OWNER_EMAIL = "30maliky@gmail.com";
+    let stickyAuthError: string | null = null;
 
     authUnsub = onAuthStateChanged(firebaseAuth, (user) => {
       currentUser = user;
       if (!user) {
         detachRealtimeListeners();
+        const preservedError = stickyAuthError;
+        stickyAuthError = null;
         setState({
           authReady: true,
           status: "signed_out",
@@ -856,12 +859,15 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
           userName: null,
           userPhotoUrl: null,
           userUid: null,
-          error: null
+          error: preservedError
         });
         return;
       }
 
       if ((user.email ?? "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
+        const deniedMsg =
+          "Bu hesap yetkili değil. Malik Ecosystem yalnızca yetkili Google hesabı ile kullanılabilir.";
+        stickyAuthError = deniedMsg;
         currentUser = null;
         detachRealtimeListeners();
         setState({
@@ -871,13 +877,15 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
           userName: null,
           userPhotoUrl: null,
           userUid: null,
-          error: `Bu kişisel ekosistem yalnızca yetkili hesap (${ALLOWED_OWNER_EMAIL}) ile kullanılabilir.`
+          error: deniedMsg
         });
         if (firebaseAuth) {
           void signOut(firebaseAuth).catch(() => undefined);
         }
         return;
       }
+
+      stickyAuthError = null;
 
       setState({
         authReady: true,

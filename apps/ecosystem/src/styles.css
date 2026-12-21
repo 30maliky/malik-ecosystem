@@ -2582,11 +2582,11 @@ body {
 }
 
 .onboarding-band-mid {
-  padding: 22px 18px;
+  padding: 16px 18px;
   background: var(--canvas);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .onboarding-heading {
@@ -2722,4 +2722,20 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* Native app feel: prevent accidental UI text selection except in inputs and code blocks */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+code,
+pre,
+[data-selectable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }

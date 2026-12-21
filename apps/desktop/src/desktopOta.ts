@@ -197,15 +197,20 @@ export function writeOtaState(otaRootDir: string, state: DesktopOtaState): void 
 
 export function resolveActiveWebDistDir(
   otaRootDir: string,
-  builtinDistDir: string
+  builtinDistDir: string,
+  builtinVersion?: string
 ): { dir: string; version: string | null; source: "ota" | "builtin" } {
   const root = path.resolve(otaRootDir);
   const builtin = path.resolve(builtinDistDir);
   const state = readOtaState(root);
 
+  const isNewerThanBuiltin =
+    !builtinVersion || !state.activeVersion || isNewerOtaVersion(state.activeVersion, builtinVersion);
+
   if (
     state.activeVersion &&
     state.activeDir &&
+    isNewerThanBuiltin &&
     !state.failedVersions.includes(state.activeVersion) &&
     isPathInsideDir(root, state.activeDir) &&
     hasValidIndexHtml(state.activeDir)

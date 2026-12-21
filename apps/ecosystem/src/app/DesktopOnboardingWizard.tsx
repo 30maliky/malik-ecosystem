@@ -105,7 +105,7 @@ export function DesktopOnboardingWizard({
   // Keep Desktop onboarding window tightly fitted to content height
   useEffect(() => {
     if (previewMode || runtimeKind !== "desktop") return;
-    const height = isSignedIn && !installing ? 470 : 336;
+    const height = isSignedIn && !installing ? 448 : 296;
     void window.malikDesktop?.window?.setCompactMode?.(true, height);
   }, [installing, isSignedIn, previewMode, runtimeKind]);
 

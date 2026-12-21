@@ -1,11 +1,16 @@
-; Custom dark brand splash & silent extraction for Malik Ecosystem NSIS installer
-; Completely hides the default light Windows progress bar and shows only the dark #141413 brand splash
+; Custom rounded dark brand splash & silent extraction with guaranteed auto-launch
+; Completely hides the default light Windows progress bar, shows a rounded dark splash,
+; and automatically launches Malik Ecosystem immediately after installation completes.
 
 SilentInstall silent
 
 !macro customInit
   InitPluginsDir
   File "/oname=$PLUGINSDIR\splash.bmp" "${PROJECT_DIR}\nsis\splash.bmp"
-  advsplash::show 2200 300 250 -1 "$PLUGINSDIR\splash"
+  advsplash::show 2200 250 250 0xFF00FF "$PLUGINSDIR\splash"
   Pop $0
+!macroend
+
+!macro customInstall
+  Exec '"$INSTDIR\Malik Ecosystem.exe"'
 !macroend

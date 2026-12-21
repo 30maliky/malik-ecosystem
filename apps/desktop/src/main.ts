@@ -615,9 +615,9 @@ function setupEcosystemIpc() {
   ipcMain.handle("window:setCompactMode", (_event, compact: boolean, height?: number) => {
     if (!mainWindow || mainWindow.isDestroyed()) return { ok: false };
     if (compact) {
-      const targetH = Math.max(340, Math.min(620, Math.round(height || 390)));
+      const targetH = Math.max(280, Math.min(620, Math.round(height || 296)));
       if (mainWindow.isMaximized()) mainWindow.unmaximize();
-      mainWindow.setMinimumSize(420, 320);
+      mainWindow.setMinimumSize(420, 280);
       mainWindow.setResizable(false);
       mainWindow.setMaximizable(false);
       mainWindow.setSize(420, targetH, true);
@@ -818,11 +818,11 @@ function createMainWindow(): BrowserWindow {
 
   const window = new BrowserWindow({
     width: needsOnboarding ? 420 : savedBounds.width,
-    height: needsOnboarding ? 340 : savedBounds.height,
+    height: needsOnboarding ? 296 : savedBounds.height,
     x: needsOnboarding ? undefined : savedBounds.x,
     y: needsOnboarding ? undefined : savedBounds.y,
     minWidth: needsOnboarding ? 420 : 760,
-    minHeight: needsOnboarding ? 300 : 540,
+    minHeight: needsOnboarding ? 280 : 540,
     resizable: !needsOnboarding,
     maximizable: !needsOnboarding,
     center: needsOnboarding,
@@ -946,7 +946,11 @@ function createMainWindow(): BrowserWindow {
   });
 
   if (app.isPackaged) {
-    const resolved = resolveActiveWebDistDir(getDesktopOtaRootDir(), getBuiltinWebDistDir());
+    const resolved = resolveActiveWebDistDir(
+      getDesktopOtaRootDir(),
+      getBuiltinWebDistDir(),
+      app.getVersion()
+    );
     activeOtaVersion = resolved.version;
     activeUiSource = resolved.source;
     otaRollbackAttempted = false;
