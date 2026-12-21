@@ -5,25 +5,6 @@ let activeAudio: HTMLAudioElement | null = null;
 let activeAudioResolve: ((ok: boolean) => void) | null = null;
 let audioRequestId = 0;
 let ttsIpcMissing = false;
-let audioIndexPromise: Promise<Record<string, string>> | null = null;
-
-function resolveAudioAssetUrl(relativePath: string): string {
-  const clean = relativePath.replace(/^\/+/, "");
-  if (typeof window !== "undefined" && window.location.protocol === "file:") {
-    return `./${clean}`;
-  }
-  return `/${clean}`;
-}
-
-function loadBundledAudioIndex(): Promise<Record<string, string>> {
-  if (audioIndexPromise) return audioIndexPromise;
-  audioIndexPromise = fetch(resolveAudioAssetUrl("offline-hubs/farsca/audio/index.json"), {
-    cache: "no-cache"
-  })
-    .then((res) => (res.ok ? (res.json() as Promise<Record<string, string>>) : {}))
-    .catch(() => ({}));
-  return audioIndexPromise;
-}
 
 export function sanitizeForTts(text: string): string {
   const firstPart = String(text || "").split("/")[0] ?? "";
@@ -94,13 +75,14 @@ export async function speakPersian(
     window.speechSynthesis.cancel();
   }
 
-  // 1. Desktop Electron TTS IPC (Microsoft Edge Neural Persian TTS — supports Farid & Dilara)
-  if (!ttsIpcMissing && typeof window !== "undefined" && window.malikDesktop?.tts) {
+  // 1. Native TTS service (Desktop Electron Edge Neural TTS & Android NativeTts + persistent disk cache)
+  if (!ttsIpcMissing) {
     try {
       const res = await ecosystemServices.tts.synthesize(cleanText, voice);
       if (myId !== audioRequestId) return false;
       if (res.ok && res.dataUrl) {
-        return await playAudioSrc(res.dataUrl, rate);
+        const played = await playAudioSrc(res.dataUrl, rate);
+        if (played) return true;
       }
     } catch (err) {
       if (String(err).includes("No handler registered")) {
@@ -110,23 +92,9 @@ export async function speakPersian(
     }
   }
 
-  // 2. Bundled offline Microsoft Edge Neural Persian MP3 clips (100% reliable on Mobile & Web)
-  try {
-    const idx = await loadBundledAudioIndex();
-    if (myId !== audioRequestId) return false;
-    const fileName = idx[cleanText];
-    if (fileName) {
-      const url = resolveAudioAssetUrl(`offline-hubs/farsca/audio/${encodeURIComponent(fileName)}`);
-      const played = await playAudioSrc(url, rate);
-      if (played) return true;
-    }
-  } catch {
-    // Fall through to speechSynthesis
-  }
-
   if (myId !== audioRequestId) return false;
 
-  // 3. Last-resort fallback: Browser Web Speech API (fa-IR)
+  // 2. Fallback: Browser Web Speech API (fa-IR)
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     return await new Promise<boolean>((resolve) => {
       const utter = new SpeechSynthesisUtterance(cleanText);

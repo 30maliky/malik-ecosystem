@@ -91,9 +91,9 @@ function readSnapshot(paths) {
 }
 
 describe("configure-android-native", () => {
-  it("exports NATIVE_SHELL_VERSION as a positive integer", () => {
+  it("exports NATIVE_SHELL_VERSION as 4", () => {
     assert.equal(Number.isInteger(NATIVE_SHELL_VERSION), true);
-    assert.ok(NATIVE_SHELL_VERSION >= 1);
+    assert.equal(NATIVE_SHELL_VERSION, 4);
   });
 
   it("configures Manifest, Gradle, XML, and Java files and is idempotent on second run", () => {
@@ -113,6 +113,7 @@ describe("configure-android-native", () => {
         "network_security_config.xml"
       );
       const pluginJavaPath = path.join(javaPkgDir, "NativeDownloaderPlugin.java");
+      const ttsPluginJavaPath = path.join(javaPkgDir, "NativeTtsPlugin.java");
       const mainActivityPath = path.join(javaPkgDir, "MainActivity.java");
 
       // 1. Gradle
@@ -164,8 +165,15 @@ describe("configure-android-native", () => {
       assert.ok(pluginJava.includes('Pattern.compile("https?://\\\\S+")'));
       assert.ok(pluginJava.includes('quality.matches("\\\\d+")'));
 
+      const ttsPluginJava = fs.readFileSync(ttsPluginJavaPath, "utf8");
+      assert.match(ttsPluginJava, /@CapacitorPlugin\(name = "NativeTts"\)/);
+      assert.match(ttsPluginJava, /public void synthesize\(PluginCall call\)/);
+      assert.match(ttsPluginJava, /public void cacheInfo\(PluginCall call\)/);
+      assert.match(ttsPluginJava, /public void clearCache\(PluginCall call\)/);
+
       const mainActivity = fs.readFileSync(mainActivityPath, "utf8");
       assert.match(mainActivity, /registerPlugin\(NativeDownloaderPlugin\.class\);/);
+      assert.match(mainActivity, /registerPlugin\(NativeTtsPlugin\.class\);/);
       assert.match(mainActivity, /dispatchShareIntent/);
 
       // 5. Idempotency: second run must produce byte-for-byte identical outputs
@@ -176,6 +184,7 @@ describe("configure-android-native", () => {
         updatePathsXmlPath,
         networkSecurityXmlPath,
         pluginJavaPath,
+        ttsPluginJavaPath,
         mainActivityPath
       ];
       const firstRunSnapshot = readSnapshot(trackedFiles);

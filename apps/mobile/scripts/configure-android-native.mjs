@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultAndroidDir = path.resolve(__dirname, "..", "android");
 
 // Increment this integer ONLY when native Android shell capabilities change.
-export const NATIVE_SHELL_VERSION = 3;
+export const NATIVE_SHELL_VERSION = 4;
 
 /**
  * Capacitor Android projesini Super Shell native yetenekleriyle yapılandırır.
@@ -31,11 +31,11 @@ export function configureAndroidNative(androidDir = defaultAndroidDir) {
   // 2. AndroidManifest.xml (izinler, networkSecurityConfig, Share Target, FileProvider)
   patchAndroidManifest(appDir);
 
-  // 3. Java kaynakları (NativeDownloaderPlugin + MainActivity)
+  // 3. Java kaynakları (NativeDownloaderPlugin + NativeTtsPlugin + MainActivity)
   writeAndroidJavaSources(appDir, NATIVE_SHELL_VERSION);
 
   console.log(
-    `[android-native] Configured Super Shell v${NATIVE_SHELL_VERSION}: yt-dlp+ffmpeg, Drive v3, Clipboard, Haptics, Share Target, In-App APK Updater, networkSecurityConfig, and deterministic signingConfigs.`
+    `[android-native] Configured Super Shell v${NATIVE_SHELL_VERSION}: yt-dlp+ffmpeg, Drive v3, Native TTS, Clipboard, Haptics, Share Target, In-App APK Updater, networkSecurityConfig, and deterministic signingConfigs.`
   );
 }
 

@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const templatesDir = path.join(__dirname, "java");
 
 /**
- * NativeDownloaderPlugin.java ve MainActivity.java dosyalarını şablonlardan yazar.
+ * NativeDownloaderPlugin.java, NativeTtsPlugin.java ve MainActivity.java dosyalarını şablonlardan yazar.
  * @param {string} appDir - android/app dizini
  * @param {number} nativeShellVersion - gömülecek NATIVE_SHELL_VERSION değeri
  */
@@ -23,6 +23,12 @@ export function writeAndroidJavaSources(appDir, nativeShellVersion) {
     String(nativeShellVersion)
   );
   fs.writeFileSync(path.join(javaPkgDir, "NativeDownloaderPlugin.java"), pluginSource, "utf8");
+
+  const ttsTemplate = fs.readFileSync(
+    path.join(templatesDir, "NativeTtsPlugin.java"),
+    "utf8"
+  );
+  fs.writeFileSync(path.join(javaPkgDir, "NativeTtsPlugin.java"), ttsTemplate, "utf8");
 
   const mainActivityPath = path.join(javaPkgDir, "MainActivity.java");
   if (fs.existsSync(mainActivityPath)) {

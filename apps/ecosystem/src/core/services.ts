@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import type {
   EngineCallRequest,
   EngineCallResponse,
@@ -17,6 +18,19 @@ import {
   idbWriteAppData
 } from "./idbStorage";
 import type { EcosystemServices } from "./types";
+
+interface NativeTtsPlugin {
+  synthesize(options: { text: string; voice?: string }): Promise<{
+    ok: boolean;
+    dataUrl?: string;
+    cached?: boolean;
+    error?: string;
+  }>;
+  cacheInfo(): Promise<{ count: number; dir: string }>;
+  clearCache(): Promise<{ ok: boolean; removed: number }>;
+}
+
+const NativeTts = registerPlugin<NativeTtsPlugin>("NativeTts");
 
 function resolveOfflineHubUrl(relativePath: string): string {
   const clean = relativePath.replace(/^\/+/, "");
@@ -120,17 +134,41 @@ export const ecosystemServices: EcosystemServices = {
       if (window.malikDesktop?.tts) {
         return window.malikDesktop.tts.synthesize(text, voice);
       }
-      return { ok: false, error: "TTS servisi yalnızca Masaüstü istemcisinde çalışır." };
+      if (Capacitor.isNativePlatform()) {
+        try {
+          return await NativeTts.synthesize({ text, voice });
+        } catch (err) {
+          return {
+            ok: false,
+            error: err instanceof Error ? err.message : "Native TTS çağrısı başarısız oldu."
+          };
+        }
+      }
+      return { ok: false, error: "TTS servisi yalnızca Masaüstü veya Android istemcisinde çalışır." };
     },
     async cacheInfo() {
       if (window.malikDesktop?.tts) {
         return window.malikDesktop.tts.cacheInfo();
+      }
+      if (Capacitor.isNativePlatform()) {
+        try {
+          return await NativeTts.cacheInfo();
+        } catch {
+          return { count: 0, dir: "" };
+        }
       }
       return { count: 0, dir: "" };
     },
     async clearCache() {
       if (window.malikDesktop?.tts) {
         return window.malikDesktop.tts.clearCache();
+      }
+      if (Capacitor.isNativePlatform()) {
+        try {
+          return await NativeTts.clearCache();
+        } catch {
+          return { ok: false, removed: 0 };
+        }
       }
       return { ok: false, removed: 0 };
     }
