@@ -162,7 +162,7 @@ jobs:
 
             const otaEntry = {
               version: ver,
-              url: `https://cdn.jsdelivr.net/gh/${repo}@ota-data/ota/${bundleName}`,
+              url: `https://raw.githubusercontent.com/${repo}/ota-data/ota/${bundleName}`,
               sha256,
               size: Number.parseInt(sizeStr, 10) || 0,
               releasedAt: now,

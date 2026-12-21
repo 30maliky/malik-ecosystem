@@ -1,4 +1,4 @@
-import { BrandMark } from "../components/brand/BrandMark";
+import { LogoLoader } from "@malik/ui";
 import {
   confirmAndDownloadUpdate,
   dismissAvailableUpdate,
@@ -19,7 +19,9 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
         <section className="panel auth-gate-card" aria-live="polite">
           <header className="auth-gate-head">
             <div className="auth-gate-head-brand">
-              <BrandMark size={38} className="auth-gate-logo" />
+              <span className="auth-gate-logo">
+                <LogoLoader size={30} inline loop label="Malik Ecosystem" />
+              </span>
               <div className="auth-gate-head-copy">
                 <span className="auth-gate-brand-name">Malik Ecosystem</span>
                 <span className="auth-gate-brand-sub">Güncelleme Merkezi</span>
