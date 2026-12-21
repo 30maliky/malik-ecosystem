@@ -1,6 +1,6 @@
 {
   "name": "@malik/mobile",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Capacitor native mobile shell (Android & iOS) packaging @malik/ecosystem as a single unified UI.",
   "scripts": {

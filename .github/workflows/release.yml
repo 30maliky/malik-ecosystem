@@ -5,6 +5,17 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Yayın sürümü (boş bırakılırsa package.json sürümü kullanılır, ör. 1.0.0)"
+        required: false
+        type: string
+        default: ""
+      notes:
+        description: "İsteğe bağlı sürüm notu"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -15,38 +26,46 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
-      - name: Build all workspaces
-        env:
-          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-        run: npm run build
-      - name: Package Windows Installer & Auto-Update Metadata
-        working-directory: apps/desktop
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --win --publish always
 
-  build-macos:
-    name: Build macOS (.dmg)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
-      - run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve release version
+        id: meta
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          $raw = ""
+          if ($env:INPUT_VERSION -and $env:INPUT_VERSION.Trim()) {
+            $raw = $env:INPUT_VERSION.Trim()
+          } elseif ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -match '^v') {
+            $raw = $env:GITHUB_REF_NAME
+          } else {
+            $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+            $raw = [string]$pkg.version
+          }
+          $ver = ($raw -replace '^[vV]', '').Split('-')[0].Split('+')[0].Trim()
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid release semver version: $raw"
+          }
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Resolved release version: $ver"
+
+      - name: Sync desktop package version
+        working-directory: apps/desktop
+        run: npm version "${{ steps.meta.outputs.ver }}" --no-git-tag-version --allow-same-version
+
       - name: Build all workspaces
         env:
+          VITE_OTA_VERSION: ${{ steps.meta.outputs.ver }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -54,28 +73,68 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
         run: npm run build
-      - name: Package macOS DMG & Auto-Update Metadata
+
+      - name: Package Windows NSIS Installer
         working-directory: apps/desktop
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --mac --publish always
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Upload Windows Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            apps/desktop/release/Malik-Ecosystem-Windows.exe
+            apps/desktop/release/Malik-Ecosystem-Windows.exe.blockmap
+            apps/desktop/release/latest.yml
+          if-no-files-found: error
 
   build-android:
     name: Build Android (.apk)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
+
       - uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "21"
-      - run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve release version
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          VER="$(node -e '
+            const fs = require("fs");
+            const inputVer = (process.env.INPUT_VERSION || "").trim();
+            const refType = process.env.GITHUB_REF_TYPE || "";
+            const refName = process.env.GITHUB_REF_NAME || "";
+            let raw = inputVer;
+            if (!raw && refType === "tag" && /^v/i.test(refName)) raw = refName;
+            if (!raw) raw = JSON.parse(fs.readFileSync("package.json", "utf8")).version || "1.0.0";
+            const ver = raw.replace(/^v/i, "").split("-")[0].split("+")[0].trim();
+            if (!/^\d+\.\d+\.\d+$/.test(ver)) {
+              console.error("Invalid release semver version:", raw);
+              process.exit(1);
+            }
+            console.log(ver);
+          ')"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: ${VER}"
+
       - name: Build shared, ui, and ecosystem bundles
         env:
+          VITE_OTA_VERSION: ${{ steps.meta.outputs.ver }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -83,10 +142,10 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
         run: |
-          export VITE_OTA_VERSION="0.1.0-${GITHUB_SHA::7}"
           npm run build --workspace=@malik/shared
           npm run build --workspace=@malik/ui
           npm run build --workspace=@malik/ecosystem
+
       - name: Sync Capacitor Android
         working-directory: apps/mobile
         env:
@@ -100,6 +159,7 @@ jobs:
           npx cap sync android
           node scripts/configure-android-splash.mjs
           node scripts/configure-android-native.mjs
+
       - name: Restore persistent debug keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -113,12 +173,250 @@ jobs:
               -destkeystore "$HOME/.android/malik-persistent.keystore" -deststoretype PKCS12 -deststorepass android -destalias androiddebugkey -destkeypass android
             cp "$HOME/.android/malik-persistent.keystore" "$HOME/.android/debug.keystore"
             rm -f "$HOME/.android/raw.p12"
+            keytool -list -v -keystore "$HOME/.android/malik-persistent.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
           fi
+
       - name: Assemble Android APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
-      - name: Upload APK Artifact
+
+      - name: Prepare Android APK artifact
+        run: cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk Malik-Ecosystem-Android.apk
+
+      - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: malik-ecosystem-android-apk
-          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          name: android-release
+          path: Malik-Ecosystem-Android.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Unified GitHub Release & Registry
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-artifacts/windows
+
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: release-artifacts/android
+
+      - name: Resolve release version and compute checksums
+        id: release_meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_NOTES: ${{ inputs.notes }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          VER="$(node -e '
+            const fs = require("fs");
+            const inputVer = (process.env.INPUT_VERSION || "").trim();
+            const refType = process.env.GITHUB_REF_TYPE || "";
+            const refName = process.env.GITHUB_REF_NAME || "";
+            let raw = inputVer;
+            if (!raw && refType === "tag" && /^v/i.test(refName)) raw = refName;
+            if (!raw) raw = JSON.parse(fs.readFileSync("package.json", "utf8")).version || "1.0.0";
+            const ver = raw.replace(/^v/i, "").split("-")[0].split("+")[0].trim();
+            if (!/^\d+\.\d+\.\d+$/.test(ver)) {
+              console.error("Invalid release semver version:", raw);
+              process.exit(1);
+            }
+            console.log(ver);
+          ')"
+
+          WIN_EXE="release-artifacts/windows/Malik-Ecosystem-Windows.exe"
+          ANDROID_APK="release-artifacts/android/Malik-Ecosystem-Android.apk"
+
+          WIN_SHA256="$(sha256sum "$WIN_EXE" | awk '{print $1}')"
+          WIN_SIZE="$(stat -c%s "$WIN_EXE")"
+          APK_SHA256="$(sha256sum "$ANDROID_APK" | awk '{print $1}')"
+          APK_SIZE="$(stat -c%s "$ANDROID_APK")"
+          NATIVE_SHELL_VER="$(node -e "import('./apps/mobile/scripts/configure-android-native.mjs').then(m => console.log(m.NATIVE_SHELL_VERSION || 1))")"
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          SUMMARY_NOTES="${INPUT_NOTES:-$COMMIT_MSG}"
+
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "win_sha256=${WIN_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "win_size=${WIN_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "native_shell_ver=${NATIVE_SHELL_VER}" >> "$GITHUB_OUTPUT"
+          echo "summary_notes=${SUMMARY_NOTES}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.release_meta.outputs.ver }}
+          TAG: ${{ steps.release_meta.outputs.tag }}
+          WIN_SHA256: ${{ steps.release_meta.outputs.win_sha256 }}
+          APK_SHA256: ${{ steps.release_meta.outputs.apk_sha256 }}
+          NATIVE_SHELL_VER: ${{ steps.release_meta.outputs.native_shell_ver }}
+          SUMMARY_NOTES: ${{ steps.release_meta.outputs.summary_notes }}
+        run: |
+          BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          NOTES=$(printf 'Malik Ecosystem **v%s** birleşik Windows & Android sürümü.\n\n- **Özet:** %s\n- **Tarih:** %s\n- **Android Native Shell:** v%s\n- **Windows SHA-256:** `%s`\n- **Android SHA-256:** `%s`' \
+            "$VER" "$SUMMARY_NOTES" "$BUILD_TIME" "$NATIVE_SHELL_VER" "$WIN_SHA256" "$APK_SHA256")
+
+          ASSETS=(
+            "release-artifacts/windows/Malik-Ecosystem-Windows.exe"
+            "release-artifacts/android/Malik-Ecosystem-Android.apk"
+            "release-artifacts/windows/Malik-Ecosystem-Windows.exe.blockmap"
+            "release-artifacts/windows/latest.yml"
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "Malik Ecosystem v${VER}" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "Malik Ecosystem v${VER}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          fi
+
+      - name: Update registry.json on ota-data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.release_meta.outputs.ver }}
+          TAG: ${{ steps.release_meta.outputs.tag }}
+          WIN_SHA256: ${{ steps.release_meta.outputs.win_sha256 }}
+          WIN_SIZE: ${{ steps.release_meta.outputs.win_size }}
+          APK_SHA256: ${{ steps.release_meta.outputs.apk_sha256 }}
+          APK_SIZE: ${{ steps.release_meta.outputs.apk_size }}
+          NATIVE_SHELL_VER: ${{ steps.release_meta.outputs.native_shell_ver }}
+          SUMMARY_NOTES: ${{ steps.release_meta.outputs.summary_notes }}
+        run: |
+          rm -rf /tmp/ota-data
+          mkdir -p /tmp/ota-data
+
+          HAS_REMOTE="false"
+          OLD_OID=""
+          if git ls-remote --exit-code --heads origin ota-data >/dev/null 2>&1; then
+            git clone --depth 1 --branch ota-data --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/ota-data
+            OLD_OID="$(git -C /tmp/ota-data rev-parse HEAD)"
+            HAS_REMOTE="true"
+          else
+            git -C /tmp/ota-data init
+            git -C /tmp/ota-data checkout --orphan ota-data
+            git -C /tmp/ota-data remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          fi
+
+          node -e '
+            const fs = require("fs");
+            const [ver, tag, winSha, winSize, apkSha, apkSize, shellVer, notes, repo] = process.argv.slice(1);
+            const registryPath = "/tmp/ota-data/registry.json";
+            const now = new Date().toISOString();
+
+            function parseSemver(raw) {
+              const cleaned = String(raw || "").trim().replace(/^v/i, "").split("-")[0].split("+")[0].trim();
+              if (!cleaned) return { major: 0, minor: 0, patch: 0 };
+              const parts = cleaned.split(".").map((n) => Number.parseInt(n, 10));
+              return {
+                major: Number.isFinite(parts[0]) && parts[0] >= 0 ? parts[0] : 0,
+                minor: Number.isFinite(parts[1]) && parts[1] >= 0 ? parts[1] : 0,
+                patch: Number.isFinite(parts[2]) && parts[2] >= 0 ? parts[2] : 0
+              };
+            }
+
+            function compareSemver(a, b) {
+              const pa = parseSemver(a);
+              const pb = parseSemver(b);
+              if (pa.major !== pb.major) return pa.major > pb.major ? 1 : -1;
+              if (pa.minor !== pb.minor) return pa.minor > pb.minor ? 1 : -1;
+              if (pa.patch !== pb.patch) return pa.patch > pb.patch ? 1 : -1;
+              return 0;
+            }
+
+            let reg = {
+              schemaVersion: 1,
+              latestVersion: ver,
+              updatedAt: now,
+              ota: null,
+              desktop: null,
+              android: null,
+              history: []
+            };
+
+            if (fs.existsSync(registryPath)) {
+              try {
+                const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+                reg = { ...reg, ...parsed };
+              } catch {
+                // Reset if malformed
+              }
+            }
+
+            const baseDownloadUrl = `https://github.com/${repo}/releases/download/${tag}`;
+            const desktopEntry = {
+              version: ver,
+              url: `${baseDownloadUrl}/Malik-Ecosystem-Windows.exe`,
+              sha256: winSha,
+              size: Number.parseInt(winSize, 10) || 0,
+              releasedAt: now,
+              notes
+            };
+            const androidEntry = {
+              version: ver,
+              nativeShellVersion: Number.parseInt(shellVer, 10) || 1,
+              url: `${baseDownloadUrl}/Malik-Ecosystem-Android.apk`,
+              apkUrl: `${baseDownloadUrl}/Malik-Ecosystem-Android.apk`,
+              sha256: apkSha,
+              size: Number.parseInt(apkSize, 10) || 0,
+              releasedAt: now,
+              notes
+            };
+
+            const latestVersion = compareSemver(ver, reg.latestVersion) >= 0 ? ver : reg.latestVersion;
+            const existingHistory = Array.isArray(reg.history) ? reg.history : [];
+            const nextHistory = [
+              {
+                version: ver,
+                channel: "release",
+                releasedAt: now,
+                notes,
+                nativeShellVersion: androidEntry.nativeShellVersion,
+                desktopSha256: winSha,
+                androidSha256: apkSha
+              },
+              ...existingHistory
+            ].slice(0, 30);
+
+            const nextReg = {
+              ...reg,
+              schemaVersion: 1,
+              latestVersion,
+              updatedAt: now,
+              desktop: desktopEntry,
+              android: androidEntry,
+              history: nextHistory
+            };
+
+            fs.writeFileSync(registryPath, JSON.stringify(nextReg, null, 2) + "\n", "utf8");
+          ' "$VER" "$TAG" "$WIN_SHA256" "$WIN_SIZE" "$APK_SHA256" "$APK_SIZE" "$NATIVE_SHELL_VER" "$SUMMARY_NOTES" "$GITHUB_REPOSITORY"
+
+          cd /tmp/ota-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$HAS_REMOTE" = "true" ]; then
+            git checkout --orphan ota-data-clean
+            git add -A
+            git commit -m "release: v${VER}"
+            git branch -M ota-data
+            git push --force-with-lease="refs/heads/ota-data:${OLD_OID}" origin ota-data
+          else
+            git add -A
+            git commit -m "release: v${VER}"
+            git push -u origin ota-data
+          fi

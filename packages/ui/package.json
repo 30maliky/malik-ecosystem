@@ -1,6 +1,6 @@
 {
   "name": "@malik/ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Shared zero-shadow React UI Component Kit (Modal, Toast, Form, useZodForm, OtpInput, MaskedInput, Select, MultiSelect, Button, Scroll) for Malik Design System.",

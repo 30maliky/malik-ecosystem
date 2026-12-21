@@ -1,4 +1,4 @@
-name: Build Mobile OTA Bundle
+name: Publish OTA Update (PC & Mobile)
 
 on:
   push:
@@ -9,8 +9,6 @@ on:
       - "packages/shared/**"
       - "packages/ui/**"
       - "assets/brand/**"
-      - "package.json"
-      - "package-lock.json"
       - ".github/workflows/mobile-ota.yml"
   workflow_dispatch:
 
@@ -23,7 +21,7 @@ permissions:
 
 jobs:
   publish-ota:
-    name: Build & Publish Mobile OTA Bundle
+    name: Build & Publish Unified OTA (ota-data)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +34,79 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Fetch ota-data branch and compute next semver
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/ota-data
+          mkdir -p /tmp/ota-data
+
+          if git ls-remote --exit-code --heads origin ota-data >/dev/null 2>&1; then
+            git clone --depth 1 --branch ota-data --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/ota-data
+            OLD_OID="$(git -C /tmp/ota-data rev-parse HEAD)"
+            echo "has_remote=true" >> "$GITHUB_OUTPUT"
+            echo "old_oid=${OLD_OID}" >> "$GITHUB_OUTPUT"
+          else
+            git -C /tmp/ota-data init
+            git -C /tmp/ota-data checkout --orphan ota-data
+            git -C /tmp/ota-data remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            echo "has_remote=false" >> "$GITHUB_OUTPUT"
+            echo "old_oid=" >> "$GITHUB_OUTPUT"
+          fi
+
+          NEXT_VER="$(node -e '
+            const fs = require("fs");
+            const path = "/tmp/ota-data/registry.json";
+
+            function parseSemver(raw) {
+              const cleaned = String(raw || "").trim().replace(/^v/i, "").split("-")[0].split("+")[0].trim();
+              if (!cleaned) return { major: 1, minor: 0, patch: 0 };
+              const parts = cleaned.split(".").map((n) => Number.parseInt(n, 10));
+              return {
+                major: Number.isFinite(parts[0]) && parts[0] >= 0 ? parts[0] : 1,
+                minor: Number.isFinite(parts[1]) && parts[1] >= 0 ? parts[1] : 0,
+                patch: Number.isFinite(parts[2]) && parts[2] >= 0 ? parts[2] : 0
+              };
+            }
+
+            function compareSemver(a, b) {
+              const pa = parseSemver(a);
+              const pb = parseSemver(b);
+              if (pa.major !== pb.major) return pa.major > pb.major ? 1 : -1;
+              if (pa.minor !== pb.minor) return pa.minor > pb.minor ? 1 : -1;
+              if (pa.patch !== pb.patch) return pa.patch > pb.patch ? 1 : -1;
+              return 0;
+            }
+
+            function incrementEcosystemVersion(current) {
+              const p = parseSemver(current);
+              if (p.patch >= 9) return `${p.major}.${p.minor + 1}.0`;
+              return `${p.major}.${p.minor}.${p.patch + 1}`;
+            }
+
+            let baseVersion = "1.0.0";
+            if (fs.existsSync(path)) {
+              try {
+                const reg = JSON.parse(fs.readFileSync(path, "utf8"));
+                const candidates = [reg.latestVersion, reg.ota && reg.ota.version].filter(Boolean);
+                for (const c of candidates) {
+                  if (compareSemver(c, baseVersion) > 0) baseVersion = c;
+                }
+              } catch {
+                baseVersion = "1.0.0";
+              }
+            }
+
+            console.log(incrementEcosystemVersion(baseVersion));
+          ')"
+
+          echo "next_ver=${NEXT_VER}" >> "$GITHUB_OUTPUT"
+          echo "Computed next OTA version: ${NEXT_VER}"
+
       - name: Build shared, ui, and ecosystem bundles
         env:
+          VITE_OTA_VERSION: ${{ steps.version.outputs.next_ver }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -45,56 +114,127 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
         run: |
-          export VITE_OTA_VERSION="0.1.0-${GITHUB_SHA::7}"
           npm run build --workspace=@malik/shared
           npm run build --workspace=@malik/ui
           npm run build --workspace=@malik/ecosystem
 
-      - name: Package OTA ZIP bundle and manifest
+      - name: Package OTA ZIP and update registry.json
+        env:
+          NEXT_VER: ${{ steps.version.outputs.next_ver }}
         run: |
-          SHORT_SHA="${GITHUB_SHA::7}"
-          OTA_VERSION="0.1.0-${SHORT_SHA}"
-          BUNDLE_NAME="malik-ota-bundle-${SHORT_SHA}.zip"
+          mkdir -p /tmp/ota-data/ota
+          BUNDLE_NAME="malik-ota-${NEXT_VER}.zip"
+          BUNDLE_PATH="/tmp/ota-data/ota/${BUNDLE_NAME}"
+          (cd apps/ecosystem/dist && zip -qr "${BUNDLE_PATH}" .)
+
+          BUNDLE_SHA256="$(sha256sum "${BUNDLE_PATH}" | awk '{print $1}')"
+          BUNDLE_SIZE="$(stat -c%s "${BUNDLE_PATH}")"
           COMMIT_MSG="$(git log -1 --pretty=%s)"
-          (cd apps/ecosystem/dist && zip -qr "../../../${BUNDLE_NAME}" .)
-          BUNDLE_SHA256="$(sha256sum "${BUNDLE_NAME}" | awk '{print $1}')"
+
           node -e '
             const fs = require("fs");
-            const manifest = {
-              version: process.argv[1],
-              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/ota-latest/${process.argv[4]}`,
-              checksum: process.argv[3],
-              releasedAt: new Date().toISOString(),
-              notes: process.argv[2]
+            const path = require("path");
+
+            const [ver, sha256, sizeStr, notes, repo, bundleName] = process.argv.slice(1);
+            const registryPath = "/tmp/ota-data/registry.json";
+            const otaDir = "/tmp/ota-data/ota";
+            const now = new Date().toISOString();
+
+            let reg = {
+              schemaVersion: 1,
+              latestVersion: "1.0.0",
+              updatedAt: now,
+              ota: null,
+              desktop: null,
+              android: null,
+              history: []
             };
-            fs.writeFileSync("ota-manifest.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
-          ' "$OTA_VERSION" "$COMMIT_MSG" "$BUNDLE_SHA256" "$BUNDLE_NAME"
 
-      - name: Publish rolling ota-latest GitHub Release
+            if (fs.existsSync(registryPath)) {
+              try {
+                const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+                reg = { ...reg, ...parsed };
+              } catch {
+                // Reset to fresh registry structure if malformed
+              }
+            }
+
+            const otaEntry = {
+              version: ver,
+              url: `https://cdn.jsdelivr.net/gh/${repo}@ota-data/ota/${bundleName}`,
+              sha256,
+              size: Number.parseInt(sizeStr, 10) || 0,
+              releasedAt: now,
+              notes
+            };
+
+            const existingHistory = Array.isArray(reg.history) ? reg.history : [];
+            const nextHistory = [
+              {
+                version: ver,
+                channel: "ota",
+                releasedAt: now,
+                notes,
+                sha256
+              },
+              ...existingHistory
+            ].slice(0, 30);
+
+            const nextReg = {
+              ...reg,
+              schemaVersion: 1,
+              latestVersion: ver,
+              updatedAt: now,
+              ota: otaEntry,
+              history: nextHistory
+            };
+
+            fs.writeFileSync(registryPath, JSON.stringify(nextReg, null, 2) + "\n", "utf8");
+
+            // Keep only the latest 2 OTA zip bundles (sorted by semver descending)
+            function parseZipSemver(name) {
+              const m = /^malik-ota-(\d+)\.(\d+)\.(\d+)\.zip$/.exec(name);
+              if (!m) return [-1, -1, -1];
+              return [Number(m[1]), Number(m[2]), Number(m[3])];
+            }
+
+            const zips = fs
+              .readdirSync(otaDir)
+              .filter((f) => f.endsWith(".zip"))
+              .sort((a, b) => {
+                if (a === bundleName) return -1;
+                if (b === bundleName) return 1;
+                const pa = parseZipSemver(a);
+                const pb = parseZipSemver(b);
+                for (let i = 0; i < 3; i++) {
+                  if (pa[i] !== pb[i]) return pb[i] - pa[i];
+                }
+                return b.localeCompare(a);
+              });
+
+            for (const oldZip of zips.slice(2)) {
+              fs.rmSync(path.join(otaDir, oldZip), { force: true });
+            }
+          ' "$NEXT_VER" "$BUNDLE_SHA256" "$BUNDLE_SIZE" "$COMMIT_MSG" "$GITHUB_REPOSITORY" "$BUNDLE_NAME"
+
+      - name: Push clean ota-data branch
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXT_VER: ${{ steps.version.outputs.next_ver }}
+          HAS_REMOTE: ${{ steps.version.outputs.has_remote }}
+          OLD_OID: ${{ steps.version.outputs.old_oid }}
         run: |
-          SHORT_SHA="${GITHUB_SHA::7}"
-          BUNDLE_NAME="malik-ota-bundle-${SHORT_SHA}.zip"
-          COMMIT_MSG="$(git log -1 --pretty=%s)"
-          BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          NOTES=$(printf 'Otomatik mobil OTA paketi.\n\n- **Sürüm:** `0.1.0-%s`\n- **Değişiklik:** %s\n- **Tarih:** %s' "$SHORT_SHA" "$COMMIT_MSG" "$BUILD_TIME")
+          cd /tmp/ota-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if gh release view ota-latest >/dev/null 2>&1; then
-            # Upload versioned immutable ZIP first, then update manifest so clients never hit a 404 or stale CDN cache
-            gh release upload ota-latest "$BUNDLE_NAME" --clobber
-            gh release upload ota-latest ota-manifest.json --clobber
-            gh release edit ota-latest --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
-            # Prune old bundle ZIPs (keep the newest + 1 previous bundle for zero-downtime in-flight downloads)
-            kept=0
-            for asset in $(gh release view ota-latest --json assets --jq '.assets | sort_by(.updatedAt) | reverse | .[].name'); do
-              if [[ "$asset" == malik-ota-bundle*.zip ]]; then
-                kept=$((kept + 1))
-                if [[ "$asset" != "$BUNDLE_NAME" && "$kept" -gt 2 ]]; then
-                  gh release delete-asset ota-latest "$asset" --yes || true
-                fi
-              fi
-            done
+          if [ "$HAS_REMOTE" = "true" ]; then
+            git checkout --orphan ota-data-clean
+            git add -A
+            git commit -m "ota: v${NEXT_VER}"
+            git branch -M ota-data
+            git push --force-with-lease="refs/heads/ota-data:${OLD_OID}" origin ota-data
           else
-            gh release create ota-latest "$BUNDLE_NAME" ota-manifest.json --title "Malik Ecosystem Mobile OTA (Latest)" --notes "$NOTES" --target "$GITHUB_SHA"
+            git add -A
+            git commit -m "ota: v${NEXT_VER}"
+            git push -u origin ota-data
           fi

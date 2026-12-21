@@ -7,6 +7,11 @@ import { resolveSafeChildPath } from "./security";
 
 const execFileAsync = promisify(execFile);
 
+export const DEFAULT_DESKTOP_OTA_REGISTRY_URLS = [
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
+] as const;
+
 export const DEFAULT_DESKTOP_OTA_MANIFEST_URL =
   "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/ota-manifest.json";
 
@@ -16,6 +21,52 @@ export interface DesktopOtaManifest {
   checksum?: string;
   releasedAt?: string;
   notes?: string;
+}
+
+interface ParsedSemver {
+  major: number;
+  minor: number;
+  patch: number;
+}
+
+function parseSemver(raw: string | null | undefined): ParsedSemver | null {
+  const cleaned = String(raw ?? "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("-")[0]
+    ?.split("+")[0]
+    ?.trim();
+  if (!cleaned) return null;
+
+  const parts = cleaned.split(".");
+  const major = Number.parseInt(parts[0] ?? "", 10);
+  const minor = parts.length > 1 ? Number.parseInt(parts[1] ?? "", 10) : 0;
+  const patch = parts.length > 2 ? Number.parseInt(parts[2] ?? "", 10) : 0;
+
+  if (!Number.isFinite(major) || major < 0) return null;
+  if (!Number.isFinite(minor) || minor < 0) return null;
+  if (!Number.isFinite(patch) || patch < 0) return null;
+
+  return { major, minor, patch };
+}
+
+/**
+ * Compares two semver version strings (stripping leading "v" and legacy "-sha" suffixes)
+ * and returns true only when `remoteVersion` is strictly newer than `currentVersion`.
+ */
+export function isNewerOtaVersion(
+  remoteVersion: string | null | undefined,
+  currentVersion: string | null | undefined
+): boolean {
+  const remote = parseSemver(remoteVersion);
+  if (!remote) return false;
+
+  const current = parseSemver(currentVersion);
+  if (!current) return true;
+
+  if (remote.major !== current.major) return remote.major > current.major;
+  if (remote.minor !== current.minor) return remote.minor > current.minor;
+  return remote.patch > current.patch;
 }
 
 export interface DesktopOtaState {
@@ -258,9 +309,60 @@ export function pruneOldOtaBundles(otaRootDir: string, keepVersions: Set<string>
   }
 }
 
-export async function fetchDesktopOtaManifest(
-  manifestUrl: string = DEFAULT_DESKTOP_OTA_MANIFEST_URL,
-  timeoutMs: number = 15_000
+interface RawOtaEntry {
+  version?: unknown;
+  url?: unknown;
+  sha256?: unknown;
+  checksum?: unknown;
+  releasedAt?: unknown;
+  notes?: unknown;
+}
+
+interface RawOtaRegistry {
+  ota?: RawOtaEntry | null;
+}
+
+function parseOtaEntry(entry: RawOtaEntry | null | undefined): DesktopOtaManifest | null {
+  if (!entry || typeof entry !== "object") {
+    return null;
+  }
+  if (
+    typeof entry.version !== "string" ||
+    !entry.version.trim() ||
+    typeof entry.url !== "string" ||
+    !entry.url.trim().startsWith("https://")
+  ) {
+    return null;
+  }
+
+  const sha256 = typeof entry.sha256 === "string" && entry.sha256.trim() ? entry.sha256.trim() : undefined;
+  const checksum =
+    sha256 ??
+    (typeof entry.checksum === "string" && entry.checksum.trim() ? entry.checksum.trim() : undefined);
+
+  return {
+    version: entry.version.trim(),
+    url: entry.url.trim(),
+    checksum,
+    releasedAt: typeof entry.releasedAt === "string" ? entry.releasedAt : undefined,
+    notes: typeof entry.notes === "string" ? entry.notes : undefined
+  };
+}
+
+function parseDesktopOtaPayload(data: unknown): DesktopOtaManifest | null {
+  if (!data || typeof data !== "object") {
+    return null;
+  }
+  const asRegistry = data as RawOtaRegistry;
+  if (asRegistry.ota && typeof asRegistry.ota === "object") {
+    return parseOtaEntry(asRegistry.ota);
+  }
+  return parseOtaEntry(data as RawOtaEntry);
+}
+
+async function fetchManifestFromUrl(
+  manifestUrl: string,
+  timeoutMs: number
 ): Promise<DesktopOtaManifest | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -284,28 +386,36 @@ export async function fetchDesktopOtaManifest(
       return null;
     }
 
-    const data = (await response.json()) as Partial<DesktopOtaManifest>;
-    if (
-      typeof data?.version !== "string" ||
-      !data.version.trim() ||
-      typeof data?.url !== "string" ||
-      !data.url.startsWith("https://")
-    ) {
-      return null;
-    }
-
-    return {
-      version: data.version.trim(),
-      url: data.url.trim(),
-      checksum: typeof data.checksum === "string" ? data.checksum.trim() : undefined,
-      releasedAt: typeof data.releasedAt === "string" ? data.releasedAt : undefined,
-      notes: typeof data.notes === "string" ? data.notes : undefined
-    };
+    const data: unknown = await response.json();
+    return parseDesktopOtaPayload(data);
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function fetchDesktopOtaManifest(
+  manifestUrl?: string,
+  timeoutMs: number = 15_000
+): Promise<DesktopOtaManifest | null> {
+  if (manifestUrl) {
+    return fetchManifestFromUrl(manifestUrl, timeoutMs);
+  }
+
+  const candidates: string[] = [
+    ...DEFAULT_DESKTOP_OTA_REGISTRY_URLS,
+    DEFAULT_DESKTOP_OTA_MANIFEST_URL
+  ];
+
+  for (const url of candidates) {
+    const manifest = await fetchManifestFromUrl(url, timeoutMs);
+    if (manifest) {
+      return manifest;
+    }
+  }
+
+  return null;
 }
 
 async function extractZipArchive(zipPath: string, destinationDir: string): Promise<void> {

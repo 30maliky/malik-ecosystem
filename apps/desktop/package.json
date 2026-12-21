@@ -1,6 +1,6 @@
 {
   "name": "@malik/desktop",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "author": "Malik Yalçıntuna",
   "description": "Electron desktop client for Malik Ecosystem.",
@@ -18,6 +18,7 @@
   "build": {
     "appId": "com.malik.ecosystem",
     "productName": "Malik Ecosystem",
+    "executableName": "Malik Ecosystem",
     "electronVersion": "35.7.5",
     "publish": [
       {
@@ -54,11 +55,10 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "../../assets/brand/malik-ecosystem.ico",
-      "artifactName": "Malik-Ecosystem-Setup-${version}.${ext}"
+      "artifactName": "Malik-Ecosystem-Windows.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -66,6 +66,9 @@
       "createDesktopShortcut": false,
       "createStartMenuShortcut": true,
       "shortcutName": "Malik Ecosystem",
+      "installerIcon": "../../assets/brand/malik-ecosystem.ico",
+      "uninstallerIcon": "../../assets/brand/malik-ecosystem.ico",
+      "include": "build/installer.nsh",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true
     },

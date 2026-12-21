@@ -8,13 +8,17 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const {
+  DEFAULT_DESKTOP_OTA_REGISTRY_URLS,
+  DEFAULT_DESKTOP_OTA_MANIFEST_URL,
   sanitizeOtaVersion,
+  isNewerOtaVersion,
   verifySha256,
   readOtaState,
   writeOtaState,
   resolveActiveWebDistDir,
   rollbackDesktopOta,
-  pruneOldOtaBundles
+  pruneOldOtaBundles,
+  fetchDesktopOtaManifest
 } = require("../dist/desktopOta.js");
 
 function makeTempDir(prefix) {
@@ -188,5 +192,97 @@ test("pruneOldOtaBundles deletes old bundle directories while keeping active and
     assert.equal(fs.existsSync(v3Dir), true);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("isNewerOtaVersion compares clean semver and legacy commit-suffixed versions", () => {
+  assert.equal(isNewerOtaVersion("1.0.1", "1.0.0"), true);
+  assert.equal(isNewerOtaVersion("1.1.0", "1.0.9"), true);
+  assert.equal(isNewerOtaVersion("1.0.10", "1.0.9"), true);
+  assert.equal(isNewerOtaVersion("2.0.0", "1.9.9"), true);
+  assert.equal(isNewerOtaVersion("v1.0.2", "1.0.1"), true);
+  assert.equal(isNewerOtaVersion("1.0.0", "0.1.0-b9b2107"), true);
+
+  assert.equal(isNewerOtaVersion("1.0.0", "1.0.0"), false);
+  assert.equal(isNewerOtaVersion("v1.0.0", "1.0.0"), false);
+  assert.equal(isNewerOtaVersion("1.0.0", "1.0.1"), false);
+  assert.equal(isNewerOtaVersion("1.0.9", "1.1.0"), false);
+  assert.equal(isNewerOtaVersion("", "1.0.0"), false);
+  assert.equal(isNewerOtaVersion(null, "1.0.0"), false);
+  assert.equal(isNewerOtaVersion("1.0.0", ""), true);
+  assert.equal(isNewerOtaVersion("1.0.0", null), true);
+});
+
+test("fetchDesktopOtaManifest reads registry.json first and falls back to legacy ota-manifest.json", async () => {
+  assert.equal(DEFAULT_DESKTOP_OTA_REGISTRY_URLS.length, 2);
+  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[0].includes("@ota-data/registry.json"));
+  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[1].includes("/ota-data/registry.json"));
+
+  const originalFetch = globalThis.fetch;
+  try {
+    // 1. Primary registry.json succeeds -> maps ota.sha256 to checksum
+    const requestedUrls = [];
+    globalThis.fetch = async (url) => {
+      requestedUrls.push(String(url));
+      return {
+        ok: true,
+        json: async () => ({
+          latestVersion: "1.0.3",
+          ota: {
+            version: "1.0.3",
+            url: "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/ota/malik-ota-1.0.3.zip",
+            sha256: "a".repeat(64),
+            releasedAt: "2026-04-01T10:00:00.000Z",
+            notes: "Registry OTA"
+          }
+        })
+      };
+    };
+
+    const fromRegistry = await fetchDesktopOtaManifest();
+    assert.deepEqual(fromRegistry, {
+      version: "1.0.3",
+      url: "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/ota/malik-ota-1.0.3.zip",
+      checksum: "a".repeat(64),
+      releasedAt: "2026-04-01T10:00:00.000Z",
+      notes: "Registry OTA"
+    });
+    assert.equal(requestedUrls.length, 1);
+    assert.ok(requestedUrls[0].startsWith(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[0]));
+
+    // 2. Both registry URLs fail -> falls back to legacy ota-manifest.json
+    const fallbackUrls = [];
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      fallbackUrls.push(s);
+      if (s.startsWith(DEFAULT_DESKTOP_OTA_MANIFEST_URL)) {
+        return {
+          ok: true,
+          json: async () => ({
+            version: "0.1.0-abc1234",
+            url: "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/malik-ota-bundle-abc1234.zip",
+            checksum: "b".repeat(64),
+            releasedAt: "2026-03-01T10:00:00.000Z",
+            notes: "Legacy OTA"
+          })
+        };
+      }
+      return { ok: false, status: 503 };
+    };
+
+    const fromLegacy = await fetchDesktopOtaManifest();
+    assert.deepEqual(fromLegacy, {
+      version: "0.1.0-abc1234",
+      url: "https://github.com/30maliky/malik-ecosystem/releases/download/ota-latest/malik-ota-bundle-abc1234.zip",
+      checksum: "b".repeat(64),
+      releasedAt: "2026-03-01T10:00:00.000Z",
+      notes: "Legacy OTA"
+    });
+    assert.equal(fallbackUrls.length, 3);
+    assert.ok(fallbackUrls[0].startsWith(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[0]));
+    assert.ok(fallbackUrls[1].startsWith(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[1]));
+    assert.ok(fallbackUrls[2].startsWith(DEFAULT_DESKTOP_OTA_MANIFEST_URL));
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

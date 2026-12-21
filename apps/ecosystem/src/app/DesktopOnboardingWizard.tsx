@@ -1,11 +1,12 @@
 import { useState, type MouseEvent } from "react";
 import { ArrowRight, Check, Loader2, Moon, Sun } from "lucide-react";
-import type { ThemeMode } from "@malik/shared";
-import { Button, Switch, useConfirm } from "@malik/ui";
+import { formatDisplayVersion, type ThemeMode } from "@malik/shared";
+import { Button, useConfirm } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../core/cloudSync";
 import { ecosystemServices } from "../core/services";
 import { loadGymCatalogue } from "../apps/gym/catalogue";
 import { loadFarscaCurriculumAuto } from "../apps/farsca/curriculumLoader";
+import { APP_VERSION } from "../lib/updater";
 import type { ClientRuntime } from "../lib/runtime";
 
 export interface DesktopOnboardingWizardProps {
@@ -36,6 +37,32 @@ function GoogleMark() {
         d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
       />
     </svg>
+  );
+}
+
+function OnboardingToggleRow({
+  label,
+  checked,
+  onChange
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="onboarding-toggle-row">
+      <span className="onboarding-toggle-label">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        className={`onboarding-switch${checked ? " is-checked" : ""}`}
+        onClick={() => onChange(!checked)}
+      >
+        <span className="onboarding-switch-thumb" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -149,154 +176,137 @@ export function DesktopOnboardingWizard({
 
   const displayError = localError || cloud.error;
   const isAuthBusy = signingIn || cloud.status === "connecting";
+  const displayVersion = formatDisplayVersion(APP_VERSION);
 
   return (
-    <div className="auth-gate-shell">
-      <div className="auth-gate-grid-bg" aria-hidden="true" />
-
-      <main className="auth-gate-main onboarding-main">
-        <section className="panel auth-gate-card onboarding-card" aria-label="Malik Ecosystem Kurulumu">
-          {/* Header: official logo-circle.png + theme toggle */}
-          <header className="auth-gate-head">
-            <div className="auth-gate-head-brand">
-              <img
-                src="./logo-circle.png"
-                alt="Malik Ecosystem"
-                width={36}
-                height={36}
-                className="onboarding-logo-img"
-              />
-              <div className="auth-gate-head-copy">
-                <span className="auth-gate-brand-name">Malik Ecosystem</span>
-                <span className="auth-gate-brand-sub">Kurulum</span>
-              </div>
+    <div className="onboarding-shell">
+      <main className="onboarding-col" aria-label="Malik Ecosystem Kurulumu">
+        {/* Top bar: 32x32 logo + brand/version + theme icon */}
+        <header className="onboarding-head">
+          <div className="onboarding-brand">
+            <img
+              src="./logo-circle.png"
+              alt="Malik Ecosystem"
+              width={32}
+              height={32}
+              className="onboarding-logo-img"
+            />
+            <div className="onboarding-brand-copy">
+              <span className="onboarding-brand-name">Malik Ecosystem</span>
+              <span className="onboarding-brand-ver">{displayVersion}</span>
             </div>
+          </div>
 
-            <button
-              type="button"
-              className="icon-btn theme-toggle-btn auth-gate-theme-btn"
-              onClick={onToggleTheme}
-              aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
-            >
-              {theme === "light" ? (
-                <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          </header>
-
-          {/* Body */}
-          <div className="auth-gate-body onboarding-body">
-            <div className="auth-gate-heading">
-              <h1 className="auth-gate-title">
-                {installing
-                  ? "Kuruluyor..."
-                  : isSignedIn
-                    ? "Kuruluma hazır"
-                    : "Google ile giriş yap"}
-              </h1>
-              <p className="auth-gate-desc">
-                {installing
-                  ? installLabel
-                  : isSignedIn
-                    ? isDesktop
-                      ? "Tercihlerini seçip kurulumu başlatabilirsin."
-                      : "Hesabın doğrulandı. Kurulumu başlatabilirsin."
-                    : "Devam etmek için yetkili Google hesabınla oturum aç."}
-              </p>
-            </div>
-
-            {displayError && (
-              <div className="auth-gate-error" role="alert">
-                {displayError}
-              </div>
-            )}
-
-            {installing ? (
-              <div className="onboarding-progress-box" aria-live="polite">
-                <Loader2 size={18} className="spin" />
-                <span>{installLabel}</span>
-              </div>
-            ) : !isSignedIn ? (
-              <button
-                type="button"
-                className="google-signin-btn"
-                disabled={isAuthBusy}
-                onClick={() => void handleGoogleSignIn()}
-              >
-                <span className="google-signin-btn-icon">
-                  {isAuthBusy ? (
-                    <Loader2 size={18} className="spin" aria-hidden="true" />
-                  ) : (
-                    <GoogleMark />
-                  )}
-                </span>
-                <span className="google-signin-btn-text">
-                  {isAuthBusy ? "Doğrulanıyor..." : "Google ile Giriş Yap"}
-                </span>
-                <ArrowRight size={16} strokeWidth={1.9} className="google-signin-btn-arrow" />
-              </button>
+          <button
+            type="button"
+            className="onboarding-theme-btn"
+            onClick={onToggleTheme}
+            aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
+          >
+            {theme === "light" ? (
+              <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <>
-                <div className="onboarding-account-pill">
-                  <span className="onboarding-account-check">
-                    <Check size={12} strokeWidth={2.5} />
-                  </span>
-                  <span className="onboarding-account-email">
-                    {cloud.userEmail ?? "Yetkili hesap doğrulandı"}
-                  </span>
-                </div>
+              <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </button>
+        </header>
 
-                {isDesktop && (
-                  <div className="onboarding-prefs">
-                    <div className="onboarding-pref-row">
-                      <Switch
-                        label="Masaüstü kısayolu"
-                        checked={desktopShortcut}
-                        onChange={setDesktopShortcut}
-                      />
-                    </div>
-                    <div className="onboarding-pref-row">
-                      <Switch
-                        label="PC açılınca otomatik başlat"
-                        checked={autoLaunch}
-                        onChange={setAutoLaunch}
-                      />
-                    </div>
-                    <div className="onboarding-pref-row">
-                      <Switch
-                        label="Kapatınca sistem tepsisinde çalış"
-                        checked={closeToTray}
-                        onChange={setCloseToTray}
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
+        {/* Middle section */}
+        <div className="onboarding-body">
+          <div className="onboarding-heading">
+            <h1 className="onboarding-title">
+              {installing
+                ? "Kuruluyor..."
+                : isSignedIn
+                  ? "Kuruluma hazır"
+                  : "Google ile giriş yap"}
+            </h1>
+            {!isSignedIn && !installing && (
+              <p className="onboarding-desc">
+                Devam etmek için yetkili Google hesabınla oturum aç.
+              </p>
             )}
           </div>
 
-          {/* Clean Footer: Left = Vazgeç, Right = Kurulumu Başlat */}
-          <footer className="onboarding-footer">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={installing}
-              onClick={() => void handleCancel()}
+          {displayError && (
+            <p className="onboarding-error" role="alert">
+              {displayError}
+            </p>
+          )}
+
+          {installing ? (
+            <div className="onboarding-progress-line" aria-live="polite">
+              <Loader2 size={16} className="spin" aria-hidden="true" />
+              <span>{installLabel}</span>
+            </div>
+          ) : !isSignedIn ? (
+            <button
+              type="button"
+              className="google-signin-btn"
+              disabled={isAuthBusy}
+              onClick={() => void handleGoogleSignIn()}
             >
-              Vazgeç
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!isSignedIn || installing}
-              onClick={() => void handleStartInstall()}
-            >
-              {installing ? "Kuruluyor..." : "Kurulumu Başlat"}
-            </Button>
-          </footer>
-        </section>
+              <span className="google-signin-left">
+                {isAuthBusy ? (
+                  <Loader2 size={18} className="spin" aria-hidden="true" />
+                ) : (
+                  <GoogleMark />
+                )}
+                <span>{isAuthBusy ? "Doğrulanıyor..." : "Google ile Giriş Yap"}</span>
+              </span>
+              <ArrowRight size={16} strokeWidth={1.9} className="google-signin-arrow" aria-hidden="true" />
+            </button>
+          ) : (
+            <>
+              <div className="onboarding-account-line">
+                <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+                <span className="onboarding-account-email">
+                  {cloud.userEmail ?? "Yetkili hesap doğrulandı"}
+                </span>
+              </div>
+
+              {isDesktop && (
+                <div className="onboarding-toggle-list">
+                  <OnboardingToggleRow
+                    label="Masaüstü kısayolu"
+                    checked={desktopShortcut}
+                    onChange={setDesktopShortcut}
+                  />
+                  <OnboardingToggleRow
+                    label="PC açılınca otomatik başlat"
+                    checked={autoLaunch}
+                    onChange={setAutoLaunch}
+                  />
+                  <OnboardingToggleRow
+                    label="Kapatınca sistem tepsisinde çalış"
+                    checked={closeToTray}
+                    onChange={setCloseToTray}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Bottom bar: left Vazgeç, right #FF9000 Kurulumu Başlat */}
+        <footer className="onboarding-footer">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={installing}
+            onClick={() => void handleCancel()}
+          >
+            Vazgeç
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            disabled={!isSignedIn || installing}
+            onClick={() => void handleStartInstall()}
+          >
+            {installing ? "Kuruluyor..." : "Kurulumu Başlat"}
+          </Button>
+        </footer>
       </main>
     </div>
   );

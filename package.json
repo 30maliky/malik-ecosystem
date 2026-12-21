@@ -1,6 +1,6 @@
 {
   "name": "malik-ecosystem",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Zero-shadow, strict CSS Grid design system and cross-platform starter (Web/PWA, Desktop, Mobile) sharing a unified TypeScript core.",
   "workspaces": [

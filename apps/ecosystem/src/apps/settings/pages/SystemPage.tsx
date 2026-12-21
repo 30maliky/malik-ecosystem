@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import type { EngineHealth } from "@malik/shared";
+import { formatDisplayVersion, type EngineHealth } from "@malik/shared";
 import { Badge, Button, useToast } from "@malik/ui";
 import { getAllApps } from "../../../core/registry";
 import type { AppRuntimeContext } from "../../../core/types";
 import { APP_VERSION, checkForAppUpdate } from "../../../lib/updater";
 import { getActiveAppVersion } from "../../../lib/mobileOta";
+import {
+  fetchReleaseRegistry,
+  type ReleaseRegistryHistoryItem
+} from "../../../lib/releaseRegistry";
 import "../settings.css";
 
 interface SystemPageProps {
@@ -14,25 +18,51 @@ interface SystemPageProps {
 export function SystemPage({ ctx }: SystemPageProps) {
   const { toast } = useToast();
   const isDesktop = ctx.runtime.kind === "desktop";
-  const [version, setVersion] = useState(APP_VERSION);
+  const [version, setVersion] = useState(() => formatDisplayVersion(APP_VERSION));
   const [checking, setChecking] = useState(false);
   const [health, setHealth] = useState<EngineHealth | null>(null);
   const [pinging, setPinging] = useState(false);
+  const [history, setHistory] = useState<ReleaseRegistryHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const apps = getAllApps();
 
   useEffect(() => {
     if (ctx.runtime.kind !== "mobile" && ctx.runtime.kind !== "desktop") return;
-    void getActiveAppVersion().then(setVersion);
+    void getActiveAppVersion().then((v) => setVersion(formatDisplayVersion(v)));
   }, [ctx.runtime.kind]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHistoryLoading(true);
+    void fetchReleaseRegistry()
+      .then((reg) => {
+        if (cancelled) return;
+        setHistory(reg?.history ?? []);
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleCheckUpdate() {
     setChecking(true);
     const res = await checkForAppUpdate(ctx.runtime);
     setChecking(false);
     if (res.status === "up-to-date") {
-      toast({ title: "Uygulama güncel", description: `Sürüm ${res.currentVersion}`, variant: "success" });
+      toast({
+        title: "Uygulama güncel",
+        description: `Sürüm ${formatDisplayVersion(res.currentVersion)}`,
+        variant: "success"
+      });
     } else if (res.status === "update-available") {
-      toast({ title: "Yeni sürüm bulundu", description: res.version, variant: "info" });
+      toast({
+        title: "Yeni sürüm bulundu",
+        description: formatDisplayVersion(res.version),
+        variant: "info"
+      });
     } else if (res.status === "desktop-checking") {
       toast({ title: "Güncellemeler kontrol ediliyor", description: "Yeni sürüm varsa arka planda indirilecek.", variant: "info" });
     } else if (res.status === "error") {
@@ -90,7 +120,7 @@ export function SystemPage({ ctx }: SystemPageProps) {
         <div className="stg-kv-grid">
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Ekosistem Sürümü</span>
-            <span className="stg-kv-val">{version.includes("-") ? version : `v${version}`}</span>
+            <span className="stg-kv-val">{formatDisplayVersion(version)}</span>
           </div>
           <div className="stg-kv-cell">
             <span className="stg-kv-label">Aktif İstemci</span>
@@ -119,43 +149,75 @@ export function SystemPage({ ctx }: SystemPageProps) {
         </div>
       </section>
 
-      {/* Python Engine (Desktop only) */}
-      {isDesktop && (
-      <section className="stg-section" aria-label="Python arka plan motoru">
+      {/* Live Release History from ReleaseRegistry */}
+      <section className="stg-section" aria-label="Sürüm geçmişi">
         <div className="stg-section-head">
           <div>
-            <h2 className="stg-section-title">Arka Plan Motoru (Python / Polyglot)</h2>
+            <h2 className="stg-section-title">Sürüm Geçmişi</h2>
             <p className="stg-section-desc">
-              PDF araçları ve bilimsel hesaplamalar için sessizce çalışan yerel köprü.
+              Yayınlanan ekosistem ve OTA güncellemelerinin kronolojik kaydı.
             </p>
           </div>
-          <Badge variant={health?.pythonAvailable ? "success" : "warning"} dot>
-            {health ? (health.pythonAvailable ? "Hazır" : "Bulunamadı") : "Kontrol ediliyor"}
-          </Badge>
         </div>
 
-        <div className="stg-body">
-          <div className="stg-path-box">
-            {health
-              ? health.pythonAvailable
-                ? `Komut: ${health.pythonCommand}${health.uvAvailable ? " · uv otomatik ortam etkin" : ""}`
-                : "Python / uv bulunamadı (Masaüstü istemcisinde algılanır)."
-              : "Motor durumu sorgulanıyor..."}
-          </div>
-
-          <div className="stg-actions">
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={pinging}
-              disabled={!health?.pythonAvailable}
-              onClick={() => void handlePingPython()}
-            >
-              Bağlantıyı Test Et (Ping)
-            </Button>
-          </div>
-        </div>
+        {historyLoading ? (
+          <div className="stg-history-empty">Sürüm geçmişi yükleniyor...</div>
+        ) : history.length === 0 ? (
+          <div className="stg-history-empty">Sürüm geçmişi şu an alınamadı.</div>
+        ) : (
+          <ul className="stg-history-list">
+            {history.map((item, idx) => (
+              <li key={`${item.version}-${item.date}-${idx}`} className="stg-history-row">
+                <div className="stg-history-meta">
+                  <Badge variant={item.kind === "release" ? "accent" : "neutral"}>
+                    {formatDisplayVersion(item.version)}
+                  </Badge>
+                  {item.date && <span className="stg-history-date">{item.date}</span>}
+                </div>
+                {item.notes && <p className="stg-history-notes">{item.notes}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
+
+      {/* Python Engine (Desktop only) */}
+      {isDesktop && (
+        <section className="stg-section" aria-label="Python arka plan motoru">
+          <div className="stg-section-head">
+            <div>
+              <h2 className="stg-section-title">Arka Plan Motoru (Python / Polyglot)</h2>
+              <p className="stg-section-desc">
+                PDF araçları ve bilimsel hesaplamalar için sessizce çalışan yerel köprü.
+              </p>
+            </div>
+            <Badge variant={health?.pythonAvailable ? "success" : "warning"} dot>
+              {health ? (health.pythonAvailable ? "Hazır" : "Bulunamadı") : "Kontrol ediliyor"}
+            </Badge>
+          </div>
+
+          <div className="stg-body">
+            <div className="stg-path-box">
+              {health
+                ? health.pythonAvailable
+                  ? `Komut: ${health.pythonCommand}${health.uvAvailable ? " · uv otomatik ortam etkin" : ""}`
+                  : "Python / uv bulunamadı (Masaüstü istemcisinde algılanır)."
+                : "Motor durumu sorgulanıyor..."}
+            </div>
+
+            <div className="stg-actions">
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={pinging}
+                disabled={!health?.pythonAvailable}
+                onClick={() => void handlePingPython()}
+              >
+                Bağlantıyı Test Et (Ping)
+              </Button>
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );
