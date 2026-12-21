@@ -28,7 +28,7 @@ Tüm veriler yalnızca Google oturumu ile **Firebase Firestore** altında yapıl
 
 ```text
 Firestore: users/{uid}/
-├── hubs/                # Her hub'ın ilerleme ve çalışma kayıtları (fizik, farsca, downloader, macro)
+├── hubs/                # Her hub'ın ilerleme ve çalışma kayıtları (farsca, gym, downloader, drop, macro)
 ├── settings/            # Ekosistem tercihleri (tema, kısayollar, kenar çubuğu, Farsça stüdyo, worker durumu)
 ├── content/             # Müfredat ve çalışma içerik paketleri
 └── downloadQueue/       # Hızlı İndirici canlı iş kuyruğu
@@ -62,8 +62,8 @@ npm.cmd run build
 
 `apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem Hub'ı otomatik keşfeder:
 
-- **Sayfa Tabanlı Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır ve `preloadPages()` ile sayfalarını ön-yükler (Farsça Stüdyosu, Fizik Stüdyosu, UI Kit, Ayarlar).
-- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Fare Makrosu).
+- **Sayfa Tabanlı Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır ve `preloadPages()` ile sayfalarını ön-yükler (Farsça Stüdyosu, Gym, UI Kit, Ayarlar).
+- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Yerel Aktarım / Drop, Fare Makrosu).
 
 ---
 
