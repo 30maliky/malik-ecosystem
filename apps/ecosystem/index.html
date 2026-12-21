@@ -14,13 +14,9 @@
     </style>
     <script>
       (function () {
-        var t = window.malikDesktop && window.malikDesktop.initialTheme === "dark"
-          ? "dark"
-          : window.malikDesktop && window.malikDesktop.initialTheme === "light"
-            ? "light"
-            : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
+        var t = window.malikDesktop && window.malikDesktop.initialTheme === "light"
+          ? "light"
+          : "dark";
         document.documentElement.dataset.theme = t;
       })();
     </script>

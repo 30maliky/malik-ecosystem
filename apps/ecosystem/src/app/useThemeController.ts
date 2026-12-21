@@ -4,15 +4,8 @@ import type { ThemeMode } from "@malik/shared";
 import { ecosystemServices } from "../core/services";
 
 export function getInitialTheme(): ThemeMode {
-  if (window.malikDesktop?.initialTheme === "dark") return "dark";
   if (window.malikDesktop?.initialTheme === "light") return "light";
-  if (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
-  }
-  return "light";
+  return "dark";
 }
 
 /**

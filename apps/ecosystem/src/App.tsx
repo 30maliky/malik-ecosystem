@@ -23,7 +23,6 @@ import { initDesktopUpdate, initMobileOta, useMobileOtaState } from "./lib/mobil
 import { getClientRuntime } from "./lib/runtime";
 import { registerPwaServiceWorker } from "./lib/updater";
 import { DesktopBrowserAuthBridge } from "./app/DesktopBrowserAuthBridge";
-import { DesktopOnboardingWizard } from "./app/DesktopOnboardingWizard";
 import { MobileOtaGateView } from "./app/MobileOtaGateView";
 import { StatusBanners, type UpdateBannerData } from "./app/StatusBanners";
 import { useThemeController } from "./app/useThemeController";
@@ -59,22 +58,8 @@ function EcosystemAppInner() {
       ota.phase === "downloading" ||
       ota.phase === "applying" ||
       ota.phase === "error");
-  const previewOnboarding = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    return new URLSearchParams(window.location.search).get("previewOnboarding") === "1";
-  }, []);
-  const [previewDismissed, setPreviewDismissed] = useState(false);
-  const [onboardingChecked, setOnboardingChecked] = useState(
-    runtime.kind !== "desktop" && runtime.kind !== "mobile"
-  );
-  const [onboardingDone, setOnboardingDone] = useState(true);
-  const needsOnboarding =
-    (previewOnboarding && !previewDismissed) ||
-    ((runtime.kind === "desktop" || runtime.kind === "mobile") &&
-      onboardingChecked &&
-      !onboardingDone);
-  const needsAuthGate = !needsOnboarding && cloud.authReady && !isAuthenticated;
-  const needsInteractiveGate = isOtaDownloading || needsOnboarding || needsAuthGate;
+  const needsAuthGate = cloud.authReady && !isAuthenticated;
+  const needsInteractiveGate = isOtaDownloading || needsAuthGate;
 
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
@@ -173,20 +158,6 @@ function EcosystemAppInner() {
     void ecosystemServices.db.getPref<boolean>("transitions-enabled").then((saved) => {
       if (typeof saved === "boolean") setTransitionsEnabled(saved);
     });
-
-    if (runtime.kind === "desktop" || runtime.kind === "mobile") {
-      void Promise.all([
-        ecosystemServices.db.getPref<boolean>("onboarding-done"),
-        runtime.kind === "desktop"
-          ? window.malikDesktop?.updater?.getOtaState?.().catch(() => null)
-          : Promise.resolve({ packaged: true })
-      ]).then(([done, otaInfo]) => {
-        // Show first-run onboarding in packaged desktop .exe and native mobile app
-        const isPackagedNative = runtime.kind === "mobile" || Boolean(otaInfo?.packaged);
-        setOnboardingDone(done === true || !isPackagedNative);
-        setOnboardingChecked(true);
-      });
-    }
 
     void ecosystemServices.db
       .getPref<Partial<ShortcutMap>>("custom-shortcuts")
@@ -465,7 +436,7 @@ function EcosystemAppInner() {
   return (
     <ToastProvider>
       <ConfirmProvider>
-        {runtime.kind === "desktop" && !needsOnboarding && <DesktopTitlebar />}
+        {runtime.kind === "desktop" && <DesktopTitlebar />}
         {runtime.kind === "mobile" && (
           <>
             <div className="mobile-status-scrim" aria-hidden="true" />
@@ -486,24 +457,7 @@ function EcosystemAppInner() {
 
         {isOtaDownloading ? (
           <MobileOtaGateView ota={ota} />
-        ) : needsOnboarding ? (
-          <DesktopOnboardingWizard
-            runtimeKind={runtime.kind}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            previewMode={previewOnboarding && !previewDismissed}
-            onComplete={() => {
-              if (previewOnboarding) {
-                setPreviewDismissed(true);
-                const url = new URL(window.location.href);
-                url.searchParams.delete("previewOnboarding");
-                window.history.replaceState({}, "", url.toString());
-              } else {
-                setOnboardingDone(true);
-              }
-            }}
-          />
-        ) : !cloud.authReady || isOtaChecking || !onboardingChecked ? null : !isAuthenticated ? (
+        ) : !cloud.authReady || isOtaChecking ? null : !isAuthenticated ? (
           <AuthGateView theme={theme} onToggleTheme={handleToggleTheme} />
         ) : activeApp ? (
           <AppHost

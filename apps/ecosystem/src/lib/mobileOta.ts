@@ -659,8 +659,13 @@ export function initDesktopUpdate(): () => void {
     return () => {};
   }
 
-  // Also check release registry on startup so Desktop always shows available updates
-  void checkDesktopManifestUpdate({ timeoutMs: 5_000 });
+  // Check release registry on startup while boot loader is active so UI never jumps
+  setOtaState({ kind: "desktop", phase: "checking", percent: 0, error: null });
+  void checkDesktopManifestUpdate({ timeoutMs: 5_000 }).then((res) => {
+    if (res.status !== "available" && otaState.phase === "checking") {
+      setOtaState({ kind: "desktop", phase: "done", version: res.status === "up-to-date" ? res.version : undefined, percent: 0, error: null });
+    }
+  });
 
   return updater.onStatus((status) => {
     if (status.state === "checking") {

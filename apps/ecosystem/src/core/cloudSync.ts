@@ -4,14 +4,12 @@ import {
   browserLocalPersistence,
   browserPopupRedirectResolver,
   getAuth,
-  getRedirectResult,
   GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
   signInWithCredential,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
   type Auth,
   type Unsubscribe as AuthUnsubscribe,
@@ -1071,59 +1069,6 @@ export const cloudSync = {
       getEnvFirebaseConfig()?.authDomain ??
       null
     );
-  },
-
-  async startDesktopBrowserRedirectAuth(): Promise<{ ok: boolean; error?: string }> {
-    await initCloudSync();
-    if (!firebaseAuth) {
-      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
-    }
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithRedirect(firebaseAuth, provider);
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Google yönlendirmesi başlatılamadı."
-      };
-    }
-  },
-
-  async consumeDesktopBrowserRedirectAuth(
-    authState: string
-  ): Promise<{ ok: boolean; noResult?: boolean; error?: string }> {
-    await initCloudSync();
-    if (!firebaseAuth) {
-      return { ok: false, error: "Firebase yapılandırması yüklenemedi." };
-    }
-    try {
-      const result = await getRedirectResult(firebaseAuth);
-      if (!result) {
-        return { ok: false, noResult: true };
-      }
-      const cred = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = cred?.idToken;
-      const accessToken = cred?.accessToken;
-      if (!idToken && !accessToken) {
-        return { ok: false, error: "Google kimlik belirteci alınamadı." };
-      }
-      const resp = await fetch("/__desktop_auth_callback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state: authState, idToken, accessToken })
-      });
-      if (!resp.ok) {
-        return { ok: false, error: "Masaüstü uygulamasına kimlik bilgisi iletilemedi." };
-      }
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Google girişi tamamlanamadı."
-      };
-    }
   },
 
   async completeDesktopBrowserPopupAuth(

@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -8,6 +7,8 @@ import { autoUpdater } from "electron-updater";
 import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
 import {
   downloadAndStageDesktopOta,
+  fetchDesktopOtaManifest,
+  isNewerOtaVersion,
   resolveActiveWebDistDir,
   rollbackDesktopOta,
   type DesktopOtaManifest
@@ -612,31 +613,6 @@ function setupEcosystemIpc() {
     }
   });
 
-  ipcMain.handle("window:setCompactMode", (_event, compact: boolean, height?: number) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return { ok: false };
-    if (compact) {
-      const targetH = Math.max(260, Math.min(680, Math.round(height || 296)));
-      if (mainWindow.isMaximized()) mainWindow.unmaximize();
-      const [, currentContentH = 0] = mainWindow.getContentSize();
-      if (Math.abs(currentContentH - targetH) > 1 || mainWindow.isResizable()) {
-        mainWindow.setMinimumSize(420, 260);
-        mainWindow.setResizable(true);
-        mainWindow.setContentSize(420, targetH, false);
-        mainWindow.setResizable(false);
-        mainWindow.setMaximizable(false);
-        mainWindow.center();
-      }
-      return { ok: true };
-    }
-    const saved = loadWindowState();
-    mainWindow.setMinimumSize(760, 540);
-    mainWindow.setResizable(true);
-    mainWindow.setMaximizable(true);
-    mainWindow.setSize(saved.width, saved.height, true);
-    mainWindow.center();
-    return { ok: true };
-  });
-
   ipcMain.handle("system:getCloseToTray", () => {
     return { enabled: getCloseToTrayEnabled() };
   });
@@ -646,73 +622,6 @@ function setupEcosystemIpc() {
     setPreference("close-to-tray", next);
     ensureTray();
     return { ok: true, enabled: next };
-  });
-
-  ipcMain.handle("system:getDesktopShortcut", () => {
-    if (process.platform !== "win32") return { enabled: false };
-    const lnkPath = path.join(app.getPath("desktop"), "Malik Ecosystem.lnk");
-    return { enabled: fs.existsSync(lnkPath) };
-  });
-
-  ipcMain.handle("system:setDesktopShortcut", (_event, enabled: boolean) => {
-    if (process.platform !== "win32") return { ok: true, enabled: false };
-    const next = Boolean(enabled);
-    const lnkPath = path.join(app.getPath("desktop"), "Malik Ecosystem.lnk");
-    try {
-      if (next) {
-        const icoPath = app.isPackaged
-          ? path.join(__dirname, "..", "brand", "malik-ecosystem.ico")
-          : path.resolve(__dirname, "..", "..", "..", "assets", "brand", "malik-ecosystem.ico");
-        const ok = shell.writeShortcutLink(lnkPath, "create", {
-          target: process.execPath,
-          cwd: path.dirname(process.execPath),
-          icon: fs.existsSync(icoPath) ? icoPath : process.execPath,
-          iconIndex: 0,
-          description: "Malik Ecosystem"
-        });
-        return { ok, enabled: ok };
-      }
-      if (fs.existsSync(lnkPath)) {
-        fs.unlinkSync(lnkPath);
-      }
-      return { ok: true, enabled: false };
-    } catch (err) {
-      return {
-        ok: false,
-        enabled: fs.existsSync(lnkPath),
-        error: err instanceof Error ? err.message : "Masaüstü kısayolu güncellenemedi."
-      };
-    }
-  });
-
-  ipcMain.handle("system:uninstallSelf", () => {
-    if (!app.isPackaged || process.platform !== "win32") {
-      return {
-        ok: false,
-        error: "Kendini kaldırma yalnızca kurulu Windows (.exe) uygulamasında çalışır."
-      };
-    }
-    const exeDir = path.dirname(app.getPath("exe"));
-    const uninstaller = path.join(exeDir, "Uninstall Malik Ecosystem.exe");
-    if (!fs.existsSync(uninstaller)) {
-      return { ok: false, error: "Kaldırma dosyası bulunamadı." };
-    }
-    try {
-      const child = spawn(uninstaller, ["/S"], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true
-      });
-      child.unref();
-      isQuitting = true;
-      setTimeout(() => app.quit(), 150);
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Kaldırma başlatılamadı."
-      };
-    }
   });
 }
 
@@ -816,20 +725,16 @@ function createMainWindow(): BrowserWindow {
   const iconPath = getBrandIconPath();
 
   const savedBounds = loadWindowState();
-  const savedTheme = getPreference<string>("theme") === "dark" ? "dark" : "light";
+  const savedTheme = getPreference<string>("theme") === "light" ? "light" : "dark";
   const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
-  const needsOnboarding = app.isPackaged && getPreference<boolean>("onboarding-done") !== true;
 
   const window = new BrowserWindow({
-    width: needsOnboarding ? 420 : savedBounds.width,
-    height: needsOnboarding ? 296 : savedBounds.height,
-    x: needsOnboarding ? undefined : savedBounds.x,
-    y: needsOnboarding ? undefined : savedBounds.y,
-    minWidth: needsOnboarding ? 420 : 760,
-    minHeight: needsOnboarding ? 280 : 540,
-    resizable: !needsOnboarding,
-    maximizable: !needsOnboarding,
-    center: needsOnboarding,
+    width: savedBounds.width,
+    height: savedBounds.height,
+    x: savedBounds.x,
+    y: savedBounds.y,
+    minWidth: 760,
+    minHeight: 540,
     title: "Malik Ecosystem",
     icon: iconPath,
     backgroundColor: savedTheme === "dark" ? "#141413" : "#e9e9e6",
@@ -849,13 +754,11 @@ function createMainWindow(): BrowserWindow {
   });
 
   mainWindow = window;
-  if (!needsOnboarding) {
-    trackWindowState(window);
-  }
+  trackWindowState(window);
   setupZoom(window);
 
   window.once("ready-to-show", () => {
-    if (!needsOnboarding && savedBounds.isMaximized) {
+    if (savedBounds.isMaximized) {
       window.maximize();
     }
     window.show();
@@ -1002,6 +905,37 @@ if (!gotSingleInstanceLock) {
     );
 
     await initDatabase();
+
+    // İlk kurulum varsayılanları: karanlık mod, PC açılınca başlat ve sistem tepsisi açık
+    if (getPreference<string>("theme") === null) {
+      setPreference("theme", "dark");
+    }
+    if (getPreference<boolean>("close-to-tray") === null) {
+      setPreference("close-to-tray", true);
+    }
+    if (app.isPackaged && getPreference<boolean>("open-at-login") === null) {
+      setPreference("open-at-login", true);
+      try {
+        app.setLoginItemSettings({ openAtLogin: true });
+      } catch {
+        // ignore login item failure
+      }
+    }
+
+    // Pencere açılmadan önce daha yeni OTA varsa sessizce indirip doğrudan güncel sürümden başlat
+    if (app.isPackaged) {
+      try {
+        const otaRoot = getDesktopOtaRootDir();
+        const current = resolveActiveWebDistDir(otaRoot, getBuiltinWebDistDir(), app.getVersion());
+        const manifest = await fetchDesktopOtaManifest(undefined, 3500);
+        if (manifest && isNewerOtaVersion(manifest.version, current.version || app.getVersion())) {
+          await downloadAndStageDesktopOta(otaRoot, manifest);
+        }
+      } catch {
+        // Çevrimdışıysa mevcut paketle anında devam et
+      }
+    }
+
     setupAutoUpdater();
     setupEcosystemIpc();
     ensureTray();

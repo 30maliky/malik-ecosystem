@@ -45,16 +45,12 @@ interface DesktopBridge {
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;
     onMaximizedChange: (listener: (maximized: boolean) => void) => () => void;
-    setCompactMode?: (compact: boolean, height?: number) => Promise<{ ok: boolean }>;
   };
   system?: {
     getAutoLaunch: () => Promise<{ enabled: boolean; packaged: boolean }>;
     setAutoLaunch: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
     getCloseToTray?: () => Promise<{ enabled: boolean }>;
     setCloseToTray?: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean }>;
-    getDesktopShortcut?: () => Promise<{ enabled: boolean }>;
-    setDesktopShortcut?: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
-    uninstallSelf?: () => Promise<{ ok: boolean; error?: string }>;
   };
   versions: {
     electron: string;

@@ -63,7 +63,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "createDesktopShortcut": false,
+      "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Malik Ecosystem",
       "uninstallDisplayName": "Malik Ecosystem",
