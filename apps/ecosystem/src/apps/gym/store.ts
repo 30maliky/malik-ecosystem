@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
 import { getCloudFirestoreContext } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
-import { getCachedCatalogue, loadGymCatalogue } from "./catalogue";
+import { getCachedCatalogue, loadGymCatalogue, subscribeGymCatalogue } from "./catalogue";
 import { cloneTemplateToRoutine, STARTER_ROUTINES } from "./starterRoutines";
 import type {
   GymActiveSession,
@@ -148,6 +148,7 @@ function setState(patch: Partial<GymStoreState>) {
 
 let initialized = false;
 let cloudListenerBound = false;
+let catalogueListenerBound = false;
 
 async function reloadFromDb() {
   const saved = await ecosystemServices.storage
@@ -170,6 +171,17 @@ export async function ensureGymInitialized(): Promise<void> {
     };
     window.addEventListener("malik:cloud-data-updated", handleCloudUpdate);
     window.addEventListener("malik:cloud-sync-applied", handleCloudUpdate);
+  }
+
+  if (!catalogueListenerBound) {
+    catalogueListenerBound = true;
+    subscribeGymCatalogue(() => {
+      const items = getCachedCatalogue();
+      setState({
+        catalogueReady: items.length > 0,
+        catalogueCount: items.length
+      });
+    });
   }
 
   if (storeState.catalogueCount === 0) {
