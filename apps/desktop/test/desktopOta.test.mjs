@@ -215,8 +215,8 @@ test("isNewerOtaVersion compares clean semver and legacy commit-suffixed version
 
 test("fetchDesktopOtaManifest reads registry.json first and falls back to legacy ota-manifest.json", async () => {
   assert.equal(DEFAULT_DESKTOP_OTA_REGISTRY_URLS.length, 2);
-  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[0].includes("@ota-data/registry.json"));
-  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[1].includes("/ota-data/registry.json"));
+  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[0].includes("/ota-data/registry.json"));
+  assert.ok(DEFAULT_DESKTOP_OTA_REGISTRY_URLS[1].includes("@ota-data/registry.json"));
 
   const originalFetch = globalThis.fetch;
   try {

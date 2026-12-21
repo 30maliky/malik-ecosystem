@@ -8,8 +8,8 @@ import { resolveSafeChildPath } from "./security";
 const execFileAsync = promisify(execFile);
 
 export const DEFAULT_DESKTOP_OTA_REGISTRY_URLS = [
-  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
-  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json",
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json"
 ] as const;
 
 export const DEFAULT_DESKTOP_OTA_MANIFEST_URL =

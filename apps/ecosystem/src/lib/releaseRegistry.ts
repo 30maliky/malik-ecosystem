@@ -37,8 +37,8 @@ export interface ReleaseRegistry {
 }
 
 export const DEFAULT_REGISTRY_URLS = [
-  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
-  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json",
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json"
 ] as const;
 
 const NO_CACHE_HEADERS = {
