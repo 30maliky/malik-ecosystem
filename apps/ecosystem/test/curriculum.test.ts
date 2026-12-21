@@ -1,174 +1,240 @@
-import { describe, expect, it } from "vitest";
-import rawCurriculum from "../src/apps/farsca/data/curriculum.json";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CurriculumData } from "../src/apps/farsca/types";
 
-const curriculum = rawCurriculum as CurriculumData;
+const idbMock = vi.hoisted(() => ({
+  idbReadAppData: vi.fn(),
+  idbWriteAppData: vi.fn()
+}));
 
-function assertNonEmptyString(value: unknown, label: string) {
-  expect(typeof value, `${label} must be a string`).toBe("string");
-  expect((value as string).trim().length, `${label} must not be empty`).toBeGreaterThan(0);
+const contentSyncMock = vi.hoisted(() => ({
+  readCachedCloudFarsca: vi.fn(),
+  publishFarscaCurriculumToCloud: vi.fn()
+}));
+
+vi.mock("../src/core/idbStorage", () => ({
+  idbReadAppData: idbMock.idbReadAppData,
+  idbWriteAppData: idbMock.idbWriteAppData
+}));
+
+vi.mock("../src/core/contentSync", () => ({
+  readCachedCloudFarsca: contentSyncMock.readCachedCloudFarsca,
+  publishFarscaCurriculumToCloud: contentSyncMock.publishFarscaCurriculumToCloud
+}));
+
+import {
+  EMPTY_CURRICULUM,
+  FARSCA_CACHE_APP_ID,
+  FARSCA_CACHE_KEY,
+  FARSCA_CDN_URLS,
+  isValidCurriculum,
+  loadFarscaCurriculumAuto,
+  refreshFarscaCurriculumFromCdn,
+  saveFarscaCurriculum,
+  scoreCurriculum
+} from "../src/apps/farsca/curriculumLoader";
+import { curriculum, farscaActions } from "../src/apps/farsca/store";
+
+function makeSampleCurriculum(lessonCount: number, wordCount: number, lastUpdated = "2026-04-01"): CurriculumData {
+  const lessons = Array.from({ length: lessonCount }, (_, i) => ({
+    id: `ders-${i + 1}`,
+    number: i + 1,
+    title: `Ders ${i + 1}`,
+    date: lastUpdated,
+    summary: `Özet ${i + 1}`,
+    grammarNotes: [{ title: "Not", body: "Açıklama" }],
+    letterIds: [],
+    wordIds: [] as string[]
+  }));
+
+  const words = Array.from({ length: wordCount }, (_, i) => {
+    const lessonId = lessons[0]?.id ?? "ders-1";
+    const id = `word-${i + 1}`;
+    if (lessons[0]) lessons[0].wordIds.push(id);
+    return {
+      id,
+      lessonId,
+      fa: `کلمه${i + 1}`,
+      translit: `kaleme-${i + 1}`,
+      spokenFa: null,
+      spokenTranslit: null,
+      tr: `kelime ${i + 1}`,
+      letters: ["ک", "ل", "م", "ه"],
+      category: "İsim",
+      note: ""
+    };
+  });
+
+  return {
+    meta: {
+      title: "Farsça Stüdyosu",
+      subtitle: "Test Müfredatı",
+      version: "1.0.0",
+      lastUpdated,
+      totalAlphabetCount: 32
+    },
+    lessons,
+    letters: [],
+    upcomingLetters: [],
+    words,
+    sentences: [],
+    dialogues: [],
+    verbs: []
+  };
 }
 
-describe("Farsça curriculum.json schema and integrity", () => {
-  it("has valid meta fields and full 32-letter Persian alphabet", () => {
-    assertNonEmptyString(curriculum.meta.title, "meta.title");
-    assertNonEmptyString(curriculum.meta.subtitle, "meta.subtitle");
-    assertNonEmptyString(curriculum.meta.version, "meta.version");
-    assertNonEmptyString(curriculum.meta.lastUpdated, "meta.lastUpdated");
-    expect(curriculum.meta.totalAlphabetCount).toBe(32);
-    expect(curriculum.letters).toHaveLength(32);
+describe("Farsça curriculumLoader & store actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    idbMock.idbReadAppData.mockResolvedValue(null);
+    idbMock.idbWriteAppData.mockResolvedValue(true);
+    contentSyncMock.readCachedCloudFarsca.mockResolvedValue(null);
+    contentSyncMock.publishFarscaCurriculumToCloud.mockResolvedValue(undefined);
   });
 
-  it("has unique lesson IDs, sequential lesson numbers, and valid content", () => {
-    expect(curriculum.lessons.length).toBeGreaterThanOrEqual(10);
-
-    const lessonIds = new Set<string>();
-    const lessonNumbers = new Set<number>();
-    const letterIds = new Set(curriculum.letters.map((l) => l.id));
-    const wordIds = new Set(curriculum.words.map((w) => w.id));
-
-    for (const lesson of curriculum.lessons) {
-      assertNonEmptyString(lesson.id, "lesson.id");
-      expect(lessonIds.has(lesson.id), `Duplicate lesson id: ${lesson.id}`).toBe(false);
-      lessonIds.add(lesson.id);
-
-      expect(lesson.number).toBeGreaterThan(0);
-      expect(lessonNumbers.has(lesson.number), `Duplicate lesson number: ${lesson.number}`).toBe(false);
-      lessonNumbers.add(lesson.number);
-
-      assertNonEmptyString(lesson.title, `lesson[${lesson.id}].title`);
-      assertNonEmptyString(lesson.summary, `lesson[${lesson.id}].summary`);
-      assertNonEmptyString(lesson.date, `lesson[${lesson.id}].date`);
-
-      expect(Array.isArray(lesson.grammarNotes)).toBe(true);
-      for (const note of lesson.grammarNotes) {
-        assertNonEmptyString(note.title, `lesson[${lesson.id}].grammarNote.title`);
-        assertNonEmptyString(note.body, `lesson[${lesson.id}].grammarNote.body`);
-      }
-
-      for (const lid of lesson.letterIds) {
-        expect(letterIds.has(lid), `Lesson ${lesson.id} references unknown letterId: ${lid}`).toBe(true);
-      }
-      for (const wid of lesson.wordIds) {
-        expect(wordIds.has(wid), `Lesson ${lesson.id} references unknown wordId: ${wid}`).toBe(true);
-      }
-    }
-
-    for (const lesson of curriculum.lessons) {
-      for (const relId of lesson.relatedLessons ?? []) {
-        expect(relId, `Lesson ${lesson.id} self-references in relatedLessons`).not.toBe(lesson.id);
-        expect(lessonIds.has(relId), `Lesson ${lesson.id} references unknown relatedLesson: ${relId}`).toBe(true);
-      }
-    }
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  it("has valid letters with all four positional forms", () => {
-    const lessonIds = new Set(curriculum.lessons.map((l) => l.id));
-    const seenIds = new Set<string>();
+  it("validates curriculum schema and computes richness score", () => {
+    expect(isValidCurriculum(EMPTY_CURRICULUM)).toBe(true);
+    expect(isValidCurriculum(null)).toBe(false);
+    expect(isValidCurriculum({ meta: {}, lessons: [] })).toBe(false);
 
-    for (const letter of curriculum.letters) {
-      assertNonEmptyString(letter.id, "letter.id");
-      expect(seenIds.has(letter.id), `Duplicate letter id: ${letter.id}`).toBe(false);
-      seenIds.add(letter.id);
-
-      expect(lessonIds.has(letter.lessonId), `Letter ${letter.id} invalid lessonId`).toBe(true);
-      assertNonEmptyString(letter.char, `letter[${letter.id}].char`);
-      assertNonEmptyString(letter.name, `letter[${letter.id}].name`);
-      assertNonEmptyString(letter.sound, `letter[${letter.id}].sound`);
-      assertNonEmptyString(letter.tip, `letter[${letter.id}].tip`);
-      expect(typeof letter.nonConnecting).toBe("boolean");
-
-      assertNonEmptyString(letter.forms.isolated, `letter[${letter.id}].forms.isolated`);
-      assertNonEmptyString(letter.forms.initial, `letter[${letter.id}].forms.initial`);
-      assertNonEmptyString(letter.forms.medial, `letter[${letter.id}].forms.medial`);
-      assertNonEmptyString(letter.forms.final, `letter[${letter.id}].forms.final`);
-    }
+    const small = makeSampleCurriculum(2, 15);
+    const richer = makeSampleCurriculum(3, 5);
+    expect(scoreCurriculum(small)).toBe(2015);
+    expect(scoreCurriculum(richer)).toBe(3005);
+    expect(scoreCurriculum(richer)).toBeGreaterThan(scoreCurriculum(small));
   });
 
-  it("has valid words with unique IDs, translations, and letter breakdowns", () => {
-    expect(curriculum.words.length).toBeGreaterThan(50);
-    const lessonIds = new Set(curriculum.lessons.map((l) => l.id));
-    const seenIds = new Set<string>();
+  it("picks richer curriculum between IndexedDB and Firestore cloud cache", async () => {
+    const localCur = makeSampleCurriculum(2, 10);
+    const cloudCur = makeSampleCurriculum(4, 25);
 
-    for (const word of curriculum.words) {
-      assertNonEmptyString(word.id, "word.id");
-      expect(seenIds.has(word.id), `Duplicate word id: ${word.id}`).toBe(false);
-      seenIds.add(word.id);
+    idbMock.idbReadAppData.mockResolvedValueOnce(localCur);
+    contentSyncMock.readCachedCloudFarsca.mockResolvedValueOnce(cloudCur);
 
-      expect(lessonIds.has(word.lessonId), `Word ${word.id} invalid lessonId`).toBe(true);
-      assertNonEmptyString(word.fa, `word[${word.id}].fa`);
-      assertNonEmptyString(word.translit, `word[${word.id}].translit`);
-      assertNonEmptyString(word.tr, `word[${word.id}].tr`);
-      assertNonEmptyString(word.category, `word[${word.id}].category`);
-      expect(Array.isArray(word.letters) && word.letters.length > 0, `word[${word.id}].letters`).toBe(true);
-    }
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const loaded = await loadFarscaCurriculumAuto();
+    expect(loaded.lessons).toHaveLength(4);
+    expect(loaded.words).toHaveLength(25);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(
+      FARSCA_CACHE_APP_ID,
+      FARSCA_CACHE_KEY,
+      expect.objectContaining({ lessons: expect.any(Array) })
+    );
   });
 
-  it("has valid sentences, dialogues, and verb conjugations", () => {
-    const lessonIds = new Set(curriculum.lessons.map((l) => l.id));
-    const wordIds = new Set(curriculum.words.map((w) => w.id));
+  it("fetches from CDN automatically on zero-install and persists to IndexedDB + Firestore", async () => {
+    const cdnCur = makeSampleCurriculum(5, 40);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => cdnCur
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
-    const sentenceIds = new Set<string>();
-    for (const sentence of curriculum.sentences) {
-      assertNonEmptyString(sentence.id, "sentence.id");
-      expect(sentenceIds.has(sentence.id), `Duplicate sentence id: ${sentence.id}`).toBe(false);
-      sentenceIds.add(sentence.id);
-      expect(lessonIds.has(sentence.lessonId), `Sentence ${sentence.id} invalid lessonId`).toBe(true);
-      assertNonEmptyString(sentence.fa, `sentence[${sentence.id}].fa`);
-      assertNonEmptyString(sentence.translit, `sentence[${sentence.id}].translit`);
-      assertNonEmptyString(sentence.tr, `sentence[${sentence.id}].tr`);
-      expect(Array.isArray(sentence.tokens) && sentence.tokens.length > 0).toBe(true);
-    }
+    const loaded = await loadFarscaCurriculumAuto();
+    expect(fetchMock).toHaveBeenCalledWith(FARSCA_CDN_URLS[0], undefined);
+    expect(loaded.lessons).toHaveLength(5);
+    expect(loaded.words).toHaveLength(40);
+    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(
+      FARSCA_CACHE_APP_ID,
+      FARSCA_CACHE_KEY,
+      expect.objectContaining({ words: expect.any(Array) })
+    );
+    expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
+  });
 
-    const dialogueIds = new Set<string>();
-    for (const dlg of curriculum.dialogues) {
-      assertNonEmptyString(dlg.id, "dialogue.id");
-      expect(dialogueIds.has(dlg.id), `Duplicate dialogue id: ${dlg.id}`).toBe(false);
-      dialogueIds.add(dlg.id);
-      expect(lessonIds.has(dlg.lessonId), `Dialogue ${dlg.id} invalid lessonId`).toBe(true);
-      assertNonEmptyString(dlg.title, `dialogue[${dlg.id}].title`);
-      assertNonEmptyString(dlg.level, `dialogue[${dlg.id}].level`);
-      expect(dlg.lines.length).toBeGreaterThan(0);
+  it("falls back to secondary CDN mirror when primary fails", async () => {
+    const cdnCur = makeSampleCurriculum(3, 12);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("jsDelivr timeout"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => cdnCur
+      });
+    vi.stubGlobal("fetch", fetchMock);
 
-      for (const line of dlg.lines) {
-        assertNonEmptyString(line.speaker, `dialogue[${dlg.id}].line.speaker`);
-        assertNonEmptyString(line.fa, `dialogue[${dlg.id}].line.fa`);
-        assertNonEmptyString(line.translit, `dialogue[${dlg.id}].line.translit`);
-        assertNonEmptyString(line.tr, `dialogue[${dlg.id}].line.tr`);
-        for (const ref of line.wordRefs) {
-          assertNonEmptyString(ref.surface, `dialogue[${dlg.id}].wordRef.surface`);
-          expect(wordIds.has(ref.wordId), `Dialogue ${dlg.id} references unknown wordId: ${ref.wordId}`).toBe(true);
-        }
-      }
-    }
+    const loaded = await loadFarscaCurriculumAuto();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, FARSCA_CDN_URLS[1], undefined);
+    expect(loaded.lessons).toHaveLength(3);
+  });
 
-    const verbIds = new Set<string>();
-    for (const verb of curriculum.verbs) {
-      assertNonEmptyString(verb.id, "verb.id");
-      expect(verbIds.has(verb.id), `Duplicate verb id: ${verb.id}`).toBe(false);
-      verbIds.add(verb.id);
-      expect(lessonIds.has(verb.lessonId), `Verb ${verb.id} invalid lessonId`).toBe(true);
-      assertNonEmptyString(verb.infinitiveFa, `verb[${verb.id}].infinitiveFa`);
-      assertNonEmptyString(verb.infinitiveTranslit, `verb[${verb.id}].infinitiveTranslit`);
-      assertNonEmptyString(verb.meaning, `verb[${verb.id}].meaning`);
-      assertNonEmptyString(verb.presentStem, `verb[${verb.id}].presentStem`);
-      assertNonEmptyString(verb.pastStem, `verb[${verb.id}].pastStem`);
+  it("saveFarscaCurriculum validates and syncs to IndexedDB + Firestore", async () => {
+    const sample = makeSampleCurriculum(1, 3);
+    const saved = await saveFarscaCurriculum(sample);
+    expect(saved.words).toHaveLength(3);
+    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, saved);
+    expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledWith(saved);
 
-      for (const tenseKey of ["present", "past"] as const) {
-        const tense = verb.tenses[tenseKey];
-        assertNonEmptyString(tense.label, `verb[${verb.id}].${tenseKey}.label`);
-        expect(tense.forms).toHaveLength(6);
-        for (const form of tense.forms) {
-          assertNonEmptyString(form.pronounFa, `verb[${verb.id}].${tenseKey}.pronounFa`);
-          assertNonEmptyString(form.pronounTr, `verb[${verb.id}].${tenseKey}.pronounTr`);
-          assertNonEmptyString(form.fa, `verb[${verb.id}].${tenseKey}.fa`);
-          assertNonEmptyString(form.translit, `verb[${verb.id}].${tenseKey}.translit`);
-          assertNonEmptyString(form.spokenFa, `verb[${verb.id}].${tenseKey}.spokenFa`);
-          assertNonEmptyString(form.spokenTranslit, `verb[${verb.id}].${tenseKey}.spokenTranslit`);
-          assertNonEmptyString(form.exampleFa, `verb[${verb.id}].${tenseKey}.exampleFa`);
-          assertNonEmptyString(form.exampleTr, `verb[${verb.id}].${tenseKey}.exampleTr`);
-        }
-      }
-    }
+    await expect(saveFarscaCurriculum({ invalid: true } as unknown as CurriculumData)).rejects.toThrow();
+  });
+
+  it("refreshFarscaCurriculumFromCdn forces no-store and preserves custom user words", async () => {
+    const current = makeSampleCurriculum(1, 1);
+    current.words.push({
+      id: "custom-ketab",
+      lessonId: "ders-1",
+      fa: "کتاب",
+      translit: "ketâb",
+      spokenFa: null,
+      spokenTranslit: null,
+      tr: "kitap",
+      letters: ["ک", "ت", "ا", "ب"],
+      category: "Özel",
+      note: ""
+    });
+    const remote = makeSampleCurriculum(2, 2);
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => remote
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const merged = await refreshFarscaCurriculumFromCdn(current);
+    expect(fetchMock).toHaveBeenCalledWith(FARSCA_CDN_URLS[0], { cache: "no-store" });
+    expect(merged.lessons).toHaveLength(2);
+    expect(merged.words.some((w) => w.id === "custom-ketab")).toBe(true);
+    expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
+  });
+
+  it("farscaActions.addWord adds unique word, persists to cloud, and updates curriculum", async () => {
+    const base = makeSampleCurriculum(2, 2);
+    await farscaActions.importCurriculum(base);
+    vi.clearAllMocks();
+
+    const added = await farscaActions.addWord({
+      fa: "درخت",
+      translit: "deraxt",
+      tr: "ağaç",
+      lessonId: 2,
+      pos: "İsim"
+    });
+
+    expect(added.id).toBe("deraxt");
+    expect(added.lessonId).toBe("ders-2");
+    expect(added.category).toBe("İsim");
+    expect(curriculum.words.some((w) => w.id === "deraxt")).toBe(true);
+    expect(curriculum.lessons.find((l) => l.id === "ders-2")?.wordIds).toContain("deraxt");
+    expect(idbMock.idbWriteAppData).toHaveBeenCalledTimes(1);
+    expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
+
+    // Duplicate transliteration receives unique suffix
+    const duplicate = await farscaActions.addWord({
+      fa: "درخت",
+      translit: "deraxt",
+      tr: "ağaç 2",
+      lessonId: 2
+    });
+    expect(duplicate.id).toBe("deraxt-2");
+
+    const exported = JSON.parse(farscaActions.exportCurriculumJson()) as CurriculumData;
+    expect(exported.words.some((w) => w.id === "deraxt-2")).toBe(true);
   });
 });

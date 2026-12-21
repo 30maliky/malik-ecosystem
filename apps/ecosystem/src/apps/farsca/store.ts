@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { computeNextSm2 } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
-import curriculumRaw from "./data/curriculum.json";
-import seedProgressRaw from "./data/seedProgress.json";
 import { speakPersian } from "./audio";
+import {
+  EMPTY_CURRICULUM,
+  isValidCurriculum,
+  loadFarscaCurriculumAuto,
+  refreshFarscaCurriculumFromCdn,
+  saveFarscaCurriculum
+} from "./curriculumLoader";
 import type {
   CardStage,
   CurriculumData,
@@ -18,7 +23,7 @@ import type {
   Word
 } from "./types";
 
-export let curriculum: CurriculumData = curriculumRaw as unknown as CurriculumData;
+export let curriculum: CurriculumData = EMPTY_CURRICULUM;
 
 const STORAGE_APP_ID = "farsca";
 const STORAGE_PROGRESS_KEY = "progress";
@@ -189,17 +194,17 @@ export interface FarscaStoreState {
   pendingQuizMode: "weakness" | null;
 }
 
-const seedNormalized = normalizeProgress(seedProgressRaw as unknown as Partial<ProgressData>);
+const initialProgress = defaultProgress();
 
 let storeState: FarscaStoreState = {
   ready: false,
   curriculumVersion: 0,
-  curriculumPath: "",
-  progress: seedNormalized,
-  register: seedNormalized.settings.defaultRegister,
-  selectedLessonId: curriculum.lessons[curriculum.lessons.length - 1]?.id || "ders-1",
-  selectedLetterId: curriculum.letters[0]?.id || "elif",
-  selectedDialogueId: curriculum.dialogues[0]?.id || "dlg-1",
+  curriculumPath: "cloud/farsca/curriculum",
+  progress: initialProgress,
+  register: initialProgress.settings.defaultRegister,
+  selectedLessonId: "ders-1",
+  selectedLetterId: "elif",
+  selectedDialogueId: "dlg-1",
   srsDirection: "fa-tr",
   pendingSrsDeck: null,
   pendingQuizMode: null
@@ -223,31 +228,58 @@ async function persistProgress(next: ProgressData) {
   await ecosystemServices.storage.write(STORAGE_APP_ID, STORAGE_PROGRESS_KEY, next);
 }
 
+function applyCurriculum(next: CurriculumData, sourcePath = "cloud/farsca/curriculum"): void {
+  curriculum = next;
+  const latestLessonId = next.lessons[next.lessons.length - 1]?.id || "ders-1";
+  const firstLetterId = next.letters[0]?.id || "elif";
+  const firstDialogueId = next.dialogues[0]?.id || "dlg-1";
+
+  setState({
+    curriculumVersion: storeState.curriculumVersion + 1,
+    curriculumPath: sourcePath,
+    selectedLessonId: next.lessons.some((l) => l.id === storeState.selectedLessonId)
+      ? storeState.selectedLessonId
+      : latestLessonId,
+    selectedLetterId: next.letters.some((l) => l.id === storeState.selectedLetterId)
+      ? storeState.selectedLetterId
+      : firstLetterId,
+    selectedDialogueId: next.dialogues.some((d) => d.id === storeState.selectedDialogueId)
+      ? storeState.selectedDialogueId
+      : firstDialogueId
+  });
+}
+
+function buildUniqueWordId(translit: string, existing: Word[]): string {
+  const base = translit
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const root = base || `word-${Date.now()}`;
+  const used = new Set(existing.map((w) => w.id));
+  if (!used.has(root)) return root;
+  let suffix = 2;
+  while (used.has(`${root}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${root}-${suffix}`;
+}
+
 async function hydrateExternalCurriculum(): Promise<{ path: string; lessonCount: number }> {
   try {
-    const res = await ecosystemServices.farsca.loadCurriculum(curriculumRaw);
-    if (res.ok && res.data) {
-      curriculum = res.data as CurriculumData;
-      const latestLessonId = curriculum.lessons[curriculum.lessons.length - 1]?.id || "ders-1";
-      setState({
-        curriculumVersion: storeState.curriculumVersion + 1,
-        curriculumPath: res.path,
-        selectedLessonId: curriculum.lessons.some((l) => l.id === storeState.selectedLessonId)
-          ? storeState.selectedLessonId
-          : latestLessonId
-      });
-      return { path: res.path, lessonCount: curriculum.lessons.length };
-    }
+    const loaded = await loadFarscaCurriculumAuto();
+    applyCurriculum(loaded, "cloud/farsca/curriculum");
+    return { path: "cloud/farsca/curriculum", lessonCount: loaded.lessons.length };
   } catch {
-    // keep bundled curriculum fallback
+    return { path: storeState.curriculumPath, lessonCount: curriculum.lessons.length };
   }
-  return { path: storeState.curriculumPath, lessonCount: curriculum.lessons.length };
 }
 
 let farscaWatcherBound = false;
 
-export async function ensureFarscaInitialized(): Promise<void> {
-  if (!farscaWatcherBound) {
+export async function initFarscaStore(): Promise<void> {
+  if (!farscaWatcherBound && typeof window !== "undefined") {
     farscaWatcherBound = true;
     ecosystemServices.farsca.onCurriculumChanged(() => {
       void hydrateExternalCurriculum();
@@ -306,12 +338,12 @@ export async function ensureFarscaInitialized(): Promise<void> {
         ...ctxPatch
       });
     } else {
-      // First run inside Malik Ecosystem: migrate Malik's real progress.json into malik.db
-      await persistProgress(seedNormalized);
+      const fresh = defaultProgress();
+      await persistProgress(fresh);
       setState({
         ready: true,
-        progress: seedNormalized,
-        register: seedNormalized.settings.defaultRegister,
+        progress: fresh,
+        register: fresh.settings.defaultRegister,
         ...ctxPatch
       });
     }
@@ -319,6 +351,8 @@ export async function ensureFarscaInitialized(): Promise<void> {
     setState({ ready: true });
   }
 }
+
+export const ensureFarscaInitialized = initFarscaStore;
 
 export function subscribeFarsca(listener: () => void): () => void {
   listeners.add(listener);
@@ -530,5 +564,85 @@ export const farscaActions = {
 
   async reloadCurriculum() {
     return hydrateExternalCurriculum();
+  },
+
+  async addWord(input: {
+    fa: string;
+    translit: string;
+    tr: string;
+    lessonId: number;
+    spokenFa?: string;
+    spokenTranslit?: string;
+    pos?: string;
+  }): Promise<Word> {
+    const fa = input.fa.trim();
+    const translit = input.translit.trim();
+    const tr = input.tr.trim();
+    if (!fa || !translit || !tr) {
+      throw new Error("Farsça, okunuş ve Türkçe anlam alanları zorunludur.");
+    }
+
+    const lessonNumber = Number.isFinite(input.lessonId) && input.lessonId > 0 ? Math.floor(input.lessonId) : 1;
+    const lessonKey = `ders-${lessonNumber}`;
+    const id = buildUniqueWordId(translit, curriculum.words);
+    const letters = Array.from(fa.replace(/\s+/g, ""));
+
+    const newWord: Word = {
+      id,
+      lessonId: lessonKey,
+      fa,
+      translit,
+      spokenFa: input.spokenFa?.trim() || null,
+      spokenTranslit: input.spokenTranslit?.trim() || null,
+      tr,
+      letters: letters.length > 0 ? letters : [fa],
+      category: input.pos?.trim() || "Özel",
+      note: ""
+    };
+
+    const nextLessons = curriculum.lessons.map((lesson) =>
+      lesson.id === lessonKey && !lesson.wordIds.includes(id)
+        ? { ...lesson, wordIds: [...lesson.wordIds, id] }
+        : lesson
+    );
+
+    const nextCurriculum: CurriculumData = {
+      ...curriculum,
+      meta: {
+        ...curriculum.meta,
+        lastUpdated: new Date().toISOString().slice(0, 10)
+      },
+      lessons: nextLessons,
+      words: [...curriculum.words, newWord]
+    };
+
+    const saved = await saveFarscaCurriculum(nextCurriculum);
+    applyCurriculum(saved, "cloud/farsca/curriculum");
+    return newWord;
+  },
+
+  async refreshCurriculum(): Promise<{ lessonCount: number; wordCount: number }> {
+    const refreshed = await refreshFarscaCurriculumFromCdn(curriculum);
+    applyCurriculum(refreshed, "cdn/farsca/curriculum");
+    return {
+      lessonCount: refreshed.lessons.length,
+      wordCount: refreshed.words.length
+    };
+  },
+
+  async importCurriculum(data: unknown): Promise<{ lessonCount: number; wordCount: number }> {
+    if (!isValidCurriculum(data)) {
+      throw new Error("Geçersiz Farsça müfredat verisi.");
+    }
+    const saved = await saveFarscaCurriculum(data);
+    applyCurriculum(saved, "import/farsca/curriculum");
+    return {
+      lessonCount: saved.lessons.length,
+      wordCount: saved.words.length
+    };
+  },
+
+  exportCurriculumJson(): string {
+    return JSON.stringify(curriculum, null, 2);
   }
 };

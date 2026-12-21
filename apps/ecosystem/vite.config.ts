@@ -72,24 +72,6 @@ function localReleaseDownloadsPlugin(): Plugin {
   };
 }
 
-/**
- * Copies pre-bundled offline hub data (`apps/ecosystem/public/offline-hubs`) into `dist/offline-hubs`
- * because `publicDir` is overridden to `../../assets/brand`.
- */
-function copyOfflineHubsPlugin(): Plugin {
-  const srcDir = path.resolve(__dirname, "public/offline-hubs");
-  const outDir = path.resolve(__dirname, "dist/offline-hubs");
-
-  return {
-    name: "malik-copy-offline-hubs",
-    closeBundle() {
-      if (fs.existsSync(srcDir)) {
-        fs.cpSync(srcDir, outDir, { recursive: true, force: true });
-      }
-    }
-  };
-}
-
 const rootPkg = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf8")
 ) as { version?: string };
@@ -100,7 +82,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(rootPkg.version ?? "0.1.0"),
     __OTA_BUILD_VERSION__: JSON.stringify(process.env.VITE_OTA_VERSION || rootPkg.version || "0.1.0")
   },
-  plugins: [react(), localReleaseDownloadsPlugin(), copyOfflineHubsPlugin()],
+  plugins: [react(), localReleaseDownloadsPlugin()],
   // Single source of truth for brand logos at the monorepo root (assets/brand/)
   publicDir: path.resolve(__dirname, "../../assets/brand"),
   build: {

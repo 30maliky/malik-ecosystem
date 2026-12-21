@@ -46,39 +46,46 @@ export async function readCachedCloudFarsca(): Promise<unknown | null> {
 }
 
 /**
- * Desktop -> Firestore: Publishes live local Farsça curriculum.json when changed.
+ * Any device -> Firestore: Publishes updated Farsça curriculum to `users/{uid}/content/farsca`.
  */
 export async function publishFarscaCurriculumToCloud(curriculum: unknown): Promise<void> {
-  if (typeof window === "undefined" || !window.malikDesktop) return;
+  if (typeof window === "undefined") return;
   if (!curriculum || typeof curriculum !== "object") return;
+
+  const serialized = JSON.stringify(curriculum);
+  const hash = quickHash(serialized);
+  const now = new Date().toISOString();
+
+  await idbWriteAppData(CONTENT_CACHE_APP, "farsca", {
+    curriculum,
+    updatedAt: now
+  }).catch(() => undefined);
 
   const ctx = getActiveFirestoreAndUid();
   if (!ctx) return;
 
   try {
-    const serialized = JSON.stringify(curriculum);
-    const hash = quickHash(serialized);
     const prevHash = await idbGetPref<string>("cloud-content-hash-farsca").catch(() => null);
     if (prevHash === hash) return;
 
-    const now = new Date().toISOString();
     await setDoc(doc(ctx.db, "users", ctx.uid, "content", "farsca"), {
       curriculum: stripUndefined(curriculum),
       hash,
       updatedAt: now
     });
     await idbSetPref("cloud-content-hash-farsca", hash).catch(() => undefined);
+    await idbSetPref("cloud-content-seen-farsca", hash).catch(() => undefined);
   } catch {
     // Non-fatal offline
   }
 }
 
 /**
- * Mobile/Web -> Firestore: Listens to `users/{uid}/content/farsca`
+ * All devices -> Firestore: Listens to `users/{uid}/content/farsca`
  * in real time, caches updates to IndexedDB, and notifies the active hub immediately.
  */
 export function subscribeCloudHubContent(uid: string | null): () => void {
-  if (!uid || typeof window === "undefined" || window.malikDesktop) {
+  if (!uid || typeof window === "undefined") {
     return () => {};
   }
 
