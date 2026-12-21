@@ -1,0 +1,98 @@
+import type http from "node:http";
+import { extractProvidedPin, pinsMatch } from "./auth";
+import { API_FILE_PREFIX } from "./constants";
+import { handleFileDownload } from "./downloads";
+import { handleEventsStream } from "./sse";
+import { state } from "./state";
+import { publicItemsPayload, recordActiveClient } from "./status";
+import { handleTextPush, handleUpload } from "./uploads";
+import { buildMobileWebAppHtml } from "./webApp";
+
+function isAuthorized(req: http.IncomingMessage, urlObj: URL): boolean {
+  const provided = extractProvidedPin(req.headers["x-malik-pin"], urlObj.searchParams.get("pin"));
+  return pinsMatch(provided, state.pin);
+}
+
+function setCorsHeaders(res: http.ServerResponse): void {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Malik-Pin, X-File-Name, X-Device-Name");
+}
+
+/** LAN HTTP sunucusunun ana yönlendiricisi. Genel uçlar: `/`, `/api/ping`; geri kalan `/api/*` PIN ister. */
+export function handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
+  setCorsHeaders(res);
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const host = req.headers.host || `127.0.0.1:${state.port}`;
+  let urlObj: URL;
+  try {
+    urlObj = new URL(req.url || "/", `http://${host}`);
+  } catch {
+    res.writeHead(400);
+    res.end("Bad URL");
+    return;
+  }
+
+  // 1. Mobil web arayüzü
+  if (req.method === "GET" && (urlObj.pathname === "/" || urlObj.pathname === "/index.html")) {
+    const html = buildMobileWebAppHtml();
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(html);
+    return;
+  }
+
+  // 2. Ping (herkese açık sağlık kontrolü)
+  if (req.method === "GET" && urlObj.pathname === "/api/ping") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, app: "MalikDrop" }));
+    return;
+  }
+
+  // Kalan tüm uçlar 6 haneli PIN gerektirir
+  if (!isAuthorized(req, urlObj)) {
+    res.writeHead(401, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: "Geçersiz PIN" }));
+    return;
+  }
+
+  recordActiveClient(req);
+
+  // 3. Öğe listesi
+  if (req.method === "GET" && urlObj.pathname === "/api/items") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok: true, items: publicItemsPayload() }));
+    return;
+  }
+
+  // 4. SSE canlı akış
+  if (req.method === "GET" && urlObj.pathname === "/api/events") {
+    handleEventsStream(req, res);
+    return;
+  }
+
+  // 5. Telefon -> PC dosya yükleme
+  if (req.method === "POST" && urlObj.pathname === "/api/upload") {
+    handleUpload(req, res, urlObj);
+    return;
+  }
+
+  // 6. Telefon -> PC metin/link
+  if (req.method === "POST" && urlObj.pathname === "/api/text") {
+    handleTextPush(req, res);
+    return;
+  }
+
+  // 7. PC -> Telefon dosya indirme
+  if (req.method === "GET" && urlObj.pathname.startsWith(API_FILE_PREFIX)) {
+    handleFileDownload(req, res, urlObj);
+    return;
+  }
+
+  res.writeHead(404);
+  res.end("Not Found");
+}
