@@ -615,13 +615,17 @@ function setupEcosystemIpc() {
   ipcMain.handle("window:setCompactMode", (_event, compact: boolean, height?: number) => {
     if (!mainWindow || mainWindow.isDestroyed()) return { ok: false };
     if (compact) {
-      const targetH = Math.max(280, Math.min(620, Math.round(height || 296)));
+      const targetH = Math.max(260, Math.min(680, Math.round(height || 296)));
       if (mainWindow.isMaximized()) mainWindow.unmaximize();
-      mainWindow.setMinimumSize(420, 280);
-      mainWindow.setResizable(false);
-      mainWindow.setMaximizable(false);
-      mainWindow.setSize(420, targetH, true);
-      mainWindow.center();
+      const [, currentContentH = 0] = mainWindow.getContentSize();
+      if (Math.abs(currentContentH - targetH) > 1 || mainWindow.isResizable()) {
+        mainWindow.setMinimumSize(420, 260);
+        mainWindow.setResizable(true);
+        mainWindow.setContentSize(420, targetH, false);
+        mainWindow.setResizable(false);
+        mainWindow.setMaximizable(false);
+        mainWindow.center();
+      }
       return { ok: true };
     }
     const saved = loadWindowState();

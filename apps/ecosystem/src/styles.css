@@ -2430,18 +2430,18 @@ body {
 [data-runtime="desktop"] .onboarding-shell.is-desktop-compact {
   padding: 0;
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   justify-content: stretch;
-  min-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .onboarding-shell.is-desktop-compact .onboarding-stack {
   max-width: none;
-  min-height: 100vh;
+  min-height: 0;
 }
 
 .onboarding-shell.is-desktop-compact .onboarding-surface {
-  flex: 1;
   border: none;
   border-radius: 0;
 }
@@ -2653,7 +2653,16 @@ body {
 }
 
 .onboarding-settings-list .ui-settings-row {
-  padding: 12px 18px;
+  padding: 11px 18px;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px;
+}
+
+.onboarding-settings-list .ui-settings-row-control {
+  width: auto !important;
+  flex-shrink: 0;
 }
 
 .onboarding-switch {

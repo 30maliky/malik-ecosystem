@@ -66,6 +66,7 @@
       "createDesktopShortcut": false,
       "createStartMenuShortcut": true,
       "shortcutName": "Malik Ecosystem",
+      "uninstallDisplayName": "Malik Ecosystem",
       "installerIcon": "../../assets/brand/malik-ecosystem.ico",
       "uninstallerIcon": "../../assets/brand/malik-ecosystem.ico",
       "include": "nsis/installer.nsh",

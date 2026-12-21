@@ -280,9 +280,9 @@ jobs:
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
-            gh release edit "$TAG" --title "Malik Ecosystem v${VER}" --notes "$NOTES" --latest
+            gh release edit "$TAG" --title "Malik Ecosystem" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" "${ASSETS[@]}" --title "Malik Ecosystem v${VER}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+            gh release create "$TAG" "${ASSETS[@]}" --title "Malik Ecosystem" --notes "$NOTES" --target "$GITHUB_SHA" --latest
           fi
 
       - name: Update registry.json on ota-data branch

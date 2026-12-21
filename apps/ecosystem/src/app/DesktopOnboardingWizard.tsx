@@ -1,13 +1,11 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, Loader2, Moon, Sun } from "lucide-react";
-import { formatDisplayVersion, type ThemeMode } from "@malik/shared";
-import { Badge, Button, LogoLoader, SettingsList, SettingsRow, useConfirm } from "@malik/ui";
+import type { ThemeMode } from "@malik/shared";
+import { Button, LogoLoader, SettingsList, SettingsRow, useConfirm } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../core/cloudSync";
 import { ecosystemServices } from "../core/services";
 import { loadGymCatalogue } from "../apps/gym/catalogue";
 import { loadFarscaCurriculumAuto } from "../apps/farsca/curriculumLoader";
-import { getActiveAppVersion } from "../lib/mobileOta";
-import { APP_VERSION } from "../lib/updater";
 import type { ClientRuntime } from "../lib/runtime";
 
 export interface DesktopOnboardingWizardProps {
@@ -83,31 +81,37 @@ export function DesktopOnboardingWizard({
   const installing = previewMode ? previewState === "installing" : installingLocal;
   const [installLabel, setInstallLabel] = useState("Tercihler uygulanıyor ve çevrimdışı içerikler hazırlanıyor...");
   const [localError, setLocalError] = useState<string | null>(null);
-  const [activeVersion, setActiveVersion] = useState<string>(() => formatDisplayVersion(APP_VERSION));
+  const surfaceRef = useRef<HTMLElement | null>(null);
 
   // Desktop-only OS options
   const [desktopShortcut, setDesktopShortcut] = useState(true);
   const [autoLaunch, setAutoLaunch] = useState(true);
   const [closeToTray, setCloseToTray] = useState(true);
 
-  useEffect(() => {
-    let alive = true;
-    void getActiveAppVersion()
-      .then((ver) => {
-        if (alive && ver) setActiveVersion(formatDisplayVersion(ver));
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // Keep Desktop onboarding window tightly fitted to content height
+  // Dynamically fit Desktop onboarding window height to exact rendered content (zero scrollbar, zero clipping)
   useEffect(() => {
     if (previewMode || runtimeKind !== "desktop") return;
-    const height = isSignedIn && !installing ? 448 : 296;
-    void window.malikDesktop?.window?.setCompactMode?.(true, height);
-  }, [installing, isSignedIn, previewMode, runtimeKind]);
+    const el = surfaceRef.current;
+    if (!el) return;
+
+    let lastSent = 0;
+    const syncHeight = () => {
+      const measured = Math.ceil(Math.max(el.scrollHeight, el.getBoundingClientRect().height));
+      if (measured > 0 && Math.abs(measured - lastSent) > 1) {
+        lastSent = measured;
+        void window.malikDesktop?.window?.setCompactMode?.(true, measured);
+      }
+    };
+
+    syncHeight();
+    const rafId = window.requestAnimationFrame(syncHeight);
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [installing, isSignedIn, localError, cloud.error, previewMode, runtimeKind]);
 
   async function handleGoogleSignIn() {
     setLocalError(null);
@@ -236,8 +240,8 @@ export function DesktopOnboardingWizard({
             ))}
           </div>
         )}
-        <main className="onboarding-surface" aria-label="Malik Ecosystem Kurulumu">
-        {/* TOP BAND: Continuous animated LogoLoader + brand + version badge + Lucide theme button */}
+        <main ref={surfaceRef} className="onboarding-surface" aria-label="Malik Ecosystem Kurulumu">
+        {/* TOP BAND: Continuous animated LogoLoader + brand + Lucide theme button */}
         <header className="onboarding-band-top">
           <div className="onboarding-brand">
             <span className="onboarding-logo-wrap">
@@ -250,7 +254,6 @@ export function DesktopOnboardingWizard({
             </span>
             <div className="onboarding-brand-copy">
               <span className="onboarding-brand-name">Malik Ecosystem</span>
-              <Badge variant="neutral">{activeVersion}</Badge>
             </div>
           </div>
 
