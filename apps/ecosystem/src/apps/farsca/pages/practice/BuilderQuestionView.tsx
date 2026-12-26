@@ -142,19 +142,37 @@ export function BuilderQuestionView({
       </FarscaPanel>
 
       {!q.checked ? (
-        <div className="fa-row" style={{ justifyContent: "center" }}>
-          <Button variant="secondary" size="md" onClick={onClearTiles}>
-            Temizle
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            disabled={q.picked.length !== q.expectedTiles.length}
-            onClick={onCheck}
-          >
-            Kontrol Et
-          </Button>
-        </div>
+        <>
+          <div className="fa-row" style={{ justifyContent: "center" }}>
+            <Button variant="secondary" size="md" onClick={onClearTiles}>
+              Temizle
+            </Button>
+            <Tooltip content="Dizilimi kontrol et" shortcut={["Enter"]} placement="top">
+              <Button
+                variant="primary"
+                size="md"
+                disabled={q.picked.length !== q.expectedTiles.length}
+                onClick={onCheck}
+              >
+                Kontrol Et
+              </Button>
+            </Tooltip>
+          </div>
+          <div className="fa-kbd-dock" aria-hidden="true">
+            <span className="fa-kbd-item">
+              <kbd className="fa-keycap">Enter</kbd> Kontrol Et
+            </span>
+            <span className="fa-kbd-item">
+              <kbd className="fa-keycap">Backspace</kbd> Geri Sil
+            </span>
+            <span className="fa-kbd-item">
+              <kbd className="fa-keycap">R</kbd> Dinle
+            </span>
+            <span className="fa-kbd-item">
+              <kbd className="fa-keycap">Esc</kbd> Çık
+            </span>
+          </div>
+        </>
       ) : (
         <FarscaPanel>
           <div className="fa-row-between">
@@ -166,9 +184,11 @@ export function BuilderQuestionView({
                 {q.targetText}
               </div>
             </div>
-            <Button variant="primary" size="md" onClick={onNext}>
-              {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
-            </Button>
+            <Tooltip content="Sonraki soru" shortcut={["Enter"]} placement="top">
+              <Button variant="primary" size="md" onClick={onNext}>
+                {quiz.index + 1 === totalQ ? "Bitir" : "Sonraki"}
+              </Button>
+            </Tooltip>
           </div>
         </FarscaPanel>
       )}

@@ -47,6 +47,8 @@ export interface DropdownMenuProps {
  * Renders into `document.body` with fixed viewport coordinates so parent
  * `overflow: hidden` cards and stacking contexts never clip it.
  */
+const DROPDOWN_EXIT_MS = 140;
+
 export function DropdownMenu({
   trigger,
   sections,
@@ -58,6 +60,8 @@ export function DropdownMenu({
   menuClassName = ""
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const [triggerStyle, setTriggerStyle] = useState<CSSProperties | null>(null);
   const [resolvedDir, setResolvedDir] = useState<"down" | "up">(direction);
@@ -66,6 +70,23 @@ export function DropdownMenu({
   const spotlightRef = useRef<HTMLDivElement>(null);
 
   useBodyScrollLock(open && backdrop);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+      setMenuStyle(null);
+      setTriggerStyle(null);
+    }, DROPDOWN_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, rendered]);
 
   const updatePosition = useCallback(() => {
     const triggerEl = rootRef.current;
@@ -120,11 +141,7 @@ export function DropdownMenu({
   }, [align, direction, minWidth]);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(null);
-      setTriggerStyle(null);
-      return;
-    }
+    if (!open) return;
     updatePosition();
     const raf = requestAnimationFrame(updatePosition);
     return () => cancelAnimationFrame(raf);
@@ -173,13 +190,15 @@ export function DropdownMenu({
 
   const visibleSections = sections.filter((s) => s.items.length > 0);
 
+  const animStateClass = closing ? "is-closing" : "is-entering";
+
   const portalContent =
-    open && typeof document !== "undefined"
+    rendered && typeof document !== "undefined"
       ? createPortal(
           <>
             {backdrop && (
               <div
-                className="ui-dropdown-backdrop"
+                className={`ui-dropdown-backdrop ${animStateClass}`}
                 aria-hidden="true"
                 onClick={() => setOpen(false)}
               />
@@ -187,7 +206,7 @@ export function DropdownMenu({
             {backdrop && triggerStyle && (
               <div
                 ref={spotlightRef}
-                className="ui-dropdown-trigger-spotlight"
+                className={`ui-dropdown-trigger-spotlight ${animStateClass}`}
                 style={triggerStyle}
                 onClick={() => setOpen((v) => !v)}
               >
@@ -196,7 +215,7 @@ export function DropdownMenu({
             )}
             <div
               ref={menuRef}
-              className={`panel ui-dropdown-menu is-portal is-align-${align} is-dir-${resolvedDir} ${menuClassName}`.trim()}
+              className={`panel ui-dropdown-menu is-portal is-align-${align} is-dir-${resolvedDir} ${animStateClass} ${menuClassName}`.trim()}
               style={menuStyle ?? { position: "fixed", visibility: "hidden", zIndex: 260 }}
               role="menu"
             >

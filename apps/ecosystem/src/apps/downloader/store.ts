@@ -19,8 +19,7 @@ import {
 import {
   cancelNativeMobileDownload,
   isNativeMobileDownloaderAvailable,
-  requestMobileDriveAccessToken,
-  runNativeMobileDownloadToDrive,
+  runNativeMobileDownloadToDevice,
   subscribeNativeMobileProgress,
   updateNativeYtDlpSilently
 } from "./nativeBridge";
@@ -35,11 +34,11 @@ const EXTRACTOR_FAIL_RE =
  * 3. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
  */
 async function runNativeWithSelfHeal(
-  opts: Parameters<typeof runNativeMobileDownloadToDrive>[0]
-): ReturnType<typeof runNativeMobileDownloadToDrive> {
+  opts: Parameters<typeof runNativeMobileDownloadToDevice>[0]
+): ReturnType<typeof runNativeMobileDownloadToDevice> {
   const cleanOpts = { ...opts, url: normalizeDownloadUrl(opts.url) };
   try {
-    return await runNativeMobileDownloadToDrive(cleanOpts);
+    return await runNativeMobileDownloadToDevice(cleanOpts);
   } catch (firstErr) {
     const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
     if (!EXTRACTOR_FAIL_RE.test(msg)) throw firstErr;
@@ -48,11 +47,11 @@ async function runNativeWithSelfHeal(
     const updated = await updateNativeYtDlpSilently();
     if (updated) {
       try {
-        return await runNativeMobileDownloadToDrive(cleanOpts);
+        return await runNativeMobileDownloadToDevice(cleanOpts);
       } catch (secondErr) {
         // Layer 3: if MP3 audio failed (e.g. FFmpeg/codec error), try native M4A direct audio stream
         if (cleanOpts.format === "mp3") {
-          return await runNativeMobileDownloadToDrive({ ...cleanOpts, format: "m4a" });
+          return await runNativeMobileDownloadToDevice({ ...cleanOpts, format: "m4a" });
         }
         throw secondErr;
       }
@@ -60,7 +59,7 @@ async function runNativeWithSelfHeal(
 
     // Even if yt-dlp was already latest, still try native M4A fallback for MP3 failures
     if (cleanOpts.format === "mp3") {
-      return await runNativeMobileDownloadToDrive({ ...cleanOpts, format: "m4a" });
+      return await runNativeMobileDownloadToDevice({ ...cleanOpts, format: "m4a" });
     }
     throw firstErr;
   }
@@ -124,8 +123,8 @@ const VIRTUAL_DRIVE_LABEL = `Google Drive / ${DRIVE_SUBFOLDER_NAME}`;
 const DEFAULT_PREFS: DownloaderPrefs = {
   outputDir: "",
   driveRoot: null,
-  videoQuality: "1080",
-  audioQuality: "192",
+  videoQuality: "best",
+  audioQuality: "320",
   subtitles: false
 };
 
@@ -624,7 +623,7 @@ export const downloaderActions = {
     }
     const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Mobile path: ALWAYS runs natively on-device (PC-free!) -> uploads directly to Google Drive -> deletes temp cache
+    // Mobile path: ALWAYS runs natively on-device -> saves directly to Android Gallery / Music / Downloads
     if (!isDesktop) {
       if (!state.nativeMobileReady) {
         const availableNow = await isNativeMobileDownloaderAvailable();
@@ -638,16 +637,6 @@ export const downloaderActions = {
         }
       }
 
-      let accessToken = "";
-      try {
-        accessToken = await requestMobileDriveAccessToken();
-      } catch (err) {
-        return {
-          ok: false,
-          error: err instanceof Error ? err.message : "Google Drive erişim izni alınamadı."
-        };
-      }
-
       const item: DownloadItem = {
         id,
         url: params.url,
@@ -656,9 +645,9 @@ export const downloaderActions = {
         thumbnail: params.thumbnail,
         format: params.format,
         quality: params.quality,
-        outputDir: VIRTUAL_DRIVE_LABEL,
-        isDriveTarget: true,
-        subtitles: params.subtitles,
+        outputDir: "Galeri & İndirilenler",
+        isDriveTarget: false,
+        subtitles: false,
         status: "downloading",
         percent: 2,
         speed: "Telefonda başlatılıyor...",
@@ -668,16 +657,12 @@ export const downloaderActions = {
       };
 
       setState({ jobs: [item, ...state.jobs] });
-      void upsertRemoteDownloadJob(toRemoteJob(item));
 
       void runNativeWithSelfHeal({
         id,
         url: params.url,
         format: params.format,
-        quality: params.quality,
-        subtitles: params.subtitles,
-        accessToken,
-        folderName: DRIVE_SUBFOLDER_NAME
+        quality: params.quality
       })
         .then((result) => {
           const existing = state.jobs.find((j) => j.id === id) || item;
@@ -685,43 +670,16 @@ export const downloaderActions = {
             ...existing,
             title: result.fileName ? result.fileName.replace(/\.[^/.]+$/, "") : existing.title,
             fileSizeBytes: result.fileSizeBytes ?? existing.fileSizeBytes,
-            driveWebViewLink: result.driveWebViewLink || existing.driveWebViewLink,
+            outputDir: result.savedLocation || "Galeri & İndirilenler",
             status: "completed",
             percent: 100,
             completedAt: new Date().toISOString()
           };
-          const nextJobs = state.jobs.map((j) => (j.id === id ? done : j));
-          const nextHistory = [done, ...state.history.filter((h) => h.id !== id)].slice(0, 200);
-          setState({ jobs: nextJobs, history: nextHistory });
-          void ecosystemServices.storage.write("downloader", "history", nextHistory);
-          syncJobProgressToCloud(done, true);
+          setState({ jobs: state.jobs.map((j) => (j.id === id ? done : j)) });
         })
         .catch((err) => {
           const existing = state.jobs.find((j) => j.id === id) || item;
           if (existing.status === "canceled") return;
-
-          // Layer 4: If on-device mobile engine fails and PC Desktop worker is online,
-          // seamlessly hand off the job to PC (which has browser cookies + full ffmpeg) -> same Google Drive!
-          const desktopOnline =
-            Boolean(state.workerStatus?.driveReady) &&
-            Date.now() - (state.workerStatus?.desktopOnlineAt ?? 0) < 90_000;
-          if (desktopOnline) {
-            const handedOff: DownloadItem = {
-              ...existing,
-              url: normalizeDownloadUrl(existing.url),
-              status: "queued",
-              percent: 5,
-              speed: "PC motoruna aktarıldı...",
-              handledBy: "desktop",
-              error: undefined
-            };
-            setState({
-              jobs: state.jobs.map((j) => (j.id === id ? handedOff : j))
-            });
-            syncJobProgressToCloud(handedOff, true);
-            return;
-          }
-
           const failed: DownloadItem = {
             ...existing,
             status: "error",
@@ -730,31 +688,12 @@ export const downloaderActions = {
           setState({
             jobs: state.jobs.map((j) => (j.id === id ? failed : j))
           });
-          syncJobProgressToCloud(failed, true);
         });
 
       return { ok: true };
     }
 
-    // Desktop path: strictly Google Drive only
-    let driveDir = state.prefs.outputDir;
-    if (!isDrivePath(driveDir) || driveDir === VIRTUAL_DRIVE_LABEL) {
-      const drive = await resolveDesktopDriveDir();
-      driveDir = drive.driveDir;
-      if (drive.found) {
-        setState({
-          prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: driveDir }
-        });
-      }
-    }
-
-    if (!driveDir || !isDrivePath(driveDir) || driveDir === VIRTUAL_DRIVE_LABEL) {
-      return {
-        ok: false,
-        error: "Google Drive (Drive for Desktop) bulunamadı. İndirmeler yalnızca Google Drive'a kaydedilir."
-      };
-    }
-
+    // Desktop path: saves directly to the user's Downloads (İndirilenler) folder
     const item: DownloadItem = {
       id,
       url: params.url,
@@ -763,9 +702,9 @@ export const downloaderActions = {
       thumbnail: params.thumbnail,
       format: params.format,
       quality: params.quality,
-      outputDir: driveDir,
-      isDriveTarget: true,
-      subtitles: params.subtitles,
+      outputDir: "İndirilenler",
+      isDriveTarget: false,
+      subtitles: false,
       status: "queued",
       percent: 0,
       requestedBy: "desktop",
@@ -773,7 +712,6 @@ export const downloaderActions = {
     };
 
     setState({ jobs: [item, ...state.jobs] });
-    void upsertRemoteDownloadJob(toRemoteJob(item));
 
     const res = await ecosystemServices.downloader.start({
       id,
@@ -781,8 +719,8 @@ export const downloaderActions = {
       title: params.title,
       format: params.format,
       quality: params.quality,
-      outputDir: driveDir,
-      subtitles: params.subtitles
+      outputDir: "",
+      subtitles: false
     });
 
     if (!res.ok) {
@@ -794,7 +732,6 @@ export const downloaderActions = {
       setState({
         jobs: state.jobs.map((j) => (j.id === id ? failed : j))
       });
-      syncJobProgressToCloud(failed, true);
     }
 
     return res;

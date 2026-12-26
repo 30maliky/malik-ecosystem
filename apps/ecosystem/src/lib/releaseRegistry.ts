@@ -57,7 +57,18 @@ function appendCacheBust(rawUrl: string): string {
   }
 }
 
-function parseReleaseRegistry(raw: unknown): ReleaseRegistry | null {
+export function normalizeHistoryDate(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const isoMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(trimmed);
+  if (isoMatch) {
+    return `${isoMatch[1]} ${isoMatch[2]}`;
+  }
+  return trimmed;
+}
+
+export function parseReleaseRegistry(raw: unknown): ReleaseRegistry | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
   if (typeof obj.latestVersion !== "string" || !obj.latestVersion.trim()) return null;
@@ -78,8 +89,8 @@ function parseReleaseRegistry(raw: unknown): ReleaseRegistry | null {
     version: rawOta.version.trim(),
     url: rawOta.url.trim(),
     sha256: typeof rawOta.sha256 === "string" && rawOta.sha256.trim() ? rawOta.sha256.trim() : undefined,
-    releasedAt: typeof rawOta.releasedAt === "string" ? rawOta.releasedAt.trim() : undefined,
-    notes: typeof rawOta.notes === "string" ? rawOta.notes.trim() : undefined
+    releasedAt: typeof rawOta.releasedAt === "string" && rawOta.releasedAt.trim() ? rawOta.releasedAt.trim() : undefined,
+    notes: typeof rawOta.notes === "string" && rawOta.notes.trim() ? rawOta.notes.trim() : undefined
   };
 
   let desktop: ReleaseRegistryDesktop | undefined;
@@ -120,10 +131,18 @@ function parseReleaseRegistry(raw: unknown): ReleaseRegistry | null {
       if (!entry || typeof entry !== "object") continue;
       const item = entry as Record<string, unknown>;
       if (typeof item.version !== "string" || !item.version.trim()) continue;
+      const rawKind =
+        typeof item.kind === "string" && item.kind.trim()
+          ? item.kind
+          : typeof item.channel === "string"
+            ? item.channel
+            : "";
+      const dateSource =
+        typeof item.date === "string" && item.date.trim() ? item.date : item.releasedAt;
       history.push({
         version: item.version.trim(),
-        kind: item.kind === "release" ? "release" : "ota",
-        date: typeof item.date === "string" ? item.date.trim() : "",
+        kind: rawKind.trim().toLowerCase() === "release" ? "release" : "ota",
+        date: normalizeHistoryDate(dateSource),
         notes: typeof item.notes === "string" ? item.notes.trim() : ""
       });
     }

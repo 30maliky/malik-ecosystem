@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type BootLoaderPhase = "playing" | "cycle-done" | "paused" | "fading" | "hidden";
 
@@ -6,32 +6,24 @@ export interface UseBootLoaderOptions {
   needsInteractiveGate: boolean;
   authReady: boolean;
   isOtaChecking: boolean;
-  transitionsEnabled: boolean;
 }
 
 /**
- * Açılış logosu ve hub/uygulama geçiş animasyonunun durum makinesini yönetir.
- * İlk açılışta her zaman en az 1 tam LogoLoader döngüsü oynar; bu sırada önce
+ * İlk açılış logosunun durum makinesini yönetir.
+ * Soğuk başlangıçta en az 1 tam LogoLoader döngüsü oynar; bu sırada önce
  * güncelleme kontrolü (isOtaChecking), ardından oturum kontrolü (authReady)
  * tamamlanır ve ekran sıçramadan hedef görünüme geçer.
  */
 export function useBootLoader({
   needsInteractiveGate,
   authReady,
-  isOtaChecking,
-  transitionsEnabled
+  isOtaChecking
 }: UseBootLoaderOptions) {
   const [loaderPhase, setLoaderPhase] = useState<BootLoaderPhase>("playing");
   const [loaderKey, setLoaderKey] = useState(0);
   const [initialBootDone, setInitialBootDone] = useState(false);
-  const transitionsEnabledRef = useRef(transitionsEnabled);
-
-  useEffect(() => {
-    transitionsEnabledRef.current = transitionsEnabled;
-  }, [transitionsEnabled]);
 
   const triggerTransitionLoader = useCallback(() => {
-    if (!transitionsEnabledRef.current) return;
     setLoaderKey((prev) => prev + 1);
     setLoaderPhase("playing");
   }, []);

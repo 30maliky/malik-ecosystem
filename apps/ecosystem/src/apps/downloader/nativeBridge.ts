@@ -14,6 +14,7 @@ export interface NativeDownloadResult {
   ok: boolean;
   fileName?: string;
   fileSizeBytes?: number;
+  savedLocation?: string;
   driveFileId?: string;
   driveWebViewLink?: string;
 }
@@ -37,6 +38,12 @@ interface NativeDownloaderCapacitorPlugin {
   updateYtDlp(): Promise<{ ok: boolean; status?: string; error?: string }>;
   downloadAndInstallApk(options: { url: string; checksum?: string }): Promise<{ ok: boolean }>;
   requestDriveToken(): Promise<{ accessToken: string }>;
+  downloadToDevice(options: {
+    id: string;
+    url: string;
+    format: DownloadFormat;
+    quality: DownloadQuality;
+  }): Promise<NativeDownloadResult>;
   downloadToDrive(options: {
     id: string;
     url: string;
@@ -189,6 +196,18 @@ export async function requestMobileDriveAccessToken(): Promise<string> {
   const res = await NativeDownloader.requestDriveToken();
   if (!res?.accessToken) throw new Error("Google Drive erişim izni alınamadı.");
   return res.accessToken;
+}
+
+export async function runNativeMobileDownloadToDevice(options: {
+  id: string;
+  url: string;
+  format: DownloadFormat;
+  quality: DownloadQuality;
+}): Promise<NativeDownloadResult> {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
+  }
+  return NativeDownloader.downloadToDevice(options);
 }
 
 export async function runNativeMobileDownloadToDrive(options: {

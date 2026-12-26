@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Scroll } from "./Scroll.js";
-import { SearchIcon } from "./icons.js";
+import { CloseIcon, SearchIcon } from "./icons.js";
 import { useBodyScrollLock } from "./useBodyScrollLock.js";
 
 export interface CommandItem {
@@ -24,8 +24,9 @@ export interface CommandPaletteProps {
 }
 
 /**
- * Keyboard-first Command Palette (Ctrl+K) with instant Turkish-aware filtering,
- * grouped results, ArrowUp/ArrowDown/Enter/Escape navigation, and blurred backdrop.
+ * Centered, keyboard-first Command Palette (Ctrl+K) with Turkish-aware filtering,
+ * grouped results, <Scroll fadeEdges>, ArrowUp/ArrowDown/Enter/Escape navigation,
+ * and blurred zero-shadow backdrop.
  */
 export function CommandPalette({
   open,
@@ -40,6 +41,7 @@ export function CommandPalette({
   useBodyScrollLock(open);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const navModeRef = useRef<"keyboard" | "mouse">("keyboard");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("tr-TR");
@@ -74,15 +76,11 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
-    const prevFocused = document.activeElement as HTMLElement | null;
     setQuery("");
     setActiveIndex(0);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
-    return () => {
-      prevFocused?.focus?.();
-    };
   }, [open]);
 
   useEffect(() => {
@@ -90,7 +88,7 @@ export function CommandPalette({
   }, [query]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || navModeRef.current !== "keyboard") return;
     const el = itemRefs.current[activeIndex];
     el?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, open]);
@@ -106,6 +104,7 @@ export function CommandPalette({
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
+        navModeRef.current = "keyboard";
         setActiveIndex((prev) =>
           flatGroupedItems.length > 0 ? (prev + 1) % flatGroupedItems.length : 0
         );
@@ -113,6 +112,7 @@ export function CommandPalette({
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
+        navModeRef.current = "keyboard";
         setActiveIndex((prev) =>
           flatGroupedItems.length > 0
             ? (prev - 1 + flatGroupedItems.length) % flatGroupedItems.length
@@ -159,10 +159,23 @@ export function CommandPalette({
             placeholder={placeholder}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {query && (
+            <button
+              type="button"
+              className="ui-cmd-clear"
+              aria-label="Aramayı temizle"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              <CloseIcon size={12} />
+            </button>
+          )}
           <kbd className="ui-tooltip-kbd">ESC</kbd>
         </div>
 
-        <Scroll className="ui-cmd-scroll">
+        <Scroll fadeEdges className="ui-cmd-scroll">
           {grouped.length === 0 ? (
             <div className="ui-cmd-empty">{emptyText}</div>
           ) : (
@@ -170,7 +183,10 @@ export function CommandPalette({
               {grouped.map(([groupName, groupItems], groupIdx) => (
                 <div key={groupName} className="ui-cmd-group">
                   {groupIdx > 0 && <div className="ui-cmd-divider" role="separator" />}
-                  <div className="ui-cmd-group-title">{groupName}</div>
+                  <div className="ui-cmd-group-head">
+                    <span className="ui-cmd-group-title">{groupName}</span>
+                    <span className="ui-cmd-group-count">{groupItems.length}</span>
+                  </div>
                   <div className="ui-cmd-list">
                     {groupItems.map((item) => {
                       const idx = flatCursor++;
@@ -185,7 +201,12 @@ export function CommandPalette({
                           role="option"
                           aria-selected={isActive}
                           className={`ui-cmd-item ${isActive ? "is-active" : ""}`}
-                          onMouseEnter={() => setActiveIndex(idx)}
+                          onMouseMove={() => {
+                            if (activeIndex !== idx) {
+                              navModeRef.current = "mouse";
+                              setActiveIndex(idx);
+                            }
+                          }}
                           onClick={() => {
                             onClose();
                             item.onSelect();
@@ -218,15 +239,18 @@ export function CommandPalette({
         </Scroll>
 
         <div className="ui-cmd-footer">
-          <span>
-            <kbd className="ui-tooltip-kbd">↑↓</kbd> Gezin
-          </span>
-          <span>
-            <kbd className="ui-tooltip-kbd">Enter</kbd> Çalıştır
-          </span>
-          <span>
-            <kbd className="ui-tooltip-kbd">Esc</kbd> Kapat
-          </span>
+          <div className="ui-cmd-footer-hints">
+            <span>
+              <kbd className="ui-tooltip-kbd">↑↓</kbd> Gezin
+            </span>
+            <span>
+              <kbd className="ui-tooltip-kbd">Enter</kbd> Çalıştır
+            </span>
+            <span>
+              <kbd className="ui-tooltip-kbd">Esc</kbd> Kapat
+            </span>
+          </div>
+          <span className="ui-cmd-footer-count">{filtered.length} sonuç</span>
         </div>
       </div>
     </div>

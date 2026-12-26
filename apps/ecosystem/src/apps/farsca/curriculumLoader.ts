@@ -1,6 +1,7 @@
+import { compareSemver } from "@malik/shared";
 import { idbReadAppData, idbWriteAppData } from "../../core/idbStorage";
 import { publishFarscaCurriculumToCloud, readCachedCloudFarsca } from "../../core/contentSync";
-import type { CurriculumData, Word } from "./types";
+import type { CurriculumData } from "./types";
 
 export const FARSCA_CACHE_APP_ID = "farsca";
 export const FARSCA_CACHE_KEY = "curriculum_cache_v1";
@@ -14,7 +15,7 @@ export const EMPTY_CURRICULUM: CurriculumData = {
   meta: {
     title: "Farsça Stüdyosu",
     subtitle: "Bulut Müfredatı",
-    version: "1.0.0",
+    version: "2.0.0",
     lastUpdated: "",
     totalAlphabetCount: 32
   },
@@ -63,7 +64,16 @@ function normalizeCurriculum(raw: CurriculumData): CurriculumData {
 
 export function scoreCurriculum(data: CurriculumData | null | undefined): number {
   if (!data) return 0;
-  return data.lessons.length * 1000 + data.words.length;
+  return data.lessons.length * 1000 + data.letters.length * 10 + data.words.length;
+}
+
+function isNewerCurriculum(candidate: CurriculumData, baseline: CurriculumData): boolean {
+  const verDiff = compareSemver(candidate.meta.version, baseline.meta.version);
+  if (verDiff !== 0) return verDiff > 0;
+  const candDate = candidate.meta.lastUpdated || "";
+  const baseDate = baseline.meta.lastUpdated || "";
+  if (candDate !== baseDate) return candDate > baseDate;
+  return scoreCurriculum(candidate) > scoreCurriculum(baseline);
 }
 
 async function fetchCurriculumFromCdn(noStore: boolean): Promise<CurriculumData | null> {
@@ -85,40 +95,6 @@ async function fetchCurriculumFromCdn(noStore: boolean): Promise<CurriculumData 
   return null;
 }
 
-function mergeCustomWords(remote: CurriculumData, current?: CurriculumData | null): CurriculumData {
-  if (!current || !isValidCurriculum(current) || current.words.length === 0) {
-    return remote;
-  }
-
-  const remoteWordIds = new Set(remote.words.map((w) => w.id));
-  const extraWords: Word[] = current.words.filter((w) => !remoteWordIds.has(w.id));
-  if (extraWords.length === 0) return remote;
-
-  const extraByLesson = new Map<string, string[]>();
-  for (const word of extraWords) {
-    const list = extraByLesson.get(word.lessonId) ?? [];
-    list.push(word.id);
-    extraByLesson.set(word.lessonId, list);
-  }
-
-  const mergedLessons = remote.lessons.map((lesson) => {
-    const additions = extraByLesson.get(lesson.id);
-    if (!additions || additions.length === 0) return lesson;
-    const existing = new Set(lesson.wordIds);
-    const nextIds = [...lesson.wordIds];
-    for (const id of additions) {
-      if (!existing.has(id)) nextIds.push(id);
-    }
-    return { ...lesson, wordIds: nextIds };
-  });
-
-  return {
-    ...remote,
-    lessons: mergedLessons,
-    words: [...remote.words, ...extraWords]
-  };
-}
-
 export async function saveFarscaCurriculum(next: CurriculumData): Promise<CurriculumData> {
   if (!isValidCurriculum(next)) {
     throw new Error("Geçersiz Farsça müfredat verisi.");
@@ -138,30 +114,23 @@ export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
   const localValid = isValidCurriculum(localRaw) ? normalizeCurriculum(localRaw) : null;
   const cloudValid = isValidCurriculum(cloudRaw) ? normalizeCurriculum(cloudRaw) : null;
 
-  const localScore = scoreCurriculum(localValid);
-  const cloudScore = scoreCurriculum(cloudValid);
+  const hasLocal = Boolean(localValid && (localValid.lessons.length > 0 || localValid.letters.length > 0));
+  const hasCloud = Boolean(cloudValid && (cloudValid.lessons.length > 0 || cloudValid.letters.length > 0));
 
-  if (localScore > 0 || cloudScore > 0) {
+  if (hasLocal || hasCloud) {
     let best: CurriculumData;
     let shouldPersistLocal = false;
 
-    if (cloudValid && cloudScore > localScore) {
-      best = cloudValid;
+    if (hasCloud && !hasLocal) {
+      best = cloudValid!;
       shouldPersistLocal = true;
-    } else if (localValid && localScore > cloudScore) {
-      best = localValid;
-    } else if (cloudValid && localValid) {
-      const cloudDate = cloudValid.meta.lastUpdated || "";
-      const localDate = localValid.meta.lastUpdated || "";
-      if (cloudDate > localDate) {
-        best = cloudValid;
-        shouldPersistLocal = true;
-      } else {
-        best = localValid;
-      }
+    } else if (hasLocal && !hasCloud) {
+      best = localValid!;
+    } else if (isNewerCurriculum(cloudValid!, localValid!)) {
+      best = cloudValid!;
+      shouldPersistLocal = true;
     } else {
-      best = (cloudValid ?? localValid)!;
-      shouldPersistLocal = !localValid;
+      best = localValid!;
     }
 
     if (shouldPersistLocal) {
@@ -170,7 +139,7 @@ export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
     return best;
   }
 
-  // Zero-install seed: automatically fetch from CDN and populate IndexedDB + Firestore
+  // Zero-install seed: automatically fetch from cloud CDN and populate IndexedDB + Firestore
   const fetched = await fetchCurriculumFromCdn(false);
   if (fetched) {
     await idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, fetched).catch(() => undefined);
@@ -181,18 +150,14 @@ export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
   return EMPTY_CURRICULUM;
 }
 
-export async function refreshFarscaCurriculumFromCdn(
-  current?: CurriculumData | null
-): Promise<CurriculumData> {
+/**
+ * Pulls the authoritative curriculum directly from the cloud data CDN (`no-store`)
+ * and mirrors it to IndexedDB + Firebase Firestore so all devices stay strictly in sync.
+ */
+export async function refreshFarscaCurriculumFromCdn(): Promise<CurriculumData> {
   const fetched = await fetchCurriculumFromCdn(true);
   if (!fetched) {
     throw new Error("CDN üzerinden Farsça müfredatı alınamadı.");
   }
-
-  const baseCurrent =
-    current ??
-    (await idbReadAppData<CurriculumData>(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY).catch(() => null));
-
-  const merged = mergeCustomWords(fetched, baseCurrent);
-  return saveFarscaCurriculum(merged);
+  return saveFarscaCurriculum(fetched);
 }

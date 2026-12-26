@@ -1,10 +1,6 @@
 import { Fragment, useMemo, type ReactNode } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  Tooltip
-} from "@malik/ui";
+import { BookOpen } from "lucide-react";
+import { Badge, Button, Card, EmptyState, Tooltip } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
 import {
   curriculum,
@@ -14,13 +10,13 @@ import {
   useFarscaStore
 } from "../store";
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from "../icons";
+import type { Lesson, Letter } from "../types";
 
 /**
  * Renders mixed Turkish + Persian grammar text with crisp Vazirmatn inline Persian spans
  * and clean callout extraction for "Örnek:" / "Önemli istisna:" / "Dikkat:" notes.
  */
 function renderInlinePersian(text: string): ReactNode[] {
-  // Match Persian script runs (including ZWNJ \u200C and Arabic punctuation)
   const parts = text.split(/([\u0600-\u06FF\u200C]+(?:\s+[\u0600-\u06FF\u200C]+)*)/g);
   return parts.map((part, idx) => {
     if (!part) return null;
@@ -47,27 +43,45 @@ function splitGrammarBody(body: string): { main: string; calloutLabel?: string; 
   };
 }
 
+function computeLessonReviewState(
+  lesson: Lesson,
+  cards: Record<string, { reps: number }>
+): { studied: number; total: number; isReviewed: boolean } {
+  const targetIds =
+    lesson.wordIds.length > 0
+      ? lesson.wordIds.map((wid) => `word:${wid}`)
+      : lesson.letterIds.map((lid) => `letter:${lid}`);
+  if (targetIds.length === 0) {
+    return { studied: 0, total: 0, isReviewed: false };
+  }
+  const studied = targetIds.filter((cid) => Boolean(cards[cid] && cards[cid]!.reps >= 1)).length;
+  return {
+    studied,
+    total: targetIds.length,
+    isReviewed: studied === targetIds.length
+  };
+}
+
+function groupLettersByFamily(letters: Letter[]): Array<{ id: string; label: string; items: Letter[] }> {
+  const groups = new Map<string, { id: string; label: string; items: Letter[] }>();
+  for (const letter of letters) {
+    const gid = letter.groupId || "all";
+    const label = letter.groupLabel || "Harfler";
+    const existing = groups.get(gid);
+    if (existing) {
+      existing.items.push(letter);
+    } else {
+      groups.set(gid, { id: gid, label, items: [letter] });
+    }
+  }
+  return Array.from(groups.values());
+}
+
 export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
   const { progress, register, selectedLessonId, curriculumVersion } = useFarscaStore();
 
   const lessons = curriculum.lessons;
   const lesson = lessons.find((l) => l.id === selectedLessonId) ?? lessons[lessons.length - 1];
-  if (!lesson) return null;
-
-  const letters = curriculum.letters.filter((l) => l.lessonId === lesson.id);
-  const words = curriculum.words.filter((w) => w.lessonId === lesson.id);
-  const sentences = curriculum.sentences.filter((s) => s.lessonId === lesson.id);
-
-  const idx = lessons.findIndex((l) => l.id === lesson.id);
-  const prevLesson = idx > 0 ? lessons[idx - 1] : null;
-  const nextLesson = idx < lessons.length - 1 ? lessons[idx + 1] : null;
-
-  const isLessonReviewed =
-    lesson.wordIds.length > 0 &&
-    lesson.wordIds.every((wid) => {
-      const rec = progress.cards[`word:${wid}`];
-      return Boolean(rec && rec.reps >= 1);
-    });
 
   const selectLesson = (id: string) => {
     farscaActions.setSelectedLesson(id);
@@ -81,26 +95,54 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
   const outlineItems = useMemo(
     () =>
       lessons.map((l) => {
-        const allReviewed =
-          l.wordIds.length > 0 &&
-          l.wordIds.every((wid) => {
-            const rec = progress.cards[`word:${wid}`];
-            return Boolean(rec && rec.reps >= 1);
-          });
+        const rev = computeLessonReviewState(l, progress.cards);
         return {
           id: l.id,
           label: `Ders ${l.number} · ${l.title}`,
           status:
-            l.id === lesson.id
+            l.id === lesson?.id
               ? ("active" as const)
-              : allReviewed
+              : rev.isReviewed
                 ? ("done" as const)
                 : ("default" as const),
           onClick: () => selectLesson(l.id)
         };
       }),
-    [lessons, lesson.id, progress.cards, curriculumVersion]
+    [lessons, lesson?.id, progress.cards, curriculumVersion]
   );
+
+  if (!lesson) {
+    return (
+      <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
+        <EmptyState
+          icon={<BookOpen size={22} />}
+          title="Henüz ders yüklenmedi"
+          description="Bulut veritabanından müfredat yüklendiğinde derslerin burada görünecek."
+          action={
+            <Button variant="primary" size="sm" onClick={() => void farscaActions.refreshCurriculum()}>
+              Buluttan Yenile
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const letters = curriculum.letters.filter(
+    (l) => l.lessonId === lesson.id || lesson.letterIds.includes(l.id)
+  );
+  const words = curriculum.words.filter(
+    (w) => w.lessonId === lesson.id || lesson.wordIds.includes(w.id)
+  );
+  const sentences = curriculum.sentences.filter((s) => s.lessonId === lesson.id);
+
+  const letterGroups = groupLettersByFamily(letters);
+  const hasGroupedLetters = letterGroups.length > 1;
+  const reviewState = computeLessonReviewState(lesson, progress.cards);
+
+  const idx = lessons.findIndex((l) => l.id === lesson.id);
+  const prevLesson = idx > 0 ? lessons[idx - 1] : null;
+  const nextLesson = idx < lessons.length - 1 ? lessons[idx + 1] : null;
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
@@ -112,32 +154,34 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
         compact
       >
         <div className="fa-ed-flow">
-          {/* 1. Editorial Lesson Header (Unified Card variant="header") */}
+          {/* 1. Editorial Lesson Header */}
           <Card
             variant="header"
-            kicker={`DERS ${lesson.number} · ${lesson.date}`}
+            kicker={`DERS ${lesson.number}${lesson.date ? ` · ${lesson.date}` : ""}`}
             title={lesson.title}
             description={lesson.summary}
             badges={
               <>
-                <Badge variant="neutral">
-                  {words.length} kelime{sentences.length > 0 ? ` · ${sentences.length} cümle` : ""}
-                </Badge>
-                {isLessonReviewed && (
-                  <Badge variant="success" dot>
-                    Çalışıldı
+                {letters.length > 0 && <Badge variant="accent">{letters.length} harf</Badge>}
+                {words.length > 0 && <Badge variant="neutral">{words.length} kelime</Badge>}
+                {sentences.length > 0 && <Badge variant="neutral">{sentences.length} cümle</Badge>}
+                {reviewState.total > 0 && (
+                  <Badge variant={reviewState.isReviewed ? "success" : "neutral"} dot>
+                    {reviewState.isReviewed
+                      ? "Tamamlandı"
+                      : `${reviewState.studied}/${reviewState.total} çalışıldı`}
                   </Badge>
                 )}
               </>
             }
           />
 
-          {/* 2. Grammar & Rules — Pure Editorial Typography (Zero Nested Boxes) */}
+          {/* 2. Grammar & Rules — Editorial Typography */}
           {lesson.grammarNotes.length > 0 && (
             <section className="fa-ed-section" aria-label="Dilbilgisi ve Kurallar">
               <div className="fa-ed-section-head">
-                <span className="fa-ed-kicker">DİLBİLGİSİ &amp; KURALLAR</span>
-                <span className="fa-ed-sub">{lesson.grammarNotes.length} temel not</span>
+                <span className="fa-ed-kicker">TEMEL KURALLAR &amp; DİLBİLGİSİ</span>
+                <span className="fa-ed-sub">{lesson.grammarNotes.length} temel kural</span>
               </div>
 
               <div className="fa-ed-notes">
@@ -153,7 +197,9 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                       {calloutLabel && calloutText && (
                         <div className="fa-ed-callout">
                           <span className="fa-ed-callout-tag">{calloutLabel}</span>
-                          <span className="fa-ed-callout-text">{renderInlinePersian(calloutText)}</span>
+                          <span className="fa-ed-callout-text">
+                            {renderInlinePersian(calloutText)}
+                          </span>
                         </div>
                       )}
                     </article>
@@ -163,42 +209,93 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             </section>
           )}
 
-          {/* 3. Lesson Letters (for Alphabet lessons 1-9) */}
+          {/* 3. Lesson Letters — Grouped by Shape Family when available */}
           {letters.length > 0 && (
             <section className="fa-ed-section" aria-label="Dersteki Harfler">
               <div className="fa-ed-section-head">
-                <span className="fa-ed-kicker">DERSTEKİ HARFLER · {letters.length}</span>
-                <span className="fa-ed-sub">Yazım tahtasında açmak için tıkla</span>
+                <span className="fa-ed-kicker">
+                  {hasGroupedLetters
+                    ? `ŞEKİL AİLELERİNE GÖRE ALFABE · ${letters.length} HARF`
+                    : `DERSTEKİ HARFLER · ${letters.length}`}
+                </span>
+                <span className="fa-ed-sub">Yazım tahtasında açmak için herhangi bir harfe tıkla</span>
               </div>
-              <div className="fa-grid-4">
-                {letters.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="fa-mini-letter-btn"
-                    onClick={() => {
-                      farscaActions.setSelectedLetter(l.id);
-                      ctx.navigate("alphabet");
-                    }}
-                  >
-                    <span className="fa-text fa-sz-lg fa-mini-letter-glyph" lang="fa">
-                      {l.altChar || l.char}
-                    </span>
-                    <div className="fa-lesson-item-copy">
-                      <div className="fa-lesson-item-title">{l.name}</div>
-                      <div className="fa-translit">{l.sound.split(" ")[0]}</div>
+
+              {hasGroupedLetters ? (
+                <div className="fa-family-list">
+                  {letterGroups.map((group, gIdx) => (
+                    <div key={group.id} className="fa-family-card">
+                      <div className="fa-family-head">
+                        <span className="fa-ed-num-pill">{String(gIdx + 1).padStart(2, "0")}</span>
+                        <strong className="fa-family-title">{group.label}</strong>
+                        <span className="fa-ed-sub">{group.items.length} harf</span>
+                      </div>
+                      <div className="fa-grid-4">
+                        {group.items.map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            className="fa-mini-letter-btn"
+                            onClick={() => {
+                              farscaActions.setSelectedLetter(l.id);
+                              ctx.navigate("alphabet");
+                            }}
+                          >
+                            <span className="fa-text fa-sz-lg fa-mini-letter-glyph" lang="fa">
+                              {l.altChar || l.char}
+                            </span>
+                            <div className="fa-lesson-item-copy">
+                              <div className="fa-lesson-item-title">
+                                {l.name}
+                                {l.nonConnecting && (
+                                  <span className="fa-family-dot is-danger" aria-hidden="true" />
+                                )}
+                                {l.persianOnly && (
+                                  <span className="fa-family-dot is-accent" aria-hidden="true" />
+                                )}
+                              </div>
+                              <div className="fa-translit">
+                                {l.sound.split(" ")[0]}
+                                {l.ipa ? ` · /${l.ipa}/` : ""}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </button>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="fa-grid-4">
+                  {letters.map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      className="fa-mini-letter-btn"
+                      onClick={() => {
+                        farscaActions.setSelectedLetter(l.id);
+                        ctx.navigate("alphabet");
+                      }}
+                    >
+                      <span className="fa-text fa-sz-lg fa-mini-letter-glyph" lang="fa">
+                        {l.altChar || l.char}
+                      </span>
+                      <div className="fa-lesson-item-copy">
+                        <div className="fa-lesson-item-title">{l.name}</div>
+                        <div className="fa-translit">{l.sound.split(" ")[0]}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
-          {/* 4. Vocabulary — Calm, Scannable Editorial List */}
+          {/* 4. Optional Lesson Vocabulary */}
           {words.length > 0 && (
-            <section className="fa-ed-section" aria-label="Kelime Sözlüğü">
+            <section className="fa-ed-section" aria-label="Ders Kelimeleri">
               <div className="fa-ed-section-head">
-                <span className="fa-ed-kicker">KELİME SÖZLÜĞÜ · {words.length}</span>
+                <span className="fa-ed-kicker">DERS KELİMELERİ · {words.length}</span>
                 <span className="fa-ed-sub">
                   {register === "spoken" ? "Konuşma dili" : "Kitap dili"}
                 </span>
@@ -207,8 +304,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
               <div className="fa-ed-list">
                 {words.map((w) => {
                   const disp = getWordDisplay(w, register);
-                  const altTranslit =
-                    register === "spoken" ? w.translit : w.spokenTranslit;
+                  const altTranslit = register === "spoken" ? w.translit : w.spokenTranslit;
                   const showAlt =
                     disp.differs &&
                     typeof altTranslit === "string" &&
@@ -217,22 +313,25 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
 
                   return (
                     <div key={w.id} className="fa-ed-word-row">
-                      <button
-                        type="button"
-                        className="fa-ed-word-lead"
-                        onClick={() => farscaActions.speak(disp.fa)}
-                        title="Dinlemek için tıkla"
-                      >
-                        <span className="fa-text fa-ed-word-fa" lang="fa">
-                          {disp.fa}
-                        </span>
-                        <span className="fa-ed-word-tr">{disp.translit}</span>
-                        {showAlt && (
-                          <span className="fa-ed-word-alt">
-                            {register === "spoken" ? `Kitap: ${altTranslit}` : `Konuşma: ${altTranslit}`}
+                      <Tooltip content="Dinlemek için tıkla" placement="top">
+                        <button
+                          type="button"
+                          className="fa-ed-word-lead"
+                          onClick={() => farscaActions.speak(disp.fa)}
+                        >
+                          <span className="fa-text fa-ed-word-fa" lang="fa">
+                            {disp.fa}
                           </span>
-                        )}
-                      </button>
+                          <span className="fa-ed-word-tr">{disp.translit}</span>
+                          {showAlt && (
+                            <span className="fa-ed-word-alt">
+                              {register === "spoken"
+                                ? `Kitap: ${altTranslit}`
+                                : `Konuşma: ${altTranslit}`}
+                            </span>
+                          )}
+                        </button>
+                      </Tooltip>
 
                       <div className="fa-ed-word-body">
                         <div className="fa-ed-word-meaning">{w.tr}</div>
@@ -251,7 +350,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                       <div className="fa-ed-audio">
                         <Tooltip content="Dinle" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
                             iconOnly
                             onClick={() => farscaActions.speak(disp.fa)}
@@ -262,7 +361,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </Tooltip>
                         <Tooltip content="Yavaş dinle (0.75x)" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
                             onClick={() => farscaActions.speak(disp.fa, 0.72)}
                           >
@@ -277,7 +376,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             </section>
           )}
 
-          {/* 5. Example Sentences — Clean Aligned Editorial List */}
+          {/* 5. Example Sentences */}
           {sentences.length > 0 && (
             <section className="fa-ed-section" aria-label="Örnek Cümleler">
               <div className="fa-ed-section-head">
@@ -304,7 +403,9 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </button>
                         <div className="fa-ed-sent-sub">
                           <span className="fa-ed-sent-translit">{d.translit}</span>
-                          <span className="fa-ed-sent-sep" aria-hidden="true">—</span>
+                          <span className="fa-ed-sent-sep" aria-hidden="true">
+                            —
+                          </span>
                           <span className="fa-ed-sent-tr">{s.tr}</span>
                         </div>
                       </div>
@@ -312,7 +413,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                       <div className="fa-ed-audio">
                         <Tooltip content="Dinle" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
                             iconOnly
                             onClick={() => farscaActions.speak(d.fa)}
@@ -323,7 +424,7 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </Tooltip>
                         <Tooltip content="Yavaş dinle (0.75x)" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
                             onClick={() => farscaActions.speak(d.fa, 0.72)}
                           >
@@ -349,16 +450,27 @@ export function LessonsPage({ ctx }: { ctx: AppRuntimeContext }) {
             >
               Önceki Ders
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                farscaActions.queueSrsDeck(`lesson:${lesson.id}`);
-                ctx.navigate("srs");
-              }}
-            >
-              Dersi Tekrar Et
-            </Button>
+            <div className="fa-row">
+              {letters.length > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => ctx.navigate("alphabet")}
+                >
+                  Harf &amp; Yazım Stüdyosu
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  farscaActions.queueSrsDeck(`lesson:${lesson.id}`);
+                  ctx.navigate("srs");
+                }}
+              >
+                Dersi Tekrar Et
+              </Button>
+            </div>
             <Button
               variant="secondary"
               size="sm"

@@ -296,7 +296,7 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
           <div className="gym-tags-row">
             {selectedMuscles.length > 0 && (
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => setSelectedMuscles([])}
               >
@@ -304,7 +304,7 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
               </Button>
             )}
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               rightIcon={explorerOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               onClick={() => setExplorerOpen((v) => !v)}
@@ -431,7 +431,7 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
             : ""}
         </span>
         {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
+          <Button variant="secondary" size="sm" onClick={resetFilters}>
             Filtreleri Temizle
           </Button>
         )}

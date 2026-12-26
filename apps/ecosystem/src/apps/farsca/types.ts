@@ -3,6 +3,7 @@ export type PersianVoice = "fa-IR-DilaraNeural" | "fa-IR-FaridNeural";
 export type PersianFontScale = "normal" | "large" | "xlarge";
 export type CardStage = "new" | "learning" | "consolidating" | "mastered";
 export type SrsDirection = "fa-tr" | "tr-fa" | "mixed";
+export type CefrLevel = "A1" | "A2" | "B1" | "B2";
 
 export interface CurriculumMeta {
   title: string;
@@ -43,7 +44,13 @@ export interface Letter {
   altChar?: string | null;
   name: string;
   sound: string;
+  ipa?: string;
   nonConnecting: boolean;
+  persianOnly?: boolean;
+  groupId?: string;
+  groupLabel?: string;
+  homophoneGroup?: string | null;
+  joinNote?: string;
   forms: LetterForms;
   tip: string;
   examples?: string[];
@@ -55,9 +62,17 @@ export interface UpcomingLetter {
   sound: string;
 }
 
+export interface WordExample {
+  fa: string;
+  spokenFa?: string | null;
+  translit: string;
+  tr: string;
+}
+
 export interface Word {
   id: string;
-  lessonId: string;
+  /** Optional: words are independent of lessons in the v2 lexicon architecture. */
+  lessonId?: string | null;
   fa: string;
   translit: string;
   spokenFa?: string | null;
@@ -65,12 +80,16 @@ export interface Word {
   tr: string;
   letters: string[];
   category: string;
+  pos?: string;
+  level?: CefrLevel;
+  tags?: string[];
+  example?: WordExample | null;
   note: string;
 }
 
 export interface Sentence {
   id: string;
-  lessonId: string;
+  lessonId?: string | null;
   fa: string;
   translit: string;
   spokenFa?: string | null;
@@ -95,7 +114,7 @@ export interface DialogueLine {
 
 export interface Dialogue {
   id: string;
-  lessonId: string;
+  lessonId?: string | null;
   title: string;
   level: string;
   description?: string;
@@ -120,7 +139,7 @@ export interface VerbTense {
 
 export interface Verb {
   id: string;
-  lessonId: string;
+  lessonId?: string | null;
   infinitiveFa: string;
   infinitiveTranslit: string;
   meaning: string;
@@ -182,7 +201,7 @@ export interface StudyCard {
   cardId: string;
   rawId: string;
   type: "word" | "letter";
-  lessonId: string;
+  lessonId?: string | null;
   front: string;
   speakText: string;
   translit: string;

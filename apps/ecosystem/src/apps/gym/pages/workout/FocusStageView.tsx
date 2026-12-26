@@ -249,7 +249,7 @@ export function FocusStageView({
             <div className="gym-workout-ex-actions">
               {focusedVideoUrl && !focusVideoFailed && !videoExpanded && (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   leftIcon={<Eye size={13} />}
                   onClick={() => setVideoExpanded(true)}
@@ -263,8 +263,9 @@ export function FocusStageView({
                 minWidth={210}
                 trigger={(open) => (
                   <Button
-                    variant={open ? "secondary" : "ghost"}
+                    variant={open ? "soft" : "secondary"}
                     size="sm"
+                    iconOnly
                     aria-label="Hareket seçenekleri"
                   >
                     <MoreHorizontal size={15} />
@@ -356,7 +357,7 @@ export function FocusStageView({
           </div>
 
           <div className="gym-live-hud-actions">
-            <Button variant="ghost" size="sm" onClick={onCancelWorkout}>
+            <Button variant="secondary" size="sm" onClick={onCancelWorkout}>
               İptal
             </Button>
             <Button

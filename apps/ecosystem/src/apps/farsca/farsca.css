@@ -366,16 +366,6 @@
   font-weight: 600;
 }
 
-.ui-btn .fa-kbd {
-  margin-left: 6px;
-}
-
-.ui-btn-accent .fa-kbd {
-  border-color: rgba(0, 0, 0, 0.22);
-  background: rgba(0, 0, 0, 0.14);
-  color: inherit;
-}
-
 /* ===== Letter Chips ===== */
 .fa-letter-chips {
   display: flex;
@@ -750,12 +740,23 @@
 
 .fa-drawing-board {
   position: relative;
-  height: 184px;
-  border-radius: 10px;
+  height: 212px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-elevated);
   overflow: hidden;
   touch-action: none;
+}
+
+.fa-drawing-baseline {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 64%;
+  height: 1px;
+  border-top: 1px dashed var(--border-strong);
+  opacity: 0.65;
+  pointer-events: none;
 }
 
 .fa-drawing-ghost {
@@ -764,12 +765,59 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 112px;
-  font-weight: 700;
+  font-size: 124px;
+  font-weight: 600;
   color: var(--text);
-  opacity: 0.09;
+  opacity: 0.085;
   pointer-events: none;
   user-select: none;
+}
+
+.fa-pad-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.fa-pad-widths {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  margin-right: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.fa-pad-dot-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.fa-pad-dot-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.fa-pad-dot-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fa-pad-dot {
+  border-radius: 999px;
+  background: currentColor;
+  display: block;
 }
 
 .fa-drawing-canvas {
@@ -3189,5 +3237,359 @@
   .fa-header-select .ui-select-trigger {
     height: 40px;
     min-height: 40px;
+  }
+}
+
+
+/* ===== Shape Families (Lesson 1) & Practice Hub v2 ===== */
+.fa-family-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fa-family-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fa-family-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fa-family-title {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--text);
+  flex: 1;
+}
+
+.fa-family-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.fa-family-dot.is-danger {
+  background: var(--danger);
+}
+
+.fa-family-dot.is-accent {
+  background: var(--accent);
+}
+
+.fa-pr-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fa-pr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fa-pr-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fa-pr-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-pr-row {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  padding: 15px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.fa-pr-row:last-child {
+  border-bottom: none;
+}
+
+.fa-pr-row:hover:not(:disabled) {
+  background: var(--surface-elevated);
+}
+
+.fa-pr-row:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fa-pr-row-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.fa-pr-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fa-pr-row-title {
+  font-size: 0.9rem;
+  font-weight: 620;
+  color: var(--text);
+}
+
+.fa-pr-row-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fa-pr-row-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.fa-pr-row-count.is-accent {
+  color: var(--accent-text);
+}
+
+.fa-pr-row-count.is-danger {
+  color: var(--danger);
+}
+
+.fa-pr-quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .fa-pr-quiz-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fa-pr-quiz-card {
+  width: 100%;
+  text-align: left;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.fa-pr-quiz-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+.fa-pr-quiz-card.is-danger:hover {
+  border-color: var(--danger);
+}
+
+.fa-pr-quiz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fa-pr-quiz-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.fa-pr-quiz-card:hover .fa-pr-quiz-icon {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fa-pr-quiz-card.is-danger:hover .fa-pr-quiz-icon {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.fa-pr-quiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fa-pr-quiz-title {
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.fa-pr-quiz-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.fa-pr-quiz-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.fa-pr-quiz-card:hover .fa-pr-quiz-foot {
+  color: var(--accent-text);
+}
+
+.fa-pr-footnote {
+  padding: 13px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+
+/* ===== Tactile Keycap Shortcut Dock (Zero Shadow) & Settings Live Preview ===== */
+.fa-kbd-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 2px;
+  user-select: none;
+}
+
+.fa-kbd-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.fa-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  background: var(--surface-elevated);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1;
+  color: var(--text);
+}
+
+.fa-rate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.fa-settings-preview {
+  min-height: 76px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.fa-settings-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fa-settings-preview-translit {
+  font-size: 0.86rem;
+  font-weight: 620;
+  color: var(--text);
+}
+
+.fa-settings-preview-tr {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.fa-settings-preview-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fa-settings-preview-fa {
+  line-height: 1.45;
+  color: var(--text);
+  transition: font-size 0.16s ease;
+}
+
+@media (max-width: 860px), (hover: none) and (pointer: coarse) {
+  .fa-kbd-dock,
+  .fa-rate-label .fa-keycap {
+    display: none;
   }
 }

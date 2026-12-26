@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Cog } from "lucide-react";
 import {
   Card,
   Badge,
   Button,
+  EmptyState,
   SegmentedControl,
   Select,
   Tooltip
@@ -91,7 +93,23 @@ export function VerbsPage() {
     }
   }, [verb, selectedTense, register]);
 
-  if (!verb || !tense || !activeRow) return null;
+  if (!verb || !tense || !activeRow) {
+    return (
+      <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
+        <Card
+          variant="header"
+          kicker="FİİL MAKİNESİ"
+          title="Farsça Fiil Çekimleri"
+          description="Kitap dili ve günlük İran konuşma dili (Tahranca) karşılaştırmalı fiil çekimleri."
+        />
+        <EmptyState
+          icon={<Cog size={22} />}
+          title="Henüz fiil eklenmedi"
+          description="Ders 1 (32 harf) sonrası fiil çekimleri bulut veritabanına eklendikçe burada aktifleşecek."
+        />
+      </div>
+    );
+  }
 
   const activeFormFa = register === "spoken" ? activeRow.spokenFa : activeRow.fa;
   const activeFormTranslit = register === "spoken" ? activeRow.spokenTranslit : activeRow.translit;

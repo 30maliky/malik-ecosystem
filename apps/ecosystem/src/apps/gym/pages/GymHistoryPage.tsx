@@ -244,8 +244,9 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
                 <div className="gym-history-card-side">
                   <Tooltip content="Kaydı sil" placement="top">
                     <Button
-                      variant="ghost"
+                      variant="danger"
                       size="sm"
+                      iconOnly
                       onClick={() => void handleDeleteWorkout(w)}
                       aria-label="Antrenman kaydını sil"
                     >

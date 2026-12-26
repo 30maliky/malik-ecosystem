@@ -67,7 +67,6 @@ function EcosystemAppInner() {
   );
   const desktopSidebarPrefRef = useRef<boolean>(initialDesktopSidebar);
   const lastAppIdRef = useRef<string | null>(location.appId);
-  const [transitionsEnabled, setTransitionsEnabled] = useState(true);
   const shortcuts = useShortcuts();
   const [navCollapsed, setNavCollapsed] = useState<Record<string, Record<string, boolean>>>({});
   const [shortcutsModalOpen, setShortcutsModalOpen] = useState(false);
@@ -84,8 +83,7 @@ function EcosystemAppInner() {
   } = useBootLoader({
     needsInteractiveGate,
     authReady: cloud.authReady,
-    isOtaChecking,
-    transitionsEnabled
+    isOtaChecking
   });
 
   const activeApp = useMemo(() => {
@@ -94,6 +92,13 @@ function EcosystemAppInner() {
       ? found
       : undefined;
   }, [location.appId, runtime]);
+
+  useEffect(() => {
+    if (location.appId && !activeApp) {
+      navigateTo(null, null, true);
+      setLocation({ appId: null, routeId: null });
+    }
+  }, [location.appId, activeApp]);
 
   const activeToolApp = useMemo(() => {
     const found = getAppById(activeToolId);
@@ -145,31 +150,9 @@ function EcosystemAppInner() {
       }
     });
 
-    void ecosystemServices.db.getPref<boolean>("transitions-enabled").then((saved) => {
-      if (typeof saved === "boolean") setTransitionsEnabled(saved);
-    });
-
     void ecosystemServices.db
       .getPref<Partial<ShortcutMap>>("custom-shortcuts")
       .then((saved) => setShortcutsSnapshot(saved));
-
-    if (parseLocation().appId === null) {
-      void Promise.all([
-        ecosystemServices.db.getPref<"hub" | "last-app">("startup-behavior"),
-        ecosystemServices.db.getPref<{ appId?: string; routeId?: string | null }>("last-location"),
-        ecosystemServices.db.getPref<string>("last-app-id")
-      ]).then(([behavior, lastLoc, legacyLastId]) => {
-        const targetId = lastLoc?.appId || legacyLastId;
-        if (behavior === "last-app" && targetId) {
-          const target = getAppById(targetId);
-          if (target && target.kind !== "tool" && !isAppDisabledOnRuntime(target, runtime)) {
-            const targetRoute = lastLoc?.routeId || target.defaultRoute;
-            navigateTo(target.id, targetRoute, true);
-            setLocation({ appId: target.id, routeId: targetRoute });
-          }
-        }
-      });
-    }
 
     void Promise.all(
       apps.map(async (app) => {
@@ -195,8 +178,6 @@ function EcosystemAppInner() {
       if (!detail?.key) return;
       if (detail.key === "theme" && (detail.value === "light" || detail.value === "dark")) {
         setTheme(detail.value);
-      } else if (detail.key === "transitions-enabled" && typeof detail.value === "boolean") {
-        setTransitionsEnabled(detail.value);
       } else if (
         detail.key === "custom-shortcuts" &&
         detail.value &&
@@ -259,12 +240,6 @@ function EcosystemAppInner() {
       startTransition(() => {
         setLocation({ appId: target.id, routeId: resolvedRoute });
       });
-      if (target.id !== "settings") {
-        void ecosystemServices.db.setPref("last-location", {
-          appId: target.id,
-          routeId: resolvedRoute
-        });
-      }
     },
     [handleSidebarOpenChange, location.appId, runtime, triggerTransitionLoader]
   );
@@ -306,9 +281,9 @@ function EcosystemAppInner() {
   }, []);
 
   useEffect(() => {
-    if (!cloud.userUid || runtime.kind === "desktop") return undefined;
+    if (!cloud.userUid) return undefined;
     return subscribeCloudHubContent(cloud.userUid);
-  }, [cloud.userUid, runtime.kind]);
+  }, [cloud.userUid]);
 
   useEffect(() => {
     if (!cloud.userUid) return undefined;
@@ -357,9 +332,6 @@ function EcosystemAppInner() {
         triggerThemeToggle();
       }
     }
-    function onSetTransitions(e: Event) {
-      setTransitionsEnabled(Boolean((e as CustomEvent<boolean>).detail));
-    }
     function onSetSidebar(e: Event) {
       setSidebarOpen(Boolean((e as CustomEvent<boolean>).detail));
     }
@@ -372,13 +344,11 @@ function EcosystemAppInner() {
       setCommandOpen((prev) => !prev);
     }
     window.addEventListener("malik:set-theme", onSetTheme);
-    window.addEventListener("malik:set-transitions", onSetTransitions);
     window.addEventListener("malik:set-sidebar", onSetSidebar);
     window.addEventListener("malik:shortcuts-changed", onShortcutsChanged);
     window.addEventListener("malik:open-command-palette", onOpenCommandPalette);
     return () => {
       window.removeEventListener("malik:set-theme", onSetTheme);
-      window.removeEventListener("malik:set-transitions", onSetTransitions);
       window.removeEventListener("malik:set-sidebar", onSetSidebar);
       window.removeEventListener("malik:shortcuts-changed", onShortcutsChanged);
       window.removeEventListener("malik:open-command-palette", onOpenCommandPalette);
@@ -462,7 +432,6 @@ function EcosystemAppInner() {
             onBackToHub={openHub}
             onToggleTheme={handleToggleTheme}
             onOpenShortcuts={() => setShortcutsModalOpen(true)}
-            onOpenSettings={() => openApp("settings")}
             sidebarOpen={sidebarOpen}
             onSidebarOpenChange={handleSidebarOpenChange}
             collapsedSections={navCollapsed[activeApp.id] ?? {}}
@@ -474,7 +443,6 @@ function EcosystemAppInner() {
             theme={theme}
             onSelectApp={(id, routeId) => openApp(id, routeId)}
             onToggleTheme={handleToggleTheme}
-            onOpenSettings={() => openApp("settings")}
             onOpenShortcuts={() => setShortcutsModalOpen(true)}
           />
         )}
@@ -492,7 +460,6 @@ function EcosystemAppInner() {
             <ShortcutsModal
               open={shortcutsModalOpen}
               onClose={() => setShortcutsModalOpen(false)}
-              onCustomize={() => openApp("settings", "shortcuts")}
             />
 
             {activeToolApp?.renderModal?.({

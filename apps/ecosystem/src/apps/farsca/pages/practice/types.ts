@@ -1,8 +1,18 @@
 import type { StudyCard } from "../../types";
 
-export type QuizMode = "builder" | "dictation" | "reading" | "listening" | "detective" | "weakness";
+export type QuizMode =
+  | "letterForms"
+  | "letterJoin"
+  | "builder"
+  | "dictation"
+  | "reading"
+  | "listening"
+  | "detective"
+  | "weakness";
 
 export const MODE_LABELS: Record<QuizMode, string> = {
+  letterForms: "Harf Formu Tanıma (Başta · Ortada · Sonda)",
+  letterJoin: "Birleşir mi · Birleşmez mi? (Altın 7)",
   builder: "Kelime & Cümle İnşa",
   dictation: "Dikte (Dinle & Harfleri Diz)",
   reading: "Okuma & Anlam Testi",

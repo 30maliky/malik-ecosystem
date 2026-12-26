@@ -207,8 +207,9 @@ export function GymPhotosPage() {
                     )}
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="danger"
                     size="sm"
+                    iconOnly
                     onClick={() => void handleDeletePhoto(p)}
                     aria-label="Fotoğrafı sil"
                   >

@@ -13,7 +13,7 @@ description: >-
 ## 1. Monorepo Yapısı ve Derleme Sırası
 - `packages/shared` (`@malik/shared`): Paylaşımlı tip kontratları, tema paletleri ve SM-2 motoru (`src/sm2.ts`).
 - `packages/ui` (`@malik/ui`): Paylaşımlı UI bileşen kütüphanesi (`src/styles.css` + `./dist/index.js`).
-  - **KRİTİK KURAL:** `packages/ui/src/` altında herhangi bir `.ts`/`.tsx` dosyasını değiştirdikten sonra `@malik/ecosystem`'ı derlemeden önce **MUTLAKA `npm.cmd run build --workspace=@malik/ui`** çalıştır (CSS doğrudan `src/styles.css`'ten export edilir ama JS `dist/index.js`'ten okunur!).
+  - **DERLEME KURALI:** Vite geliştirme sunucusu ve bundle'ı kaynak alias'ı ile `packages/ui/src` üzerinden anlık HMR destekler; ancak dışa aktarılan TypeScript imzalarını (`.d.ts`) değiştirdiğinde tam `typecheck` öncesi **`npm.cmd run build --workspace=@malik/ui`** çalıştır.
 - `apps/ecosystem` (`@malik/ecosystem`): Ana React + Vite uygulaması (Hub + `AppHost` + otomatik keşfedilen hub'lar).
 - `apps/desktop` (`@malik/desktop`): Electron ana süreç ve preload köprüsü (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg indirici, yerel LAN aktarım sunucusu, Windows makro motoru, Python köprüsü).
 - `apps/mobile` (`@malik/mobile`): Capacitor Android kabuğu (`Super Shell v4` — modüler `scripts/native/` üretimi, yerel `yt-dlp`/`ffmpeg`, `NativeTtsPlugin` canlı Farsça TTS + disk önbelleği, Google Drive REST v3 yükleme, `network_security_config.xml`, Share Target, uygulama içi APK güncelleyici ve `@capgo/capacitor-updater` OTA).
@@ -24,8 +24,8 @@ description: >-
   - `npm.cmd run typecheck` (5/5 workspace)
   - `npm.cmd test` (5/5 workspace: `@malik/shared`, `@malik/desktop`, `@malik/ui`, `@malik/ecosystem`, `@malik/mobile`)
   - `npm.cmd run build` (sırayla `shared` → `ui` → `ecosystem` → `desktop`)
-- **Mobil OTA & APK Kuralı:**
-  - `main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak `ota-latest` sürümüne değişmez `malik-ota-bundle-<sha>.zip` + `ota-manifest.json` yayınlar.
+- **Birleşik OTA (PC & Mobil) & APK Kuralı:**
+  - `main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak `ota-data` dalına SHA-256 doğrulamalı `ota/malik-ota-<semver>.zip` + `registry.json` yayınlar (`[skip-ota]` commit etiketiyle atlanabilir).
   - Kullanıcı açıkça istemedikçe **yeni APK üretme**; birden fazla değişiklik yaparken hepsini tek seferde birleştirip **tek OTA** olarak yayınla.
 - **Electron Yeniden Başlatma:**
   - Masaüstü uygulamasını başlatmadan önce ortamdan miras alınan `ELECTRON_RUN_AS_NODE` değişkenini temizle (`Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue`).

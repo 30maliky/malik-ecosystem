@@ -35,6 +35,7 @@ interface DesktopBridge {
       ok: boolean;
       idToken?: string;
       accessToken?: string;
+      fallbackPopup?: boolean;
       error?: string;
     }>;
   };
@@ -108,6 +109,7 @@ interface DesktopBridge {
     start: () => Promise<LocalDropStatus>;
     stop: () => Promise<LocalDropStatus>;
     addFiles: (filePaths?: string[]) => Promise<LocalDropStatus>;
+    getPathForFile?: (file: File) => string;
     sendText: (text: string) => Promise<LocalDropStatus>;
     copyText: (text: string) => Promise<boolean>;
     removeItem: (id: string) => Promise<LocalDropStatus>;

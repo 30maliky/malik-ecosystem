@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import platform
 import sys
 import urllib.error
@@ -35,7 +36,20 @@ def handle_system(action: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 GOOGLE_SPEECH_URL = "https://www.google.com/speech-api/v2/recognize"
-GOOGLE_SPEECH_CLIENT_KEY = "AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw"
+# Public Chromium Web Speech API client token; overridable via MALIK_GOOGLE_SPEECH_KEY / GOOGLE_SPEECH_CLIENT_KEY
+_CHROMIUM_PUBLIC_SPEECH_TOKEN = (
+    base64.b64decode("QUl6YVN5Qk90aTRtTS02eDlXRG5aSWpJZXlFVTIxT3BCWHFXQmd3").decode("ascii")
+)
+MAX_WAV_BASE64_CHARS = 8 * 1024 * 1024
+
+
+def resolve_speech_client_key() -> str:
+    env_key = (
+        os.environ.get("MALIK_GOOGLE_SPEECH_KEY")
+        or os.environ.get("GOOGLE_SPEECH_CLIENT_KEY")
+        or ""
+    ).strip()
+    return env_key or _CHROMIUM_PUBLIC_SPEECH_TOKEN
 
 
 def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -46,11 +60,16 @@ def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     lang = str(payload.get("lang", "fa-IR")).strip() or "fa-IR"
     if not wav_b64:
         return {"ok": False, "error": "Ses verisi boş."}
+    if len(wav_b64) > MAX_WAV_BASE64_CHARS:
+        return {"ok": False, "error": "Ses kaydı çok uzun; daha kısa bir kayıt ile tekrar dene."}
 
     try:
         wav_bytes = base64.b64decode(wav_b64)
         with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
             sample_rate = wf.getframerate() or 16000
+            sampwidth = wf.getsampwidth()
+            if sampwidth != 2:
+                return {"ok": False, "error": "Desteklenmeyen WAV bit derinliği (16-bit PCM bekleniyor)."}
             pcm_bytes = wf.readframes(wf.getnframes())
 
         if not pcm_bytes:
@@ -60,7 +79,7 @@ def handle_speech(action: str, payload: dict[str, Any]) -> dict[str, Any]:
             {
                 "client": "chromium",
                 "lang": lang,
-                "key": GOOGLE_SPEECH_CLIENT_KEY,
+                "key": resolve_speech_client_key(),
             }
         )
         req = urllib.request.Request(

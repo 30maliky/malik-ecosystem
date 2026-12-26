@@ -1,5 +1,5 @@
 import { type RefObject, useMemo } from "react";
-import { ChevronDown, Home, Keyboard, LayoutGrid, Search, Settings, X } from "lucide-react";
+import { ChevronDown, Home, Keyboard, Search, Settings, X } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -24,7 +24,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   onBackToHub: () => void;
   onOpenShortcuts: () => void;
-  onOpenSettings: () => void;
+  onOpenAppSettings?: () => void;
   customBottom?: React.ReactNode;
   collapsedSections: Record<string, boolean>;
   onToggleSection: (sectionId: string) => void;
@@ -48,7 +48,7 @@ export function Sidebar({
   onCloseMobile,
   onBackToHub,
   onOpenShortcuts,
-  onOpenSettings,
+  onOpenAppSettings,
   customBottom,
   collapsedSections,
   onToggleSection,
@@ -67,21 +67,6 @@ export function Sidebar({
         shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.goHub) : undefined,
         icon: <Home size={15} strokeWidth={1.75} aria-hidden="true" />,
         onSelect: onBackToHub
-      },
-      {
-        id: "ui-kit",
-        label: "UI Kit",
-        active: app.id === "ui-kit",
-        shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.openUiKit) : undefined,
-        icon: <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />,
-        onSelect: () => onSelectApp("ui-kit")
-      },
-      {
-        id: "settings",
-        label: "Ayarlar & Veritabanı",
-        shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.openSettings) : undefined,
-        icon: <Settings size={15} strokeWidth={1.75} aria-hidden="true" />,
-        onSelect: onOpenSettings
       }
     ];
 
@@ -102,6 +87,11 @@ export function Sidebar({
     const toolApps = hubApps.filter((item) => item.kind === "tool");
 
     const sectionsList: DropdownMenuSection[] = [
+      {
+        id: "ecosystem",
+        label: "Ekosistem",
+        items: ecosystemItems
+      },
       {
         id: "apps",
         label: "Uygulamalar",
@@ -140,14 +130,8 @@ export function Sidebar({
       });
     }
 
-    sectionsList.push({
-      id: "ecosystem",
-      label: "Ekosistem",
-      items: ecosystemItems
-    });
-
     return sectionsList;
-  }, [allApps, app.id, onSelectApp, onBackToHub, onOpenSettings, onOpenShortcuts, runtime.kind, shortcuts]);
+  }, [allApps, app.id, onSelectApp, onBackToHub, onOpenShortcuts, runtime.kind, shortcuts]);
 
   const sections = navSections ?? app.navSections;
 
@@ -327,7 +311,7 @@ export function Sidebar({
       {/* BOTTOM (54px — App-specific bottom slot or clean Ecosystem default) */}
       {customBottom ? (
         <div className="sidebar-bottom">{customBottom}</div>
-      ) : (
+      ) : onOpenAppSettings ? (
         <div className="sidebar-bottom sidebar-bottom-actions">
           <Tooltip content="Ekosistem Ana Ekranı" shortcut={shortcuts.goHub} placement="top">
             <button
@@ -341,31 +325,32 @@ export function Sidebar({
             </button>
           </Tooltip>
 
-          <Tooltip content="Ekosistem Ayarları & Veritabanı" shortcut={shortcuts.openSettings} placement="top">
+          <Tooltip content={`${app.name} Ayarları`} placement="top">
             <button
               type="button"
               className="panel sidebar-action-btn"
-              onClick={onOpenSettings}
-              aria-label="Ayarlar"
+              onClick={onOpenAppSettings}
+              aria-label={`${app.name} Ayarları`}
             >
               <Settings size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>Ayarlar</span>
             </button>
           </Tooltip>
-
-          {runtime.kind !== "mobile" && (
-            <Tooltip content="Klavye Kısayolları" shortcut={shortcuts.openShortcuts} placement="top">
-              <button
-                type="button"
-                className="panel sidebar-action-btn sidebar-shortcuts-btn"
-                onClick={onOpenShortcuts}
-                aria-label="Klavye Kısayolları"
-              >
-              <Keyboard size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Kısayol</span>
-              </button>
-            </Tooltip>
-          )}
+        </div>
+      ) : (
+        <div className="sidebar-bottom">
+          <Tooltip content="Ekosistem Ana Ekranı" shortcut={shortcuts.goHub} placement="top">
+            <button
+              type="button"
+              className="panel sidebar-action-btn"
+              style={{ width: "100%", height: "100%" }}
+              onClick={onBackToHub}
+              aria-label="Ekosisteme dön"
+            >
+              <Home size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>Anasayfa</span>
+            </button>
+          </Tooltip>
         </div>
       )}
     </aside>

@@ -5,9 +5,10 @@ import {
   Modal,
   SegmentedControl,
   Switch,
+  Tooltip,
   useToast
 } from "@malik/ui";
-import { MousePointerClick, Play, Square } from "lucide-react";
+import { MousePointerClick, Play, RotateCcw, Square } from "lucide-react";
 import type { MacroChannelConfig } from "@malik/shared";
 import type { ToolModalProps } from "../../core/types";
 import {
@@ -18,12 +19,22 @@ import {
 } from "./store";
 import "./macro.css";
 
-const CPS_PRESETS = [
-  { id: "slow", label: "6–9", min: 6, max: 9 },
-  { id: "std", label: "10–14", min: 10, max: 14 },
-  { id: "fast", label: "14–18", min: 14, max: 18 },
-  { id: "ultra", label: "20–25", min: 20, max: 25 }
-] as const;
+const DEFAULT_MIN_CPS = 14;
+const DEFAULT_MAX_CPS = 18;
+const MIN_CPS_BOUND = 1;
+const MAX_CPS_BOUND = 50;
+
+function clampCps(val: number): number {
+  if (!Number.isFinite(val)) return DEFAULT_MIN_CPS;
+  return Math.max(MIN_CPS_BOUND, Math.min(MAX_CPS_BOUND, Math.round(val)));
+}
+
+function mouseButtonToVKey(button: number): { label: string; vKey: number } | null {
+  if (button === 1) return { label: "Orta Tık", vKey: 0x04 };
+  if (button === 3) return { label: "Mouse4", vKey: 0x05 };
+  if (button === 4) return { label: "Mouse5", vKey: 0x06 };
+  return null;
+}
 
 interface ChannelCardProps {
   channel: MacroChannelId;
@@ -46,12 +57,30 @@ function ChannelCard({
   recording,
   onToggleRecord
 }: ChannelCardProps) {
-  const currentPreset =
-    CPS_PRESETS.find((p) => p.min === config.minCps && p.max === config.maxCps)?.id ?? "std";
+  const [minDraft, setMinDraft] = useState(String(config.minCps));
+  const [maxDraft, setMaxDraft] = useState(String(config.maxCps));
+
+  useEffect(() => {
+    setMinDraft(String(config.minCps));
+    setMaxDraft(String(config.maxCps));
+  }, [config.minCps, config.maxCps]);
+
   const selfVKey = channel === "left" ? 0x01 : 0x02;
-  const selfLabel = channel === "left" ? "Sol Tık" : "Sağ Tık";
-  const selfShort = channel === "left" ? "M1" : "M2";
   const isSelfClick = config.vKey === selfVKey;
+  const isCustomSpeed =
+    config.minCps !== DEFAULT_MIN_CPS || config.maxCps !== DEFAULT_MAX_CPS;
+
+  const commitSpeed = (rawMin: string, rawMax: string) => {
+    const parsedMin = clampCps(Number(rawMin));
+    const parsedMax = clampCps(Number(rawMax));
+    const nextMin = Math.min(parsedMin, parsedMax);
+    const nextMax = Math.max(parsedMin, parsedMax);
+    setMinDraft(String(nextMin));
+    setMaxDraft(String(nextMax));
+    if (nextMin !== config.minCps || nextMax !== config.maxCps) {
+      void macroActions.updateChannel(channel, { minCps: nextMin, maxCps: nextMax });
+    }
+  };
 
   const statusBadge = !config.enabled
     ? { variant: "neutral" as const, label: "Kapalı" }
@@ -103,79 +132,90 @@ function ChannelCard({
           />
         </div>
 
-        <div className="mc-field">
-          <span className="mc-field-label">
-            {config.mode === "hold" ? "Basılı Tutulacak Tuş" : "Aç / Kapa Tuşu"}
-          </span>
-          <div className="mc-key-controls">
-            <button
-              type="button"
-              disabled={!config.enabled}
-              className={`mc-key-recorder${recording ? " is-recording" : ""}`}
-              onClick={onToggleRecord}
+        {/* Side-by-Side: Trigger Key + Custom Min–Max CPS */}
+        <div className={`mc-inline-grid${!config.enabled ? " is-locked" : ""}`}>
+          <div className="mc-field">
+            <span className="mc-field-label">
+              {config.mode === "hold" ? "Tetik Tuşu" : "Aç / Kapa Tuşu"}
+            </span>
+            <Tooltip
+              content="Klavye tuşu veya yan fare tuşu (M3/M4/M5) atamak için tıkla"
+              placement="top"
             >
-              {recording ? "Tuşa bas..." : config.toggleKey}
-            </button>
-            <Button
-              variant={isSelfClick ? "primary" : "secondary"}
-              size="sm"
-              disabled={!config.enabled}
-              onClick={() =>
-                void macroActions.updateChannel(channel, {
-                  toggleKey: selfLabel,
-                  vKey: selfVKey,
-                  mode: "hold"
-                })
-              }
-            >
-              {selfShort}
-            </Button>
-            <Button
-              variant={config.vKey === 0x04 ? "primary" : "secondary"}
-              size="sm"
-              disabled={!config.enabled}
-              onClick={() =>
-                void macroActions.updateChannel(channel, { toggleKey: "Orta Tık", vKey: 0x04 })
-              }
-            >
-              M3
-            </Button>
-            <Button
-              variant={config.vKey === 0x05 ? "primary" : "secondary"}
-              size="sm"
-              disabled={!config.enabled}
-              onClick={() =>
-                void macroActions.updateChannel(channel, { toggleKey: "Mouse4", vKey: 0x05 })
-              }
-            >
-              M4
-            </Button>
-            <Button
-              variant={config.vKey === 0x06 ? "primary" : "secondary"}
-              size="sm"
-              disabled={!config.enabled}
-              onClick={() =>
-                void macroActions.updateChannel(channel, { toggleKey: "Mouse5", vKey: 0x06 })
-              }
-            >
-              M5
-            </Button>
+              <button
+                type="button"
+                disabled={!config.enabled}
+                className={`mc-key-recorder${recording ? " is-recording" : ""}`}
+                onClick={onToggleRecord}
+              >
+                {recording ? "Tuşa bas…" : config.toggleKey}
+              </button>
+            </Tooltip>
           </div>
-        </div>
 
-        <div className={`mc-field${!config.enabled ? " is-locked" : ""}`}>
-          <span className="mc-field-label">Hız (Rastgele CPS)</span>
-          <SegmentedControl
-            value={currentPreset}
-            onChange={(id) => {
-              if (!config.enabled) return;
-              const preset = CPS_PRESETS.find((p) => p.id === id);
-              if (preset) {
-                void macroActions.updateChannel(channel, { minCps: preset.min, maxCps: preset.max });
-              }
-            }}
-            options={CPS_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-          />
+          <div className="mc-field">
+            <div className="mc-field-head">
+              <span className="mc-field-label">Hız (CPS)</span>
+              {isCustomSpeed && config.enabled && (
+                <Tooltip content="Varsayılan (14–18 CPS)" placement="top">
+                  <button
+                    type="button"
+                    className="mc-speed-reset"
+                    aria-label="Hızı varsayılana döndür"
+                    onClick={() =>
+                      void macroActions.updateChannel(channel, {
+                        minCps: DEFAULT_MIN_CPS,
+                        maxCps: DEFAULT_MAX_CPS
+                      })
+                    }
+                  >
+                    <RotateCcw size={11} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              )}
+            </div>
+
+            <div className="mc-cps-box">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={MIN_CPS_BOUND}
+                max={MAX_CPS_BOUND}
+                disabled={!config.enabled}
+                aria-label={`${title} minimum CPS`}
+                className="mc-cps-input"
+                value={minDraft}
+                onChange={(e) => setMinDraft(e.target.value)}
+                onBlur={() => commitSpeed(minDraft, maxDraft)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    commitSpeed(minDraft, maxDraft);
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+              <span className="mc-cps-sep" aria-hidden="true">–</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={MIN_CPS_BOUND}
+                max={MAX_CPS_BOUND}
+                disabled={!config.enabled}
+                aria-label={`${title} maksimum CPS`}
+                className="mc-cps-input"
+                value={maxDraft}
+                onChange={(e) => setMaxDraft(e.target.value)}
+                onBlur={() => commitSpeed(minDraft, maxDraft)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    commitSpeed(minDraft, maxDraft);
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+              <span className="mc-cps-unit">CPS</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -199,9 +239,11 @@ export function MacroModal({ open, onClose, ctx }: ToolModalProps) {
 
   useEffect(() => {
     if (!recordingChannel) return;
+
     const onKeyDown = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
       if (e.key === "Escape") {
         setRecordingChannel(null);
         return;
@@ -211,7 +253,7 @@ export function MacroModal({ open, onClose, ctx }: ToolModalProps) {
         toast({
           variant: "warning",
           title: "Desteklenmeyen tuş",
-          description: "A–Z, 0–9, F1–F12, CapsLock, Tab, Shift, Ctrl, Alt veya M4/M5 seçebilirsin."
+          description: "A–Z, 0–9, F1–F12, CapsLock, Tab, Shift, Ctrl, Alt veya M3/M4/M5 seçebilirsin."
         });
         return;
       }
@@ -225,16 +267,36 @@ export function MacroModal({ open, onClose, ctx }: ToolModalProps) {
       });
     };
 
+    const onMouseDown = (e: MouseEvent) => {
+      const mapped = mouseButtonToVKey(e.button);
+      if (!mapped) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      const ch = recordingChannel;
+      setRecordingChannel(null);
+      void macroActions.updateChannel(ch, { toggleKey: mapped.label, vKey: mapped.vKey });
+      toast({
+        variant: "success",
+        title: `${ch === "left" ? "Sol Tık" : "Sağ Tık"} tuşu: ${mapped.label}`,
+        durationMs: 1800
+      });
+    };
+
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener("mousedown", onMouseDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("mousedown", onMouseDown, true);
+    };
   }, [recordingChannel, toast]);
 
   const activeKeysSummary = [
     config.left.enabled
-      ? `Sol: ${config.left.toggleKey} (${config.left.mode === "hold" ? "Basılı Tut" : "Aç/Kapa"})`
+      ? `Sol: ${config.left.toggleKey} (${config.left.minCps}–${config.left.maxCps} CPS)`
       : null,
     config.right.enabled
-      ? `Sağ: ${config.right.toggleKey} (${config.right.mode === "hold" ? "Basılı Tut" : "Aç/Kapa"})`
+      ? `Sağ: ${config.right.toggleKey} (${config.right.minCps}–${config.right.maxCps} CPS)`
       : null
   ]
     .filter(Boolean)
@@ -251,7 +313,7 @@ export function MacroModal({ open, onClose, ctx }: ToolModalProps) {
       open={open}
       title="Fare Makrosu"
       icon={<MousePointerClick size={17} strokeWidth={1.75} />}
-      maxWidth={760}
+      maxWidth={740}
       onClose={onClose}
     >
       <div className="mc-body">
@@ -267,7 +329,7 @@ export function MacroModal({ open, onClose, ctx }: ToolModalProps) {
             <p className="mc-hero-desc">
               {running
                 ? "Arka plan motoru aktif. Kanalları kendi tuşlarıyla ayrı ayrı veya aynı anda tetikleyebilirsin."
-                : "Sol Tık, Sağ Tık veya ikisini birden bağımsız tuş ve CPS hızıyla çalıştır."}
+                : "Sol Tık, Sağ Tık veya ikisini birden bağımsız tuş ve özel CPS aralığıyla çalıştır."}
             </p>
           </div>
 

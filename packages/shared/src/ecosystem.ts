@@ -76,6 +76,9 @@ export interface MediaInspectResult {
   thumbnail?: string;
   platform?: string;
   isDirectFile?: boolean;
+  mediaKind?: "video" | "audio" | "image" | "file";
+  directUrl?: string;
+  photos?: string[];
   fileSizeBytes?: number;
   error?: string;
 }

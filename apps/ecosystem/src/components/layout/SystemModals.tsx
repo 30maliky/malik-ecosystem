@@ -1,16 +1,22 @@
-import { Settings2 } from "lucide-react";
-import { Button, Modal } from "@malik/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Keyboard, RotateCcw, Settings2 } from "lucide-react";
+import { Badge, Button, Modal, Tooltip, useToast } from "@malik/ui";
+import { ecosystemServices } from "../../core/services";
 import {
+  broadcastShortcuts,
+  DEFAULT_SHORTCUTS,
+  formatShortcutLabel,
   SHORTCUT_DEFINITIONS,
   SHORTCUT_GROUP_LABELS,
   useShortcuts,
-  type ShortcutGroupId
+  type ShortcutActionId,
+  type ShortcutGroupId,
+  type ShortcutMap
 } from "../../core/shortcuts";
 
 interface ShortcutsModalProps {
   open: boolean;
   onClose: () => void;
-  onCustomize?: () => void;
 }
 
 const FIXED_SYSTEM_ITEMS: Array<{ keys: string[]; label: string; detail: string }> = [
@@ -36,32 +42,191 @@ const FIXED_SYSTEM_ITEMS: Array<{ keys: string[]; label: string; detail: string 
   }
 ];
 
+const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta"]);
+
+function normalizeRecordedKey(key: string): string {
+  if (key === " ") return "Space";
+  if (key === "ArrowUp") return "↑";
+  if (key === "ArrowDown") return "↓";
+  if (key === "ArrowLeft") return "←";
+  if (key === "ArrowRight") return "→";
+  if (key.length === 1) return key.toUpperCase();
+  return key;
+}
+
 /** Balanced 2×2 bento order: top row (7 + 7), bottom row (4 + 4) — zero wasted space. */
 const GROUP_ORDER: ShortcutGroupId[] = ["ecosystem", "study", "navigation"];
 
-export function ShortcutsModal({ open, onClose, onCustomize }: ShortcutsModalProps) {
+export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
+  const { toast } = useToast();
   const shortcuts = useShortcuts();
+  const [editMode, setEditMode] = useState(false);
+  const [recordingId, setRecordingId] = useState<ShortcutActionId | null>(null);
+
+  const hasCustomOverrides = useMemo(
+    () =>
+      SHORTCUT_DEFINITIONS.some(
+        (def) => formatShortcutLabel(shortcuts[def.id]) !== formatShortcutLabel(DEFAULT_SHORTCUTS[def.id])
+      ),
+    [shortcuts]
+  );
+
+  // Reset inline edit mode whenever the modal closes
+  useEffect(() => {
+    if (!open) {
+      setEditMode(false);
+      setRecordingId(null);
+    }
+  }, [open]);
+
+  const applyShortcut = useCallback(
+    async (id: ShortcutActionId, keys: string[]) => {
+      const resolved = keys.length > 0 ? keys : DEFAULT_SHORTCUTS[id];
+      const targetDef = SHORTCUT_DEFINITIONS.find((d) => d.id === id);
+      const label = formatShortcutLabel(resolved);
+
+      if (targetDef) {
+        const globalGroups = new Set<ShortcutGroupId>(["ecosystem", "navigation"]);
+        const conflict = SHORTCUT_DEFINITIONS.find(
+          (d) =>
+            d.id !== id &&
+            (d.group === targetDef.group ||
+              (globalGroups.has(d.group) && globalGroups.has(targetDef.group))) &&
+            formatShortcutLabel(shortcuts[d.id]) === label
+        );
+        if (conflict) {
+          toast({
+            title: "Kısayol çakışması",
+            description: `${label} zaten "${conflict.label}" için atanmış. Farklı bir kombinasyon seç.`,
+            variant: "warning",
+            durationMs: 2800
+          });
+          return;
+        }
+      }
+
+      const next: ShortcutMap = { ...shortcuts, [id]: resolved };
+      broadcastShortcuts(next);
+      await ecosystemServices.db.setPref("custom-shortcuts", next);
+      toast({
+        title: "Kısayol güncellendi",
+        description: `${targetDef?.label ?? id}: ${label}`,
+        variant: "success",
+        durationMs: 1800
+      });
+    },
+    [shortcuts, toast]
+  );
+
+  const resetAll = useCallback(async () => {
+    const fresh = { ...DEFAULT_SHORTCUTS };
+    setRecordingId(null);
+    broadcastShortcuts(fresh);
+    await ecosystemServices.db.setPref("custom-shortcuts", fresh);
+    toast({
+      title: "Kısayollar sıfırlandı",
+      description: "Tüm kısayollar varsayılan değerlerine döndürüldü.",
+      variant: "info",
+      durationMs: 2000
+    });
+  }, [toast]);
+
+  // Capture-phase key recorder: intercepts Esc and global shortcuts cleanly while recording
+  useEffect(() => {
+    if (!recordingId) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+      if (event.key === "Escape") {
+        setRecordingId(null);
+        return;
+      }
+
+      if (MODIFIER_KEYS.has(event.key)) return;
+
+      const combo: string[] = [];
+      if (event.ctrlKey || event.metaKey) combo.push("Ctrl");
+      if (event.altKey) combo.push("Alt");
+      if (event.shiftKey) combo.push("Shift");
+      combo.push(normalizeRecordedKey(event.key));
+
+      const targetId = recordingId;
+      setRecordingId(null);
+      if (targetId) {
+        void applyShortcut(targetId, combo);
+      }
+    }
+
+    function handleBlur() {
+      setRecordingId(null);
+    }
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("blur", handleBlur);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, [recordingId, applyShortcut]);
 
   return (
-    <Modal open={open} title="Klavye Kısayolları" maxWidth={960} onClose={onClose}>
-      <div className="sys-modal-body sys-shortcuts-modal">
+    <Modal
+      open={open}
+      title="Klavye Kısayolları"
+      icon={<Keyboard size={16} strokeWidth={1.8} />}
+      maxWidth={960}
+      onClose={() => {
+        setRecordingId(null);
+        setEditMode(false);
+        onClose();
+      }}
+    >
+      <div className={`sys-modal-body sys-shortcuts-modal${editMode ? " is-editing" : ""}`}>
         <div className="sys-shortcuts-bar">
           <p className="sys-shortcuts-intro">
-            Özelleştirilebilir kısayollar değiştirildiğinde tüm ekosistemde anında güncellenir.
+            {editMode
+              ? "Değiştirmek istediğin kısayol tuşuna tıkla ve yeni tuş kombinasyonuna bas."
+              : "Özelleştirilebilir kısayollar değiştirildiğinde tüm ekosistemde anında güncellenir."}
           </p>
-          {onCustomize && (
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<Settings2 size={13} />}
-              onClick={() => {
-                onClose();
-                onCustomize();
-              }}
-            >
-              Özelleştir
-            </Button>
-          )}
+          <div className="sys-shortcuts-actions">
+            {editMode ? (
+              <>
+                {hasCustomOverrides && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<RotateCcw size={13} strokeWidth={1.8} />}
+                    onClick={() => void resetAll()}
+                  >
+                    Varsayılanlar
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Check size={14} strokeWidth={2} />}
+                  onClick={() => {
+                    setRecordingId(null);
+                    setEditMode(false);
+                  }}
+                >
+                  Bitti
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Settings2 size={13} strokeWidth={1.8} />}
+                onClick={() => setEditMode(true)}
+              >
+                Özelleştir
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="sys-shortcut-grid">
@@ -76,30 +241,80 @@ export function ShortcutsModal({ open, onClose, onCustomize }: ShortcutsModalPro
                   <span className="sys-shortcut-count">{defs.length}</span>
                 </header>
                 <div className="sys-shortcut-list">
-                  {defs.map((def) => (
-                    <div key={def.id} className="sys-shortcut-row">
-                      <div className="sys-shortcut-copy">
-                        <strong>{def.label}</strong>
-                        <span>{def.description}</span>
+                  {defs.map((def) => {
+                    const currentKeys = shortcuts[def.id];
+                    const isRecording = recordingId === def.id;
+                    const isModified =
+                      formatShortcutLabel(currentKeys) !==
+                      formatShortcutLabel(DEFAULT_SHORTCUTS[def.id]);
+
+                    return (
+                      <div
+                        key={def.id}
+                        className={`sys-shortcut-row${isRecording ? " is-recording" : ""}`}
+                      >
+                        <div className="sys-shortcut-copy">
+                          <strong>{def.label}</strong>
+                          <span>{def.description}</span>
+                        </div>
+
+                        {editMode ? (
+                          <div className="sys-shortcut-edit-group">
+                            {isModified && !isRecording && (
+                              <Tooltip content="Varsayılana dön" placement="top">
+                                <button
+                                  type="button"
+                                  className="sys-shortcut-reset-btn"
+                                  aria-label={`${def.label} kısayolunu varsayılana döndür`}
+                                  onClick={() => void applyShortcut(def.id, DEFAULT_SHORTCUTS[def.id])}
+                                >
+                                  <RotateCcw size={12} strokeWidth={1.8} aria-hidden="true" />
+                                </button>
+                              </Tooltip>
+                            )}
+                            <button
+                              type="button"
+                              className={`sys-shortcut-key-btn${isRecording ? " is-recording" : ""}`}
+                              onClick={() =>
+                                setRecordingId((prev) => (prev === def.id ? null : def.id))
+                              }
+                            >
+                              {isRecording ? (
+                                <span className="sys-shortcut-listening">Tuşa bas… (Esc)</span>
+                              ) : (
+                                currentKeys.map((k) => (
+                                  <kbd key={k} className="sys-keycap">
+                                    {k}
+                                  </kbd>
+                                ))
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="sys-shortcut-keys">
+                            {currentKeys.map((k) => (
+                              <kbd key={k} className="sys-keycap">
+                                {k}
+                              </kbd>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <div className="sys-shortcut-keys">
-                        {shortcuts[def.id].map((k) => (
-                          <kbd key={k} className="sys-keycap">
-                            {k}
-                          </kbd>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             );
           })}
 
-          <section className="sys-shortcut-card">
+          <section className={`sys-shortcut-card${editMode ? " is-fixed-dimmed" : ""}`}>
             <header className="sys-shortcut-card-head">
               <span className="sys-shortcut-group-title">Sabit Sistem</span>
-              <span className="sys-shortcut-count">{FIXED_SYSTEM_ITEMS.length}</span>
+              {editMode ? (
+                <Badge variant="neutral">Sabit</Badge>
+              ) : (
+                <span className="sys-shortcut-count">{FIXED_SYSTEM_ITEMS.length}</span>
+              )}
             </header>
             <div className="sys-shortcut-list">
               {FIXED_SYSTEM_ITEMS.map((item) => (

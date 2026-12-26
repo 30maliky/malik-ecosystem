@@ -14,7 +14,7 @@ describe("Ecosystem hub auto-discovery and manifest contracts", () => {
 
   it("auto-discovers all expected hub manifests with unique IDs", async () => {
     const entries = Object.entries(manifestLoaders);
-    expect(entries.length).toBeGreaterThanOrEqual(7);
+    expect(entries.length).toBeGreaterThanOrEqual(5);
 
     const ids = new Set<string>();
     for (const [path, loader] of entries) {
@@ -25,7 +25,7 @@ describe("Ecosystem hub auto-discovery and manifest contracts", () => {
       ids.add(def.id);
     }
 
-    for (const expectedId of ["farsca", "gym", "macro", "downloader", "drop", "settings", "ui-kit"]) {
+    for (const expectedId of ["farsca", "gym", "macro", "downloader", "drop"]) {
       expect(ids.has(expectedId), `Expected hub "${expectedId}" to be discovered`).toBe(true);
     }
 

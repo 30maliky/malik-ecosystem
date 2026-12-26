@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { MessageSquare } from "lucide-react";
 import {
   Card,
   Button,
+  EmptyState,
   Scroll,
   Select,
   Tooltip,
@@ -43,7 +45,23 @@ export function ReaderPage() {
       .filter((w): w is NonNullable<typeof w> => Boolean(w));
   }, [dlg]);
 
-  if (!dlg) return null;
+  if (!dlg) {
+    return (
+      <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
+        <Card
+          variant="header"
+          kicker="OKUMA & DİYALOG"
+          title="Etkileşimli Diyaloglar"
+          description="Öğrendiğin kelimeler ve derslerle birlikte sesli mini Farsça diyaloglar burada birikecek."
+        />
+        <EmptyState
+          icon={<MessageSquare size={22} />}
+          title="Henüz diyalog eklenmedi"
+          description="32 harfi tamamladıktan sonra yeni diyaloglar bulut veritabanına eklendikçe anında burada açılacak."
+        />
+      </div>
+    );
+  }
 
   const pickDialogue = (id: string) => {
     stopPersianAudio();

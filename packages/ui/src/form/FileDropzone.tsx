@@ -8,6 +8,14 @@ export interface FileDropzoneProps {
   accept?: string;
   multiple?: boolean;
   maxSizeMb?: number;
+  /** When true, skips the client-side size cap (e.g. for local LAN transfers). */
+  unlimited?: boolean;
+  /** Optional custom heading text. */
+  title?: string;
+  /** Optional custom subtitle text. */
+  subtitle?: string;
+  /** Optional custom click handler (e.g. native Electron file dialog) while still supporting drag & drop. */
+  onClickSelect?: () => void;
   onChange: (files: File[]) => void;
   onError?: (message: string) => void;
 }
@@ -17,6 +25,10 @@ export function FileDropzone({
   accept,
   multiple = true,
   maxSizeMb = 10,
+  unlimited = false,
+  title = "Dosyaları buraya sürükleyin veya seçin",
+  subtitle,
+  onClickSelect,
   onChange,
   onError
 }: FileDropzoneProps) {
@@ -25,7 +37,12 @@ export function FileDropzone({
 
   function ingestFiles(list: FileList | null) {
     if (!list || list.length === 0) return;
-    const { accepted, rejected } = partitionFilesBySize(Array.from(list), maxSizeMb);
+    const raw = Array.from(list);
+    if (unlimited) {
+      onChange(multiple ? [...files, ...raw] : [raw[0]!]);
+      return;
+    }
+    const { accepted, rejected } = partitionFilesBySize(raw, maxSizeMb);
     for (const file of rejected) {
       onError?.(`"${file.name}" dosyası ${maxSizeMb} MB sınırını aşıyor.`);
     }
@@ -34,17 +51,31 @@ export function FileDropzone({
     onChange(multiple ? [...files, ...accepted] : [accepted[0]!]);
   }
 
+  function triggerSelect() {
+    if (onClickSelect) {
+      onClickSelect();
+    } else {
+      inputRef.current?.click();
+    }
+  }
+
+  const resolvedSubtitle =
+    subtitle ??
+    (unlimited
+      ? `Sınırsız boyut ${accept ? `· ${accept}` : "· Tüm dosya türleri"}`
+      : `Maksimum ${maxSizeMb} MB ${accept ? `· ${accept}` : "· Tüm dosya türleri"}`);
+
   return (
     <div className="ui-dropzone-wrap">
       <div
         role="button"
         tabIndex={0}
         className={`ui-dropzone ${dragging ? "is-dragging" : ""}`}
-        onClick={() => inputRef.current?.click()}
+        onClick={triggerSelect}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            inputRef.current?.click();
+            triggerSelect();
           }
         }}
         onDragOver={(e) => {
@@ -69,10 +100,8 @@ export function FileDropzone({
             e.target.value = "";
           }}
         />
-        <strong className="ui-dropzone-title">Dosyaları buraya sürükleyin veya seçin</strong>
-        <span className="ui-dropzone-sub">
-          Maksimum {maxSizeMb} MB {accept ? `· ${accept}` : "· Tüm dosya türleri"}
-        </span>
+        <strong className="ui-dropzone-title">{title}</strong>
+        <span className="ui-dropzone-sub">{resolvedSubtitle}</span>
       </div>
 
       {files.length > 0 && (

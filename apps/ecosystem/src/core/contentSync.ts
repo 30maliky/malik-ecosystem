@@ -113,7 +113,9 @@ export function subscribeCloudHubContent(uid: string | null): () => void {
             await idbSetPref("cloud-content-seen-farsca", payload.hash).catch(() => undefined);
           }
           window.dispatchEvent(
-            new CustomEvent("malik:cloud-content-updated", { detail: { hub: "farsca" } })
+            new CustomEvent("malik:cloud-content-updated", {
+              detail: { hub: "farsca", curriculum: payload.curriculum }
+            })
           );
         })().catch(() => undefined);
       },

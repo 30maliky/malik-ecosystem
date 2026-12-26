@@ -83,6 +83,22 @@ export default defineConfig({
     __OTA_BUILD_VERSION__: JSON.stringify(process.env.VITE_OTA_VERSION || rootPkg.version || "1.0.0")
   },
   plugins: [react(), localReleaseDownloadsPlugin()],
+  resolve: {
+    alias: [
+      {
+        find: /^@malik\/ui\/styles\.css$/,
+        replacement: path.resolve(__dirname, "../../packages/ui/src/styles.css")
+      },
+      {
+        find: /^@malik\/ui$/,
+        replacement: path.resolve(__dirname, "../../packages/ui/src/index.ts")
+      },
+      {
+        find: /^@malik\/shared$/,
+        replacement: path.resolve(__dirname, "../../packages/shared/src/index.ts")
+      }
+    ]
+  },
   // Single source of truth for brand logos at the monorepo root (assets/brand/)
   publicDir: path.resolve(__dirname, "../../assets/brand"),
   build: {

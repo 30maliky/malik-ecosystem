@@ -7,12 +7,17 @@ export interface UseSelectPopoverOptions {
   backdrop: boolean;
 }
 
+const POPOVER_EXIT_MS = 140;
+
 /**
- * Shared popover lifecycle for Select / MultiSelect: open state, fixed-position layout
- * (recomputed on resize / scroll), outside-click dismissal, search focus and body scroll lock.
+ * Shared popover lifecycle for Select / MultiSelect: open state, smooth exit transition,
+ * fixed-position layout (recomputed on resize / scroll), outside-click dismissal,
+ * search focus and body scroll lock.
  */
 export function useSelectPopover({ searchable, backdrop }: UseSelectPopoverOptions) {
   const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties | undefined>(undefined);
   const [triggerStyle, setTriggerStyle] = useState<CSSProperties | undefined>(undefined);
@@ -26,12 +31,25 @@ export function useSelectPopover({ searchable, backdrop }: UseSelectPopoverOptio
   useBodyScrollLock(open && backdrop);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
       setQuery("");
       setPopoverStyle(undefined);
       setTriggerStyle(undefined);
-      return;
-    }
+    }, POPOVER_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, rendered]);
+
+  useEffect(() => {
+    if (!open) return;
 
     const updatePosition = () => {
       const rect = rootRef.current?.getBoundingClientRect();
@@ -79,6 +97,8 @@ export function useSelectPopover({ searchable, backdrop }: UseSelectPopoverOptio
   return {
     open,
     setOpen,
+    rendered,
+    closing,
     openUp,
     popoverStyle,
     triggerStyle,

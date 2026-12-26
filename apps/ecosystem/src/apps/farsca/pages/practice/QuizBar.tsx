@@ -1,4 +1,4 @@
-import { Badge, Button } from "@malik/ui";
+import { Button, Tooltip } from "@malik/ui";
 import { ArrowLeftIcon } from "../../icons";
 
 export interface QuizBarProps {
@@ -10,28 +10,29 @@ export interface QuizBarProps {
   onExit: () => void;
 }
 
-/** Etkileşimli test sırasında üstte duran ilerleme çubuğu (builder + seçmeli ortak). */
+/** Sade ve dikkati dağıtmayan test üst çubuğu. */
 export function QuizBar({ modeLabel, score, index, totalQ, pct, onExit }: QuizBarProps) {
   return (
     <div className="fa-session-bar">
       <div className="fa-session-bar-inner">
         <div className="fa-toolbar-group">
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<ArrowLeftIcon size={13} />}
-            onClick={onExit}
-          >
-            Alıştırmalar
-          </Button>
+          <Tooltip content="Alıştırmalara dön" shortcut={["Esc"]} placement="bottom">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<ArrowLeftIcon size={14} />}
+              onClick={onExit}
+            >
+              Geri
+            </Button>
+          </Tooltip>
           <span className="fa-session-title">{modeLabel}</span>
         </div>
         <div className="fa-toolbar-group">
-          <Badge variant="success">{score} doğru</Badge>
-          <Badge variant="neutral">
+          {score > 0 && <span className="fa-note">{score} doğru</span>}
+          <span className="fa-session-pct">
             {index + 1} / {totalQ}
-          </Badge>
-          <span className="fa-session-pct">%{pct}</span>
+          </span>
         </div>
       </div>
       <div className="fa-session-rail" aria-hidden="true">

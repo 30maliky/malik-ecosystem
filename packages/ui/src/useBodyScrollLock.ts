@@ -15,12 +15,13 @@ function getMobileScroller(): HTMLElement | null {
 function findScrollableInsideOverlay(target: HTMLElement | null): HTMLElement | null {
   if (!target) return null;
   const overlay = target.closest(
-    '[role="dialog"], [role="menu"], [role="listbox"], .shell-sidebar'
+    '[role="dialog"], [role="menu"], .shell-sidebar'
   ) as HTMLElement | null;
-  if (!overlay) return null;
+  const boundary = overlay ?? (target.closest('[role="listbox"]') as HTMLElement | null);
+  if (!boundary) return null;
 
   let cur: HTMLElement | null = target;
-  while (cur && cur !== overlay.parentElement) {
+  while (cur && cur !== document.body && cur !== document.documentElement) {
     if (cur.classList.contains("ui-scroll-viewport")) {
       return cur;
     }
@@ -29,6 +30,7 @@ function findScrollableInsideOverlay(target: HTMLElement | null): HTMLElement | 
     if ((oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight + 1) {
       return cur;
     }
+    if (cur === boundary) break;
     cur = cur.parentElement;
   }
   return null;

@@ -1,59 +1,46 @@
-import { Badge, Button, Tooltip } from "@malik/ui";
-import { ArrowLeftIcon, ShuffleIcon, UndoIcon } from "../../icons";
-import type { SessionStats } from "./logic";
+import { Button, Tooltip } from "@malik/ui";
+import { ArrowLeftIcon, UndoIcon } from "../../icons";
 
 export interface SrsSessionBarProps {
   deckTitle: string;
-  stats: SessionStats;
-  totalRated: number;
   canUndo: boolean;
   total: number;
   srsIdx: number;
   pct: number;
   onFinish: () => void;
   onUndo: () => void;
-  onShuffle: () => void;
 }
 
-/** SRS oturumunun üstündeki yapışkan ilerleme çubuğu. */
+/** Sade ve dikkati dağıtmayan SRS oturum üst çubuğu. */
 export function SrsSessionBar({
   deckTitle,
-  stats,
-  totalRated,
   canUndo,
   total,
   srsIdx,
   pct,
   onFinish,
-  onUndo,
-  onShuffle
+  onUndo
 }: SrsSessionBarProps) {
   return (
     <div className="fa-session-bar">
       <div className="fa-session-bar-inner">
         <div className="fa-toolbar-group">
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<ArrowLeftIcon size={13} />}
-            onClick={onFinish}
-          >
-            Bitir
-          </Button>
+          <Tooltip content="Alıştırmalara dön" shortcut={["Esc"]} placement="bottom">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<ArrowLeftIcon size={14} />}
+              onClick={onFinish}
+            >
+              Geri
+            </Button>
+          </Tooltip>
           <span className="fa-session-title">{deckTitle}</span>
         </div>
 
         <div className="fa-toolbar-group">
-          {totalRated > 0 && (
-            <div className="fa-session-stats-pill">
-              <span className="fa-c-danger">{stats[1]}</span>
-              <span className="fa-c-warn">{stats[2]}</span>
-              <span className="fa-c-accent">{stats[3]}</span>
-              <span className="fa-c-ok">{stats[4]}</span>
-            </div>
-          )}
           {canUndo && (
-            <Tooltip content="Önceki karta dön (Z)" placement="top">
+            <Tooltip content="Önceki karta dön" shortcut={["Z"]} placement="bottom">
               <Button
                 variant="secondary"
                 size="sm"
@@ -65,21 +52,9 @@ export function SrsSessionBar({
               </Button>
             </Tooltip>
           )}
-          <Tooltip content="Desteyi karıştır" placement="top">
-            <Button
-              variant="secondary"
-              size="sm"
-              iconOnly
-              onClick={onShuffle}
-              aria-label="Karıştır"
-            >
-              <ShuffleIcon size={14} />
-            </Button>
-          </Tooltip>
-          <Badge variant="neutral">
+          <span className="fa-session-pct">
             {total ? `${Math.min(srsIdx + 1, total)} / ${total}` : "0 / 0"}
-          </Badge>
-          <span className="fa-session-pct">%{pct}</span>
+          </span>
         </div>
       </div>
       <div className="fa-session-rail" aria-hidden="true">

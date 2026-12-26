@@ -42,6 +42,8 @@ export function MultiSelect({
   const {
     open,
     setOpen,
+    rendered,
+    closing,
     openUp,
     popoverStyle,
     triggerStyle,
@@ -193,13 +195,13 @@ export function MultiSelect({
     >
       {triggerNode}
 
-      {open &&
+      {rendered &&
         popoverStyle &&
         createPortal(
           <>
             {backdrop && (
               <div
-                className="ui-dropdown-backdrop"
+                className={`ui-dropdown-backdrop ${closing ? "is-closing" : "is-entering"}`}
                 aria-hidden="true"
                 onClick={() => setOpen(false)}
               />
@@ -207,7 +209,7 @@ export function MultiSelect({
             {backdrop && triggerStyle && (
               <div
                 ref={spotlightRef}
-                className="ui-select-spotlight"
+                className={`ui-select-spotlight ${closing ? "is-closing" : "is-entering"}`}
                 style={triggerStyle}
                 onKeyDown={handleKeyDown}
               >
@@ -216,7 +218,7 @@ export function MultiSelect({
             )}
             <div
               ref={popoverRef}
-              className={`panel ui-select-popover ${openUp ? "is-dir-up" : ""}`}
+              className={`panel ui-select-popover ${openUp ? "is-dir-up" : ""} ${closing ? "is-closing" : "is-entering"}`}
               style={popoverStyle}
               role="listbox"
               aria-multiselectable="true"

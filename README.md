@@ -10,7 +10,7 @@ Tek bir TypeScript + React çekirdeğini (`apps/ecosystem`) ve ortak `@malik/ui`
 Malik/
 ├── packages/
 │   ├── shared/          # Ekosistem IPC/veri kontratları, açık/koyu tema paletleri ve SM-2 motoru
-│   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, MathExpression/KaTeX, DataTable, Modal vb.)
+│   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, CommandPalette, DataTable, Modal, useZodForm vb.)
 ├── apps/
 │   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Araç Hub'ları)
 │   ├── desktop/         # Electron kabuğu (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg, LAN Drop, makro, Python köprüsü)
@@ -73,9 +73,9 @@ npm.cmd run build
 
 ---
 
-## Mobil OTA Güncelleme
+## Birleşik OTA Güncelleme (PC & Mobil)
 
-`main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak yeni web paketini derler ve GitHub Releases `ota-latest` altına değişmez (`malik-ota-bundle-<sha>.zip`) paket + SHA-256 doğrulamalı `ota-manifest.json` yayınlar. Telefon yeni APK kurmadan açılışta tek dokunuşla güncellenir.
+`main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak yeni arayüz paketini derler ve `ota-data` dalına SHA-256 doğrulamalı `ota/malik-ota-<semver>.zip` paketi ile merkezi `registry.json` kaydını yayınlar (`[skip-ota]` etiketiyle atlanabilir). Hem Windows masaüstü hem de Android telefon istemcisi yeni kurulum gerektirmeden açılışta güncellenir.
 
 ---
 

@@ -150,7 +150,7 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
           {(isError || isAvailable) && (
             <footer className="ota-gate-foot">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => dismissAvailableUpdate()}
               >

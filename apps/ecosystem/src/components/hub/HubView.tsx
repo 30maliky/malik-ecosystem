@@ -1,35 +1,27 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import {
   ArrowRight,
-  Calendar,
-  Cloud,
-  CloudOff,
+  ChevronDown,
   Keyboard,
-  LayoutGrid,
   Monitor,
   Moon,
-  RefreshCw,
   Search,
-  Settings,
-  Sun,
-  Terminal
+  Sun
 } from "lucide-react";
-import type { EngineHealth, ThemeMode } from "@malik/shared";
+import type { ThemeMode } from "@malik/shared";
 import { Badge, Tooltip } from "@malik/ui";
-import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
 import { isAppDisabledOnRuntime } from "../../core/registry";
 import { ecosystemServices } from "../../core/services";
 import { formatShortcutLabel, useShortcuts } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { getClientRuntime } from "../../lib/runtime";
-import { APP_VERSION } from "../../lib/updater";
+import { HubTopStatus } from "./HubSystemBar";
 
 interface HubViewProps {
   apps: EcosystemAppDefinition[];
   theme: ThemeMode;
   onSelectApp: (appId: string, routeId?: string) => void;
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
-  onOpenSettings: () => void;
   onOpenShortcuts: () => void;
 }
 
@@ -133,61 +125,43 @@ export function HubView({
   theme,
   onSelectApp,
   onToggleTheme,
-  onOpenSettings,
   onOpenShortcuts
 }: HubViewProps) {
   const shortcuts = useShortcuts();
   const runtime = useMemo(() => getClientRuntime(), []);
-  const cloud = useCloudSyncState();
-  const [engineHealth, setEngineHealth] = useState<EngineHealth | null>(null);
-  const [now, setNow] = useState(() => new Date());
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    void ecosystemServices.db
+      .getPref<Record<string, boolean>>("hub-sections-collapsed")
+      .then((saved) => {
+        if (saved && typeof saved === "object") {
+          setCollapsed(saved);
+        }
+      });
+  }, []);
+
+  const toggleSection = (key: "apps" | "tools") => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      void ecosystemServices.db.setPref("hub-sections-collapsed", next);
+      return next;
+    });
+  };
 
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const pageHubs = useMemo(() => hubApps.filter((app) => app.kind !== "tool"), [hubApps]);
   const toolHubs = useMemo(() => hubApps.filter((app) => app.kind === "tool"), [hubApps]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (runtime.kind === "desktop") {
-      void ecosystemServices.engine.health().then(setEngineHealth).catch(() => null);
-    }
-  }, [runtime.kind]);
-
-  const fullDateLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat("tr-TR", {
-        day: "numeric",
-        month: "long",
-        weekday: "long"
-      }).format(now),
-    [now]
-  );
-  const timeOnlyLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat("tr-TR", {
-        hour: "2-digit",
-        minute: "2-digit"
-      }).format(now),
-    [now]
-  );
+  const appsOpen = !collapsed.apps;
+  const toolsOpen = !collapsed.tools;
 
   return (
     <div className="hub-shell">
-      {/* Transparent Minimal Topbar with centered Command Search */}
+      {/* Single Unified Command Topbar (Account + Version left, Ctrl+K center, Circular Actions right) */}
       <header className="hub-topbar" aria-label="Ekosistem üst çubuğu">
         <div className="hub-topbar-left">
-          <img
-            src="./logo-circle.png"
-            alt="Malik Ecosystem Logo"
-            className="hub-brand-logo"
-            width={30}
-            height={30}
-          />
-          <span className="hub-brand-title">Malik Ecosystem</span>
+          <HubTopStatus apps={apps} runtime={runtime} />
         </div>
 
         {runtime.kind !== "mobile" && (
@@ -204,36 +178,14 @@ export function HubView({
         )}
 
         <div className="hub-topbar-right">
-          <Tooltip content="UI Kit (Tasarım Sistemi)" shortcut={shortcuts.openUiKit} placement="bottom">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => onSelectApp("ui-kit")}
-              aria-label="UI Kit"
-            >
-              <LayoutGrid size={17} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          </Tooltip>
-
-          <Tooltip content="Ayarlar & Veritabanı" shortcut={shortcuts.openSettings} placement="bottom">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={onOpenSettings}
-              aria-label="Ayarlar ve Veritabanı"
-            >
-              <Settings size={17} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          </Tooltip>
-
           <Tooltip content="Klavye Kısayolları" shortcut={shortcuts.openShortcuts} placement="bottom">
             <button
               type="button"
-              className="icon-btn hub-shortcuts-btn"
+              className="icon-btn hub-top-circle-btn hub-shortcuts-btn"
               onClick={onOpenShortcuts}
               aria-label="Klavye Kısayolları"
             >
-              <Keyboard size={17} strokeWidth={1.7} aria-hidden="true" />
+              <Keyboard size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </Tooltip>
 
@@ -244,14 +196,14 @@ export function HubView({
           >
             <button
               type="button"
-              className="icon-btn theme-toggle-btn"
+              className="icon-btn hub-top-circle-btn theme-toggle-btn"
               onClick={onToggleTheme}
               aria-label={theme === "light" ? "Koyu temaya geç" : "Açık temaya geç"}
             >
               {theme === "light" ? (
-                <Sun size={18} strokeWidth={1.7} aria-hidden="true" />
+                <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <Moon size={18} strokeWidth={1.7} aria-hidden="true" />
+                <Moon size={16} strokeWidth={1.75} aria-hidden="true" />
               )}
             </button>
           </Tooltip>
@@ -262,119 +214,76 @@ export function HubView({
       <main className="hub-canvas" aria-label="Ekosistem çalışma alanı">
         {pageHubs.length > 0 && (
           <section className="hub-section-block" aria-label="Sayfa Tabanlı Hub'lar">
-            <div className="hub-section-head">
+            <button
+              type="button"
+              className={`hub-section-head${appsOpen ? " is-open" : ""}`}
+              aria-expanded={appsOpen}
+              onClick={() => toggleSection("apps")}
+            >
               <span className="hub-section-label">UYGULAMALAR</span>
               <span className="hub-section-count">{pageHubs.length}</span>
-            </div>
-            <div className="hub-apps-grid">
-              {pageHubs.map((app) => (
-                <HubAppCard
-                  key={app.id}
-                  app={app}
-                  shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
-                  disabled={isAppDisabledOnRuntime(app, runtime)}
-                  onSelectApp={onSelectApp}
-                />
-              ))}
+              <span className="hub-section-rule" aria-hidden="true" />
+              <ChevronDown
+                size={14}
+                strokeWidth={1.85}
+                className={`hub-section-chevron${appsOpen ? " is-open" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <div className={`hub-section-collapse${appsOpen ? " is-open" : ""}`}>
+              <div className="hub-section-collapse-inner">
+                <div className={`hub-apps-grid${pageHubs.length === 2 ? " is-two-col" : ""}`}>
+                  {pageHubs.map((app) => (
+                    <HubAppCard
+                      key={app.id}
+                      app={app}
+                      shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                      disabled={isAppDisabledOnRuntime(app, runtime)}
+                      onSelectApp={onSelectApp}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
         )}
 
         {toolHubs.length > 0 && (
           <section className="hub-section-block" aria-label="Kod ve Araç Hub'ları">
-            <div className="hub-section-head">
+            <button
+              type="button"
+              className={`hub-section-head${toolsOpen ? " is-open" : ""}`}
+              aria-expanded={toolsOpen}
+              onClick={() => toggleSection("tools")}
+            >
               <span className="hub-section-label">ARAÇLAR &amp; KOD</span>
               <span className="hub-section-count">{toolHubs.length}</span>
-            </div>
-            <div className="hub-apps-grid">
-              {toolHubs.map((app) => (
-                <HubAppCard
-                  key={app.id}
-                  app={app}
-                  shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
-                  disabled={isAppDisabledOnRuntime(app, runtime)}
-                  onSelectApp={onSelectApp}
-                />
-              ))}
+              <span className="hub-section-rule" aria-hidden="true" />
+              <ChevronDown
+                size={14}
+                strokeWidth={1.85}
+                className={`hub-section-chevron${toolsOpen ? " is-open" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <div className={`hub-section-collapse${toolsOpen ? " is-open" : ""}`}>
+              <div className="hub-section-collapse-inner">
+                <div className={`hub-apps-grid${toolHubs.length === 2 ? " is-two-col" : ""}`}>
+                  {toolHubs.map((app) => (
+                    <HubAppCard
+                      key={app.id}
+                      app={app}
+                      shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                      disabled={isAppDisabledOnRuntime(app, runtime)}
+                      onSelectApp={onSelectApp}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
         )}
       </main>
-
-      {/* Sleek Panel System Status Bar */}
-      <footer className="panel hub-status-bar" aria-label="Sistem durumu">
-        <div className="hub-status-group">
-          <button
-            type="button"
-            className="hub-status-seg"
-            onClick={() => {
-              if (cloud.status === "synced" || cloud.status === "error") {
-                void cloudSync.syncNow();
-              } else {
-                onSelectApp("settings", "database");
-              }
-            }}
-          >
-            <span
-              className={`hub-status-dot ${
-                cloud.status === "synced"
-                  ? "is-ok"
-                  : cloud.status === "syncing" || cloud.status === "connecting"
-                    ? "is-warn"
-                    : cloud.status === "error"
-                      ? "is-err"
-                      : ""
-              }`}
-              aria-hidden="true"
-            />
-            {cloud.status === "syncing" || cloud.status === "connecting" ? (
-              <RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />
-            ) : cloud.status === "synced" ? (
-              <Cloud size={13} strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <CloudOff size={13} strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span className="hub-status-key">Firebase</span>
-            <span className="hub-status-val">
-              {cloud.status === "synced"
-                ? "Senkron"
-                : cloud.status === "syncing" || cloud.status === "connecting"
-                  ? "Eşitleniyor..."
-                  : cloud.status === "error"
-                    ? "Hata · Yenile"
-                    : "Giriş Yap"}
-            </span>
-          </button>
-
-          {runtime.kind === "desktop" && engineHealth && (
-            <button
-              type="button"
-              className="hub-status-seg"
-              onClick={() => onSelectApp("settings", "system")}
-            >
-              <Terminal size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span className="hub-status-key">Python</span>
-              <span className={`hub-status-val ${engineHealth.pythonAvailable ? "is-accent" : ""}`}>
-                {engineHealth.pythonAvailable ? "Hazır" : "Pasif"}
-              </span>
-            </button>
-          )}
-        </div>
-
-        <div className="hub-status-group is-right">
-          <span className="hub-status-meta">
-            <Calendar size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>{fullDateLabel}</span>
-            <span className="hub-status-sep" aria-hidden="true">·</span>
-            <span className="hub-status-num">{timeOnlyLabel}</span>
-          </span>
-          <span className="hub-status-meta">
-            <span className="hub-status-num">{hubApps.length}</span>
-            <span>Hub</span>
-          </span>
-          <span className="hub-status-meta is-ver">v{APP_VERSION}</span>
-        </div>
-      </footer>
     </div>
   );
 }

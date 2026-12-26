@@ -6,11 +6,11 @@ export type MacroChannelId = "left" | "right";
 
 export const DEFAULT_LEFT_CHANNEL: MacroChannelConfig = {
   enabled: true,
-  mode: "hold",
-  toggleKey: "Sol Tık",
-  vKey: 0x01,
-  minCps: 10,
-  maxCps: 14
+  mode: "toggle",
+  toggleKey: "R",
+  vKey: 0x52,
+  minCps: 14,
+  maxCps: 18
 };
 
 export const DEFAULT_RIGHT_CHANNEL: MacroChannelConfig = {
@@ -18,8 +18,8 @@ export const DEFAULT_RIGHT_CHANNEL: MacroChannelConfig = {
   mode: "toggle",
   toggleKey: "F",
   vKey: 0x46,
-  minCps: 10,
-  maxCps: 14
+  minCps: 14,
+  maxCps: 18
 };
 
 export interface MacroStoreState {

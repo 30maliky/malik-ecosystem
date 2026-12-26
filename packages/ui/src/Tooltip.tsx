@@ -38,6 +38,33 @@ export interface TooltipProps {
 const GAP = 8;
 const VIEWPORT_MARGIN = 8;
 
+let lastInputWasPointer = false;
+let modalityListenersAttached = false;
+
+function ensureModalityListeners(): void {
+  if (modalityListenersAttached || typeof window === "undefined") return;
+  modalityListenersAttached = true;
+  document.documentElement.dataset.inputModality = "pointer";
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      lastInputWasPointer = true;
+      document.documentElement.dataset.inputModality = "pointer";
+    },
+    true
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Tab" || e.key.startsWith("Arrow")) {
+        lastInputWasPointer = false;
+        document.documentElement.dataset.inputModality = "keyboard";
+      }
+    },
+    true
+  );
+}
+
 function isTouchDevice(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   return window.matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -72,6 +99,7 @@ export function Tooltip({
   const triggerElRef = useRef<HTMLElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoveredRef = useRef(false);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -81,23 +109,47 @@ export function Tooltip({
   }, []);
 
   const hide = useCallback(() => {
+    hoveredRef.current = false;
     clearTimer();
     setOpen(false);
     setCoords((prev) => (prev.ready ? { ...prev, ready: false } : prev));
   }, [clearTimer]);
 
+  useEffect(() => {
+    ensureModalityListeners();
+  }, []);
+
   const scheduleOpen = useCallback(
-    (target: HTMLElement | null) => {
-      if (disabled || !content || isTouchDevice()) return;
-      triggerElRef.current = target;
-      clearTimer();
-      if (delayMs <= 0) {
-        setOpen(true);
+    (target: HTMLElement | null, trigger: "hover" | "focus") => {
+      if (disabled || !content || isTouchDevice() || !target) return;
+      if (typeof document !== "undefined" && typeof document.hasFocus === "function" && !document.hasFocus()) {
         return;
       }
-      timerRef.current = setTimeout(() => {
+      if (trigger === "focus" && lastInputWasPointer) {
+        return;
+      }
+
+      if (trigger === "hover") {
+        hoveredRef.current = true;
+      }
+
+      triggerElRef.current = target;
+      clearTimer();
+
+      const verifyAndOpen = () => {
+        if (typeof document !== "undefined" && typeof document.hasFocus === "function" && !document.hasFocus()) {
+          return;
+        }
+        if (trigger === "hover" && !hoveredRef.current) return;
+        if (trigger === "focus" && lastInputWasPointer) return;
         setOpen(true);
-      }, delayMs);
+      };
+
+      if (delayMs <= 0) {
+        verifyAndOpen();
+        return;
+      }
+      timerRef.current = setTimeout(verifyAndOpen, delayMs);
     },
     [disabled, content, delayMs, clearTimer]
   );
@@ -110,17 +162,26 @@ export function Tooltip({
     if (!open) return;
 
     const handleClose = () => hide();
+    const handleVisibility = () => {
+      if (document.hidden) hide();
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") hide();
     };
 
     window.addEventListener("scroll", handleClose, true);
     window.addEventListener("resize", handleClose);
+    window.addEventListener("blur", handleClose);
+    window.addEventListener("pointerdown", handleClose, true);
     window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("scroll", handleClose, true);
       window.removeEventListener("resize", handleClose);
+      window.removeEventListener("blur", handleClose);
+      window.removeEventListener("pointerdown", handleClose, true);
       window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [open, hide]);
 
@@ -182,7 +243,7 @@ export function Tooltip({
     "aria-describedby": open ? tooltipId : childProps["aria-describedby"],
     onMouseEnter: (e: MouseEvent) => {
       childProps.onMouseEnter?.(e);
-      scheduleOpen(e.currentTarget as HTMLElement);
+      scheduleOpen(e.currentTarget as HTMLElement, "hover");
     },
     onMouseLeave: (e: MouseEvent) => {
       childProps.onMouseLeave?.(e);
@@ -194,7 +255,7 @@ export function Tooltip({
     },
     onFocus: (e: FocusEvent) => {
       childProps.onFocus?.(e);
-      scheduleOpen(e.currentTarget as HTMLElement);
+      scheduleOpen(e.currentTarget as HTMLElement, "focus");
     },
     onBlur: (e: FocusEvent) => {
       childProps.onBlur?.(e);

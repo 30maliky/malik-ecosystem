@@ -468,8 +468,10 @@ async function checkDesktopManifestUpdate(
   const activeVersion = await resolveActiveVersion();
   const displayActive = formatDisplayVersion(activeVersion);
 
-  // In dev/unpacked mode (packaged === false), never block startup with an update gate
-  if (!desktopPackaged && !ignoreDismissed) {
+  // In dev/unpacked mode (packaged === false), never open the OTA overwrite gate
+  // so local development code is never replaced by an older published OTA bundle.
+  if (!desktopPackaged) {
+    pendingRemoteManifest = null;
     return { status: "up-to-date", version: displayActive };
   }
 

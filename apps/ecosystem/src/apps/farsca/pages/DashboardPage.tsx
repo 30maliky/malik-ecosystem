@@ -117,21 +117,25 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                 <div className="fa-actions">
                   <Tooltip content="Başka kelime" placement="top">
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
-                      leftIcon={<RefreshIcon size={13} />}
+                      iconOnly
                       aria-label="Başka kelime göster"
                       onClick={() => setWotdOffset((o) => o + 1)}
-                    />
+                    >
+                      <RefreshIcon size={13} />
+                    </Button>
                   </Tooltip>
                   <Tooltip content="Dinle" placement="top">
                     <Button
                       variant="secondary"
                       size="sm"
-                      leftIcon={<SpeakerIcon size={13} />}
+                      iconOnly
                       aria-label="Dinle"
                       onClick={() => farscaActions.speak(wotdDisp.fa)}
-                    />
+                    >
+                      <SpeakerIcon size={13} />
+                    </Button>
                   </Tooltip>
                   <Tooltip content="Yavaş dinle (0.75x)" placement="top">
                     <Button
@@ -165,13 +169,17 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                       </span>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    className="fa-link-btn"
-                    onClick={() => openLesson(wotd.lessonId)}
-                  >
-                    Ders {wotd.lessonId.replace("ders-", "")} <ArrowRightIcon size={12} />
-                  </button>
+                  {wotd.lessonId ? (
+                    <button
+                      type="button"
+                      className="fa-link-btn"
+                      onClick={() => openLesson(wotd.lessonId!)}
+                    >
+                      Ders {wotd.lessonId.replace("ders-", "")} <ArrowRightIcon size={12} />
+                    </button>
+                  ) : (
+                    <span className="fa-note">{wotd.category}</span>
+                  )}
                 </div>
               </div>
             </FarscaPanel>

@@ -505,8 +505,9 @@ export function GymProfilePage() {
                         {entry.armCm && <span className="gym-ex-tag">Kol {entry.armCm}cm</span>}
                       </div>
                       <Button
-                        variant="ghost"
+                        variant="danger"
                         size="sm"
+                        iconOnly
                         onClick={() => void handleDeleteBodyEntry(entry)}
                         aria-label="Kilo kaydını sil"
                       >

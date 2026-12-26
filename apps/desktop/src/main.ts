@@ -40,6 +40,29 @@ let pendingDesktopAuth: {
   timer: NodeJS.Timeout;
 } | null = null;
 
+function readOAuthFromEnvFile(filePath: string): { clientId: string; clientSecret: string } | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, "utf8");
+    let clientId = "";
+    let clientSecret = "";
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+      const k = trimmed.slice(0, eq).trim();
+      const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+      if (k === "GOOGLE_DESKTOP_CLIENT_ID") clientId = v;
+      else if (k === "GOOGLE_DESKTOP_CLIENT_SECRET") clientSecret = v;
+    }
+    if (clientId && clientSecret) return { clientId, clientSecret };
+  } catch {
+    // ignore unreadable env file
+  }
+  return null;
+}
+
 function loadDesktopOAuthConfig(): { clientId: string; clientSecret: string } | null {
   const envId = (process.env.GOOGLE_DESKTOP_CLIENT_ID || "").trim();
   const envSecret = (process.env.GOOGLE_DESKTOP_CLIENT_SECRET || "").trim();
@@ -57,6 +80,16 @@ function loadDesktopOAuthConfig(): { clientId: string; clientSecret: string } | 
     }
   } catch {
     // ignore malformed config
+  }
+  if (!app.isPackaged) {
+    const localCandidates = [
+      path.resolve(__dirname, "..", ".env.local"),
+      path.resolve(__dirname, "..", "..", "..", ".env.local")
+    ];
+    for (const candidate of localCandidates) {
+      const found = readOAuthFromEnvFile(candidate);
+      if (found) return found;
+    }
   }
   return null;
 }
@@ -547,6 +580,13 @@ function setupAutoUpdater() {
   });
 
   ipcMain.handle("updater:applyOta", async (_event, manifest: DesktopOtaManifest) => {
+    if (!app.isPackaged) {
+      return {
+        ok: false,
+        error: "Geliştirici modunda OTA paketi uygulanmaz; uygulama doğrudan yerel kaynak koddan çalışır."
+      };
+    }
+
     const res = await downloadAndStageDesktopOta(getDesktopOtaRootDir(), manifest, (percent) => {
       broadcastUpdateStatus({
         state: "downloading",
@@ -650,19 +690,9 @@ function setupEcosystemIpc() {
       });
     }
 
-    const authUrl = `http://localhost:${localUiPort}/?desktop_auth_state=${encodeURIComponent(nonce)}`;
-
-    return new Promise<{ ok: boolean; idToken?: string; accessToken?: string; error?: string }>((resolve) => {
-      const timer = setTimeout(() => {
-        if (pendingDesktopAuth?.state === nonce) {
-          pendingDesktopAuth = null;
-          resolve({ ok: false, error: "Tarayıcı girişi zaman aşımına uğradı." });
-        }
-      }, 180_000);
-
-      pendingDesktopAuth = { state: nonce, resolve, timer };
-      void shell.openExternal(authUrl);
-    });
+    // Yerel geliştirme ortamında GOOGLE_DESKTOP_CLIENT_ID/SECRET yoksa kaldırılan
+    // ?desktop_auth_state köprüsüne yönlendirmek yerine Electron içi Google popup'ına düş.
+    return { ok: false, fallbackPopup: true };
   });
 
   ipcMain.handle("window:setThemeOverlay", (_event, theme: "light" | "dark") => {

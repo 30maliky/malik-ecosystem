@@ -1,19 +1,85 @@
 import { getWordDisplay } from "../../store";
-import type { RegisterMode, Sentence, Word } from "../../types";
+import type { Letter, LetterForms, RegisterMode, Sentence, Word } from "../../types";
 import { shuffle, type BuilderQuestion, type QuizMode, type QuizQuestion } from "./types";
 
 export interface GenerateQuizOptions {
   mode: QuizMode;
   quizLength: number;
   register: RegisterMode;
+  allLetters: Letter[];
   allWords: Word[];
   scopedWords: Word[];
   scopedSentences: Sentence[];
   weakWordIds: string[];
 }
 
+const FORM_SPECS: Array<{ key: keyof LetterForms; label: string }> = [
+  { key: "initial", label: "Başta" },
+  { key: "medial", label: "Ortada" },
+  { key: "final", label: "Sonda" }
+];
+
 export function generateQuizQuestions(opts: GenerateQuizOptions): QuizQuestion[] {
-  const { mode, quizLength, register, allWords, scopedWords, scopedSentences, weakWordIds } = opts;
+  const {
+    mode,
+    quizLength,
+    register,
+    allLetters,
+    allWords,
+    scopedWords,
+    scopedSentences,
+    weakWordIds
+  } = opts;
+
+  if (mode === "letterForms") {
+    const pool = shuffle(allLetters).slice(0, quizLength);
+    return pool.map((letter) => {
+      const formSpec = FORM_SPECS[Math.floor(Math.random() * FORM_SPECS.length)]!;
+      const glyph = letter.forms[formSpec.key] || letter.char;
+      const distractors = shuffle(allLetters.filter((x) => x.id !== letter.id)).slice(0, 3);
+      return {
+        kind: "choice",
+        mode: "letterForms",
+        cardId: `letter:${letter.id}`,
+        promptFa: glyph,
+        promptHint: `Bu "${formSpec.label}" formundaki harf hangisi?`,
+        speakText: letter.examples?.[0] || letter.char,
+        correctId: letter.id,
+        explanation: `${glyph} → ${letter.name} (${letter.sound}) · ${letter.nonConnecting ? "Sola birleşmez" : "İki yandan birleşir"}`,
+        options: shuffle([letter, ...distractors]).map((x) => ({
+          id: x.id,
+          label: `${x.name} (${x.sound.split(" ")[0]}) · ${x.char}`
+        }))
+      };
+    });
+  }
+
+  if (mode === "letterJoin") {
+    // Balance non-connecting (7 letters) and connecting letters so every quiz drills the Golden 7 rule
+    const nonConn = shuffle(allLetters.filter((l) => l.nonConnecting));
+    const conn = shuffle(allLetters.filter((l) => !l.nonConnecting));
+    const half = Math.ceil(quizLength / 2);
+    const pool = shuffle([...nonConn.slice(0, half), ...conn.slice(0, quizLength - half)]).slice(
+      0,
+      quizLength
+    );
+    return pool.map((letter) => ({
+      kind: "choice",
+      mode: "letterJoin",
+      cardId: `letter:${letter.id}`,
+      promptFa: letter.altChar ? `${letter.altChar} / ${letter.char}` : letter.char,
+      promptHint: `${letter.name} (${letter.sound.split(" ")[0]}) — Kendisinden sonraki (soldaki) harfe birleşir mi?`,
+      speakText: letter.examples?.[0] || letter.char,
+      correctId: letter.nonConnecting ? "nonconnecting" : "connecting",
+      explanation: letter.nonConnecting
+        ? `${letter.char} (${letter.name}) sola birleşmeyen 7 harften biridir — yalnızca 2 formu vardır.`
+        : `${letter.char} (${letter.name}) iki yandan birleşir — başta, ortada ve sonda 4 formu vardır.`,
+      options: [
+        { id: "connecting", label: "Evet — İki yandan birleşir (4 form)" },
+        { id: "nonconnecting", label: "Hayır — Sola birleşmez (Altın 7 · 2 form)" }
+      ]
+    }));
+  }
 
   if (mode === "dictation") {
     const pool = shuffle(
@@ -78,6 +144,9 @@ export function generateQuizQuestions(opts: GenerateQuizOptions): QuizQuestion[]
   }
 
   if (mode === "weakness") {
+    if (allWords.length === 0) {
+      return generateQuizQuestions({ ...opts, mode: "letterForms" });
+    }
     const pool =
       weakWordIds.length >= 2
         ? allWords.filter((w) => weakWordIds.includes(w.id)).slice(0, quizLength)
@@ -102,6 +171,30 @@ export function generateQuizQuestions(opts: GenerateQuizOptions): QuizQuestion[]
   }
 
   if (mode === "reading" || mode === "listening") {
+    if (scopedWords.length < 2 && allLetters.length >= 4) {
+      const pool = shuffle(allLetters).slice(0, quizLength);
+      return pool.map((letter) => {
+        const distractors = shuffle(allLetters.filter((x) => x.id !== letter.id)).slice(0, 3);
+        return {
+          kind: "choice",
+          mode,
+          cardId: `letter:${letter.id}`,
+          promptFa: letter.char,
+          promptHint:
+            mode === "listening"
+              ? "Dinlediğin örneğin baş harfini seç"
+              : "Bu harfin adı ve sesi hangisi?",
+          speakText: letter.examples?.[0] || letter.char,
+          correctId: letter.id,
+          explanation: `${letter.char} = ${letter.name} (${letter.sound})`,
+          options: shuffle([letter, ...distractors]).map((x) => ({
+            id: x.id,
+            label: `${x.name} (${x.sound.split(" ")[0]})`
+          }))
+        };
+      });
+    }
+
     const pool = shuffle(scopedWords).slice(0, quizLength);
     return pool.map((w) => {
       const disp = getWordDisplay(w, register);

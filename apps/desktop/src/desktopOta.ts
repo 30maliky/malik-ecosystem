@@ -459,8 +459,16 @@ async function downloadFileStreaming(
       if (ok) {
         resolve();
       } else {
-        writer.once("drain", resolve);
-        writer.once("error", reject);
+        const onDrain = () => {
+          writer.off("error", onError);
+          resolve();
+        };
+        const onError = (err: Error) => {
+          writer.off("drain", onDrain);
+          reject(err);
+        };
+        writer.once("drain", onDrain);
+        writer.once("error", onError);
       }
     });
 

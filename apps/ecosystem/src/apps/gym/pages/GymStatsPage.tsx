@@ -207,8 +207,9 @@ export function GymStatsPage() {
             {muscleMode === "sets" && (
               <div className="gym-week-nav">
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
+                  iconOnly
                   onClick={() => setWeekOffset((w) => w - 1)}
                   aria-label="Önceki hafta"
                 >
@@ -216,8 +217,9 @@ export function GymStatsPage() {
                 </Button>
                 <span className="gym-week-nav-label">{formatWeekLabel(selectedWeekStartMs)}</span>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
+                  iconOnly
                   disabled={weekOffset >= 0}
                   onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
                   aria-label="Sonraki hafta"
@@ -306,7 +308,7 @@ export function GymStatsPage() {
 
             <div className="gym-load-more">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 rightIcon={showAllMuscles ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 onClick={() => setShowAllMuscles((v) => !v)}

@@ -173,8 +173,10 @@ jobs:
             const nextHistory = [
               {
                 version: ver,
+                kind: "ota",
                 channel: "ota",
                 releasedAt: now,
+                date: now,
                 notes,
                 sha256
               },

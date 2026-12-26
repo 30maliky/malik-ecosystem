@@ -3,12 +3,17 @@ package com.malik.ecosystem;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.MediaStore;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -358,6 +363,163 @@ public class NativeDownloaderPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("ok", true);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void downloadToDevice(PluginCall call) {
+        final String id = call.getString("id", "dl-" + System.currentTimeMillis());
+        final String url = call.getString("url", "");
+        final String format = call.getString("format", "mp4");
+        final String quality = call.getString("quality", "best");
+
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("Geçersiz bağlantı.");
+            return;
+        }
+
+        canceledJobs.remove(id);
+
+        executor.execute(() -> {
+            String safeId = id.replaceAll("[^a-zA-Z0-9_-]", "");
+            if (safeId.isEmpty()) safeId = "dl_" + System.currentTimeMillis();
+            File tempDir = new File(new File(getContext().getCacheDir(), "malik_dl"), safeId);
+            try {
+                if (!tempDir.exists()) tempDir.mkdirs();
+
+                emitProgress(id, "downloading", 2, "Motor hazırlanıyor...", "");
+                File downloadedFile;
+
+                if ("direct".equalsIgnoreCase(format)) {
+                    downloadedFile = downloadDirectFile(id, url.trim(), tempDir);
+                } else {
+                    ensureEngineInitialized();
+                    downloadedFile = downloadWithYtDlp(id, url.trim(), format, quality, false, tempDir);
+                }
+
+                if (canceledJobs.contains(id)) {
+                    emitProgress(id, "canceled", 0, "", "");
+                    call.reject("İndirme iptal edildi.");
+                    return;
+                }
+
+                if (downloadedFile == null || !downloadedFile.exists() || downloadedFile.length() == 0) {
+                    throw new Exception("İndirilen dosya oluşturulamadı.");
+                }
+
+                emitProgress(id, "processing", 88, "Cihaza kaydediliyor...", "");
+                String savedLocation = saveFileToDeviceStorage(downloadedFile);
+                emitProgress(id, "completed", 100, "", "");
+
+                JSObject res = new JSObject();
+                res.put("ok", true);
+                res.put("fileName", downloadedFile.getName());
+                res.put("fileSizeBytes", downloadedFile.length());
+                res.put("savedLocation", savedLocation);
+                call.resolve(res);
+            } catch (Exception e) {
+                if (canceledJobs.contains(id)) {
+                    emitProgress(id, "canceled", 0, "", "");
+                    call.reject("İndirme iptal edildi.");
+                } else {
+                    String msg = e.getMessage() != null ? e.getMessage() : "İndirme hatası";
+                    emitProgress(id, "error", 0, "", msg);
+                    call.reject(msg);
+                }
+            } finally {
+                canceledJobs.remove(id);
+                deleteRecursive(tempDir);
+            }
+        });
+    }
+
+    private String saveFileToDeviceStorage(File sourceFile) throws Exception {
+        Context ctx = getContext();
+        String fileName = sourceFile.getName();
+        String mimeType = guessMimeType(fileName);
+
+        boolean isVideo = mimeType.startsWith("video/");
+        boolean isImage = mimeType.startsWith("image/");
+        boolean isAudio = mimeType.startsWith("audio/");
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentResolver resolver = ctx.getContentResolver();
+            Uri collection;
+            String relativePath;
+            String label;
+
+            if (isVideo) {
+                collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                relativePath = Environment.DIRECTORY_MOVIES + "/Malik";
+                label = "Galeri (Videolar)";
+            } else if (isImage) {
+                collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                relativePath = Environment.DIRECTORY_PICTURES + "/Malik";
+                label = "Galeri (Resimler)";
+            } else if (isAudio) {
+                collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                relativePath = Environment.DIRECTORY_MUSIC + "/Malik";
+                label = "Müzik";
+            } else {
+                collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                relativePath = Environment.DIRECTORY_DOWNLOADS;
+                label = "İndirilenler";
+            }
+
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+            Uri itemUri = resolver.insert(collection, values);
+            if (itemUri == null) {
+                throw new Exception("Cihaz depolama alanına kayıt oluşturulamadı.");
+            }
+
+            try (InputStream in = new FileInputStream(sourceFile);
+                 OutputStream out = resolver.openOutputStream(itemUri)) {
+                if (out == null) {
+                    throw new Exception("Dosya yazma akışı açılamadı.");
+                }
+                byte[] buf = new byte[65536];
+                int read;
+                while ((read = in.read(buf)) != -1) {
+                    out.write(buf, 0, read);
+                }
+                out.flush();
+            } catch (Exception writeErr) {
+                try { resolver.delete(itemUri, null, null); } catch (Exception ignored) {}
+                throw writeErr;
+            }
+
+            ContentValues doneValues = new ContentValues();
+            doneValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            resolver.update(itemUri, doneValues, null, null);
+            return label;
+        }
+
+        // Legacy Android (< 10) fallback
+        String dirType = isVideo
+                ? Environment.DIRECTORY_MOVIES
+                : isImage
+                    ? Environment.DIRECTORY_PICTURES
+                    : isAudio
+                        ? Environment.DIRECTORY_MUSIC
+                        : Environment.DIRECTORY_DOWNLOADS;
+        File publicDir = Environment.getExternalStoragePublicDirectory(dirType);
+        if (!publicDir.exists()) publicDir.mkdirs();
+        File target = new File(publicDir, fileName);
+        try (InputStream in = new FileInputStream(sourceFile);
+             OutputStream out = new FileOutputStream(target)) {
+            byte[] buf = new byte[65536];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            out.flush();
+        }
+        MediaScannerConnection.scanFile(ctx, new String[]{target.getAbsolutePath()}, new String[]{mimeType}, null);
+        return isVideo || isImage ? "Galeri" : isAudio ? "Müzik" : "İndirilenler";
     }
 
     @PluginMethod

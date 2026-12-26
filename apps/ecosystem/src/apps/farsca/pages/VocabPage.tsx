@@ -1,9 +1,11 @@
 import { useMemo } from "react";
+import { BookOpen } from "lucide-react";
 import {
   Card,
   Badge,
   Button,
   DataTable,
+  EmptyState,
   Tooltip,
   useToast,
   type DataTableColumn,
@@ -30,7 +32,7 @@ function stageBadge(stage: CardStage): { label: string; variant: "success" | "ac
 }
 
 export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { progress, register } = useFarscaStore();
+  const { progress, register, curriculumVersion } = useFarscaStore();
   const { toast } = useToast();
 
   const allWords = curriculum.words;
@@ -51,9 +53,10 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const tableFilters: DataTableFilterOption<WordRow>[] = useMemo(() => {
     const mistakes = progress.mistakes || {};
-    const cats = [...new Set(allWords.map((w) => w.category))].sort((a, b) =>
+    const cats = [...new Set(allWords.map((w) => w.category).filter(Boolean))].sort((a, b) =>
       a.localeCompare(b, "tr")
     );
+    const levels = [...new Set(allWords.map((w) => w.level).filter(Boolean))].sort();
     return [
       {
         id: "new",
@@ -78,19 +81,24 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
         label: "Durum: Zayıf",
         predicate: (w) => (mistakes[`word:${w.id}`] ?? 0) > 0
       },
+      ...levels.map((lvl) => ({
+        id: `lvl:${lvl}`,
+        label: `Seviye: ${lvl}`,
+        predicate: (w: WordRow) => w.level === lvl
+      })),
       ...cats.map((cat) => ({
         id: `cat:${cat}`,
         label: `Kategori: ${cat}`,
         predicate: (w: WordRow) => w.category === cat
       }))
     ];
-  }, [allWords, progress]);
+  }, [allWords, progress, curriculumVersion]);
 
   const columns: DataTableColumn<WordRow>[] = [
     {
       key: "fa",
       header: "Farsça",
-      width: "120px",
+      width: "128px",
       sortValue: (w) => getWordDisplay(w, register).fa,
       render: (w) => (
         <span className="fa-text fa-sz-md" lang="fa">
@@ -101,7 +109,7 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     {
       key: "translit",
       header: "Okunuş",
-      width: "136px",
+      width: "140px",
       sortable: true,
       sortValue: (w) => getWordDisplay(w, register).translit,
       render: (w) => <span className="fa-translit">{getWordDisplay(w, register).translit}</span>
@@ -115,17 +123,21 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
       render: (w) => <span className="fa-meaning">{w.tr}</span>
     },
     {
-      key: "lesson",
-      header: "Kaynak",
-      width: "148px",
+      key: "category",
+      header: "Kategori & Tür",
+      width: "180px",
       sortable: true,
-      sortValue: (w) => w.lessonId,
+      sortValue: (w) => w.category,
       render: (w) => (
-        <div className="fa-row">
-          <Button variant="secondary" size="sm" onClick={() => openLesson(w.lessonId)}>
-            D{w.lessonId.replace("ders-", "")}
-          </Button>
+        <div className="fa-row" style={{ flexWrap: "wrap", gap: 6 }}>
+          {w.level && <Badge variant="accent">{w.level}</Badge>}
           <span className="fa-note">{w.category}</span>
+          {w.pos && w.pos !== w.category && <Badge variant="neutral">{w.pos}</Badge>}
+          {w.lessonId && (
+            <Button variant="secondary" size="sm" onClick={() => openLesson(w.lessonId!)}>
+              D{w.lessonId.replace("ders-", "")}
+            </Button>
+          )}
         </div>
       )
     },
@@ -191,57 +203,86 @@ export function VocabPage({ ctx }: { ctx: AppRuntimeContext }) {
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
       <Card
         variant="header"
-        kicker="SÖZLÜK"
+        kicker="BAĞIMSIZ SÖZLÜK"
         title="Farsça Kelime Hazinesi"
-        description="Kelimeleri ara, filtrele, dinle ve detay notları için satırları genişlet."
+        description="Derslerden bağımsız kişisel Farsça sözlüğün — öğrendiğin kelimeler bulut veritabanına eklendikçe burada otomatik görünür."
         badges={<Badge variant="neutral">{allWords.length} kelime</Badge>}
       />
 
-      <DataTable<WordRow>
-        data={allWords as WordRow[]}
-        columns={columns}
-        rowKey={(w) => w.id}
-        searchable
-        searchPlaceholder="Kelime, okunuş veya Farsça ara..."
-        searchFilter={(w, q) => {
-          const hay = `${w.tr} ${w.translit} ${w.spokenTranslit || ""} ${w.fa} ${w.spokenFa || ""} ${w.category} ders ${w.lessonId.replace("ders-", "")}`.toLowerCase();
-          return hay.includes(q.toLowerCase());
-        }}
-        filters={tableFilters}
-        renderExpandedRow={(w) => {
-          const disp = getWordDisplay(w, register);
-          return (
-            <div className="fa-row-between">
-              <div className="fa-stack-sm">
-                <p className="fa-note">
-                  <strong className="fa-meaning">Not:</strong> {w.note}
-                </p>
-                {disp.differs && (
-                  <div className="fa-diff">
-                    {register === "spoken"
-                      ? `Kitap Dili: ${w.fa} (${w.translit})`
-                      : `Konuşma Dili: ${w.spokenFa} (${w.spokenTranslit})`}
-                  </div>
-                )}
-              </div>
-              <div className="fa-letter-chips">
-                {w.letters.map((ch, i) => (
-                  <span key={`${w.id}-${i}`} className="fa-text fa-letter-chip" lang="fa">
-                    {ch}
-                  </span>
-                ))}
-              </div>
+      {allWords.length === 0 ? (
+        <EmptyState
+          icon={<BookOpen size={22} />}
+          title="Sözlüğün henüz boş"
+          description="Önce Ders 1 ile 32 harfin tamamını pekiştir; yeni kelime eklemek istediğinde öğretmenine söylemen yeterli, bulut veritabanından anında buraya gelir."
+          action={
+            <div className="fa-row">
+              <Button variant="primary" size="sm" onClick={() => ctx.navigate("lessons")}>
+                Ders 1 · Fars Alfabesi
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => ctx.navigate("alphabet")}>
+                Harf &amp; Yazım Stüdyosu
+              </Button>
             </div>
-          );
-        }}
-        paginated
-        defaultPageSize={15}
-        pageSizeOptions={[10, 15, 25, 50]}
-        defaultDensity="normal"
-        exportFilename="farsca-sozluk.csv"
-        emptyTitle="Kelime bulunamadı"
-        emptyDescription="Arama metnini veya filtreyi değiştirerek tekrar dene."
-      />
+          }
+        />
+      ) : (
+        <DataTable<WordRow>
+          data={allWords as WordRow[]}
+          columns={columns}
+          rowKey={(w) => w.id}
+          searchable
+          searchPlaceholder="Kelime, okunuş, kategori veya etiket ara..."
+          searchFilter={(w, q) => {
+            const hay = `${w.tr} ${w.translit} ${w.spokenTranslit || ""} ${w.fa} ${w.spokenFa || ""} ${w.category} ${w.pos || ""} ${w.level || ""} ${(w.tags || []).join(" ")}`.toLowerCase();
+            return hay.includes(q.toLowerCase());
+          }}
+          filters={tableFilters}
+          renderExpandedRow={(w) => {
+            const disp = getWordDisplay(w, register);
+            return (
+              <div className="fa-row-between">
+                <div className="fa-stack-sm">
+                  {w.note && (
+                    <p className="fa-note">
+                      <strong className="fa-meaning">Not:</strong> {w.note}
+                    </p>
+                  )}
+                  {disp.differs && (
+                    <div className="fa-diff">
+                      {register === "spoken"
+                        ? `Kitap Dili: ${w.fa} (${w.translit})`
+                        : `Konuşma Dili: ${w.spokenFa} (${w.spokenTranslit})`}
+                    </div>
+                  )}
+                  {w.example && (
+                    <div className="fa-note">
+                      <strong className="fa-meaning">Örnek:</strong>{" "}
+                      <span className="fa-text" lang="fa" dir="rtl">
+                        {register === "spoken" && w.example.spokenFa ? w.example.spokenFa : w.example.fa}
+                      </span>{" "}
+                      — {w.example.tr}
+                    </div>
+                  )}
+                </div>
+                <div className="fa-letter-chips">
+                  {w.letters.map((ch, i) => (
+                    <span key={`${w.id}-${i}`} className="fa-text fa-letter-chip" lang="fa">
+                      {ch}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          }}
+          paginated
+          defaultPageSize={15}
+          pageSizeOptions={[10, 15, 25, 50]}
+          defaultDensity="normal"
+          exportFilename="farsca-sozluk.csv"
+          emptyTitle="Kelime bulunamadı"
+          emptyDescription="Arama metnini veya filtreyi değiştirerek tekrar dene."
+        />
+      )}
     </div>
   );
 }

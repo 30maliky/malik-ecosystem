@@ -20,7 +20,7 @@ npm.cmd test             # 5/5 workspace birim testleri
 npm.cmd run build        # shared -> ui -> ecosystem -> desktop
 ```
 
-> **Not:** `packages/ui/src/` altındaki `.ts`/`.tsx` değişikliklerinden sonra `@malik/ecosystem` derlemesinden önce `npm.cmd run build --workspace=@malik/ui` çalıştırılmalıdır.
+> **Not:** Vite geliştirme modunda `packages/ui/src` ve `packages/shared/src` değişiklikleri kaynak alias'ı ile anında (HMR) yansır; dışa aktarılan TypeScript tip imzaları değiştiğinde `typecheck` öncesi `npm.cmd run build --workspace=@malik/ui` çalıştırılmalıdır.
 
 ## Temel Mühendislik Kuralları
 - **Tasarım Sistemi:** Sıfır gölge (`box-shadow: none`), 1px hairline kenarlık (`--border`), tek vurgu rengi `#FF9000`, tüm ikonlar `lucide-react`, native `title` yerine `@malik/ui` `<Tooltip>`.

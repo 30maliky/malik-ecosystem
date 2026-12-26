@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { computeNextSm2 } from "@malik/shared";
+import { idbWriteAppData } from "../../core/idbStorage";
 import { ecosystemServices } from "../../core/services";
 import { speakPersian } from "./audio";
 import {
   EMPTY_CURRICULUM,
+  FARSCA_CACHE_APP_ID,
+  FARSCA_CACHE_KEY,
   isValidCurriculum,
   loadFarscaCurriculumAuto,
   refreshFarscaCurriculumFromCdn,
@@ -150,19 +153,26 @@ export function getAllStudyCards(register: RegisterMode): StudyCard[] {
     };
   });
 
-  const letterCards: StudyCard[] = curriculum.letters.map((l) => ({
-    cardId: `letter:${l.id}`,
-    rawId: l.id,
-    type: "letter",
-    lessonId: l.lessonId,
-    front: l.altChar ? `${l.altChar} / ${l.char}` : l.char,
-    speakText: l.examples?.[0] || l.char,
-    translit: `${l.name} — [${l.sound}]`,
-    altInfo: null,
-    meaning: l.nonConnecting ? "Sonraki harfe birleşmez" : "İki yandan birleşir",
-    note: l.tip,
-    category: "Harf"
-  }));
+  const letterCards: StudyCard[] = curriculum.letters.map((l) => {
+    const ipaPart = l.ipa ? ` /${l.ipa}/` : "";
+    const metaParts: string[] = [];
+    if (l.groupLabel) metaParts.push(l.groupLabel);
+    if (l.persianOnly) metaParts.push("Farsça'ya özgü");
+    if (l.homophoneGroup) metaParts.push(`Eşsesli: ${l.homophoneGroup}`);
+    return {
+      cardId: `letter:${l.id}`,
+      rawId: l.id,
+      type: "letter",
+      lessonId: l.lessonId,
+      front: l.altChar ? `${l.altChar} / ${l.char}` : l.char,
+      speakText: l.examples?.[0] || l.char,
+      translit: `${l.name} — [${l.sound}]${ipaPart}`,
+      altInfo: metaParts.length > 0 ? metaParts.join(" · ") : null,
+      meaning: l.nonConnecting ? "Sonraki harfe birleşmez (2 form)" : "İki yandan birleşir (4 form)",
+      note: l.joinNote ? `${l.tip} ${l.joinNote}` : l.tip,
+      category: l.groupLabel || "Harf"
+    };
+  });
 
   return [...wordCards, ...letterCards];
 }
@@ -282,9 +292,16 @@ export async function initFarscaStore(): Promise<void> {
   if (!farscaWatcherBound && typeof window !== "undefined") {
     farscaWatcherBound = true;
     window.addEventListener("malik:cloud-content-updated", (event) => {
-      const detail = (event as CustomEvent<{ hub?: string }>).detail;
+      const detail = (event as CustomEvent<{ hub?: string; curriculum?: unknown }>).detail;
       if (detail?.hub === "farsca") {
-        void hydrateExternalCurriculum();
+        if (isValidCurriculum(detail.curriculum)) {
+          void idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, detail.curriculum).catch(
+            () => undefined
+          );
+          applyCurriculum(detail.curriculum, "cloud/farsca/curriculum");
+        } else {
+          void hydrateExternalCurriculum();
+        }
       }
     });
     window.addEventListener("malik:cloud-data-updated", (event) => {
@@ -618,11 +635,12 @@ export const farscaActions = {
     return newWord;
   },
 
-  async refreshCurriculum(): Promise<{ lessonCount: number; wordCount: number }> {
-    const refreshed = await refreshFarscaCurriculumFromCdn(curriculum);
+  async refreshCurriculum(): Promise<{ lessonCount: number; letterCount: number; wordCount: number }> {
+    const refreshed = await refreshFarscaCurriculumFromCdn();
     applyCurriculum(refreshed, "cdn/farsca/curriculum");
     return {
       lessonCount: refreshed.lessons.length,
+      letterCount: refreshed.letters.length,
       wordCount: refreshed.words.length
     };
   },

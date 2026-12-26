@@ -84,9 +84,11 @@ export function ExerciseSetTable({
 
               <div className="gym-set-orm-cell">
                 {pr ? (
-                  <span className="gym-pr-pill" title="Yeni kişisel rekor!">
-                    <Trophy size={11} /> PR
-                  </span>
+                  <Tooltip content="Yeni kişisel rekor!" placement="top">
+                    <span className="gym-pr-pill">
+                      <Trophy size={11} /> PR
+                    </span>
+                  </Tooltip>
                 ) : (
                   <span className="gym-set-orm-val">{orm > 0 ? `${orm}` : "—"}</span>
                 )}
@@ -115,7 +117,7 @@ export function ExerciseSetTable({
 
       <div className="gym-workout-ex-foot">
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           leftIcon={<Plus size={13} />}
           onClick={() => onAddSet(wex.id)}
@@ -124,7 +126,7 @@ export function ExerciseSetTable({
         </Button>
         {wex.sets.length > 1 && (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             leftIcon={<Minus size={13} />}
             onClick={() => onRemoveLastSet(wex.id)}

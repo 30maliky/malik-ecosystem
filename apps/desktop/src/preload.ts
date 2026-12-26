@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { LocalDropStatus, MouseMacroConfig, MouseMacroStatus } from "@malik/shared";
 
 interface DesktopUpdateStatus {
@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("malikDesktop", {
         ok: boolean;
         idToken?: string;
         accessToken?: string;
+        fallbackPopup?: boolean;
         error?: string;
       }>
   },
@@ -176,6 +177,13 @@ contextBridge.exposeInMainWorld("malikDesktop", {
     stop: () => ipcRenderer.invoke("drop:stop") as Promise<LocalDropStatus>,
     addFiles: (filePaths?: string[]) =>
       ipcRenderer.invoke("drop:addFiles", filePaths) as Promise<LocalDropStatus>,
+    getPathForFile: (file: File) => {
+      try {
+        return webUtils.getPathForFile(file) || "";
+      } catch {
+        return "";
+      }
+    },
     sendText: (text: string) =>
       ipcRenderer.invoke("drop:sendText", text) as Promise<LocalDropStatus>,
     copyText: (text: string) => ipcRenderer.invoke("drop:copyText", text) as Promise<boolean>,

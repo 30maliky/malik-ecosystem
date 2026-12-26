@@ -183,7 +183,7 @@ export function AddExerciseModal({
                     </span>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     leftIcon={<Plus size={13} />}
                     onClick={() => onAdd(ex)}

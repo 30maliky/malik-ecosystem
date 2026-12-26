@@ -1,4 +1,5 @@
 import { checkMobileOtaUpdate } from "./mobileOta";
+import { fetchReleaseRegistry } from "./releaseRegistry";
 import type { ClientRuntime } from "./runtime";
 
 export const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.1.0";
@@ -106,6 +107,7 @@ export function applyPwaUpdate(): void {
 
 export type UpdateCheckOutcome =
   | { status: "up-to-date"; currentVersion: string }
+  | { status: "dev-mode"; latestPublished?: string }
   | { status: "desktop-checking" }
   | { status: "update-available"; version: string; downloadUrl?: string; notes?: string }
   | { status: "error"; error: string }
@@ -117,6 +119,15 @@ export type UpdateCheckOutcome =
  */
 export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateCheckOutcome> {
   if (runtime.kind === "desktop" && window.malikDesktop?.updater) {
+    const otaState = await window.malikDesktop.updater.getOtaState?.().catch(() => null);
+    if (otaState && !otaState.packaged) {
+      const registry = await fetchReleaseRegistry(6_000).catch(() => null);
+      return {
+        status: "dev-mode",
+        latestPublished: registry?.ota?.version || registry?.latestVersion
+      };
+    }
+
     const [nativeRes, otaRes] = await Promise.all([
       window.malikDesktop.updater.check().catch(() => ({ ok: false, packaged: false })),
       checkMobileOtaUpdate({ ignoreDismissed: true, timeoutMs: 10_000 })
@@ -132,8 +143,8 @@ export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateC
 
     if (!nativeRes.packaged) {
       return {
-        status: "up-to-date",
-        currentVersion: otaRes.status === "up-to-date" ? otaRes.version : APP_VERSION
+        status: "dev-mode",
+        latestPublished: otaRes.status === "up-to-date" ? otaRes.version : undefined
       };
     }
 

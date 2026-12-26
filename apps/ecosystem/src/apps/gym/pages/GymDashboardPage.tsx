@@ -156,7 +156,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             </span>
           </div>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             rightIcon={<ArrowRight size={13} />}
             onClick={() => ctx.navigate("stats")}
@@ -231,7 +231,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           <div className="gym-panel-head gym-panel-head-compact">
             <h2 className="gym-panel-title">Hızlı Başlat</h2>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               rightIcon={<ArrowRight size={13} />}
               onClick={() => ctx.navigate("routines")}
@@ -270,7 +270,7 @@ export function GymDashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
           <div className="gym-panel-head gym-panel-head-compact">
             <h2 className="gym-panel-title">Son Antrenmanlar</h2>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               rightIcon={<ArrowRight size={13} />}
               onClick={() => ctx.navigate("history")}

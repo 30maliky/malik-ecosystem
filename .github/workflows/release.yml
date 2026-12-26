@@ -384,8 +384,10 @@ jobs:
             const nextHistory = [
               {
                 version: ver,
+                kind: "release",
                 channel: "release",
                 releasedAt: now,
+                date: now,
                 notes,
                 nativeShellVersion: androidEntry.nativeShellVersion,
                 desktopSha256: winSha,

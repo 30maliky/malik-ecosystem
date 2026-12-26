@@ -9,10 +9,20 @@ export default defineConfig({
     __OTA_BUILD_VERSION__: JSON.stringify("0.1.0-test")
   },
   resolve: {
-    alias: {
-      "@malik/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
-      "@malik/ui": path.resolve(__dirname, "../../packages/ui/src/index.ts")
-    }
+    alias: [
+      {
+        find: /^@malik\/ui\/styles\.css$/,
+        replacement: path.resolve(__dirname, "../../packages/ui/src/styles.css")
+      },
+      {
+        find: /^@malik\/ui$/,
+        replacement: path.resolve(__dirname, "../../packages/ui/src/index.ts")
+      },
+      {
+        find: /^@malik\/shared$/,
+        replacement: path.resolve(__dirname, "../../packages/shared/src/index.ts")
+      }
+    ]
   },
   test: {
     environment: "jsdom",

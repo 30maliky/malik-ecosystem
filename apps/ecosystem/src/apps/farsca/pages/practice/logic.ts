@@ -46,7 +46,7 @@ export function lessonIdFromScope(scope: string): string | null {
 }
 
 /** Seçili ders yeterli öğe içeriyorsa onu, aksi halde tüm listeyi döndürür. */
-export function pickScopedItems<T extends { lessonId: string }>(
+export function pickScopedItems<T extends { lessonId?: string | null }>(
   items: T[],
   scope: string,
   minCount: number
@@ -64,13 +64,16 @@ export function buildScopeOptions(
   wordCount: number
 ): Array<{ value: string; label: string }> {
   return [
-    { value: "all", label: `Tüm Dersler (${wordCount} kelime)` },
+    {
+      value: "all",
+      label: wordCount > 0 ? `Tüm İçerik (${wordCount} kelime)` : "Tüm Alfabe (32 harf)"
+    },
     ...lessons
       .slice()
       .reverse()
       .map((l) => ({
         value: `lesson:${l.id}`,
-        label: `Ders ${l.number}: ${l.title.slice(0, 26)} (${l.wordIds.length})`
+        label: `Ders ${l.number}: ${l.title.slice(0, 26)} (${l.wordIds.length > 0 ? `${l.wordIds.length} kelime` : `${l.letterIds.length} harf`})`
       }))
   ];
 }

@@ -134,24 +134,23 @@ export function ChoiceQuestionView({
               </div>
               <p className="fa-note">{q.explanation}</p>
             </div>
-            <Button variant="primary" size="md" onClick={onNext}>
-              {quiz.index + 1 === totalQ ? "Sonucu Gör" : "Sonraki"}
-            </Button>
+            <Tooltip content="Sonraki soru" shortcut={["Enter"]} placement="top">
+              <Button variant="primary" size="md" onClick={onNext}>
+                {quiz.index + 1 === totalQ ? "Bitir" : "Sonraki"}
+              </Button>
+            </Tooltip>
           </div>
         </FarscaPanel>
       ) : (
-        <div className="fa-shortcuts-strip">
-          <span>
-            <span className="fa-kbd">1</span>–<span className="fa-kbd">4</span> Seç
+        <div className="fa-kbd-dock" aria-hidden="true">
+          <span className="fa-kbd-item">
+            <kbd className="fa-keycap">1–{q.options.length}</kbd> Seç
           </span>
-          <span>
-            <span className="fa-kbd">R</span> Dinle
+          <span className="fa-kbd-item">
+            <kbd className="fa-keycap">R</kbd> Dinle
           </span>
-          <span>
-            <span className="fa-kbd">S</span> Yavaş
-          </span>
-          <span>
-            <span className="fa-kbd">Esc</span> Çık
+          <span className="fa-kbd-item">
+            <kbd className="fa-keycap">Esc</kbd> Çık
           </span>
         </div>
       )}

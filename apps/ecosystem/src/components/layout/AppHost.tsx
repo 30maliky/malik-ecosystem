@@ -9,6 +9,8 @@ import {
   type MouseEvent
 } from "react";
 import type { ThemeMode } from "@malik/shared";
+import { Modal } from "@malik/ui";
+import { Settings } from "lucide-react";
 import { navigateTo } from "../../core/router";
 import { ecosystemServices } from "../../core/services";
 import { matchesShortcut, useShortcuts } from "../../core/shortcuts";
@@ -29,7 +31,6 @@ interface AppHostProps {
   onBackToHub: () => void;
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpenShortcuts: () => void;
-  onOpenSettings: () => void;
   sidebarOpen: boolean;
   onSidebarOpenChange: (next: boolean) => void;
   collapsedSections: Record<string, boolean>;
@@ -74,7 +75,6 @@ export function AppHost({
   onBackToHub,
   onToggleTheme,
   onOpenShortcuts,
-  onOpenSettings,
   sidebarOpen,
   onSidebarOpenChange,
   collapsedSections,
@@ -98,9 +98,26 @@ export function AppHost({
   }, [app.id, routeId, activeRoute]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isRoutePending, startRouteTransition] = useTransition();
   const shortcuts = useShortcuts();
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSettingsModalOpen(false);
+  }, [app.id]);
+
+  useEffect(() => {
+    if (!app.renderSettingsPage) return;
+    function onOpenAppSettings(e: Event) {
+      const targetId = (e as CustomEvent<string | undefined>).detail;
+      if (!targetId || targetId === app.id) {
+        setSettingsModalOpen(true);
+      }
+    }
+    window.addEventListener("malik:open-app-settings", onOpenAppSettings);
+    return () => window.removeEventListener("malik:open-app-settings", onOpenAppSettings);
+  }, [app.id, app.renderSettingsPage]);
 
   // Warm up all lazy page chunks of the active Hub in the background so route switches are instant
   useEffect(() => {
@@ -235,7 +252,7 @@ export function AppHost({
           onCloseMobile={() => onSidebarOpenChange(false)}
           onBackToHub={onBackToHub}
           onOpenShortcuts={onOpenShortcuts}
-          onOpenSettings={onOpenSettings}
+          onOpenAppSettings={app.renderSettingsPage ? () => setSettingsModalOpen(true) : undefined}
           customBottom={app.renderSidebarBottom?.(ctx)}
           collapsedSections={collapsedSections}
           onToggleSection={onToggleSection}
@@ -259,6 +276,20 @@ export function AppHost({
       <Suspense fallback={<DelayedPageFallback />}>
         {app.renderPage(activeRoute, ctx)}
       </Suspense>
+
+      {app.renderSettingsPage && (
+        <Modal
+          open={settingsModalOpen}
+          onClose={() => setSettingsModalOpen(false)}
+          title={`${app.name} Ayarları`}
+          icon={<Settings size={16} strokeWidth={1.8} />}
+          maxWidth={560}
+        >
+          <Suspense fallback={<DelayedPageFallback />}>
+            {app.renderSettingsPage(ctx)}
+          </Suspense>
+        </Modal>
+      )}
     </AppShell>
   );
 }

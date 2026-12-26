@@ -8,6 +8,8 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   hasError?: boolean;
   leftAddon?: ReactNode;
   rightAddon?: ReactNode;
+  /** Embedded trailing action (e.g. an inline button) rendered flush inside the right edge of the input. */
+  rightAction?: ReactNode;
   /** Shows a live 4-bar password strength meter when type="password". */
   showStrength?: boolean;
 }
@@ -19,6 +21,7 @@ export function Input({
   hasError = false,
   leftAddon,
   rightAddon,
+  rightAction,
   showStrength = false,
   className = "",
   value,
@@ -35,7 +38,7 @@ export function Input({
   return (
     <div className="ui-input-group">
       <div
-        className={`ui-input-wrap ui-input-${size} ${hasError ? "has-error" : ""} ${rest.disabled ? "is-disabled" : ""}`}
+        className={`ui-input-wrap ui-input-${size} ${hasError ? "has-error" : ""} ${rightAction ? "has-action" : ""} ${rest.disabled ? "is-disabled" : ""}`}
       >
         {leftAddon && <span className="ui-input-addon">{leftAddon}</span>}
 
@@ -59,7 +62,10 @@ export function Input({
             {showPassword ? "Gizle" : "Göster"}
           </button>
         ) : (
-          rightAddon && <span className="ui-input-addon">{rightAddon}</span>
+          <>
+            {rightAddon && <span className="ui-input-addon">{rightAddon}</span>}
+            {rightAction && <span className="ui-input-action">{rightAction}</span>}
+          </>
         )}
       </div>
 

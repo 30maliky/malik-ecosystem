@@ -1,4 +1,3 @@
-import path from "node:path";
 import { app } from "electron";
 import { getPreference, setPreference } from "../database";
 import { generatePin, isWellFormedPin } from "./auth";
@@ -17,12 +16,7 @@ export function ensureConfig(): void {
     }
   }
   if (!state.receiveDir) {
-    const savedDir = getPreference<string>(PREF_RECEIVE_DIR);
-    if (typeof savedDir === "string" && savedDir.trim()) {
-      state.receiveDir = savedDir.trim();
-    } else {
-      state.receiveDir = path.join(app.getPath("downloads"), "MalikDrop");
-    }
+    state.receiveDir = app.getPath("downloads");
   }
 }
 

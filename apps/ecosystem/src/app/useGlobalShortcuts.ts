@@ -70,20 +70,6 @@ export function useGlobalShortcuts({
         return;
       }
 
-      if (matchesShortcut(event, shortcuts.openSettings)) {
-        if (isTyping && shortcuts.openSettings.length === 1) return;
-        event.preventDefault();
-        onOpenApp("settings");
-        return;
-      }
-
-      if (matchesShortcut(event, shortcuts.openUiKit)) {
-        if (isTyping && shortcuts.openUiKit.length === 1) return;
-        event.preventDefault();
-        onOpenApp("ui-kit");
-        return;
-      }
-
       if (matchesShortcut(event, shortcuts.toggleTheme)) {
         if (isTyping && shortcuts.toggleTheme.length === 1) return;
         event.preventDefault();

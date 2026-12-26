@@ -78,6 +78,23 @@ export function useCommandItems({
           });
         }
       }
+
+      if (app.renderSettingsPage) {
+        list.push({
+          id: `page:${app.id}:settings`,
+          label: `${app.name} › Ayarlar`,
+          description: `${app.name} ayar penceresini aç`,
+          group: "Sayfalar",
+          keywords: [app.name, "ayarlar", "settings", "tercihler"],
+          icon: <Settings size={15} strokeWidth={1.75} />,
+          onSelect: () => {
+            onOpenApp(app.id);
+            window.setTimeout(() => {
+              window.dispatchEvent(new CustomEvent("malik:open-app-settings", { detail: app.id }));
+            }, 40);
+          }
+        });
+      }
     });
 
     list.push(
@@ -89,25 +106,6 @@ export function useCommandItems({
         keywords: ["tema", "dark", "light", "karanlık", "aydınlık"],
         shortcut: formatShortcutLabel(shortcuts.toggleTheme),
         onSelect: onToggleTheme
-      },
-      {
-        id: "cmd:settings",
-        label: "Ekosistem Ayarları",
-        description: "Görünüm, veritabanı, yedekleme ve sistem tercihleri",
-        group: "Ekosistem",
-        keywords: ["ayarlar", "sqlite", "yedek", "backup", "veritabanı"],
-        icon: <Settings size={15} strokeWidth={1.75} />,
-        shortcut: formatShortcutLabel(shortcuts.openSettings),
-        onSelect: () => onOpenApp("settings")
-      },
-      {
-        id: "cmd:ui-kit",
-        label: "UI Kit (Tasarım Sistemi)",
-        description: "Ortak @malik/ui bileşen kütüphanesi sergisi",
-        group: "Ekosistem",
-        keywords: ["ui", "kit", "tasarım", "bileşen", "component"],
-        shortcut: formatShortcutLabel(shortcuts.openUiKit),
-        onSelect: () => onOpenApp("ui-kit")
       },
       {
         id: "cmd:shortcuts",

@@ -9,11 +9,8 @@ import {
   Layers,
   Library,
   Play,
-  Search,
   User
 } from "lucide-react";
-import { Tooltip } from "@malik/ui";
-import { getShortcutsSnapshot } from "../../core/shortcuts";
 import type { EcosystemAppDefinition } from "../../core/types";
 
 const loadDashboardPage = () => import("./pages/GymDashboardPage");
@@ -25,6 +22,7 @@ const loadProfilePage = () => import("./pages/GymProfilePage");
 const loadPhotosPage = () => import("./pages/GymPhotosPage");
 const loadExercisesPage = () => import("./pages/GymExercisesPage");
 const loadGuidePage = () => import("./pages/GymGuidePage");
+const loadSettingsPage = () => import("./pages/GymSettingsPage");
 
 const GymDashboardPage = lazy(async () => ({
   default: (await loadDashboardPage()).GymDashboardPage
@@ -52,6 +50,9 @@ const GymExercisesPage = lazy(async () => ({
 }));
 const GymGuidePage = lazy(async () => ({
   default: (await loadGuidePage()).GymGuidePage
+}));
+const GymSettingsPage = lazy(async () => ({
+  default: (await loadSettingsPage()).GymSettingsPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -148,8 +149,12 @@ const gymApp: EcosystemAppDefinition = {
       loadProfilePage(),
       loadPhotosPage(),
       loadExercisesPage(),
-      loadGuidePage()
+      loadGuidePage(),
+      loadSettingsPage()
     ]);
+  },
+  renderSettingsPage(ctx) {
+    return <GymSettingsPage ctx={ctx} />;
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
@@ -173,38 +178,6 @@ const gymApp: EcosystemAppDefinition = {
       default:
         return <GymDashboardPage ctx={ctx} />;
     }
-  },
-  renderSidebarBottom(ctx) {
-    const sc = getShortcutsSnapshot();
-    return (
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", width: "100%", height: "100%" }}>
-        <Tooltip content="Ekosistem Ana Ekranı" shortcut={sc.goHub} placement="top">
-          <button
-            type="button"
-            className="panel sidebar-action-btn"
-            style={{ width: "100%", height: "100%" }}
-            onClick={ctx.goToHub}
-          >
-            <Home size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Anasayfa</span>
-          </button>
-        </Tooltip>
-
-        <Tooltip content="Hızlı Komut Paleti" shortcut={sc.commandPalette} placement="top">
-          <button
-            type="button"
-            className="panel sidebar-action-btn"
-            style={{ width: "100%", height: "100%" }}
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent("malik:open-command-palette"));
-            }}
-          >
-            <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Komutlar</span>
-          </button>
-        </Tooltip>
-      </div>
-    );
   }
 };
 

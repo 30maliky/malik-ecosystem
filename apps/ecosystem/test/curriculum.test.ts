@@ -107,9 +107,10 @@ describe("Farsça curriculumLoader & store actions", () => {
     expect(scoreCurriculum(richer)).toBeGreaterThan(scoreCurriculum(small));
   });
 
-  it("picks richer curriculum between IndexedDB and Firestore cloud cache", async () => {
+  it("picks newer curriculum version between IndexedDB and Firestore cloud cache", async () => {
     const localCur = makeSampleCurriculum(2, 10);
-    const cloudCur = makeSampleCurriculum(4, 25);
+    const cloudCur = makeSampleCurriculum(1, 0, "2026-12-26");
+    cloudCur.meta.version = "2.0.0";
 
     idbMock.idbReadAppData.mockResolvedValueOnce(localCur);
     contentSyncMock.readCachedCloudFarsca.mockResolvedValueOnce(cloudCur);
@@ -118,8 +119,9 @@ describe("Farsça curriculumLoader & store actions", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     const loaded = await loadFarscaCurriculumAuto();
-    expect(loaded.lessons).toHaveLength(4);
-    expect(loaded.words).toHaveLength(25);
+    expect(loaded.meta.version).toBe("2.0.0");
+    expect(loaded.lessons).toHaveLength(1);
+    expect(loaded.words).toHaveLength(0);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(
       FARSCA_CACHE_APP_ID,
@@ -175,21 +177,9 @@ describe("Farsça curriculumLoader & store actions", () => {
     await expect(saveFarscaCurriculum({ invalid: true } as unknown as CurriculumData)).rejects.toThrow();
   });
 
-  it("refreshFarscaCurriculumFromCdn forces no-store and preserves custom user words", async () => {
-    const current = makeSampleCurriculum(1, 1);
-    current.words.push({
-      id: "custom-ketab",
-      lessonId: "ders-1",
-      fa: "کتاب",
-      translit: "ketâb",
-      spokenFa: null,
-      spokenTranslit: null,
-      tr: "kitap",
-      letters: ["ک", "ت", "ا", "ب"],
-      category: "Özel",
-      note: ""
-    });
-    const remote = makeSampleCurriculum(2, 2);
+  it("refreshFarscaCurriculumFromCdn forces no-store and replaces local cache with authoritative cloud payload", async () => {
+    const remote = makeSampleCurriculum(1, 0, "2026-12-26");
+    remote.meta.version = "2.0.0";
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -197,10 +187,10 @@ describe("Farsça curriculumLoader & store actions", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const merged = await refreshFarscaCurriculumFromCdn(current);
+    const refreshed = await refreshFarscaCurriculumFromCdn();
     expect(fetchMock).toHaveBeenCalledWith(FARSCA_CDN_URLS[0], { cache: "no-store" });
-    expect(merged.lessons).toHaveLength(2);
-    expect(merged.words.some((w) => w.id === "custom-ketab")).toBe(true);
+    expect(refreshed.lessons).toHaveLength(1);
+    expect(refreshed.words).toHaveLength(0);
     expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
   });
 

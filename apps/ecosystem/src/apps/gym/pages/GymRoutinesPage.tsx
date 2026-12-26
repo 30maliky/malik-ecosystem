@@ -334,7 +334,7 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
         </div>
         {missingStarterCount > 0 && (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             leftIcon={<RotateCcw size={13} />}
             onClick={() => void handleRestoreStarters()}
@@ -413,23 +413,27 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                       {routine.exercises.map((item, idx) => {
                         const ex = findExerciseInCatalogue(item.exerciseId, data.customExercises);
                         return (
-                          <button
+                          <Tooltip
                             key={`${item.exerciseId}-${idx}`}
-                            type="button"
-                            className="gym-routine-ex-row"
-                            onClick={() => openPreview(item.exerciseId)}
-                            title="Video ve yapılış önizlemesi"
+                            content="Video ve yapılış önizlemesi"
+                            placement="top"
                           >
-                            <span className="gym-routine-ex-idx">
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <span className="gym-routine-ex-name">
-                              {ex ? capitalizeFirst(ex.n) : item.exerciseId}
-                            </span>
-                            <span className="gym-routine-ex-spec">
-                              {item.sets}×{item.reps}
-                            </span>
-                          </button>
+                            <button
+                              type="button"
+                              className="gym-routine-ex-row"
+                              onClick={() => openPreview(item.exerciseId)}
+                            >
+                              <span className="gym-routine-ex-idx">
+                                {String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <span className="gym-routine-ex-name">
+                                {ex ? capitalizeFirst(ex.n) : item.exerciseId}
+                              </span>
+                              <span className="gym-routine-ex-spec">
+                                {item.sets}×{item.reps}
+                              </span>
+                            </button>
+                          </Tooltip>
                         );
                       })}
                     </div>
@@ -446,8 +450,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                       <div className="gym-routine-icon-actions">
                         <Tooltip content="Düzenle" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
+                            iconOnly
                             onClick={() => openEditRoutineEditor(routine)}
                             aria-label="Şablonu düzenle"
                           >
@@ -456,8 +461,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </Tooltip>
                         <Tooltip content="Çoğalt" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
+                            iconOnly
                             onClick={() => void handleDuplicateRoutine(routine)}
                             aria-label="Şablonu çoğalt"
                           >
@@ -466,8 +472,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </Tooltip>
                         <Tooltip content="Sil" placement="top">
                           <Button
-                            variant="ghost"
+                            variant="danger"
                             size="sm"
+                            iconOnly
                             onClick={() => void handleDeleteRoutine(routine)}
                             aria-label="Şablonu sil"
                           >
@@ -562,8 +569,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </div>
                         <div className="gym-draft-move">
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
+                            iconOnly
                             disabled={idx === 0}
                             onClick={() => moveDraftExercise(idx, -1)}
                             aria-label="Yukarı taşı"
@@ -571,8 +579,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                             <ArrowUp size={13} />
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="secondary"
                             size="sm"
+                            iconOnly
                             disabled={idx === draftExercises.length - 1}
                             onClick={() => moveDraftExercise(idx, 1)}
                             aria-label="Aşağı taşı"
@@ -580,8 +589,9 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                             <ArrowDown size={13} />
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="danger"
                             size="sm"
+                            iconOnly
                             onClick={() => removeDraftExercise(idx)}
                             aria-label="Hareketi çıkar"
                           >
@@ -681,7 +691,7 @@ export function GymRoutinesPage({ ctx }: { ctx: AppRuntimeContext }) {
                         </span>
                       </div>
                       <Button
-                        variant={alreadyCount > 0 ? "secondary" : "ghost"}
+                        variant={alreadyCount > 0 ? "soft" : "secondary"}
                         size="sm"
                         leftIcon={<Plus size={13} />}
                         onClick={() => addExerciseToDraft(ex)}

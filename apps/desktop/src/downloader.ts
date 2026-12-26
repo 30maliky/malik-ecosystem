@@ -230,19 +230,43 @@ function sanitizeFileName(raw: string): string {
   return cleaned.slice(0, 160) || `download-${Date.now()}`;
 }
 
+function hasRealExtension(fileName: string): boolean {
+  return /\.[a-z0-9]{2,5}$/i.test(fileName.trim());
+}
+
+function extFromContentType(contentType: string | null): string {
+  const ct = (contentType || "").toLowerCase().split(";")[0]?.trim() || "";
+  if (ct === "image/jpeg" || ct === "image/jpg") return ".jpg";
+  if (ct === "image/png") return ".png";
+  if (ct === "image/webp") return ".webp";
+  if (ct === "image/gif") return ".gif";
+  if (ct === "image/avif") return ".avif";
+  if (ct === "image/svg+xml") return ".svg";
+  if (ct === "video/mp4") return ".mp4";
+  if (ct === "video/webm") return ".webm";
+  if (ct === "audio/mpeg") return ".mp3";
+  if (ct === "audio/mp4" || ct === "audio/x-m4a") return ".m4a";
+  if (ct === "application/pdf") return ".pdf";
+  if (ct === "application/zip") return ".zip";
+  return "";
+}
+
 async function downloadFileStream(
   url: string,
   destPath: string,
   onProgress?: (pct: number, speed?: string, eta?: string) => void,
   signal?: AbortSignal
-): Promise<number> {
+): Promise<{ size: number; filePath: string }> {
   const res = await fetch(url, { redirect: "follow", signal });
   if (!res.ok || !res.body) {
     throw new Error(`HTTP ${res.status} (${res.statusText || "İndirme başarısız"})`);
   }
+  const resolvedDest = hasRealExtension(destPath)
+    ? destPath
+    : `${destPath}${extFromContentType(res.headers.get("content-type"))}`;
   const totalBytes = Number(res.headers.get("content-length") || 0);
-  fs.mkdirSync(path.dirname(destPath), { recursive: true });
-  const tempPath = `${destPath}.part`;
+  fs.mkdirSync(path.dirname(resolvedDest), { recursive: true });
+  const tempPath = `${resolvedDest}.part`;
   const writer = fs.createWriteStream(tempPath);
   const reader = res.body.getReader();
 
@@ -291,8 +315,8 @@ async function downloadFileStream(
       writer.once("error", reject);
       writer.end(() => resolve());
     });
-    fs.renameSync(tempPath, destPath);
-    return downloaded;
+    fs.renameSync(tempPath, resolvedDest);
+    return { size: downloaded, filePath: resolvedDest };
   } catch (err) {
     writer.destroy();
     try {
@@ -347,6 +371,207 @@ async function installTools(): Promise<DownloaderToolStatus> {
   return getToolStatusSnapshot();
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+function extractMetaContent(html: string, attrName: string, attrValue: string): string | null {
+  const escaped = attrValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re1 = new RegExp(
+    `<meta[^>]+${attrName}=["']${escaped}["'][^>]+content=["']([^"']+)["']`,
+    "i"
+  );
+  const re2 = new RegExp(
+    `<meta[^>]+content=["']([^"']+)["'][^>]+${attrName}=["']${escaped}["']`,
+    "i"
+  );
+  const match = html.match(re1) || html.match(re2);
+  return match?.[1] ? decodeHtmlEntities(match[1].trim()) : null;
+}
+
+async function inspectTwitterViaFxApi(parsed: URL): Promise<MediaInspectResult | null> {
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+  if (host !== "x.com" && host !== "twitter.com" && host !== "mobile.twitter.com" && host !== "mobile.x.com") {
+    return null;
+  }
+  const m = parsed.pathname.match(/\/status\/(\d+)/i);
+  if (!m?.[1]) return null;
+  const tweetId = m[1];
+
+  try {
+    const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`, {
+      headers: { "User-Agent": "MalikEcosystem/1.0" },
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      tweet?: {
+        text?: string;
+        author?: { name?: string; screen_name?: string };
+        media?: {
+          photos?: Array<{ url?: string }>;
+          videos?: Array<{ url?: string; thumbnail_url?: string; duration?: number }>;
+        };
+      };
+    };
+    const tweet = data?.tweet;
+    if (!tweet) return null;
+
+    const author = tweet.author?.name || (tweet.author?.screen_name ? `@${tweet.author.screen_name}` : undefined);
+    const cleanText = (tweet.text || "").replace(/https?:\/\/t\.co\/\S+/g, "").replace(/\s+/g, " ").trim();
+    const title = cleanText ? cleanText.slice(0, 90) : author ? `${author} - X Gönderisi` : `x_${tweetId}`;
+
+    const photos = (tweet.media?.photos ?? [])
+      .map((p) => p.url)
+      .filter((u): u is string => typeof u === "string" && /^https?:\/\//i.test(u));
+
+    if (photos.length > 0) {
+      return {
+        ok: true,
+        url: parsed.toString(),
+        title,
+        uploader: author,
+        thumbnail: photos[0],
+        platform: "X / Twitter",
+        isDirectFile: true,
+        mediaKind: "image",
+        directUrl: photos[0],
+        photos
+      };
+    }
+
+    const firstVideo = (tweet.media?.videos ?? []).find(
+      (v) => typeof v.url === "string" && /^https?:\/\//i.test(v.url)
+    );
+    if (firstVideo?.url) {
+      return {
+        ok: true,
+        url: parsed.toString(),
+        title,
+        uploader: author,
+        durationSec: typeof firstVideo.duration === "number" ? Math.round(firstVideo.duration) : undefined,
+        thumbnail: firstVideo.thumbnail_url,
+        platform: "X / Twitter",
+        isDirectFile: true,
+        mediaKind: "video",
+        directUrl: firstVideo.url
+      };
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+async function inspectSocialPhotoFallback(
+  parsed: URL,
+  platform: string
+): Promise<MediaInspectResult | null> {
+  // 1. X / Twitter dedicated high-res photo & video resolver
+  const fxResult = await inspectTwitterViaFxApi(parsed);
+  if (fxResult) return fxResult;
+
+  // 2. Instagram & general HTML og:image / twitter:image extractor
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+  const isInstagram = host === "instagram.com" || host === "m.instagram.com";
+  const cleanIgPath = parsed.pathname.replace(/\/+$/, "");
+  const igShortcodeMatch = isInstagram ? cleanIgPath.match(/^\/(?:p|reel|tv)\/([^/]+)$/i) : null;
+
+  const candidates: Array<{ url: string; ua: string }> = [];
+  if (igShortcodeMatch?.[1]) {
+    const shortcode = igShortcodeMatch[1];
+    candidates.push({
+      url: `https://www.instagram.com/p/${shortcode}/`,
+      ua: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+    });
+    candidates.push({
+      url: `https://www.instagram.com/p/${shortcode}/media/?size=l`,
+      ua: "Mozilla/5.0"
+    });
+  } else {
+    candidates.push({
+      url: parsed.toString(),
+      ua: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+    });
+    candidates.push({
+      url: parsed.toString(),
+      ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    });
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(candidate.url, {
+        redirect: "follow",
+        headers: {
+          "User-Agent": candidate.ua,
+          Accept: "text/html,application/xhtml+xml,image/*"
+        },
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (!res.ok) continue;
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+      if (contentType.startsWith("image/")) {
+        const finalImgUrl = res.url || candidate.url;
+        const ext = contentType.includes("png")
+          ? ".png"
+          : contentType.includes("webp")
+            ? ".webp"
+            : contentType.includes("gif")
+              ? ".gif"
+              : ".jpg";
+        const defaultName = igShortcodeMatch?.[1]
+          ? `instagram_${igShortcodeMatch[1]}${ext}`
+          : decodeURIComponent(path.basename(parsed.pathname)) || `fotograf${ext}`;
+        return {
+          ok: true,
+          url: parsed.toString(),
+          title: defaultName,
+          thumbnail: finalImgUrl,
+          platform,
+          isDirectFile: true,
+          mediaKind: "image",
+          directUrl: finalImgUrl
+        };
+      }
+      if (!contentType.includes("text/html")) continue;
+
+      const html = await res.text();
+      const imageUrl =
+        extractMetaContent(html, "property", "og:image") ||
+        extractMetaContent(html, "name", "twitter:image");
+
+      if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+        const pageTitle =
+          extractMetaContent(html, "property", "og:title") ||
+          extractMetaContent(html, "name", "twitter:title") ||
+          (igShortcodeMatch?.[1] ? `Instagram_${igShortcodeMatch[1]}` : `${platform} Fotoğraf`);
+        return {
+          ok: true,
+          url: parsed.toString(),
+          title: pageTitle.slice(0, 90),
+          thumbnail: imageUrl,
+          platform,
+          isDirectFile: true,
+          mediaKind: "image",
+          directUrl: imageUrl
+        };
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+
+  return null;
+}
+
 async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
   const parsed = validateHttpUrl(rawUrl);
   if (!parsed) {
@@ -356,6 +581,8 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
   const platform = detectPlatform(parsed);
 
   if (looksLikeDirectFile(parsed)) {
+    const ext = path.extname(parsed.pathname).toLowerCase();
+    const isImg = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"].includes(ext);
     try {
       const res = await fetch(parsed.toString(), { method: "HEAD", redirect: "follow" });
       const size = Number(res.headers.get("content-length") || 0) || undefined;
@@ -364,8 +591,11 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
         ok: true,
         url: parsed.toString(),
         title: baseName,
+        thumbnail: isImg ? parsed.toString() : undefined,
         platform,
         isDirectFile: true,
+        mediaKind: isImg ? "image" : "file",
+        directUrl: parsed.toString(),
         fileSizeBytes: size
       };
     } catch {
@@ -373,23 +603,32 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
         ok: true,
         url: parsed.toString(),
         title: decodeURIComponent(path.basename(parsed.pathname)) || "dosya",
+        thumbnail: isImg ? parsed.toString() : undefined,
         platform,
-        isDirectFile: true
+        isDirectFile: true,
+        mediaKind: isImg ? "image" : "file",
+        directUrl: parsed.toString()
       };
     }
   }
 
+  // Fast-path for X/Twitter: resolves both photos AND videos cleanly without login walls
+  const fxFast = await inspectTwitterViaFxApi(parsed);
+  if (fxFast) return fxFast;
+
   const ytBin = await resolveBinaryAsync("yt-dlp");
   if (!ytBin) {
+    const photoFallback = await inspectSocialPhotoFallback(parsed, platform);
+    if (photoFallback) return photoFallback;
     return {
       ok: false,
       url: parsed.toString(),
       platform,
-      error: "yt-dlp kurulu değil. Üstteki 'Tek Tıkla Kur' butonuyla kurabilirsin."
+      error: "yt-dlp kurulu değil. Üstteki 'Kur' butonuyla kurabilirsin."
     };
   }
 
-  return new Promise<MediaInspectResult>((resolve) => {
+  const ytResult = await new Promise<MediaInspectResult>((resolve) => {
     const child = spawn(
       ytBin,
       ["--dump-single-json", "--no-playlist", "--no-warnings", "--skip-download", parsed.toString()],
@@ -437,6 +676,7 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
           thumbnail: typeof meta.thumbnail === "string" ? meta.thumbnail : undefined,
           platform: typeof meta.extractor_key === "string" ? meta.extractor_key : platform,
           isDirectFile: false,
+          mediaKind: "video",
           fileSizeBytes:
             typeof meta.filesize_approx === "number"
               ? meta.filesize_approx
@@ -449,6 +689,14 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
       }
     });
   });
+
+  if (ytResult.ok) return ytResult;
+
+  // If yt-dlp found no video (e.g. Instagram photo post, Pinterest pin, web image), extract photo cleanly
+  const photoFallback = await inspectSocialPhotoFallback(parsed, platform);
+  if (photoFallback) return photoFallback;
+
+  return ytResult;
 }
 
 function canonicalizeMediaUrl(parsed: URL): string {
@@ -581,7 +829,7 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
     return { ok: false, error: "Geçersiz URL." };
   }
 
-  const outDir = req.outputDir?.trim() || path.join(app.getPath("downloads"), "MalikEcosystem");
+  const outDir = req.outputDir?.trim() || app.getPath("downloads");
   try {
     fs.mkdirSync(outDir, { recursive: true });
   } catch (err) {
@@ -605,9 +853,11 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
     }
     const urlExt = path.extname(baseFromUrl).toLowerCase();
     const queryFmt = (parsed.searchParams.get("format") || parsed.searchParams.get("ext") || "").toLowerCase();
-    const inferredExt = urlExt || (queryFmt && /^[a-z0-9]{2,5}$/.test(queryFmt) ? `.${queryFmt}` : "");
+    const inferredExt =
+      (hasRealExtension(baseFromUrl) ? urlExt : "") ||
+      (queryFmt && /^[a-z0-9]{2,5}$/.test(queryFmt) ? `.${queryFmt}` : "");
     let rawName = req.title?.trim() || baseFromUrl || `dosya-${Date.now()}`;
-    if (inferredExt && !path.extname(rawName)) {
+    if (inferredExt && !hasRealExtension(rawName)) {
       rawName = `${rawName}${inferredExt}`;
     }
     const destPath = path.join(outDir, sanitizeFileName(rawName));
@@ -622,14 +872,14 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
       },
       ac.signal
     )
-      .then((size) => {
+      .then(({ size, filePath }) => {
         activeJobs.delete(req.id);
         if (!entry.canceled) {
           emitProgress({
             id: req.id,
             status: "completed",
             percent: 100,
-            filePath: destPath,
+            filePath,
             fileSizeBytes: size
           });
         }

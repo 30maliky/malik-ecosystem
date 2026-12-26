@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isAuthorizedEcosystemEmail } from "@malik/shared";
 import { deleteApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
@@ -76,9 +77,7 @@ const FIREBASE_APP_NAME = "malik-ecosystem";
 
 const SYNCABLE_PREFS = new Set([
   "theme",
-  "transitions-enabled",
-  "custom-shortcuts",
-  "startup-behavior"
+  "custom-shortcuts"
 ]);
 
 const PREF_FIREBASE_CONFIG = "firebase-config";
@@ -843,7 +842,7 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
       error: null
     });
 
-    const ALLOWED_OWNER_EMAIL = "30maliky@gmail.com";
+    const extraAllowedEmails = (import.meta.env.VITE_ALLOWED_EMAILS as string | undefined) ?? null;
     let stickyAuthError: string | null = null;
 
     authUnsub = onAuthStateChanged(firebaseAuth, (user) => {
@@ -864,9 +863,13 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
         return;
       }
 
-      if ((user.email ?? "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
-        const deniedMsg =
-          "Bu hesap yetkili değil. Malik Ecosystem yalnızca yetkili Google hesabı ile kullanılabilir.";
+      const emailAuthorized =
+        isAuthorizedEcosystemEmail(user.email, extraAllowedEmails) && user.emailVerified !== false;
+
+      if (!emailAuthorized) {
+        const deniedMsg = user.email
+          ? `Bu ekosistem yalnızca yetkili hesaplara açıktır (${user.email} erişim yetkisine sahip değil).`
+          : "Bu hesap yetkili değil. Malik Ecosystem yalnızca yetkili Google hesabı ile kullanılabilir.";
         stickyAuthError = deniedMsg;
         currentUser = null;
         detachRealtimeListeners();
@@ -1034,15 +1037,17 @@ export const cloudSync = {
 
       if (window.malikDesktop?.auth?.signInWithGoogleExternal) {
         const res = await window.malikDesktop.auth.signInWithGoogleExternal();
-        if (!res.ok || (!res.idToken && !res.accessToken)) {
-          throw new Error(res.error || "Tarayıcı üzerinden Google girişi tamamlanamadı.");
+        if (!res.fallbackPopup) {
+          if (!res.ok || (!res.idToken && !res.accessToken)) {
+            throw new Error(res.error || "Tarayıcı üzerinden Google girişi tamamlanamadı.");
+          }
+          const credential = GoogleAuthProvider.credential(
+            res.idToken ?? null,
+            res.accessToken ?? null
+          );
+          await signInWithCredential(firebaseAuth, credential);
+          return { ok: true };
         }
-        const credential = GoogleAuthProvider.credential(
-          res.idToken ?? null,
-          res.accessToken ?? null
-        );
-        await signInWithCredential(firebaseAuth, credential);
-        return { ok: true };
       }
 
       if (window.location.protocol === "file:") {

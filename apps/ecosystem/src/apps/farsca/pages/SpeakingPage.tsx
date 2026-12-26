@@ -127,7 +127,7 @@ async function encodeBlobToWav16kBase64(blob: Blob): Promise<string> {
 }
 
 export function SpeakingPage() {
-  const { progress, register } = useFarscaStore();
+  const { progress, register, curriculumVersion } = useFarscaStore();
   const { toast } = useToast();
 
   const [filter, setFilter] = useState<SpeakingFilter>("all");
@@ -165,10 +165,21 @@ export function SpeakingPage() {
       const d = getWordDisplay(w, register);
       return { id: w.id, fa: d.fa, translit: d.translit, tr: w.tr, kind: w.category };
     });
+    if (sents.length === 0 && words.length === 0) {
+      return curriculum.letters
+        .filter((l) => Boolean(l.examples?.[0]))
+        .map((l) => ({
+          id: `letter-${l.id}`,
+          fa: l.examples![0]!,
+          translit: `${l.name} (${l.sound.split(" ")[0]})`,
+          tr: `${l.char} harfi telaffuz örneği`,
+          kind: l.groupLabel || "Harf"
+        }));
+    }
     if (filter === "sentences") return sents;
     if (filter === "words") return words;
     return [...sents, ...words];
-  }, [filter, register]);
+  }, [filter, register, curriculumVersion]);
 
   const current = items.find((i) => i.id === selectedId) ?? items[0];
   const curIdx = current ? items.findIndex((i) => i.id === current.id) : -1;

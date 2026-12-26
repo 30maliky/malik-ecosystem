@@ -6,8 +6,6 @@ export type ShortcutActionId =
   | "commandPalette"
   | "goHub"
   | "toggleTheme"
-  | "openSettings"
-  | "openUiKit"
   | "openShortcuts"
   | "focusSearch"
   | "sidebarOpen"
@@ -69,20 +67,6 @@ export const SHORTCUT_DEFINITIONS: ShortcutMeta[] = [
     label: "Karanlık / Açık Tema",
     description: "Dairesel geçiş animasyonuyla temayı anında değiştirir.",
     defaultKeys: ["K"]
-  },
-  {
-    id: "openSettings",
-    group: "ecosystem",
-    label: "Ayarlar & Veritabanı",
-    description: "Ekosistem Kontrol Merkezi'ni doğrudan açar.",
-    defaultKeys: ["Ctrl", ","]
-  },
-  {
-    id: "openUiKit",
-    group: "ecosystem",
-    label: "UI Kit (Tasarım Sistemi)",
-    description: "Ortak @malik/ui bileşen sergisini doğrudan açar.",
-    defaultKeys: ["Ctrl", "U"]
   },
   {
     id: "openShortcuts",
