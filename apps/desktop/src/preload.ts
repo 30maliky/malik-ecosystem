@@ -78,13 +78,7 @@ contextBridge.exposeInMainWorld("malikDesktop", {
   db: {
     getPref: <T = unknown>(key: string) => ipcRenderer.invoke("db:getPref", key) as Promise<T | null>,
     setPref: (key: string, value: unknown) =>
-      ipcRenderer.invoke("db:setPref", key, value) as Promise<{ ok: boolean }>,
-    detectGoogleDrive: () =>
-      ipcRenderer.invoke("db:detectGoogleDrive") as Promise<{
-        found: boolean;
-        rootPath: string | null;
-        suggestedBackupDir: string | null;
-      }>
+      ipcRenderer.invoke("db:setPref", key, value) as Promise<{ ok: boolean }>
   },
   storage: {
     read: <T = unknown>(appId: string, key: string) =>

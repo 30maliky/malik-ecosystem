@@ -189,15 +189,6 @@ export function subscribeApkUpdateProgress(
   };
 }
 
-export async function requestMobileDriveAccessToken(): Promise<string> {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
-  }
-  const res = await NativeDownloader.requestDriveToken();
-  if (!res?.accessToken) throw new Error("Google Drive erişim izni alınamadı.");
-  return res.accessToken;
-}
-
 export async function runNativeMobileDownloadToDevice(options: {
   id: string;
   url: string;
@@ -208,21 +199,6 @@ export async function runNativeMobileDownloadToDevice(options: {
     throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
   }
   return NativeDownloader.downloadToDevice(options);
-}
-
-export async function runNativeMobileDownloadToDrive(options: {
-  id: string;
-  url: string;
-  format: DownloadFormat;
-  quality: DownloadQuality;
-  subtitles?: boolean;
-  accessToken: string;
-  folderName: string;
-}): Promise<NativeDownloadResult> {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
-  }
-  return NativeDownloader.downloadToDrive(options);
 }
 
 export async function cancelNativeMobileDownload(id: string): Promise<void> {

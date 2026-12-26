@@ -61,11 +61,6 @@ interface DesktopBridge {
   db?: {
     getPref: <T = unknown>(key: string) => Promise<T | null>;
     setPref: (key: string, value: unknown) => Promise<{ ok: boolean }>;
-    detectGoogleDrive?: () => Promise<{
-      found: boolean;
-      rootPath: string | null;
-      suggestedBackupDir: string | null;
-    }>;
   };
   storage?: {
     read: <T = unknown>(appId: string, key: string) => Promise<T | null>;

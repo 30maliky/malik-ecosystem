@@ -288,39 +288,6 @@ function listAppData(appId: string): Array<{ key: string; updatedAt: string; siz
   return results;
 }
 
-function detectGoogleDrivePaths(): {
-  found: boolean;
-  rootPath: string | null;
-  suggestedBackupDir: string | null;
-} {
-  const home = app.getPath("home");
-  const candidates = [
-    "G:\\Drive'ım",
-    "G:\\My Drive",
-    "H:\\Drive'ım",
-    "H:\\My Drive",
-    "D:\\Google Drive",
-    path.join(home, "Google Drive"),
-    path.join(home, "My Drive")
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-        return {
-          found: true,
-          rootPath: candidate,
-          suggestedBackupDir: path.join(candidate, "MalikEcosystemBackups")
-        };
-      }
-    } catch {
-      // ignore inaccessible drives
-    }
-  }
-
-  return { found: false, rootPath: null, suggestedBackupDir: null };
-}
-
 export function registerDatabaseIpc(): void {
   // Ecosystem preferences (`malik.db`)
   ipcMain.handle("db:getPref", (_event, key: string) => getPreference(key));
@@ -336,9 +303,6 @@ export function registerDatabaseIpc(): void {
     return { ok: true };
   });
   ipcMain.handle("storage:list", (_event, appId: string) => listAppData(appId));
-
-  // Local Google Drive sync folder detection (used by Smart Downloader)
-  ipcMain.handle("db:detectGoogleDrive", () => detectGoogleDrivePaths());
 }
 
 export function closeDatabase(): void {

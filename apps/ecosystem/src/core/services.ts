@@ -47,13 +47,6 @@ export const ecosystemServices: EcosystemServices = {
       }
       if (ok) cloudSync.notifyLocalPrefWrite(key, value);
       return ok;
-    },
-
-    async detectGoogleDrive() {
-      if (window.malikDesktop?.db?.detectGoogleDrive) {
-        return window.malikDesktop.db.detectGoogleDrive();
-      }
-      return { found: false, rootPath: null, suggestedBackupDir: null };
     }
   },
 

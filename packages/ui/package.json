@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared zero-shadow React UI Component Kit (Modal, Toast, Form, useZodForm, OtpInput, MaskedInput, Select, MultiSelect, Button, Scroll) for Malik Design System.",
+  "description": "Shared zero-shadow React UI Component Kit (Modal, Toast, Select, MultiSelect, Button, Scroll, CommandPalette) for Malik Design System.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -17,9 +17,6 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
-  },
-  "dependencies": {
-    "zod": "^3.24.2"
   },
   "peerDependencies": {
     "react": "^19.0.0",

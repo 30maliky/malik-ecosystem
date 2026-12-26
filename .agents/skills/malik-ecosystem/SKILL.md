@@ -40,13 +40,13 @@ description: >-
 
 ## 3. İki Tür Hub Mimarisi (Otomatik Keşif)
 `apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem hub'ı otomatik keşfeder:
-- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, Gym, UI Kit, Ayarlar). Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
+- **Sayfa Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır (Farsça Stüdyosu, Spor Stüdyosu). Hub'a özel ayarlar `renderSettingsPage` ile doğrudan modal içinde açılır. Sayfa geçişlerinde sıfır yanıp sönme için mutlaka `preloadPages()` tanımla.
 - **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Yerel Aktarım / Drop, Fare Makrosu).
 - Masaüstüne özel hub'lar (`desktopOnly: true`) mobilde tamamen gizlenir.
 
 ## 4. Veri, Bulut Senkronizasyonu ve Güvenlik Disiplini
 - **Firebase-Öncelikli Bulut Mimarisi:** Tüm kullanıcı verileri, çalışma ilerlemeleri ve tercihler Google oturumu ile Firebase Firestore altında (`users/{uid}/hubs/*`, `users/{uid}/settings/*`, `users/{uid}/downloadQueue/*`) saklanır; cihazda yalnızca çevrimdışı önbellek tutulur. Giriş yalnızca Google ile yapılır (e-posta/şifre yok).
-- **Hızlı İndirici:** Hem PC'de hem telefonda tek linkle otomatik tür algılayarak (Video/Ses/Resim/Dosya) doğrudan Google Drive'daki `İndirilenler` klasörüne kaydeder; ayar ve geçmişi **Ayarlar → Hızlı İndirici** altındadır.
+- **Hızlı İndirici:** Hem PC'de hem telefonda tek linkle otomatik tür algılayarak (Video/Ses/Resim/Dosya) en iyi kalitede doğrudan cihaza kaydeder (Windows'ta `İndirilenler`, Android'de MediaStore `Movies/Malik`, `Pictures/Malik`, `Music/Malik`, `Download`).
 - **Sıfır Statik Veri & Medya:** Ana repoda statik veri `.json` (egzersiz kataloğu, müfredat) veya `.mp3` ses dosyası tutulmaz. Gym kataloğu (6.554 egzersiz) `30maliky/malik-ecosystem-data` CDN'inden çekilip IndexedDB'de (`stale-while-revalidate`) önbelleklenir; Gym videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akar; Farsça müfredatı Firestore + IndexedDB'de tutulur (sıfır kurulumda CDN'den otomatik seed); Farsça sesler PC'de Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip diskte önbelleklenir.
 - **Sıfır `localStorage` / `sessionStorage`:** Ana uygulamada tarayıcı deposu kullanılmaz; tüm tercihler `ecosystemServices.db` + `cloudSync` üzerinden yönetilir.
 - **Sıfır `spawnSync` / `execSync`:** `apps/desktop/src/` altında tüm harici komut çağrıları (`yt-dlp`, `ffmpeg`, `uv`, `python`, PowerShell) asenkron (`execFile` / `spawn`) çalışır.

@@ -3,8 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
-  Form,
-  FormField,
   Input,
   MultiSelect,
   Select,
@@ -19,28 +17,16 @@ const OPTIONS: SelectOption[] = [
 ];
 
 describe("Form components (@malik/ui public exports)", () => {
-  it("handles Form submission, FormField error/hint rendering, and Input typing", async () => {
+  it("handles Input error state and typing", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn();
 
-    render(
-      <Form onSubmit={onSubmit}>
-        <FormField label="Kullanıcı Adı" htmlFor="username" required error="Bu alan zorunludur">
-          <Input id="username" hasError placeholder="malik" />
-        </FormField>
-        <button type="submit">Gönder</button>
-      </Form>
-    );
+    render(<Input id="username" hasError aria-label="Kullanıcı Adı" placeholder="malik" />);
 
     const input = screen.getByLabelText(/Kullanıcı Adı/);
     expect(input.closest(".ui-input-wrap")).toHaveClass("has-error");
-    expect(screen.getByRole("alert")).toHaveTextContent("Bu alan zorunludur");
 
     await user.type(input, "malik");
     expect(input).toHaveValue("malik");
-
-    await user.click(screen.getByRole("button", { name: "Gönder" }));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("toggles Switch aria-checked state and respects disabled", async () => {

@@ -266,46 +266,9 @@ function handleProgressEvent(evt: DownloadProgressEvent) {
   }
 }
 
-async function resolveDesktopDriveDir(): Promise<{ found: boolean; rootPath: string | null; driveDir: string }> {
-  const driveInfo = await ecosystemServices.db.detectGoogleDrive().catch(() => ({
-    found: false,
-    rootPath: null,
-    suggestedBackupDir: null
-  }));
-  const driveDir =
-    driveInfo.found && driveInfo.rootPath ? `${driveInfo.rootPath}\\${DRIVE_SUBFOLDER_NAME}` : "";
-  return { found: driveInfo.found, rootPath: driveInfo.rootPath, driveDir };
-}
-
 async function processMobileQueuedJobOnDesktop(job: RemoteDownloadJob) {
   if (claimedRemoteJobs.has(job.id)) return;
   claimedRemoteJobs.add(job.id);
-
-  // Ensure Drive folder is mounted on Desktop
-  let driveDir = state.prefs.outputDir;
-  if (!isDrivePath(driveDir)) {
-    const drive = await resolveDesktopDriveDir();
-    driveDir = drive.driveDir;
-    if (drive.found) {
-      setState({
-        prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: driveDir }
-      });
-    }
-  }
-
-  if (!driveDir || !isDrivePath(driveDir)) {
-    const failed: DownloadItem = {
-      ...job,
-      status: "error",
-      error: "Bilgisayarda Google Drive (Drive for Desktop) bağlı değil."
-    };
-    setState({
-      jobs: state.jobs.map((j) => (j.id === job.id ? failed : j))
-    });
-    syncJobProgressToCloud(failed, true);
-    claimedRemoteJobs.delete(job.id);
-    return;
-  }
 
   // Try to fetch clean title & metadata if mobile sent raw URL
   let title = job.title;
@@ -325,8 +288,8 @@ async function processMobileQueuedJobOnDesktop(job: RemoteDownloadJob) {
     title,
     platform,
     thumbnail,
-    outputDir: driveDir,
-    isDriveTarget: true,
+    outputDir: "",
+    isDriveTarget: false,
     status: "downloading",
     percent: Math.max(job.percent || 0, 1),
     speed: "Başlatılıyor..."
@@ -343,8 +306,8 @@ async function processMobileQueuedJobOnDesktop(job: RemoteDownloadJob) {
     title,
     format: job.format,
     quality: job.quality,
-    outputDir: driveDir,
-    subtitles: job.subtitles
+    outputDir: "",
+    subtitles: false
   });
 
   if (!res.ok) {
@@ -377,22 +340,17 @@ async function bootstrap() {
     });
   });
 
-  const [savedPrefs, savedHistory, tools, drive, nativeMobileReady] = await Promise.all([
+  const [savedPrefs, tools, nativeMobileReady] = await Promise.all([
     ecosystemServices.storage.read<Partial<DownloaderPrefs>>("downloader", "prefs").catch(() => null),
-    ecosystemServices.storage.read<DownloadItem[]>("downloader", "history").catch(() => null),
     ecosystemServices.downloader.checkTools().catch(() => DEFAULT_TOOLS),
-    resolveDesktopDriveDir(),
     isNativeMobileDownloaderAvailable().catch(() => false)
   ]);
-
-  // Drive-only policy: always target Google Drive folder (never random local paths)
-  const lockedOutputDir = drive.found ? drive.driveDir : VIRTUAL_DRIVE_LABEL;
 
   const mergedPrefs: DownloaderPrefs = {
     ...DEFAULT_PREFS,
     ...(savedPrefs || {}),
-    driveRoot: drive.found ? drive.rootPath : null,
-    outputDir: lockedOutputDir
+    driveRoot: null,
+    outputDir: ""
   };
 
   setState({
@@ -400,7 +358,7 @@ async function bootstrap() {
     nativeMobileReady,
     tools,
     prefs: mergedPrefs,
-    history: Array.isArray(savedHistory) ? savedHistory : []
+    history: []
   });
 }
 
@@ -442,15 +400,9 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
 
   if (isDesktop) {
     const pushHeartbeat = async () => {
-      const drive = await resolveDesktopDriveDir();
-      if (drive.found && state.prefs.outputDir !== drive.driveDir) {
-        setState({
-          prefs: { ...state.prefs, driveRoot: drive.rootPath, outputDir: drive.driveDir }
-        });
-      }
       await updateDesktopWorkerHeartbeat({
-        driveReady: drive.found,
-        driveDir: drive.driveDir || VIRTUAL_DRIVE_LABEL
+        driveReady: true,
+        driveDir: "İndirilenler"
       });
     };
     void pushHeartbeat();
