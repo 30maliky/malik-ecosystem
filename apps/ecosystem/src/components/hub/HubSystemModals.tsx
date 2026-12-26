@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Cloud, Cpu, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { formatDisplayVersion, type EngineHealth } from "@malik/shared";
-import { Badge, Button, Modal, SettingsList, SettingsRow, Switch, useConfirm, useToast } from "@malik/ui";
+import { Badge, Button, Modal, Scroll, SettingsList, SettingsRow, Switch, useConfirm, useToast } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
 import type { ClientRuntime } from "../../lib/runtime";
@@ -29,6 +29,18 @@ function cleanReleaseNote(note: string): string {
     .replace(/\s*\[(?:skip-ota|skip ci|ci skip)\]\s*/gi, " ")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+function formatReleaseDate(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?$/.test(trimmed)
+    ? `${trimmed.replace(/\s+/, "T")}Z`
+    : trimmed;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return trimmed;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(parsed.getDate())}.${pad(parsed.getMonth() + 1)}.${parsed.getFullYear()} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
 }
 
 function getInitials(name: string | null, email: string | null): string {
@@ -464,22 +476,30 @@ export function HubSystemModals({
             ) : history.length === 0 ? (
               <div className="hub-sys-history-empty">Sürüm geçmişi şu an alınamadı.</div>
             ) : (
-              <ul className="hub-sys-history-list">
-                {history.slice(0, 12).map((item, idx) => {
-                  const notes = item.notes ? cleanReleaseNote(item.notes) : "";
-                  return (
-                    <li key={`${item.version}-${item.date}-${idx}`} className="hub-sys-history-row">
-                      <div className="hub-sys-history-meta">
-                        <Badge variant={item.kind === "release" ? "accent" : "neutral"}>
-                          {formatDisplayVersion(item.version)}
-                        </Badge>
-                        {item.date && <span className="hub-sys-history-date">{item.date}</span>}
-                      </div>
-                      {notes && <p className="hub-sys-history-notes">{notes}</p>}
-                    </li>
-                  );
-                })}
-              </ul>
+              <Scroll className="hub-sys-history-list" fadeEdges>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                  {history.slice(0, 12).map((item, idx) => {
+                    const notes = item.notes ? cleanReleaseNote(item.notes) : "";
+                    const displayVer = formatDisplayVersion(item.version);
+                    const isCurrent = displayVer === formatDisplayVersion(activeVersion);
+                    return (
+                      <li key={`${item.version}-${item.date}-${idx}`} className="hub-sys-history-row">
+                        <div className="hub-sys-history-meta">
+                          <Badge variant={isCurrent ? "accent" : "neutral"} dot={isCurrent}>
+                            {displayVer}
+                          </Badge>
+                          {item.date && (
+                            <span className="hub-sys-history-date">
+                              {formatReleaseDate(item.date)}
+                            </span>
+                          )}
+                        </div>
+                        {notes && <p className="hub-sys-history-notes">{notes}</p>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Scroll>
             )}
           </div>
         </div>

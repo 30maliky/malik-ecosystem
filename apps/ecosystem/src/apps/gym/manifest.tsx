@@ -12,6 +12,7 @@ import {
   User
 } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
+import { GymSettingsPage } from "./pages/GymSettingsPage";
 
 const loadDashboardPage = () => import("./pages/GymDashboardPage");
 const loadWorkoutPage = () => import("./pages/GymWorkoutPage");
@@ -22,7 +23,6 @@ const loadProfilePage = () => import("./pages/GymProfilePage");
 const loadPhotosPage = () => import("./pages/GymPhotosPage");
 const loadExercisesPage = () => import("./pages/GymExercisesPage");
 const loadGuidePage = () => import("./pages/GymGuidePage");
-const loadSettingsPage = () => import("./pages/GymSettingsPage");
 
 const GymDashboardPage = lazy(async () => ({
   default: (await loadDashboardPage()).GymDashboardPage
@@ -50,9 +50,6 @@ const GymExercisesPage = lazy(async () => ({
 }));
 const GymGuidePage = lazy(async () => ({
   default: (await loadGuidePage()).GymGuidePage
-}));
-const GymSettingsPage = lazy(async () => ({
-  default: (await loadSettingsPage()).GymSettingsPage
 }));
 
 const gymApp: EcosystemAppDefinition = {
@@ -149,8 +146,7 @@ const gymApp: EcosystemAppDefinition = {
       loadProfilePage(),
       loadPhotosPage(),
       loadExercisesPage(),
-      loadGuidePage(),
-      loadSettingsPage()
+      loadGuidePage()
     ]);
   },
   renderSettingsPage(ctx) {

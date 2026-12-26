@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { FarscaLogo } from "./logo";
+import { FarscaSettingsPage } from "./pages/FarscaSettingsPage";
 import "./farsca.css";
 
 const loadDashboardPage = () => import("./pages/DashboardPage");
@@ -21,7 +22,6 @@ const loadPracticePage = () => import("./pages/PracticePage");
 const loadReaderPage = () => import("./pages/ReaderPage");
 const loadVerbsPage = () => import("./pages/VerbsPage");
 const loadSpeakingPage = () => import("./pages/SpeakingPage");
-const loadSettingsPage = () => import("./pages/FarscaSettingsPage");
 
 const DashboardPage = lazy(async () => ({ default: (await loadDashboardPage()).DashboardPage }));
 const LessonsPage = lazy(async () => ({ default: (await loadLessonsPage()).LessonsPage }));
@@ -31,9 +31,6 @@ const PracticePage = lazy(async () => ({ default: (await loadPracticePage()).Pra
 const ReaderPage = lazy(async () => ({ default: (await loadReaderPage()).ReaderPage }));
 const VerbsPage = lazy(async () => ({ default: (await loadVerbsPage()).VerbsPage }));
 const SpeakingPage = lazy(async () => ({ default: (await loadSpeakingPage()).SpeakingPage }));
-const FarscaSettingsPage = lazy(async () => ({
-  default: (await loadSettingsPage()).FarscaSettingsPage
-}));
 
 const farscaApp: EcosystemAppDefinition = {
   id: "farsca",
@@ -121,8 +118,7 @@ const farscaApp: EcosystemAppDefinition = {
       loadPracticePage(),
       loadReaderPage(),
       loadVerbsPage(),
-      loadSpeakingPage(),
-      loadSettingsPage()
+      loadSpeakingPage()
     ]);
   },
   renderSettingsPage(ctx) {

@@ -294,9 +294,7 @@ export function AppHost({
           icon={<Settings size={16} strokeWidth={1.8} />}
           maxWidth={560}
         >
-          <Suspense fallback={<DelayedPageFallback />}>
-            {app.renderSettingsPage(ctx)}
-          </Suspense>
+          {app.renderSettingsPage(ctx)}
         </Modal>
       )}
     </AppShell>
