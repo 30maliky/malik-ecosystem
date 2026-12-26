@@ -1080,22 +1080,16 @@ body {
   z-index: 40;
   height: var(--bar-height);
   padding: 0 4px;
-  background: var(--canvas);
+  background: transparent;
   display: grid;
   grid-template-columns: 1fr minmax(0, 380px) 1fr;
   align-items: center;
   gap: 12px;
+  pointer-events: none;
 }
 
-.hub-topbar::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  right: -1px;
-  top: -13px;
-  height: 12px;
-  background: var(--canvas);
-  pointer-events: none;
+.hub-topbar > * {
+  pointer-events: auto;
 }
 
 .hub-topbar-left {
