@@ -29,6 +29,14 @@ export interface ApkUpdateProgressPayload {
   percent: number;
 }
 
+export interface NativeHttpFetchResult {
+  ok: boolean;
+  status: number;
+  finalUrl?: string;
+  contentType?: string;
+  body: string;
+}
+
 interface NativeDownloaderCapacitorPlugin {
   isAvailable(): Promise<{ available: boolean; nativeShellVersion?: number }>;
   getShellInfo(): Promise<{ available: boolean; nativeShellVersion?: number }>;
@@ -37,21 +45,25 @@ interface NativeDownloaderCapacitorPlugin {
   consumeSharedUrl(): Promise<{ url?: string }>;
   updateYtDlp(): Promise<{ ok: boolean; status?: string; error?: string }>;
   downloadAndInstallApk(options: { url: string; checksum?: string }): Promise<{ ok: boolean }>;
-  requestDriveToken(): Promise<{ accessToken: string }>;
   downloadToDevice(options: {
     id: string;
     url: string;
     format: DownloadFormat;
     quality: DownloadQuality;
   }): Promise<NativeDownloadResult>;
-  downloadToDrive(options: {
+  httpFetch(options: {
+    url: string;
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    timeoutMs?: number;
+  }): Promise<NativeHttpFetchResult>;
+  saveUrlToDevice(options: {
     id: string;
     url: string;
-    format: DownloadFormat;
-    quality: DownloadQuality;
-    subtitles?: boolean;
-    accessToken: string;
-    folderName: string;
+    headers?: Record<string, string>;
+    fileName?: string;
+    mimeType?: string;
   }): Promise<NativeDownloadResult>;
   cancel(options: { id: string }): Promise<{ ok: boolean }>;
   addListener(
@@ -199,6 +211,32 @@ export async function runNativeMobileDownloadToDevice(options: {
     throw new Error("Yerel Android indirme motoru yalnızca mobil uygulamada çalışır.");
   }
   return NativeDownloader.downloadToDevice(options);
+}
+
+export async function nativeHttpFetch(options: {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  timeoutMs?: number;
+}): Promise<NativeHttpFetchResult> {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Yerel HTTP köprüsü yalnızca mobil uygulamada çalışır.");
+  }
+  return NativeDownloader.httpFetch(options);
+}
+
+export async function nativeSaveUrlToDevice(options: {
+  id: string;
+  url: string;
+  headers?: Record<string, string>;
+  fileName?: string;
+  mimeType?: string;
+}): Promise<NativeDownloadResult> {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error("Yerel dosya kaydedici yalnızca mobil uygulamada çalışır.");
+  }
+  return NativeDownloader.saveUrlToDevice(options);
 }
 
 export async function cancelNativeMobileDownload(id: string): Promise<void> {

@@ -50,6 +50,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -520,6 +521,222 @@ public class NativeDownloaderPlugin extends Plugin {
         }
         MediaScannerConnection.scanFile(ctx, new String[]{target.getAbsolutePath()}, new String[]{mimeType}, null);
         return isVideo || isImage ? "Galeri" : isAudio ? "Müzik" : "İndirilenler";
+    }
+
+    /**
+     * Universal CORS-free HTTP bridge for OTA/JS features (e.g. X/Instagram photo resolvers,
+     * external APIs) without requiring future APK rebuilds.
+     */
+    @PluginMethod
+    public void httpFetch(PluginCall call) {
+        final String urlStr = call.getString("url", "");
+        final String method = call.getString("method", "GET").toUpperCase();
+        final JSObject headers = call.getObject("headers", new JSObject());
+        final String body = call.getString("body", null);
+        final int rawTimeout = call.getInt("timeoutMs", 15000);
+        final int timeoutMs = Math.max(1500, Math.min(rawTimeout, 60000));
+
+        if (urlStr == null || urlStr.trim().isEmpty()) {
+            call.reject("Geçersiz URL.");
+            return;
+        }
+
+        executor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(urlStr.trim()).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestMethod(method);
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36");
+
+                if (headers != null) {
+                    Iterator<String> keys = headers.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        String val = headers.optString(key, null);
+                        if (key != null && val != null) {
+                            conn.setRequestProperty(key, val);
+                        }
+                    }
+                }
+
+                if (body != null && ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method))) {
+                    conn.setDoOutput(true);
+                    byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+                    try (OutputStream out = conn.getOutputStream()) {
+                        out.write(payload);
+                        out.flush();
+                    }
+                }
+
+                int status = conn.getResponseCode();
+                String contentType = conn.getContentType() != null ? conn.getContentType() : "";
+                String finalUrl = conn.getURL() != null ? conn.getURL().toString() : urlStr;
+                InputStream stream = status >= 200 && status < 400 ? conn.getInputStream() : conn.getErrorStream();
+
+                String responseBody = "";
+                if (stream != null) {
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16384];
+                    int total = 0;
+                    int maxBytes = 2 * 1024 * 1024;
+                    int read;
+                    try (InputStream in = new BufferedInputStream(stream)) {
+                        while ((read = in.read(buf)) != -1) {
+                            int remaining = maxBytes - total;
+                            if (remaining <= 0) break;
+                            int toWrite = Math.min(read, remaining);
+                            baos.write(buf, 0, toWrite);
+                            total += toWrite;
+                        }
+                    }
+                    responseBody = baos.toString(StandardCharsets.UTF_8.name());
+                }
+
+                JSObject res = new JSObject();
+                res.put("ok", status >= 200 && status < 300);
+                res.put("status", status);
+                res.put("finalUrl", finalUrl);
+                res.put("contentType", contentType);
+                res.put("body", responseBody);
+                call.resolve(res);
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "HTTP isteği başarısız.");
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    /**
+     * Universal direct-URL saver: downloads any URL (with optional custom headers & filename)
+     * and writes straight to Android MediaStore (Galeri / Müzik / İndirilenler).
+     */
+    @PluginMethod
+    public void saveUrlToDevice(PluginCall call) {
+        final String id = call.getString("id", "save-" + System.currentTimeMillis());
+        final String urlStr = call.getString("url", "");
+        final JSObject headers = call.getObject("headers", new JSObject());
+        final String requestedName = call.getString("fileName", "");
+        final String requestedMime = call.getString("mimeType", "");
+
+        if (urlStr == null || urlStr.trim().isEmpty()) {
+            call.reject("Geçersiz bağlantı.");
+            return;
+        }
+
+        canceledJobs.remove(id);
+
+        executor.execute(() -> {
+            String safeId = id.replaceAll("[^a-zA-Z0-9_-]", "");
+            if (safeId.isEmpty()) safeId = "save_" + System.currentTimeMillis();
+            File tempDir = new File(new File(getContext().getCacheDir(), "malik_dl"), safeId);
+            HttpURLConnection conn = null;
+            try {
+                if (!tempDir.exists()) tempDir.mkdirs();
+                emitProgress(id, "downloading", 10, "İndiriliyor...", "");
+
+                conn = (HttpURLConnection) new URL(urlStr.trim()).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36");
+                if (headers != null) {
+                    Iterator<String> keys = headers.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        String val = headers.optString(key, null);
+                        if (key != null && val != null) {
+                            conn.setRequestProperty(key, val);
+                        }
+                    }
+                }
+
+                int status = conn.getResponseCode();
+                if (status < 200 || status >= 300) {
+                    throw new Exception("Dosya indirilemedi (HTTP " + status + ").");
+                }
+
+                String contentType = conn.getContentType() != null ? conn.getContentType() : requestedMime;
+                String baseName = requestedName != null ? requestedName.trim() : "";
+                if (baseName.isEmpty()) {
+                    baseName = "malik_" + System.currentTimeMillis();
+                }
+                baseName = baseName.replaceAll("[\\\\/:*?\"<>|\\r\\n]+", "_").trim();
+                if (!baseName.matches(".*\\.[a-zA-Z0-9]{2,5}$")) {
+                    String ext = extFromContentType(contentType);
+                    if (!ext.isEmpty()) baseName = baseName + ext;
+                }
+
+                File tempFile = new File(tempDir, baseName);
+                long totalLen = conn.getContentLengthLong();
+                long downloaded = 0;
+                try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                     OutputStream out = new FileOutputStream(tempFile)) {
+                    byte[] buf = new byte[32768];
+                    int read;
+                    long lastEmit = 0;
+                    while ((read = in.read(buf)) != -1) {
+                        if (canceledJobs.contains(id)) {
+                            emitProgress(id, "canceled", 0, "", "");
+                            call.reject("İndirme iptal edildi.");
+                            return;
+                        }
+                        out.write(buf, 0, read);
+                        downloaded += read;
+                        long now = System.currentTimeMillis();
+                        if (totalLen > 0 && now - lastEmit > 250) {
+                            int pct = (int) Math.min(85, Math.max(12, (downloaded * 85L) / totalLen));
+                            emitProgress(id, "downloading", pct, "", "");
+                            lastEmit = now;
+                        }
+                    }
+                    out.flush();
+                }
+
+                if (!tempFile.exists() || tempFile.length() == 0) {
+                    throw new Exception("İndirilen dosya boş.");
+                }
+
+                emitProgress(id, "processing", 90, "Cihaza kaydediliyor...", "");
+                String savedLocation = saveFileToDeviceStorage(tempFile);
+                emitProgress(id, "completed", 100, "", "");
+
+                JSObject res = new JSObject();
+                res.put("ok", true);
+                res.put("fileName", tempFile.getName());
+                res.put("fileSizeBytes", tempFile.length());
+                res.put("savedLocation", savedLocation);
+                call.resolve(res);
+            } catch (Exception e) {
+                if (!canceledJobs.contains(id)) {
+                    String msg = e.getMessage() != null ? e.getMessage() : "Kaydetme hatası";
+                    emitProgress(id, "error", 0, "", msg);
+                    call.reject(msg);
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+                canceledJobs.remove(id);
+                deleteRecursive(tempDir);
+            }
+        });
+    }
+
+    private String extFromContentType(String ct) {
+        if (ct == null) return "";
+        String lower = ct.toLowerCase();
+        if (lower.contains("image/jpeg") || lower.contains("image/jpg")) return ".jpg";
+        if (lower.contains("image/png")) return ".png";
+        if (lower.contains("image/webp")) return ".webp";
+        if (lower.contains("image/gif")) return ".gif";
+        if (lower.contains("video/mp4")) return ".mp4";
+        if (lower.contains("video/webm")) return ".webm";
+        if (lower.contains("audio/mpeg") || lower.contains("audio/mp3")) return ".mp3";
+        if (lower.contains("audio/mp4") || lower.contains("audio/m4a")) return ".m4a";
+        if (lower.contains("application/pdf")) return ".pdf";
+        return "";
     }
 
     @PluginMethod

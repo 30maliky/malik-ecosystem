@@ -19,6 +19,8 @@ import {
 import {
   cancelNativeMobileDownload,
   isNativeMobileDownloaderAvailable,
+  nativeHttpFetch,
+  nativeSaveUrlToDevice,
   runNativeMobileDownloadToDevice,
   subscribeNativeMobileProgress,
   updateNativeYtDlpSilently
@@ -27,11 +29,94 @@ import {
 const EXTRACTOR_FAIL_RE =
   /unable to extract|login required|sign in|not available|rate-limit|cookies|http error 4\d\d|extractor|nsig|sabr|po token|requested format|ffmpeg|postprocess|bot|403|429|timed out|player response|jsinterp/i;
 
+async function tryMobileSocialPhotoFallback(
+  id: string,
+  rawUrl: string
+): Promise<ReturnType<typeof nativeSaveUrlToDevice> | null> {
+  // 1. X / Twitter photo via api.fxtwitter.com
+  const xMatch = rawUrl.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i);
+  if (xMatch) {
+    try {
+      const res = await nativeHttpFetch({
+        url: `https://api.fxtwitter.com/${xMatch[1]}/status/${xMatch[2]}`,
+        headers: { Accept: "application/json" },
+        timeoutMs: 12000
+      });
+      if (res.ok && res.body) {
+        const data = JSON.parse(res.body) as {
+          tweet?: { text?: string; media?: { photos?: Array<{ url?: string }> } };
+        };
+        const photoUrl = data.tweet?.media?.photos?.[0]?.url;
+        if (photoUrl) {
+          const cleanName = (data.tweet?.text || `x_${xMatch[2]}`)
+            .replace(/https?:\/\/\S+/g, "")
+            .replace(/[\\/:*?"<>|\r\n]+/g, " ")
+            .trim()
+            .slice(0, 60) || `x_${xMatch[2]}`;
+          return await nativeSaveUrlToDevice({
+            id,
+            url: photoUrl,
+            fileName: cleanName,
+            mimeType: "image/jpeg"
+          });
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // 2. Instagram photo via og:image (facebookexternalhit) or /media/?size=l
+  const igMatch = rawUrl.match(/instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/i);
+  if (igMatch) {
+    const shortcode = igMatch[1]!;
+    try {
+      const res = await nativeHttpFetch({
+        url: `https://www.instagram.com/p/${shortcode}/`,
+        headers: {
+          "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+          Accept: "text/html,application/xhtml+xml"
+        },
+        timeoutMs: 12000
+      });
+      if (res.ok && res.body) {
+        const ogImg =
+          res.body.match(/property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
+          res.body.match(/content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1];
+        if (ogImg) {
+          const decodedUrl = ogImg.replace(/&amp;/g, "&");
+          return await nativeSaveUrlToDevice({
+            id,
+            url: decodedUrl,
+            fileName: `instagram_${shortcode}`,
+            mimeType: "image/jpeg"
+          });
+        }
+      }
+    } catch {
+      // try direct /media/?size=l fallback
+    }
+    try {
+      return await nativeSaveUrlToDevice({
+        id,
+        url: `https://www.instagram.com/p/${shortcode}/media/?size=l`,
+        fileName: `instagram_${shortcode}`,
+        mimeType: "image/jpeg"
+      });
+    } catch {
+      // fall through
+    }
+  }
+
+  return null;
+}
+
 /**
  * Multi-layer Mobile self-heal:
  * 1. Canonical URL (e.g. music.youtube.com -> www.youtube.com/watch?v=ID) + requested format
- * 2. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
- * 3. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
+ * 2. If Instagram/X has no video (photo post) -> Universal Native Kernel (httpFetch + saveUrlToDevice)
+ * 3. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
+ * 4. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
  */
 async function runNativeWithSelfHeal(
   opts: Parameters<typeof runNativeMobileDownloadToDevice>[0]
@@ -41,6 +126,13 @@ async function runNativeWithSelfHeal(
     return await runNativeMobileDownloadToDevice(cleanOpts);
   } catch (firstErr) {
     const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+
+    // Layer 1.5: X / Instagram photo post fallback via Universal Native Kernel
+    if (/no video could be found|there is no video|instagram\.com\/p\/|x\.com\/|twitter\.com\//i.test(`${msg} ${cleanOpts.url}`)) {
+      const photoRes = await tryMobileSocialPhotoFallback(cleanOpts.id, cleanOpts.url);
+      if (photoRes?.ok) return photoRes;
+    }
+
     if (!EXTRACTOR_FAIL_RE.test(msg)) throw firstErr;
 
     // Layer 2: silently update yt-dlp on device and retry

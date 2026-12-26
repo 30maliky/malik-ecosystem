@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultAndroidDir = path.resolve(__dirname, "..", "android");
 
 // Increment this integer ONLY when native Android shell capabilities change.
-export const NATIVE_SHELL_VERSION = 4;
+export const NATIVE_SHELL_VERSION = 5;
 
 /**
  * Capacitor Android projesini Super Shell native yetenekleriyle yapılandırır.

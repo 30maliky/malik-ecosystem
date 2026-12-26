@@ -91,9 +91,9 @@ function readSnapshot(paths) {
 }
 
 describe("configure-android-native", () => {
-  it("exports NATIVE_SHELL_VERSION as 4", () => {
+  it("exports NATIVE_SHELL_VERSION as 5", () => {
     assert.equal(Number.isInteger(NATIVE_SHELL_VERSION), true);
-    assert.equal(NATIVE_SHELL_VERSION, 4);
+    assert.equal(NATIVE_SHELL_VERSION, 5);
   });
 
   it("configures Manifest, Gradle, XML, and Java files and is idempotent on second run", () => {
