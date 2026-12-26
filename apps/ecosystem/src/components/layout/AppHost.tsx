@@ -252,7 +252,16 @@ export function AppHost({
           onCloseMobile={() => onSidebarOpenChange(false)}
           onBackToHub={onBackToHub}
           onOpenShortcuts={onOpenShortcuts}
-          onOpenAppSettings={app.renderSettingsPage ? () => setSettingsModalOpen(true) : undefined}
+          onOpenAppSettings={
+            app.renderSettingsPage
+              ? () => {
+                  if (window.innerWidth <= 860) {
+                    onSidebarOpenChange(false);
+                  }
+                  setSettingsModalOpen(true);
+                }
+              : undefined
+          }
           customBottom={app.renderSidebarBottom?.(ctx)}
           collapsedSections={collapsedSections}
           onToggleSection={onToggleSection}

@@ -46,7 +46,7 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const s = progress.settings;
-  const preview = PREVIEW_SAMPLE[s.defaultRegister];
+  const preview = PREVIEW_SAMPLE[s.defaultRegister] ?? PREVIEW_SAMPLE.formal;
   const fontSize = SCALE_PREVIEW_PX[s.persianFontScale] ?? SCALE_PREVIEW_PX.large;
 
   useEffect(() => {
