@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "latestVersion": "1.1.0",
+  "updatedAt": "2026-12-26T20:40:00.562Z",
+  "ota": {
+    "version": "1.0.6",
+    "url": "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/ota/malik-ota-1.0.6.zip",
+    "sha256": "cdba6e4a1127c699bf8a7fcc895f07db097475a1ee94f09b72a9294388146fa3",
+    "size": 958683,
+    "releasedAt": "2026-12-26T20:07:30.436Z",
+    "notes": "Kullanılmayan UI bileşenleri, eski Google Drive indirme kalıntıları ve ölü CSS kuralları temizlendi"
+  },
+  "desktop": {
+    "version": "1.1.0",
+    "url": "https://github.com/30maliky/malik-ecosystem/releases/download/v1.1.0/Malik-Ecosystem-Windows.exe",
+    "sha256": "ee823880cb1f8053bd2801733804362ccb0ba9256685510b4257fe48bfc52279",
+    "size": 104258727,
+    "releasedAt": "2026-12-26T20:40:00.562Z",
+    "notes": "Super Shell v5 + Google Desktop OAuth secret güncellendi"
+  },
+  "android": {
+    "version": "1.1.0",
+    "nativeShellVersion": 5,
+    "url": "https://github.com/30maliky/malik-ecosystem/releases/download/v1.1.0/Malik-Ecosystem-Android.apk",
+    "apkUrl": "https://github.com/30maliky/malik-ecosystem/releases/download/v1.1.0/Malik-Ecosystem-Android.apk",
+    "sha256": "8c574646f14b06c8a1cd2d1cb193c0ac0b42e71a4056872833f416b159db3479",
+    "size": 106843007,
+    "releasedAt": "2026-12-26T20:40:00.562Z",
+    "notes": "Super Shell v5 + Google Desktop OAuth secret güncellendi"
+  },
+  "history": [
+    {
+      "version": "1.1.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2026-12-26T20:40:00.562Z",
+      "date": "2026-12-26T20:40:00.562Z",
+      "notes": "Super Shell v5 + Google Desktop OAuth secret güncellendi",
+      "nativeShellVersion": 5,
+      "desktopSha256": "ee823880cb1f8053bd2801733804362ccb0ba9256685510b4257fe48bfc52279",
+      "androidSha256": "8c574646f14b06c8a1cd2d1cb193c0ac0b42e71a4056872833f416b159db3479"
+    },
+    {
+      "version": "1.1.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2026-12-26T20:25:18.520Z",
+      "date": "2026-12-26T20:25:18.520Z",
+      "notes": "Super Shell v5: Evrensel Native Çekirdek (httpFetch, saveUrlToDevice, downloadToDevice) ve mobil Instagram/X fotoğraf indirme [skip-ota]",
+      "nativeShellVersion": 5,
+      "desktopSha256": "f6521b7ba5f01899051f95b48a31dab60233a8a5a44a1834f7810c1a910d06a5",
+      "androidSha256": "8c574646f14b06c8a1cd2d1cb193c0ac0b42e71a4056872833f416b159db3479"
+    },
+    {
+      "version": "1.0.6",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-26T20:07:30.436Z",
+      "date": "2026-12-26T20:07:30.436Z",
+      "notes": "Kullanılmayan UI bileşenleri, eski Google Drive indirme kalıntıları ve ölü CSS kuralları temizlendi",
+      "sha256": "cdba6e4a1127c699bf8a7fcc895f07db097475a1ee94f09b72a9294388146fa3"
+    },
+    {
+      "version": "1.0.5",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-26T19:50:59.218Z",
+      "date": "2026-12-26T19:50:59.218Z",
+      "notes": "Ana ekran üst çubuğu tamamen şeffaf yapıldı",
+      "sha256": "7045a102e0bd2032f23793a88a512006d145c359ee84e969ee6989566da989b9"
+    },
+    {
+      "version": "1.0.4",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-26T19:48:25.827Z",
+      "date": "2026-12-26T19:48:25.827Z",
+      "notes": "Sürüm geçmişi vurgusu, yerel saat, özel scroll, anlık ayarlar modalı ve mobil yatay özet düzeltildi",
+      "sha256": "3dec0637bebd2fcb5bee80e28876c8e9e9a9b4afb8e86cecfe6ec965b73ec659"
+    },
+    {
+      "version": "1.0.3",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-26T19:41:44.104Z",
+      "date": "2026-12-26T19:41:44.104Z",
+      "notes": "Mobilde ayarlar modalı açılırken yan menü çakışması ve Farsça ayar önizleme koruması düzeltildi",
+      "sha256": "d8e06629714033ae41a981c3e9a0ec79728e18f9eaa88f1015e4f0b5063e6051"
+    },
+    {
+      "version": "1.0.2",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-26T19:15:21.281Z",
+      "date": "2026-12-26T19:15:21.281Z",
+      "notes": "Ana ekran, buton sistemi, animasyonlu menüler ve araç modalları yenilendi; Ayarlar ve UI Kit kaldırıldı",
+      "sha256": "18d7aee212a09a6acf2f4625e806859bd7d54e48e8cb1516e48cb7f6cf91b4b4"
+    },
+    {
+      "version": "1.0.1",
+      "channel": "ota",
+      "releasedAt": "2026-12-21T15:56:23.408Z",
+      "notes": "Kullanılmayan eski scriptler, yedek OAuth köprüsü ve eski OTA adresleri temizlendi; Paket boyutu küçültüldü",
+      "sha256": "80f5f66af076df28042933ba881e11d05d38959da6b25c90f0b21f69d7555753"
+    },
+    {
+      "version": "1.0.0",
+      "channel": "release",
+      "releasedAt": "2026-12-21T15:29:20.163Z",
+      "notes": "Masaüstü Google girişi RFC 8252 doğrudan PKCE döngüsüne taşındı; ara sayfa olmadan direkt Google açılır [skip-ota]",
+      "nativeShellVersion": 4,
+      "desktopSha256": "6cc5807c8896e5806d32c16cf538f9c9f768422fb6f270f408918ed8305e2824",
+      "androidSha256": "2f886ab66c716b17fa3bca1e8d025e5cd40be517b7290d31848a9f4febb8bca5"
+    }
+  ]
+}
