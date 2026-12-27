@@ -31,8 +31,6 @@ public class NativeTtsPlugin extends Plugin {
     private static final long MAX_CACHE_BYTES = 30L * 1024L * 1024L;
     private static final int CONNECT_TIMEOUT_MS = 6000;
     private static final int READ_TIMEOUT_MS = 8000;
-    private static final String DEFAULT_VOICE = "fa-IR-FaridNeural";
-    private static final String ALT_VOICE = "fa-IR-DilaraNeural";
     private static final String USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 
@@ -46,13 +44,6 @@ public class NativeTtsPlugin extends Plugin {
 
     private File getCacheDirectory() {
         return new File(getContext().getCacheDir(), "farsca_tts");
-    }
-
-    private static String normalizeVoice(String voice) {
-        if (ALT_VOICE.equals(voice)) {
-            return ALT_VOICE;
-        }
-        return DEFAULT_VOICE;
     }
 
     private static String sha1Hex(String input) throws Exception {

@@ -14,9 +14,6 @@ import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.IntentSenderRequest;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
@@ -25,17 +22,9 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import com.google.android.gms.auth.api.identity.AuthorizationRequest;
-import com.google.android.gms.auth.api.identity.AuthorizationResult;
-import com.google.android.gms.auth.api.identity.Identity;
-import com.google.android.gms.common.api.Scope;
-
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -46,10 +35,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,7 +50,6 @@ import kotlin.Unit;
 @CapacitorPlugin(name = "NativeDownloader")
 public class NativeDownloaderPlugin extends Plugin {
     private static final int NATIVE_SHELL_VERSION = __NATIVE_SHELL_VERSION__;
-    private static final String DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static volatile boolean ytDlpInitialized = false;
     private static volatile String pendingSharedUrl = null;
@@ -71,9 +57,6 @@ public class NativeDownloaderPlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private final Set<String> canceledJobs = ConcurrentHashMap.newKeySet();
-
-    private ActivityResultLauncher<IntentSenderRequest> driveAuthLauncher;
-    private PluginCall pendingAuthCall;
 
     public static void handleIncomingShareText(String text) {
         if (text == null || text.trim().isEmpty()) return;
@@ -96,32 +79,6 @@ public class NativeDownloaderPlugin extends Plugin {
     public void load() {
         super.load();
         activeInstance = this;
-        driveAuthLauncher = getBridge().registerForActivityResult(
-            new ActivityResultContracts.StartIntentSenderForResult(),
-            result -> {
-                PluginCall call = pendingAuthCall;
-                pendingAuthCall = null;
-                if (call == null) return;
-                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
-                    call.reject("Google Drive izni verilmedi.");
-                    return;
-                }
-                try {
-                    AuthorizationResult authResult = Identity.getAuthorizationClient(getActivity())
-                        .getAuthorizationResultFromIntent(result.getData());
-                    String token = authResult.getAccessToken();
-                    if (token == null || token.isEmpty()) {
-                        call.reject("Google Drive erişim anahtarı alınamadı.");
-                        return;
-                    }
-                    JSObject ret = new JSObject();
-                    ret.put("accessToken", token);
-                    call.resolve(ret);
-                } catch (Exception e) {
-                    call.reject("Google Drive yetkilendirme hatası: " + e.getMessage());
-                }
-            }
-        );
     }
 
     private synchronized void ensureEngineInitialized() throws Exception {
@@ -318,40 +275,6 @@ public class NativeDownloaderPlugin extends Plugin {
         data.put("phase", phase);
         data.put("percent", percent);
         notifyListeners("apkUpdateProgress", data);
-    }
-
-    @PluginMethod
-    public void requestDriveToken(PluginCall call) {
-        Activity activity = getActivity();
-        if (activity == null) {
-            call.reject("Aktif pencere bulunamadı.");
-            return;
-        }
-        AuthorizationRequest request = AuthorizationRequest.builder()
-            .setRequestedScopes(Collections.singletonList(new Scope(DRIVE_SCOPE)))
-            .build();
-
-        Identity.getAuthorizationClient(activity)
-            .authorize(request)
-            .addOnSuccessListener(authResult -> {
-                if (authResult.hasResolution() && authResult.getPendingIntent() != null) {
-                    pendingAuthCall = call;
-                    IntentSenderRequest senderRequest = new IntentSenderRequest.Builder(
-                        authResult.getPendingIntent().getIntentSender()
-                    ).build();
-                    driveAuthLauncher.launch(senderRequest);
-                } else {
-                    String token = authResult.getAccessToken();
-                    if (token == null || token.isEmpty()) {
-                        call.reject("Google Drive erişim anahtarı alınamadı.");
-                        return;
-                    }
-                    JSObject ret = new JSObject();
-                    ret.put("accessToken", token);
-                    call.resolve(ret);
-                }
-            })
-            .addOnFailureListener(e -> call.reject("Google Drive bağlantısı başarısız: " + e.getMessage()));
     }
 
     @PluginMethod
@@ -742,83 +665,6 @@ public class NativeDownloaderPlugin extends Plugin {
         return "";
     }
 
-    @PluginMethod
-    public void downloadToDrive(PluginCall call) {
-        final String id = call.getString("id", "dl-" + System.currentTimeMillis());
-        final String url = call.getString("url", "");
-        final String format = call.getString("format", "mp4");
-        final String quality = call.getString("quality", "1080");
-        final boolean subtitles = Boolean.TRUE.equals(call.getBoolean("subtitles", false));
-        final String accessToken = call.getString("accessToken", "");
-        final String folderName = call.getString("folderName", "İndirilenler");
-
-        if (url == null || url.trim().isEmpty()) {
-            call.reject("Geçersiz bağlantı.");
-            return;
-        }
-        if (accessToken == null || accessToken.trim().isEmpty()) {
-            call.reject("Google Drive erişim izni gerekli.");
-            return;
-        }
-
-        canceledJobs.remove(id);
-
-        executor.execute(() -> {
-            String safeId = id.replaceAll("[^a-zA-Z0-9_-]", "");
-            if (safeId.isEmpty()) safeId = "dl_" + System.currentTimeMillis();
-            File tempDir = new File(new File(getContext().getCacheDir(), "malik_dl"), safeId);
-            try {
-                if (!tempDir.exists()) tempDir.mkdirs();
-
-                emitProgress(id, "downloading", 2, "Motor hazırlanıyor...", "");
-                File downloadedFile;
-
-                if ("direct".equalsIgnoreCase(format)) {
-                    downloadedFile = downloadDirectFile(id, url.trim(), tempDir);
-                } else {
-                    ensureEngineInitialized();
-                    downloadedFile = downloadWithYtDlp(id, url.trim(), format, quality, subtitles, tempDir);
-                }
-
-                if (canceledJobs.contains(id)) {
-                    emitProgress(id, "canceled", 0, "", "");
-                    call.reject("İndirme iptal edildi.");
-                    return;
-                }
-
-                if (downloadedFile == null || !downloadedFile.exists() || downloadedFile.length() == 0) {
-                    throw new Exception("İndirilen dosya oluşturulamadı.");
-                }
-
-                emitProgress(id, "processing", 76, "Google Drive klasörü hazırlanıyor...", "");
-                String folderId = findOrCreateDriveFolder(accessToken, folderName);
-
-                emitProgress(id, "processing", 78, "Google Drive'a yükleniyor...", "");
-                JSONObject uploaded = uploadFileToDriveResumable(id, accessToken, folderId, downloadedFile);
-
-                JSObject res = new JSObject();
-                res.put("ok", true);
-                res.put("fileName", downloadedFile.getName());
-                res.put("fileSizeBytes", downloadedFile.length());
-                res.put("driveFileId", uploaded.optString("id", ""));
-                res.put("driveWebViewLink", uploaded.optString("webViewLink", ""));
-                call.resolve(res);
-            } catch (Exception e) {
-                if (canceledJobs.contains(id)) {
-                    emitProgress(id, "canceled", 0, "", "");
-                    call.reject("İndirme iptal edildi.");
-                } else {
-                    String msg = e.getMessage() != null ? e.getMessage() : "İndirme hatası";
-                    emitProgress(id, "error", 0, "", msg);
-                    call.reject(msg);
-                }
-            } finally {
-                canceledJobs.remove(id);
-                deleteRecursive(tempDir);
-            }
-        });
-    }
-
     private File downloadDirectFile(String id, String urlStr, File tempDir) throws Exception {
         if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
             throw new Exception("Yalnızca HTTP/HTTPS bağlantıları desteklenir.");
@@ -925,122 +771,6 @@ public class NativeDownloaderPlugin extends Plugin {
         return best;
     }
 
-    private String findOrCreateDriveFolder(String accessToken, String folderName) throws Exception {
-        String safeName = folderName.replace("\\", "\\\\").replace("'", "\\'");
-        String q = "name='" + safeName + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents";
-        String searchUrl = "https://www.googleapis.com/drive/v3/files?q="
-            + URLEncoder.encode(q, "UTF-8")
-            + "&fields=files(id,name)&pageSize=1";
-
-        HttpURLConnection conn = (HttpURLConnection) new URL(searchUrl).openConnection();
-        conn.setRequestMethod("GET");
-        conn.setRequestProperty("Authorization", "Bearer " + accessToken);
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(15000);
-        int code = conn.getResponseCode();
-        String body = readStream(code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream());
-        conn.disconnect();
-
-        if (code == 401 || code == 403) {
-            throw new Exception("Google Drive API izni reddedildi (HTTP " + code + "). Google Cloud Console'da malik-ecosystem projesinde Google Drive API'nin açık olduğundan emin ol.");
-        }
-        if (code < 200 || code >= 300) {
-            throw new Exception("Drive klasörü aranamadı (HTTP " + code + ").");
-        }
-
-        JSONObject parsed = new JSONObject(body);
-        JSONArray files = parsed.optJSONArray("files");
-        if (files != null && files.length() > 0) {
-            return files.getJSONObject(0).getString("id");
-        }
-
-        HttpURLConnection createConn = (HttpURLConnection) new URL("https://www.googleapis.com/drive/v3/files?fields=id").openConnection();
-        createConn.setRequestMethod("POST");
-        createConn.setRequestProperty("Authorization", "Bearer " + accessToken);
-        createConn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        createConn.setDoOutput(true);
-        JSONObject meta = new JSONObject();
-        meta.put("name", folderName);
-        meta.put("mimeType", "application/vnd.google-apps.folder");
-        byte[] metaBytes = meta.toString().getBytes(StandardCharsets.UTF_8);
-        try (OutputStream out = createConn.getOutputStream()) {
-            out.write(metaBytes);
-        }
-        int createCode = createConn.getResponseCode();
-        String createBody = readStream(createCode >= 200 && createCode < 300 ? createConn.getInputStream() : createConn.getErrorStream());
-        createConn.disconnect();
-        if (createCode < 200 || createCode >= 300) {
-            throw new Exception("Drive klasörü oluşturulamadı (HTTP " + createCode + ").");
-        }
-        return new JSONObject(createBody).getString("id");
-    }
-
-    private JSONObject uploadFileToDriveResumable(String id, String accessToken, String folderId, File file) throws Exception {
-        String mimeType = guessMimeType(file.getName());
-        JSONObject meta = new JSONObject();
-        meta.put("name", file.getName());
-        JSONArray parents = new JSONArray();
-        parents.put(folderId);
-        meta.put("parents", parents);
-        byte[] metaBytes = meta.toString().getBytes(StandardCharsets.UTF_8);
-
-        HttpURLConnection initConn = (HttpURLConnection) new URL(
-            "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink,size"
-        ).openConnection();
-        initConn.setRequestMethod("POST");
-        initConn.setRequestProperty("Authorization", "Bearer " + accessToken);
-        initConn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        initConn.setRequestProperty("X-Upload-Content-Type", mimeType);
-        initConn.setRequestProperty("X-Upload-Content-Length", String.valueOf(file.length()));
-        initConn.setDoOutput(true);
-        try (OutputStream out = initConn.getOutputStream()) {
-            out.write(metaBytes);
-        }
-        int initCode = initConn.getResponseCode();
-        String uploadUrl = initConn.getHeaderField("Location");
-        initConn.disconnect();
-        if (initCode < 200 || initCode >= 300 || uploadUrl == null || uploadUrl.isEmpty()) {
-            throw new Exception("Google Drive yükleme oturumu başlatılamadı (HTTP " + initCode + ").");
-        }
-
-        HttpURLConnection putConn = (HttpURLConnection) new URL(uploadUrl).openConnection();
-        putConn.setRequestMethod("PUT");
-        putConn.setRequestProperty("Content-Type", mimeType);
-        putConn.setFixedLengthStreamingMode(file.length());
-        putConn.setDoOutput(true);
-        putConn.setConnectTimeout(20000);
-        putConn.setReadTimeout(60000);
-
-        long total = file.length();
-        try (InputStream in = new BufferedInputStream(new FileInputStream(file));
-             OutputStream out = putConn.getOutputStream()) {
-            byte[] buf = new byte[262144];
-            long sent = 0;
-            long lastEmit = 0;
-            int read;
-            while ((read = in.read(buf)) != -1) {
-                if (canceledJobs.contains(id)) throw new Exception("İptal edildi.");
-                out.write(buf, 0, read);
-                sent += read;
-                long now = System.currentTimeMillis();
-                if (now - lastEmit > 450) {
-                    lastEmit = now;
-                    int pct = 78 + (int) Math.min(21, (sent * 21) / Math.max(1, total));
-                    emitProgress(id, "processing", pct, "Google Drive'a yükleniyor...", "");
-                }
-            }
-            out.flush();
-        }
-
-        int putCode = putConn.getResponseCode();
-        String putBody = readStream(putCode >= 200 && putCode < 300 ? putConn.getInputStream() : putConn.getErrorStream());
-        putConn.disconnect();
-        if (putCode < 200 || putCode >= 300) {
-            throw new Exception("Google Drive yüklemesi başarısız (HTTP " + putCode + ").");
-        }
-        return new JSONObject(putBody);
-    }
-
     private void emitProgress(String id, String status, int percent, String speed, String etaOrError) {
         JSObject data = new JSObject();
         data.put("id", id);
@@ -1069,16 +799,6 @@ public class NativeDownloaderPlugin extends Plugin {
         if (lower.endsWith(".pdf")) return "application/pdf";
         if (lower.endsWith(".zip")) return "application/zip";
         return "application/octet-stream";
-    }
-
-    private static String readStream(InputStream stream) throws Exception {
-        if (stream == null) return "";
-        try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[8192];
-            int r;
-            while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-            return out.toString("UTF-8");
-        }
     }
 
     private static void deleteRecursive(File target) {

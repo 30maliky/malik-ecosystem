@@ -77,7 +77,7 @@ export function patchGradleFiles(androidDir) {
   if (!gradle.includes("io.github.junkfood02.youtubedl-android:library")) {
     gradle = gradle.replace(
       /dependencies\s*\{/,
-      `dependencies {\n    implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"\n    implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"\n    implementation "com.google.android.gms:play-services-auth:21.3.0"`
+      `dependencies {\n    implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"\n    implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"`
     );
   }
 

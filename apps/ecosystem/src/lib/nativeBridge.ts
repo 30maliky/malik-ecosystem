@@ -15,8 +15,6 @@ export interface NativeDownloadResult {
   fileName?: string;
   fileSizeBytes?: number;
   savedLocation?: string;
-  driveFileId?: string;
-  driveWebViewLink?: string;
 }
 
 export interface NativeShellInfo {

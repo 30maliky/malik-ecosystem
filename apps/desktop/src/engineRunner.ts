@@ -1,247 +1,191 @@
-import fs from "node:fs";
-import path from "node:path";
-import { execFile, spawn } from "node:child_process";
-import { app, ipcMain } from "electron";
+import { ipcMain } from "electron";
+import type { EngineCallRequest, EngineCallResponse } from "@malik/shared";
 
-export interface EngineCallRequest {
-  engine: string;
-  action: string;
-  payload?: Record<string, unknown>;
-  timeoutMs?: number;
+const GOOGLE_SPEECH_URL = "https://www.google.com/speech-api/v2/recognize";
+const CHROMIUM_PUBLIC_SPEECH_TOKEN = Buffer.from(
+  "QUl6YVN5Qk90aTRtTS02eDlXRG5aSWpJZXlFVTIxT3BCWHFXQmd3",
+  "base64"
+).toString("ascii");
+const MAX_WAV_BASE64_CHARS = 8 * 1024 * 1024;
+
+function resolveSpeechClientKey(): string {
+  const envKey = (
+    process.env.MALIK_GOOGLE_SPEECH_KEY ||
+    process.env.GOOGLE_SPEECH_CLIENT_KEY ||
+    ""
+  ).trim();
+  return envKey || CHROMIUM_PUBLIC_SPEECH_TOKEN;
 }
 
-export interface EngineCallResponse<T = unknown> {
-  ok: boolean;
-  data?: T;
-  error?: string;
-  durationMs?: number;
-}
-
-function getPythonEngineDir(): string {
-  if (app.isPackaged) {
-    return path.join(process.resourcesPath, "engines", "python");
+function parseWavPcm16(wavBytes: Buffer): { sampleRate: number; pcm: Buffer } | { error: string } {
+  if (wavBytes.length < 44 || wavBytes.toString("ascii", 0, 4) !== "RIFF" || wavBytes.toString("ascii", 8, 12) !== "WAVE") {
+    return { error: "Geçersiz WAV ses verisi." };
   }
-  return path.resolve(__dirname, "..", "..", "..", "engines", "python");
+
+  let sampleRate = 16000;
+  let bitsPerSample = 16;
+  let dataStart = -1;
+  let dataSize = 0;
+
+  let offset = 12;
+  while (offset + 8 <= wavBytes.length) {
+    const chunkId = wavBytes.toString("ascii", offset, offset + 4);
+    const chunkSize = wavBytes.readUInt32LE(offset + 4);
+    const bodyStart = offset + 8;
+
+    if (chunkId === "fmt " && bodyStart + 16 <= wavBytes.length) {
+      sampleRate = wavBytes.readUInt32LE(bodyStart + 4) || 16000;
+      bitsPerSample = wavBytes.readUInt16LE(bodyStart + 14);
+    } else if (chunkId === "data") {
+      dataStart = bodyStart;
+      dataSize = Math.min(chunkSize, wavBytes.length - bodyStart);
+      break;
+    }
+
+    offset = bodyStart + chunkSize + (chunkSize % 2);
+  }
+
+  if (bitsPerSample !== 16) {
+    return { error: "Desteklenmeyen WAV bit derinliği (16-bit PCM bekleniyor)." };
+  }
+  if (dataStart < 0 || dataSize <= 0) {
+    return { error: "Ses kaydı boş, mikrofona konuşup tekrar dene." };
+  }
+
+  return {
+    sampleRate,
+    pcm: wavBytes.subarray(dataStart, dataStart + dataSize)
+  };
 }
 
-function commandExists(cmd: string, args: string[] = ["--version"]): Promise<boolean> {
-  return new Promise((resolve) => {
-    try {
-      execFile(
-        cmd,
-        args,
-        {
-          windowsHide: true,
-          timeout: 3000
-        },
-        (err) => {
-          resolve(!err);
+async function handleSpeechRecognize(
+  payload: Record<string, unknown>,
+  timeoutMs: number
+): Promise<EngineCallResponse> {
+  const wavB64 = String(payload.wavBase64 ?? "").trim();
+  const lang = String(payload.lang ?? "fa-IR").trim() || "fa-IR";
+
+  if (!wavB64) {
+    return { ok: false, error: "Ses verisi boş." };
+  }
+  if (wavB64.length > MAX_WAV_BASE64_CHARS) {
+    return { ok: false, error: "Ses kaydı çok uzun; daha kısa bir kayıt ile tekrar dene." };
+  }
+
+  const parsedWav = parseWavPcm16(Buffer.from(wavB64, "base64"));
+  if ("error" in parsedWav) {
+    return { ok: false, error: parsedWav.error };
+  }
+
+  const url = new URL(GOOGLE_SPEECH_URL);
+  url.searchParams.set("client", "chromium");
+  url.searchParams.set("lang", lang);
+  url.searchParams.set("key", resolveSpeechClientKey());
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const resp = await fetch(url.toString(), {
+      method: "POST",
+      headers: { "Content-Type": `audio/l16; rate=${parsedWav.sampleRate}` },
+      body: new Uint8Array(parsedWav.pcm),
+      signal: controller.signal
+    });
+    if (!resp.ok) {
+      return { ok: false, error: `Ses tanıma servisi yanıt vermedi (HTTP ${resp.status}).` };
+    }
+
+    const body = await resp.text();
+    const alternatives: string[] = [];
+
+    for (const rawLine of body.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      try {
+        const parsed = JSON.parse(line) as {
+          result?: Array<{ alternative?: Array<{ transcript?: string }> }>;
+        };
+        if (!Array.isArray(parsed.result)) continue;
+        for (const res of parsed.result) {
+          if (!Array.isArray(res?.alternative)) continue;
+          for (const alt of res.alternative) {
+            const tr = String(alt?.transcript ?? "").trim();
+            if (tr && !alternatives.includes(tr)) {
+              alternatives.push(tr);
+            }
+          }
         }
-      );
-    } catch {
-      resolve(false);
+      } catch {
+        // ignore non-JSON chunk lines
+      }
     }
-  });
-}
 
-interface PythonInvocation {
-  command: string;
-  args: string[];
-  label: string;
-  usesUv: boolean;
-}
-
-const INVOCATION_CACHE_TTL_MS = 60_000;
-let cachedInvocation: { engineDir: string; value: PythonInvocation | null; checkedAt: number } | null = null;
-
-async function resolvePythonInvocation(engineDir: string): Promise<PythonInvocation | null> {
-  if (
-    cachedInvocation &&
-    cachedInvocation.engineDir === engineDir &&
-    Date.now() - cachedInvocation.checkedAt < INVOCATION_CACHE_TTL_MS
-  ) {
-    return cachedInvocation.value;
-  }
-
-  const runnerScript = path.join(engineDir, "runner.py");
-  if (!fs.existsSync(runnerScript)) {
-    cachedInvocation = { engineDir, value: null, checkedAt: Date.now() };
-    return null;
-  }
-
-  // 1. Prefer `uv` (modern zero-manual-setup Python runner)
-  if (await commandExists("uv")) {
-    const value: PythonInvocation = {
-      command: "uv",
-      args: ["run", "--project", engineDir, "python", runnerScript],
-      label: "uv",
-      usesUv: true
-    };
-    cachedInvocation = { engineDir, value, checkedAt: Date.now() };
-    return value;
-  }
-
-  // 2. Fallback to project-local `.venv`
-  const venvWin = path.join(engineDir, ".venv", "Scripts", "python.exe");
-  const venvUnix = path.join(engineDir, ".venv", "bin", "python");
-  const venvPython = process.platform === "win32" ? venvWin : venvUnix;
-  if (fs.existsSync(venvPython)) {
-    const value: PythonInvocation = {
-      command: venvPython,
-      args: [runnerScript],
-      label: ".venv",
-      usesUv: false
-    };
-    cachedInvocation = { engineDir, value, checkedAt: Date.now() };
-    return value;
-  }
-
-  // 3. Fallback to system python / py launcher
-  const candidates = process.platform === "win32" ? ["python", "py"] : ["python3", "python"];
-  for (const bin of candidates) {
-    if (await commandExists(bin)) {
-      const value: PythonInvocation = {
-        command: bin,
-        args: [runnerScript],
-        label: bin,
-        usesUv: false
-      };
-      cachedInvocation = { engineDir, value, checkedAt: Date.now() };
-      return value;
+    if (alternatives.length === 0) {
+      return { ok: false, error: "Ses algılanamadı, daha net söyleyip tekrar dene." };
     }
-  }
 
-  cachedInvocation = { engineDir, value: null, checkedAt: Date.now() };
-  return null;
-}
-
-async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallResponse> {
-  const startedAt = Date.now();
-  const engineDir = getPythonEngineDir();
-  const invocation = await resolvePythonInvocation(engineDir);
-
-  if (!invocation) {
+    return {
+      ok: true,
+      data: {
+        transcript: alternatives[0],
+        alternatives: alternatives.slice(0, 5)
+      }
+    };
+  } catch (err) {
     return {
       ok: false,
-      error: "Python motoru bulunamadı. Bilgisayarında Python veya `uv` kurulu olduğundan emin ol.",
-      durationMs: Date.now() - startedAt
+      error:
+        err instanceof Error && err.name === "AbortError"
+          ? `Ses tanıma isteği zaman aşımına uğradı (${timeoutMs}ms).`
+          : `Ses tanıma servisine ulaşılamadı: ${err instanceof Error ? err.message : String(err)}`
     };
+  } finally {
+    clearTimeout(timer);
   }
-
-  const rawTimeout = Number(request.timeoutMs ?? 60_000);
-  const timeoutMs = Number.isFinite(rawTimeout)
-    ? Math.max(1_000, Math.min(300_000, Math.round(rawTimeout)))
-    : 60_000;
-
-  return new Promise((resolve) => {
-    const child = spawn(invocation.command, invocation.args, {
-      cwd: engineDir,
-      windowsHide: true,
-      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
-    });
-    activeEngineProcesses.add(child);
-
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-
-    const finish = (response: EngineCallResponse) => {
-      if (settled) return;
-      settled = true;
-      activeEngineProcesses.delete(child);
-      clearTimeout(timer);
-      resolve({ ...response, durationMs: Date.now() - startedAt });
-    };
-
-    const timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-        // ignore
-      }
-      finish({ ok: false, error: `Motor isteği zaman aşımına uğradı (${timeoutMs}ms).` });
-    }, timeoutMs);
-
-    const MAX_STDIO_BYTES = 5 * 1024 * 1024;
-    child.stdout.on("data", (chunk: Buffer) => {
-      if (stdout.length < MAX_STDIO_BYTES) {
-        stdout += chunk.toString("utf8");
-      }
-    });
-
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < MAX_STDIO_BYTES) {
-        stderr += chunk.toString("utf8");
-      }
-    });
-
-    child.on("error", (err) => {
-      finish({ ok: false, error: err.message });
-    });
-
-    child.on("close", (code) => {
-      if (code !== 0) {
-        finish({
-          ok: false,
-          error: stderr.trim() || `Motor çıkış kodu ${code} ile sonlandı.`
-        });
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(stdout.trim()) as EngineCallResponse;
-        finish(parsed);
-      } catch {
-        finish({
-          ok: false,
-          error: `Motor geçersiz JSON döndürdü: ${stdout.slice(0, 240)}`
-        });
-      }
-    });
-
-    child.stdin.on("error", () => undefined);
-    child.stdin.write(
-      JSON.stringify({
-        engine: request.engine,
-        action: request.action,
-        payload: request.payload ?? {}
-      })
-    );
-    child.stdin.end();
-  });
 }
 
-const activeEngineProcesses = new Set<ReturnType<typeof spawn>>();
+export async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallResponse> {
+  const startedAt = Date.now();
+  const rawTimeout = Number(request.timeoutMs ?? 20_000);
+  const timeoutMs = Number.isFinite(rawTimeout)
+    ? Math.max(1_000, Math.min(60_000, Math.round(rawTimeout)))
+    : 20_000;
+  const payload =
+    request.payload && typeof request.payload === "object"
+      ? (request.payload as Record<string, unknown>)
+      : {};
+
+  let result: EngineCallResponse;
+  if (request.engine === "system" && request.action === "ping") {
+    result = {
+      ok: true,
+      data: {
+        pong: true,
+        runtime: `node ${process.version}`,
+        platform: process.platform,
+        echo: payload
+      }
+    };
+  } else if (request.engine === "speech" && request.action === "recognize") {
+    result = await handleSpeechRecognize(payload, timeoutMs);
+  } else {
+    result = { ok: false, error: `Kayıtlı olmayan motor aksiyonu: ${request.engine}.${request.action}` };
+  }
+
+  return { ...result, durationMs: Date.now() - startedAt };
+}
 
 export function stopAllEngineProcesses(): void {
-  for (const child of Array.from(activeEngineProcesses)) {
-    try {
-      if (process.platform === "win32" && typeof child.pid === "number" && child.pid > 0) {
-        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-          windowsHide: true,
-          stdio: "ignore"
-        });
-        killer.on("error", () => undefined);
-      } else {
-        child.kill("SIGTERM");
-      }
-    } catch {
-      // ignore
-    }
-  }
-  activeEngineProcesses.clear();
+  // Pure in-process Node fetch engine — no child processes to clean up
 }
 
 export function registerEngineIpc(): void {
-  ipcMain.handle("engine:health", async () => {
-    const engineDir = getPythonEngineDir();
-    const invocation = await resolvePythonInvocation(engineDir);
-    return {
-      pythonAvailable: Boolean(invocation),
-      pythonCommand: invocation?.label ?? null,
-      uvAvailable: Boolean(invocation?.usesUv)
-    };
-  });
+  ipcMain.handle("engine:health", async () => ({
+    pythonAvailable: true,
+    pythonCommand: `Node ${process.version} (Yerleşik)`,
+    uvAvailable: false
+  }));
 
   ipcMain.handle("engine:call", async (_event, request: EngineCallRequest) => {
     if (!request || typeof request.engine !== "string" || typeof request.action !== "string") {

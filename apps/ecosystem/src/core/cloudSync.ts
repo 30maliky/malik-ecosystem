@@ -18,7 +18,6 @@ import {
 } from "firebase/auth";
 import {
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -430,11 +429,9 @@ interface SettingsCloudDoc {
 }
 
 /**
- * Ensures the root `users/{uid}` document exists (not italic/ghost in Firestore Console)
- * and migrates any legacy `appData` / `prefs` subcollections into the clean `hubs/{appId}`
- * and `settings/ecosystem` structure.
+ * Ensures the root `users/{uid}` document exists (not italic/ghost in Firestore Console).
  */
-async function ensureProfileAndMigrateLegacy(db: Firestore, user: User, deviceId: string): Promise<void> {
+async function ensureProfile(db: Firestore, user: User): Promise<void> {
   const uid = user.uid;
   const nowIso = new Date().toISOString();
 
@@ -449,109 +446,10 @@ async function ensureProfileAndMigrateLegacy(db: Firestore, user: User, deviceId
     },
     { merge: true }
   );
-
-  // 1. Migrate legacy `users/{uid}/appData` -> `users/{uid}/hubs/{appId}`
-  try {
-    const legacyAppSnap = await getDocs(collection(db, "users", uid, "appData"));
-    if (!legacyAppSnap.empty) {
-      const grouped = new Map<
-        string,
-        { entries: Record<string, unknown>; entryTimestamps: Record<string, number>; maxTs: number }
-      >();
-
-      for (const snap of legacyAppSnap.docs) {
-        const d = snap.data() as {
-          appId?: string;
-          key?: string;
-          dataJson?: string;
-          updatedAt?: number;
-        };
-        if (d.appId && d.key && typeof d.dataJson === "string") {
-          try {
-            const parsed = JSON.parse(d.dataJson);
-            const ts = typeof d.updatedAt === "number" ? d.updatedAt : Date.now();
-            const bucket = grouped.get(d.appId) ?? { entries: {}, entryTimestamps: {}, maxTs: 0 };
-            bucket.entries[d.key] = sanitizeForFirestore(parsed);
-            bucket.entryTimestamps[d.key] = ts;
-            bucket.maxTs = Math.max(bucket.maxTs, ts);
-            grouped.set(d.appId, bucket);
-          } catch {
-            // ignore corrupt legacy doc
-          }
-        }
-      }
-
-      for (const [appId, bucket] of grouped.entries()) {
-        await setDoc(
-          doc(db, "users", uid, "hubs", appId),
-          {
-            hub: appId,
-            entries: bucket.entries,
-            entryTimestamps: bucket.entryTimestamps,
-            updatedAt: bucket.maxTs || Date.now(),
-            updatedAtIso: new Date(bucket.maxTs || Date.now()).toISOString(),
-            deviceId
-          },
-          { merge: true }
-        );
-      }
-
-      for (const snap of legacyAppSnap.docs) {
-        await deleteDoc(snap.ref).catch(() => undefined);
-      }
-    }
-  } catch {
-    // ignore legacy migration error
-  }
-
-  // 2. Migrate legacy `users/{uid}/prefs` -> `users/{uid}/settings/ecosystem`
-  try {
-    const legacyPrefsSnap = await getDocs(collection(db, "users", uid, "prefs"));
-    if (!legacyPrefsSnap.empty) {
-      const preferences: Record<string, unknown> = {};
-      const timestamps: Record<string, number> = {};
-      let maxTs = 0;
-
-      for (const snap of legacyPrefsSnap.docs) {
-        const d = snap.data() as { key?: string; valueJson?: string; updatedAt?: number };
-        if (d.key && SYNCABLE_PREFS.has(d.key) && typeof d.valueJson === "string") {
-          try {
-            const val = JSON.parse(d.valueJson);
-            const ts = typeof d.updatedAt === "number" ? d.updatedAt : Date.now();
-            preferences[d.key] = sanitizeForFirestore(val);
-            timestamps[d.key] = ts;
-            maxTs = Math.max(maxTs, ts);
-          } catch {
-            // ignore corrupt legacy pref
-          }
-        }
-      }
-
-      if (Object.keys(preferences).length > 0) {
-        await setDoc(
-          doc(db, "users", uid, "settings", "ecosystem"),
-          {
-            preferences,
-            timestamps,
-            updatedAt: maxTs || Date.now(),
-            updatedAtIso: new Date(maxTs || Date.now()).toISOString(),
-            deviceId
-          },
-          { merge: true }
-        );
-      }
-
-      for (const snap of legacyPrefsSnap.docs) {
-        await deleteDoc(snap.ref).catch(() => undefined);
-      }
-    }
-  } catch {
-    // ignore legacy migration error
-  }
 }
 
 let syncInFlight: Promise<void> | null = null;
-let legacyMigratedUid: string | null = null;
+let profileEnsuredUid: string | null = null;
 
 async function performFullTwoWaySync(user: User): Promise<void> {
   if (!firestoreDb) return;
@@ -567,9 +465,9 @@ async function performFullTwoWaySync(user: User): Promise<void> {
     setState({ status: "syncing", error: null });
 
     try {
-      if (legacyMigratedUid !== uid) {
-        await ensureProfileAndMigrateLegacy(db, user, deviceId);
-        legacyMigratedUid = uid;
+      if (profileEnsuredUid !== uid) {
+        await ensureProfile(db, user);
+        profileEnsuredUid = uid;
       }
 
     // 1. Read structured remote Hubs (`users/{uid}/hubs/*`)

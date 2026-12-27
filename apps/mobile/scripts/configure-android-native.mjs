@@ -35,7 +35,7 @@ export function configureAndroidNative(androidDir = defaultAndroidDir) {
   writeAndroidJavaSources(appDir, NATIVE_SHELL_VERSION);
 
   console.log(
-    `[android-native] Configured Super Shell v${NATIVE_SHELL_VERSION}: yt-dlp+ffmpeg, Drive v3, Native TTS, Clipboard, Haptics, Share Target, In-App APK Updater, networkSecurityConfig, and deterministic signingConfigs.`
+    `[android-native] Configured Super Shell v${NATIVE_SHELL_VERSION}: yt-dlp+ffmpeg, Native TTS, Clipboard, Haptics, Share Target, In-App APK Updater, networkSecurityConfig, and deterministic signingConfigs.`
   );
 }
 

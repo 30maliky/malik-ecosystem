@@ -41,17 +41,6 @@
         "to": "brand"
       }
     ],
-    "extraResources": [
-      {
-        "from": "../../engines",
-        "to": "engines",
-        "filter": [
-          "**/*",
-          "!**/.venv/**",
-          "!**/__pycache__/**"
-        ]
-      }
-    ],
     "win": {
       "target": [
         "nsis"

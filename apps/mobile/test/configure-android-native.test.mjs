@@ -126,7 +126,7 @@ describe("configure-android-native", () => {
       assert.match(buildGradle, /useLegacyPackaging = true/);
       assert.match(buildGradle, /io\.github\.junkfood02\.youtubedl-android:library:0\.18\.1/);
       assert.match(buildGradle, /io\.github\.junkfood02\.youtubedl-android:ffmpeg:0\.18\.1/);
-      assert.match(buildGradle, /com\.google\.android\.gms:play-services-auth:21\.3\.0/);
+      assert.doesNotMatch(buildGradle, /play-services-auth/);
 
       // 2. XML resources
       const updatePathsXml = fs.readFileSync(updatePathsXmlPath, "utf8");
