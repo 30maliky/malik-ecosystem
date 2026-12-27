@@ -1,13 +1,18 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
 import { app, ipcMain } from "electron";
 import { sanitizeHubId } from "./security.js";
 
+const FLUSH_DEBOUNCE_MS = 350;
+
 let SQLRuntime: SqlJsStatic | null = null;
 let ecosystemDb: Database | null = null;
 let dbFilePath = "";
 const hubDbs = new Map<string, Database>();
+let ecosystemFlushTimer: NodeJS.Timeout | null = null;
+const hubFlushTimers = new Map<string, NodeJS.Timeout>();
 
 export function getEcosystemRootDir(): string {
   const dir = path.join(app.getPath("documents"), "MalikEcosystem");
@@ -66,7 +71,8 @@ function migrateLegacyFlatHubDbs(): void {
 
 function writeBufferAtomic(target: string, buf: Buffer): void {
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  const tempPath = `${target}.${process.pid}.${Date.now()}.tmp`;
+  const suffix = crypto.randomBytes(4).toString("hex");
+  const tempPath = `${target}.${process.pid}.${Date.now()}.${suffix}.tmp`;
   fs.writeFileSync(tempPath, buf);
   fs.renameSync(tempPath, target);
 }
@@ -77,8 +83,24 @@ function flushDatabase(targetDb: Database, targetPath: string): void {
 }
 
 function flushEcosystemDb(): void {
+  if (ecosystemFlushTimer) {
+    clearTimeout(ecosystemFlushTimer);
+    ecosystemFlushTimer = null;
+  }
   if (!ecosystemDb) return;
   flushDatabase(ecosystemDb, getDatabasePath());
+}
+
+function scheduleEcosystemFlush(): void {
+  if (ecosystemFlushTimer) return;
+  ecosystemFlushTimer = setTimeout(() => {
+    ecosystemFlushTimer = null;
+    try {
+      flushEcosystemDb();
+    } catch {
+      // retry on next write or shutdown
+    }
+  }, FLUSH_DEBOUNCE_MS);
 }
 
 function ensureHubDb(appId: string): Database | null {
@@ -109,9 +131,28 @@ function ensureHubDb(appId: string): Database | null {
 
 function flushHubDb(appId: string): void {
   const safeId = sanitizeAppId(appId);
+  const timer = hubFlushTimers.get(safeId);
+  if (timer) {
+    clearTimeout(timer);
+    hubFlushTimers.delete(safeId);
+  }
   const instance = hubDbs.get(safeId);
   if (!instance) return;
   flushDatabase(instance, getHubDbPath(safeId));
+}
+
+function scheduleHubFlush(appId: string): void {
+  const safeId = sanitizeAppId(appId);
+  if (hubFlushTimers.has(safeId)) return;
+  const timer = setTimeout(() => {
+    hubFlushTimers.delete(safeId);
+    try {
+      flushHubDb(safeId);
+    } catch {
+      // retry on next write or shutdown
+    }
+  }, FLUSH_DEBOUNCE_MS);
+  hubFlushTimers.set(safeId, timer);
 }
 
 /**
@@ -220,7 +261,7 @@ export function setPreference(key: string, value: unknown): void {
      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
     [key, JSON.stringify(value), now]
   );
-  flushEcosystemDb();
+  scheduleEcosystemFlush();
 }
 
 function readAppData<T = unknown>(appId: string, key: string): T | null {
@@ -253,7 +294,7 @@ function writeAppData(appId: string, key: string, value: unknown): void {
      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
     [key, JSON.stringify(value), now]
   );
-  flushHubDb(appId);
+  scheduleHubFlush(appId);
 }
 
 function listAppData(appId: string): Array<{ key: string; updatedAt: string; sizeBytes: number }> {

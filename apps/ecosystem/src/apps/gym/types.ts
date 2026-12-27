@@ -117,11 +117,6 @@ export const GYM_WEEKDAYS: { key: GymWeekdayKey; label: string; short: string }[
   { key: "sun", label: "Pazar", short: "Paz" }
 ];
 
-export function getTodayWeekdayKey(date: Date = new Date()): GymWeekdayKey {
-  const map: GymWeekdayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-  return map[date.getDay()] ?? "mon";
-}
-
 export interface GymSettings {
   weeklyGoal: number;
   defaultRestSec: number;

@@ -1,7 +1,11 @@
+import { Suspense, lazy } from "react";
 import { CloudDownload } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
-import { DownloaderModal } from "./DownloaderModal";
 import { useDownloaderStore } from "./store";
+
+const DownloaderModal = lazy(() =>
+  import("./DownloaderModal").then((m) => ({ default: m.DownloaderModal }))
+);
 
 const downloaderToolApp: EcosystemAppDefinition = {
   id: "downloader",
@@ -14,7 +18,11 @@ const downloaderToolApp: EcosystemAppDefinition = {
   defaultRoute: "modal",
   navSections: [],
   renderPage: () => null,
-  renderModal: (props) => <DownloaderModal {...props} />,
+  renderModal: (props) => (
+    <Suspense fallback={null}>
+      <DownloaderModal {...props} />
+    </Suspense>
+  ),
   useToolStatus: () => {
     const { jobs } = useDownloaderStore();
     const active = jobs.filter(

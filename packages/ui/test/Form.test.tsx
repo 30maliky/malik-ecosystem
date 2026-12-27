@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   Input,
-  MultiSelect,
   Select,
   Switch,
   type SelectOption
@@ -91,36 +90,5 @@ describe("Form components (@malik/ui public exports)", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(trigger, { key: "Escape" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("supports MultiSelect portal selection and tag removal", async () => {
-    const user = userEvent.setup();
-
-    function MultiSelectHarness() {
-      const [vals, setVals] = useState<string[]>([]);
-      return (
-        <MultiSelect
-          values={vals}
-          onChange={setVals}
-          options={OPTIONS}
-          placeholder="Dilleri seçin"
-        />
-      );
-    }
-
-    render(<MultiSelectHarness />);
-    const trigger = screen.getByRole("combobox");
-    await user.click(trigger);
-
-    await user.click(screen.getByRole("option", { name: /Türkçe/ }));
-    await user.click(screen.getByRole("option", { name: /Farsça/ }));
-
-    expect(trigger).toHaveTextContent("Türkçe");
-    expect(trigger).toHaveTextContent("Farsça");
-
-    // Deselect Türkçe from open listbox
-    await user.click(screen.getByRole("option", { name: /Türkçe/ }));
-    expect(trigger).not.toHaveTextContent("Türkçe");
-    expect(trigger).toHaveTextContent("Farsça");
   });
 });

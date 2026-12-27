@@ -1,22 +1,23 @@
+import fs from "node:fs";
 import { app } from "electron";
 import { getPreference, setPreference } from "../database";
-import { generatePin, isWellFormedPin } from "./auth";
-import { PREF_PIN, PREF_RECEIVE_DIR } from "./constants";
+import { generatePin } from "./auth";
+import { PREF_RECEIVE_DIR } from "./constants";
 import { state } from "./state";
 
-/** PIN ve alma klasörünü (kalıcı tercihlerden) tembel biçimde yapılandırır. */
+/** PIN'i oturum bazlı üretir ve alma klasörünü kalıcı tercihlerden yükler. */
 export function ensureConfig(): void {
   if (!state.pin) {
-    const savedPin = getPreference<string>(PREF_PIN);
-    if (isWellFormedPin(savedPin)) {
-      state.pin = savedPin;
-    } else {
-      state.pin = generatePin();
-      setPreference(PREF_PIN, state.pin);
-    }
+    // Rotate PIN fresh on every desktop session for shared Wi-Fi safety
+    state.pin = generatePin();
   }
   if (!state.receiveDir) {
-    state.receiveDir = app.getPath("downloads");
+    const savedDir = getPreference<string>(PREF_RECEIVE_DIR);
+    if (typeof savedDir === "string" && savedDir.trim().length > 0 && fs.existsSync(savedDir)) {
+      state.receiveDir = savedDir;
+    } else {
+      state.receiveDir = app.getPath("downloads");
+    }
   }
 }
 

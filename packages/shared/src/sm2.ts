@@ -25,14 +25,16 @@ export interface Sm2Input {
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_INTERVAL_DAYS = 3650;
 
 export function createInitialSm2State(now: number = Date.now()): Sm2State {
+  const safeNow = Number.isFinite(now) ? now : Date.now();
   return {
     reps: 0,
     intervalDays: 0,
     ease: 2.5,
     lapses: 0,
-    dueAt: now,
+    dueAt: safeNow,
     lastReviewedAt: null
   };
 }
@@ -49,11 +51,26 @@ export function computeNextSm2(
   quality: Sm2Quality,
   now: number = Date.now()
 ): Sm2State {
-  const base = createInitialSm2State(now);
-  let reps = existing?.reps ?? base.reps;
-  let intervalDays = existing?.intervalDays ?? base.intervalDays;
-  let ease = existing?.ease ?? base.ease;
-  let lapses = existing?.lapses ?? base.lapses;
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  const base = createInitialSm2State(safeNow);
+  let reps =
+    typeof existing?.reps === "number" && Number.isFinite(existing.reps) && existing.reps >= 0
+      ? Math.floor(existing.reps)
+      : base.reps;
+  let intervalDays =
+    typeof existing?.intervalDays === "number" &&
+    Number.isFinite(existing.intervalDays) &&
+    existing.intervalDays >= 0
+      ? Math.min(MAX_INTERVAL_DAYS, existing.intervalDays)
+      : base.intervalDays;
+  let ease =
+    typeof existing?.ease === "number" && Number.isFinite(existing.ease)
+      ? Math.min(3.0, Math.max(1.3, existing.ease))
+      : base.ease;
+  const lapses =
+    typeof existing?.lapses === "number" && Number.isFinite(existing.lapses) && existing.lapses >= 0
+      ? Math.floor(existing.lapses)
+      : base.lapses;
 
   if (quality === 1) {
     ease = Math.max(1.3, ease - 0.2);
@@ -62,8 +79,8 @@ export function computeNextSm2(
       intervalDays: 0,
       ease: Number(ease.toFixed(2)),
       lapses: lapses + 1,
-      dueAt: now + TEN_MINUTES_MS,
-      lastReviewedAt: now
+      dueAt: safeNow + TEN_MINUTES_MS,
+      lastReviewedAt: safeNow
     };
   }
 
@@ -73,7 +90,7 @@ export function computeNextSm2(
     intervalDays = quality === 2 ? 2 : quality === 3 ? 4 : 6;
   } else {
     const mult = quality === 2 ? 1.2 : quality === 3 ? ease : ease * 1.3;
-    intervalDays = Math.max(1, Math.round(intervalDays * mult));
+    intervalDays = Math.min(MAX_INTERVAL_DAYS, Math.max(1, Math.round(intervalDays * mult)));
   }
 
   reps += 1;
@@ -85,8 +102,8 @@ export function computeNextSm2(
     intervalDays: Number(intervalDays.toFixed(2)),
     ease: Number(ease.toFixed(2)),
     lapses,
-    dueAt: now + Math.round(intervalDays * ONE_DAY_MS),
-    lastReviewedAt: now
+    dueAt: safeNow + Math.round(intervalDays * ONE_DAY_MS),
+    lastReviewedAt: safeNow
   };
 }
 

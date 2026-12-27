@@ -1,3 +1,4 @@
+import { compareSemver } from "@malik/shared";
 import { checkMobileOtaUpdate } from "./mobileOta";
 import { fetchReleaseRegistry } from "./releaseRegistry";
 import type { ClientRuntime } from "./runtime";
@@ -19,14 +20,7 @@ export interface ReleaseManifest {
  * Returns > 0 if `remote` is newer than `current`, 0 if equal, < 0 if older.
  */
 export function compareVersions(remote: string, current: string): number {
-  const r = remote.replace(/^v/i, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const c = current.replace(/^v/i, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const len = Math.max(r.length, c.length);
-  for (let i = 0; i < len; i += 1) {
-    const diff = (r[i] ?? 0) - (c[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
+  return compareSemver(remote, current);
 }
 
 /**

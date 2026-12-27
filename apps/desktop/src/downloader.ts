@@ -974,14 +974,28 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
     }
   };
 
-  child.on("exit", (code) => {
+  child.on("error", (err) => {
     activeJobs.delete(req.id);
+    cleanupStaging();
+    if (!entry.canceled) {
+      emitProgress({
+        id: req.id,
+        status: "error",
+        percent: 0,
+        error: err.message || "yt-dlp süreci başlatılamadı."
+      });
+    }
+  });
+
+  child.on("exit", (code) => {
     if (entry.canceled) {
+      activeJobs.delete(req.id);
       cleanupStaging();
       emitProgress({ id: req.id, status: "canceled", percent: 0 });
       return;
     }
     if (code === 0) {
+      activeJobs.delete(req.id);
       try {
         // Read final files directly via native Windows Unicode fs API (zero stdout encoding issues!)
         const produced = fs
@@ -1040,11 +1054,15 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
         emitProgress({ id: req.id, status: "downloading", percent: 0 });
         void (async () => {
           if (nextIdx === 1) await updateYtDlp(ytBin);
-          if (entry.canceled) return;
+          if (entry.canceled) {
+            activeJobs.delete(req.id);
+            return;
+          }
           launch(nextIdx);
         })();
         return;
       }
+      activeJobs.delete(req.id);
       const friendly = LOGIN_ISSUE_RE.test(lastErr)
         ? "Bu içerik giriş gerektiriyor. Chrome, Edge veya Firefox'ta Instagram/ilgili siteye giriş yap ve tekrar dene."
         : (lastErr || `İndirme hata kodu ile sonlandı (${code})`).slice(0, 220);
@@ -1074,8 +1092,17 @@ export function cancelDownload(id: string): boolean {
     }
   }
   if (entry.process) {
+    const pid = entry.process.pid;
     try {
-      entry.process.kill("SIGTERM");
+      if (process.platform === "win32" && typeof pid === "number" && pid > 0) {
+        const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+          windowsHide: true,
+          stdio: "ignore"
+        });
+        killer.on("error", () => undefined);
+      } else {
+        entry.process.kill("SIGTERM");
+      }
     } catch {
       // ignore
     }

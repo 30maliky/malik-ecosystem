@@ -117,6 +117,8 @@ jobs:
         run: |
           npm run build --workspace=@malik/shared
           npm run build --workspace=@malik/ui
+          npm run typecheck
+          npm test
           npm run build --workspace=@malik/ecosystem
 
       - name: Package OTA ZIP and update registry.json

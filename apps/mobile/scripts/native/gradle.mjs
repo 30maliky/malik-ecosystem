@@ -40,8 +40,30 @@ export function patchGradleFiles(androidDir) {
                 keyPassword "android"
             }
         }
+        release {
+            def releaseKeystore = file("\${System.getProperty('user.home')}/.android/malik-release.keystore")
+            def persistentKeystore = file("\${System.getProperty('user.home')}/.android/malik-persistent.keystore")
+            if (releaseKeystore.exists() && System.getenv("ANDROID_RELEASE_STORE_PASSWORD")) {
+                storeFile releaseKeystore
+                storePassword System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_RELEASE_KEY_ALIAS") ?: "malikrelease"
+                keyPassword System.getenv("ANDROID_RELEASE_KEY_PASSWORD") ?: System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
+            } else if (persistentKeystore.exists()) {
+                storeFile persistentKeystore
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
     }
     buildTypes {`
+    );
+  }
+
+  if (!gradle.includes("signingConfig signingConfigs.release")) {
+    gradle = gradle.replace(
+      /(buildTypes\s*\{\s*release\s*\{)/,
+      `$1\n            signingConfig signingConfigs.release`
     );
   }
 

@@ -423,14 +423,64 @@ export async function fetchDesktopOtaManifest(
   return null;
 }
 
+const ALLOWED_OTA_HOSTS = new Set([
+  "raw.githubusercontent.com",
+  "github.com",
+  "objects.githubusercontent.com",
+  "cdn.jsdelivr.net"
+]);
+const MAX_OTA_BYTES = 100 * 1024 * 1024; // 100 MiB safety cap
+const OTA_DOWNLOAD_TIMEOUT_MS = 120_000;
+
+function isSafeArchiveEntryPath(rawEntry: string): boolean {
+  const entry = rawEntry.replace(/\r$/, "").trim();
+  if (!entry) return true;
+  if (entry.startsWith("/") || entry.startsWith("\\")) return false;
+  if (/^[a-zA-Z]:/.test(entry)) return false;
+  const parts = entry.split(/[\\/]+/);
+  return !parts.some((p) => p === "..");
+}
+
+function assertNoSymlinksOrEscapes(rootDir: string, currentDir: string = rootDir): void {
+  const resolvedRoot = fs.realpathSync(rootDir);
+  for (const item of fs.readdirSync(currentDir)) {
+    const full = path.join(currentDir, item);
+    const lstat = fs.lstatSync(full);
+    if (lstat.isSymbolicLink()) {
+      throw new Error(`Güvensiz OTA arşivi: sembolik bağ tespit edildi (${item}).`);
+    }
+    const real = fs.realpathSync(full);
+    if (real !== resolvedRoot && !real.startsWith(resolvedRoot + path.sep)) {
+      throw new Error(`Güvensiz OTA arşivi: hedef klasör dışına taşma (${item}).`);
+    }
+    if (lstat.isDirectory()) {
+      assertNoSymlinksOrEscapes(rootDir, full);
+    }
+  }
+}
+
 async function extractZipArchive(zipPath: string, destinationDir: string): Promise<void> {
+  // Pre-validate archive entries against Zip Slip before extracting
+  const listRes =
+    process.platform === "win32"
+      ? await execFileAsync("tar.exe", ["-tf", zipPath], { windowsHide: true })
+      : await execFileAsync("unzip", ["-Z1", zipPath]);
+  const entries = (listRes.stdout || "").split("\n");
+  for (const entry of entries) {
+    if (!isSafeArchiveEntryPath(entry)) {
+      throw new Error(`Güvensiz OTA arşiv girdisi engellendi: ${entry.trim()}`);
+    }
+  }
+
   if (process.platform === "win32") {
     await execFileAsync("tar.exe", ["-xf", zipPath, "-C", destinationDir], {
       windowsHide: true
     });
-    return;
+  } else {
+    await execFileAsync("unzip", ["-qo", zipPath, "-d", destinationDir]);
   }
-  await execFileAsync("unzip", ["-qo", zipPath, "-d", destinationDir]);
+
+  assertNoSymlinksOrEscapes(destinationDir);
 }
 
 async function downloadFileStreaming(
@@ -438,13 +488,26 @@ async function downloadFileStreaming(
   destPath: string,
   onProgress?: (percent: number) => void
 ): Promise<void> {
-  const response = await fetch(url, { redirect: "follow" });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), OTA_DOWNLOAD_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(url, { redirect: "follow", signal: controller.signal });
+  } catch (err) {
+    clearTimeout(timeout);
+    throw err;
+  }
   if (!response.ok || !response.body) {
+    clearTimeout(timeout);
     throw new Error(`OTA indirilemedi (HTTP ${response.status}).`);
   }
 
   const contentLengthHeader = response.headers.get("content-length");
   const totalBytes = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : 0;
+  if (totalBytes > MAX_OTA_BYTES) {
+    clearTimeout(timeout);
+    throw new Error("OTA paketi izin verilen maksimum boyutu (100 MB) aşıyor.");
+  }
   let downloadedBytes = 0;
   let lastReportedPercent = -1;
 
@@ -477,8 +540,11 @@ async function downloadFileStreaming(
       const { done, value } = await reader.read();
       if (done) break;
       if (value && value.byteLength > 0) {
-        await writeChunk(value);
         downloadedBytes += value.byteLength;
+        if (downloadedBytes > MAX_OTA_BYTES) {
+          throw new Error("OTA paketi izin verilen maksimum boyutu (100 MB) aşıyor.");
+        }
+        await writeChunk(value);
         if (onProgress && totalBytes > 0) {
           const percent = Math.min(100, Math.round((downloadedBytes / totalBytes) * 100));
           if (percent !== lastReportedPercent) {
@@ -498,6 +564,8 @@ async function downloadFileStreaming(
   } catch (err) {
     writer.destroy();
     throw err;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -515,6 +583,15 @@ export async function downloadAndStageDesktopOta(
 
   if (parsedUrl.protocol !== "https:") {
     return { ok: false, error: "OTA paketi yalnızca HTTPS üzerinden indirilebilir." };
+  }
+
+  if (!ALLOWED_OTA_HOSTS.has(parsedUrl.hostname.toLowerCase())) {
+    return { ok: false, error: `Güvenilmeyen OTA sunucusu reddedildi: ${parsedUrl.hostname}` };
+  }
+
+  const normalizedChecksum = typeof manifest.checksum === "string" ? manifest.checksum.trim() : "";
+  if (!/^[a-fA-F0-9]{64}$/.test(normalizedChecksum)) {
+    return { ok: false, error: "OTA paketi için geçerli SHA-256 doğrulama kodu zorunludur." };
   }
 
   const safeVer = sanitizeOtaVersion(manifest.version);
@@ -539,12 +616,10 @@ export async function downloadAndStageDesktopOta(
   try {
     await downloadFileStreaming(parsedUrl.toString(), zipPath, onProgress);
 
-    if (manifest.checksum) {
-      const checksumOk = await verifySha256(zipPath, manifest.checksum);
-      if (!checksumOk) {
-        fs.rmSync(zipPath, { force: true });
-        return { ok: false, error: "SHA-256 doğrulaması başarısız." };
-      }
+    const checksumOk = await verifySha256(zipPath, normalizedChecksum);
+    if (!checksumOk) {
+      fs.rmSync(zipPath, { force: true });
+      return { ok: false, error: "SHA-256 doğrulaması başarısız." };
     }
 
     fs.mkdirSync(stagingDir, { recursive: true });

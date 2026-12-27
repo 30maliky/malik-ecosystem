@@ -15,24 +15,12 @@ import {
  */
 
 export type Quality = 1 | 2 | 3 | 4;
-export type SessionStats = Record<Quality, number>;
-
-export interface ReviewLogEntry {
-  card: QueuedCard;
-  quality: Quality;
-}
 
 export interface UndoEntry {
   index: number;
   quality: Quality;
   prevProgress: ProgressData;
   prevQueue: QueuedCard[];
-}
-
-export const RING_RADIUS = 23;
-
-export function emptySessionStats(): SessionStats {
-  return { 1: 0, 2: 0, 3: 0, 4: 0 };
 }
 
 // ---------------------------------------------------------------- Lobby
@@ -150,30 +138,6 @@ export function requeueCard(queue: QueuedCard[], index: number, card: QueuedCard
   return copy;
 }
 
-export function sessionSummaryMetrics(stats: SessionStats) {
-  const totalRated = stats[1] + stats[2] + stats[3] + stats[4];
-  const correctRated = stats[2] + stats[3] + stats[4];
-  const accuracy = totalRated > 0 ? Math.round((correctRated / totalRated) * 100) : 0;
-  return { totalRated, correctRated, accuracy };
-}
-
-export function sortReviewLog(log: ReviewLogEntry[]): ReviewLogEntry[] {
-  return [...log].sort((a, b) => a.quality - b.quality);
-}
-
-// ---------------------------------------------------------------- Halka (ring)
-
-export function ringGeometry(pct: number, radius: number = RING_RADIUS) {
-  const circumference = 2 * Math.PI * radius;
-  return { radius, circumference, offset: circumference - (pct / 100) * circumference };
-}
-
-export function ringFillModifier(pct: number, hasData: boolean): string {
-  if (pct >= 75) return " is-ok";
-  if (pct < 50 && hasData) return " is-danger";
-  return "";
-}
-
 // ---------------------------------------------------------------- Quiz geçişleri
 
 function replaceCurrentQuestion(
@@ -261,29 +225,7 @@ export function advanceQuiz(quiz: ActiveQuiz): ActiveQuiz {
   return { ...quiz, index: quiz.index + 1, answeredId: null };
 }
 
-export function finishQuiz(quiz: ActiveQuiz, now: number): ActiveQuiz {
-  return { ...quiz, finished: true, endedAt: now };
-}
-
-export function endQuizEarly(quiz: ActiveQuiz, now: number): ActiveQuiz {
-  return { ...quiz, finished: true, endedEarly: true, endedAt: now };
-}
-
-export function quizSummaryMetrics(quiz: ActiveQuiz) {
-  const totalQ = quiz.questions.length;
-  const answeredCount = quiz.results.length;
-  const wrongCount = Math.max(0, answeredCount - quiz.score);
-  const skippedCount = Math.max(0, totalQ - answeredCount);
-  const scorePct = answeredCount > 0 ? Math.round((quiz.score / answeredCount) * 100) : 0;
-  const sortedResults = [...quiz.results].sort((a, b) => Number(a.isCorrect) - Number(b.isCorrect));
-  return { totalQ, answeredCount, wrongCount, skippedCount, scorePct, sortedResults };
-}
-
 export function quizProgressPct(quiz: ActiveQuiz): number {
   const totalQ = quiz.questions.length;
   return totalQ ? Math.round(((quiz.finished ? totalQ : quiz.index) / totalQ) * 100) : 100;
-}
-
-export function percentOf(part: number, total: number): number {
-  return total ? Math.round((part / total) * 100) : 0;
 }

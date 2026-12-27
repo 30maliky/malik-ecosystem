@@ -10,7 +10,6 @@ import {
   isCardDue,
   useFarscaStore
 } from "../store";
-import type { SrsDirection } from "../types";
 import { generateQuizQuestions } from "./practice/quizGenerators";
 import {
   addPickedTile,

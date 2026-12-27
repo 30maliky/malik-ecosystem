@@ -63,13 +63,13 @@ import kotlin.Unit;
 @CapacitorPlugin(name = "NativeDownloader")
 public class NativeDownloaderPlugin extends Plugin {
     private static final int NATIVE_SHELL_VERSION = __NATIVE_SHELL_VERSION__;
-    private static final String DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+    private static final String DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static volatile boolean ytDlpInitialized = false;
     private static volatile String pendingSharedUrl = null;
     private static volatile NativeDownloaderPlugin activeInstance = null;
 
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
     private final Set<String> canceledJobs = ConcurrentHashMap.newKeySet();
 
     private ActivityResultLauncher<IntentSenderRequest> driveAuthLauncher;
@@ -232,9 +232,14 @@ public class NativeDownloaderPlugin extends Plugin {
     public void downloadAndInstallApk(PluginCall call) {
         final String apkUrl = call.getString("url", "");
         final String expectedChecksum = call.getString("checksum", "");
-        if (apkUrl == null || (!apkUrl.startsWith("https://github.com/30maliky/malik-ecosystem/")
+        if (apkUrl == null || (!apkUrl.startsWith("https://github.com/30maliky/malik-ecosystem/releases/download/")
                 && !apkUrl.startsWith("https://objects.githubusercontent.com/"))) {
             call.reject("Yalnızca resmi Malik Ecosystem APK bağlantıları kabul edilir.");
+            return;
+        }
+        final String trimmedChecksum = expectedChecksum == null ? "" : expectedChecksum.trim();
+        if (!trimmedChecksum.matches("^[a-fA-F0-9]{64}$")) {
+            call.reject("APK kurulumu için geçerli SHA-256 doğrulama kodu zorunludur.");
             return;
         }
         executor.execute(() -> {
@@ -276,16 +281,14 @@ public class NativeDownloaderPlugin extends Plugin {
                     out.flush();
                 }
 
-                if (expectedChecksum != null && !expectedChecksum.trim().isEmpty()) {
-                    byte[] digest = sha256.digest();
-                    StringBuilder hex = new StringBuilder(digest.length * 2);
-                    for (byte b : digest) {
-                        hex.append(String.format("%02x", b));
-                    }
-                    if (!hex.toString().equalsIgnoreCase(expectedChecksum.trim())) {
-                        outApk.delete();
-                        throw new Exception("APK SHA-256 bütünlük doğrulaması başarısız oldu.");
-                    }
+                byte[] digest = sha256.digest();
+                StringBuilder hex = new StringBuilder(digest.length * 2);
+                for (byte b : digest) {
+                    hex.append(String.format("%02x", b));
+                }
+                if (!hex.toString().equalsIgnoreCase(trimmedChecksum)) {
+                    outApk.delete();
+                    throw new Exception("APK SHA-256 bütünlük doğrulaması başarısız oldu.");
                 }
 
                 emitApkProgress("applying", 100);

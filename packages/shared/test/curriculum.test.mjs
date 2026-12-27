@@ -1,40 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
-/**
- * Validates referential integrity of any Farsça curriculum payload
- * (loaded dynamically from Cloud / IndexedDB / CDN; no static local JSON in repo).
- */
-function assertCurriculumIntegrity(cur) {
-  const wordIds = new Set(cur.words.map((w) => w.id));
-  const letterIds = new Set(cur.letters.map((l) => l.id));
-  const lessonIds = new Set(cur.lessons.map((l) => l.id));
-
-  assert.equal(wordIds.size, cur.words.length, "Duplicate word IDs found");
-  assert.equal(letterIds.size, cur.letters.length, "Duplicate letter IDs found");
-
-  for (const lesson of cur.lessons) {
-    for (const wid of lesson.wordIds || []) {
-      assert.ok(wordIds.has(wid), `Lesson ${lesson.id} references missing wordId: ${wid}`);
-    }
-    for (const lid of lesson.letterIds || []) {
-      assert.ok(letterIds.has(lid), `Lesson ${lesson.id} references missing letterId: ${lid}`);
-    }
-  }
-
-  for (const word of cur.words) {
-    assert.ok(lessonIds.has(word.lessonId), `Word ${word.id} references invalid lessonId: ${word.lessonId}`);
-    assert.ok(Array.isArray(word.letters) && word.letters.length > 0, `Word ${word.id} missing letters array`);
-  }
-
-  for (const dlg of cur.dialogues || []) {
-    for (const line of dlg.lines || []) {
-      for (const ref of line.wordRefs || []) {
-        assert.ok(wordIds.has(ref.wordId), `Dialogue ${dlg.id} references missing wordId: ${ref.wordId}`);
-      }
-    }
-  }
-}
+import { validateCurriculumIntegrity } from "../dist/index.js";
 
 test("Farsça curriculum schema validator accepts valid cloud payload", () => {
   const sample = {
@@ -51,16 +17,20 @@ test("Farsça curriculum schema validator accepts valid cloud payload", () => {
     ]
   };
 
-  assert.doesNotThrow(() => assertCurriculumIntegrity(sample));
+  const res = validateCurriculumIntegrity(sample);
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.errors, []);
 });
 
 test("Farsça curriculum schema validator rejects broken word references", () => {
   const broken = {
-    lessons: [{ id: "ders-1", number: 1, letterIds: [], wordIds: ["missing-word"] }],
+    lessons: [{ id: "ders-1", number: 1, title: "Giriş", letterIds: [], wordIds: ["missing-word"] }],
     letters: [],
     words: [],
     dialogues: []
   };
 
-  assert.throws(() => assertCurriculumIntegrity(broken), /missing wordId/);
+  const res = validateCurriculumIntegrity(broken);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => e.includes("missing wordId")));
 });

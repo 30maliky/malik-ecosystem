@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CurriculumData } from "../src/apps/farsca/types";
 
 const idbMock = vi.hoisted(() => ({
+  idbReadCache: vi.fn(),
+  idbWriteCache: vi.fn(),
   idbReadAppData: vi.fn(),
-  idbWriteAppData: vi.fn()
+  idbDeleteAppData: vi.fn()
 }));
 
 const contentSyncMock = vi.hoisted(() => ({
@@ -12,8 +14,10 @@ const contentSyncMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/core/idbStorage", () => ({
+  idbReadCache: idbMock.idbReadCache,
+  idbWriteCache: idbMock.idbWriteCache,
   idbReadAppData: idbMock.idbReadAppData,
-  idbWriteAppData: idbMock.idbWriteAppData
+  idbDeleteAppData: idbMock.idbDeleteAppData
 }));
 
 vi.mock("../src/core/contentSync", () => ({
@@ -85,8 +89,10 @@ function makeSampleCurriculum(lessonCount: number, wordCount: number, lastUpdate
 describe("Farsça curriculumLoader & store actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    idbMock.idbReadCache.mockResolvedValue(null);
+    idbMock.idbWriteCache.mockResolvedValue(true);
     idbMock.idbReadAppData.mockResolvedValue(null);
-    idbMock.idbWriteAppData.mockResolvedValue(true);
+    idbMock.idbDeleteAppData.mockResolvedValue(true);
     contentSyncMock.readCachedCloudFarsca.mockResolvedValue(null);
     contentSyncMock.publishFarscaCurriculumToCloud.mockResolvedValue(undefined);
   });
@@ -112,7 +118,7 @@ describe("Farsça curriculumLoader & store actions", () => {
     const cloudCur = makeSampleCurriculum(1, 0, "2026-12-26");
     cloudCur.meta.version = "2.0.0";
 
-    idbMock.idbReadAppData.mockResolvedValueOnce(localCur);
+    idbMock.idbReadCache.mockResolvedValueOnce(localCur);
     contentSyncMock.readCachedCloudFarsca.mockResolvedValueOnce(cloudCur);
 
     const fetchSpy = vi.fn();
@@ -123,7 +129,7 @@ describe("Farsça curriculumLoader & store actions", () => {
     expect(loaded.lessons).toHaveLength(1);
     expect(loaded.words).toHaveLength(0);
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(
+    expect(idbMock.idbWriteCache).toHaveBeenCalledWith(
       FARSCA_CACHE_APP_ID,
       FARSCA_CACHE_KEY,
       expect.objectContaining({ lessons: expect.any(Array) })
@@ -142,7 +148,7 @@ describe("Farsça curriculumLoader & store actions", () => {
     expect(fetchMock).toHaveBeenCalledWith(FARSCA_CDN_URLS[0], undefined);
     expect(loaded.lessons).toHaveLength(5);
     expect(loaded.words).toHaveLength(40);
-    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(
+    expect(idbMock.idbWriteCache).toHaveBeenCalledWith(
       FARSCA_CACHE_APP_ID,
       FARSCA_CACHE_KEY,
       expect.objectContaining({ words: expect.any(Array) })
@@ -171,7 +177,7 @@ describe("Farsça curriculumLoader & store actions", () => {
     const sample = makeSampleCurriculum(1, 3);
     const saved = await saveFarscaCurriculum(sample);
     expect(saved.words).toHaveLength(3);
-    expect(idbMock.idbWriteAppData).toHaveBeenCalledWith(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, saved);
+    expect(idbMock.idbWriteCache).toHaveBeenCalledWith(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, saved);
     expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledWith(saved);
 
     await expect(saveFarscaCurriculum({ invalid: true } as unknown as CurriculumData)).rejects.toThrow();
@@ -212,7 +218,7 @@ describe("Farsça curriculumLoader & store actions", () => {
     expect(added.category).toBe("İsim");
     expect(curriculum.words.some((w) => w.id === "deraxt")).toBe(true);
     expect(curriculum.lessons.find((l) => l.id === "ders-2")?.wordIds).toContain("deraxt");
-    expect(idbMock.idbWriteAppData).toHaveBeenCalledTimes(1);
+    expect(idbMock.idbWriteCache).toHaveBeenCalledTimes(1);
     expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
 
     // Duplicate transliteration receives unique suffix

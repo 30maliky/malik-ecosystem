@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getClientRuntime } from "./lib/runtime";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/vazirmatn";
@@ -13,6 +14,11 @@ document.documentElement.dataset.runtime = getClientRuntime().kind;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );
+
+// Signal to Desktop/Mobile OTA shell that the JS bundle parsed and mounted cleanly
+(window as Window & { __MALIK_APP_BOOTED__?: boolean }).__MALIK_APP_BOOTED__ = true;

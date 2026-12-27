@@ -2,33 +2,86 @@ import type http from "node:http";
 import { extractProvidedPin, pinsMatch } from "./auth";
 import { API_FILE_PREFIX } from "./constants";
 import { handleFileDownload } from "./downloads";
+import { isPrivateLanIpv4, normalizeRemoteAddress } from "./network";
 import { handleEventsStream } from "./sse";
 import { state } from "./state";
 import { publicItemsPayload, recordActiveClient } from "./status";
 import { handleTextPush, handleUpload } from "./uploads";
 import { buildMobileWebAppHtml } from "./webApp";
 
+const MAX_PIN_ATTEMPTS = 5;
+const PIN_LOCKOUT_MS = 5 * 60 * 1000;
+const pinFailureMap = new Map<string, { count: number; lockedUntil: number }>();
+
+function getClientIp(req: http.IncomingMessage): string {
+  return normalizeRemoteAddress(req.socket?.remoteAddress) || "unknown";
+}
+
+function checkRateLimit(ip: string): { blocked: boolean; retryAfterSec?: number } {
+  const entry = pinFailureMap.get(ip);
+  if (!entry) return { blocked: false };
+  const now = Date.now();
+  if (entry.lockedUntil > now) {
+    return { blocked: true, retryAfterSec: Math.ceil((entry.lockedUntil - now) / 1000) };
+  }
+  if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
+    pinFailureMap.delete(ip);
+  }
+  return { blocked: false };
+}
+
+function recordPinFailure(ip: string): void {
+  const entry = pinFailureMap.get(ip) ?? { count: 0, lockedUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= MAX_PIN_ATTEMPTS) {
+    entry.lockedUntil = Date.now() + PIN_LOCKOUT_MS;
+  }
+  pinFailureMap.set(ip, entry);
+}
+
+function clearPinFailures(ip: string): void {
+  pinFailureMap.delete(ip);
+}
+
 function isAuthorized(req: http.IncomingMessage, urlObj: URL): boolean {
   const provided = extractProvidedPin(req.headers["x-malik-pin"], urlObj.searchParams.get("pin"));
   return pinsMatch(provided, state.pin);
 }
 
-function setCorsHeaders(res: http.ServerResponse): void {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+function isAllowedCorsOrigin(origin: string | undefined, hostHeader: string): string | null {
+  if (!origin) return null;
+  try {
+    const parsed = new URL(origin);
+    // Allow same-origin LAN UI, Capacitor Android shell, and localhost Electron UI
+    if (parsed.host === hostHeader) return origin;
+    if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") return origin;
+    if (isPrivateLanIpv4(parsed.hostname)) return origin;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function setCorsHeaders(req: http.IncomingMessage, res: http.ServerResponse, hostHeader: string): void {
+  const allowedOrigin = isAllowedCorsOrigin(req.headers.origin, hostHeader);
+  if (allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Malik-Pin, X-File-Name, X-Device-Name");
 }
 
 /** LAN HTTP sunucusunun ana yönlendiricisi. Genel uçlar: `/`, `/api/ping`; geri kalan `/api/*` PIN ister. */
 export function handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
-  setCorsHeaders(res);
+  const host = req.headers.host || `127.0.0.1:${state.port}`;
+  setCorsHeaders(req, res, host);
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     res.end();
     return;
   }
 
-  const host = req.headers.host || `127.0.0.1:${state.port}`;
   let urlObj: URL;
   try {
     urlObj = new URL(req.url || "/", `http://${host}`);
@@ -53,13 +106,26 @@ export function handleHttpRequest(req: http.IncomingMessage, res: http.ServerRes
     return;
   }
 
-  // Kalan tüm uçlar 6 haneli PIN gerektirir
+  // Kalan tüm uçlar 6 haneli PIN + rate-limit koruması gerektirir
+  const clientIp = getClientIp(req);
+  const limit = checkRateLimit(clientIp);
+  if (limit.blocked) {
+    res.writeHead(429, {
+      "Content-Type": "application/json",
+      "Retry-After": String(limit.retryAfterSec ?? 300)
+    });
+    res.end(JSON.stringify({ ok: false, error: "Çok fazla hatalı PIN denemesi. Lütfen bekleyin." }));
+    return;
+  }
+
   if (!isAuthorized(req, urlObj)) {
+    recordPinFailure(clientIp);
     res.writeHead(401, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: false, error: "Geçersiz PIN" }));
     return;
   }
 
+  clearPinFailures(clientIp);
   recordActiveClient(req);
 
   // 3. Öğe listesi

@@ -165,10 +165,6 @@ body {
   overflow-x: clip;
 }
 
-.shell-backdrop {
-  display: none;
-}
-
 .shell-sidebar {
   width: 264px;
   margin-right: 12px;
@@ -233,14 +229,6 @@ body {
   align-items: center;
   gap: 12px;
   padding: 0 14px;
-  flex-shrink: 0;
-}
-
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
   flex-shrink: 0;
 }
 
@@ -583,23 +571,6 @@ body {
   border-color: var(--border);
 }
 
-.topbar-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border);
-  margin: 0 2px;
-}
-
-.runtime-pill {
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
 .icon-btn {
   width: 34px;
   height: 34px;
@@ -707,8 +678,7 @@ body {
 @media (max-width: 860px),
 (hover: none) and (pointer: coarse) {
 
-  .sidebar-search-kbd,
-  .sidebar-shortcuts-btn {
+  .sidebar-search-kbd {
     display: none !important;
   }
 
@@ -1062,7 +1032,6 @@ body {
   }
 }
 
-
 /* ===== Ecosystem Hub (Full-Width 3D Minimalist Launcher) ===== */
 .hub-shell {
   min-height: 100vh;
@@ -1096,21 +1065,6 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.hub-brand-logo {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.hub-brand-title {
-  font-size: 0.96rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text);
 }
 
 .hub-cmd-trigger {
@@ -1538,9 +1492,7 @@ body {
     gap: 8px;
   }
 
-  .hub-brand-title {
-    display: none;
-  }
+  
 
   .hub-canvas {
     padding: 14px 12px 24px;
@@ -2369,10 +2321,7 @@ body {
     word-break: break-word;
   }
 
-  .nav-section-label {
-    padding: 12px 10px 6px;
-    font-size: 0.68rem;
-  }
+  
 
   /* Hub Launcher: symmetric 12px left/right margins + clean system bar clearance */
   .hub-shell {
@@ -2397,8 +2346,7 @@ body {
     gap: 14px;
   }
 
-  .hub-apps-grid,
-  .hub-tools-grid {
+  .hub-apps-grid {
     grid-template-columns: 1fr;
     gap: 10px;
   }
@@ -2419,20 +2367,11 @@ body {
     line-height: 1.45;
   }
 
-  .hub-status-bar {
-    margin-top: auto;
-    border-radius: 13px;
-    flex-wrap: wrap;
-  }
+  
 
-  .hub-status-seg {
-    padding: 0 12px;
-    min-height: 38px;
-  }
+  
 
-  .hub-status-meta {
-    padding: 0 10px;
-  }
+  
 
   .auth-gate-shell {
     padding: calc(var(--mobile-safe-top) + 20px) 14px calc(var(--mobile-safe-bottom) + 20px) 14px;
@@ -2442,10 +2381,7 @@ body {
     border-radius: 16px;
   }
 
-  .auth-google-btn {
-    min-height: 48px;
-    font-size: 0.92rem;
-  }
+  
 
   .app-offline-pill,
   .app-update-pill {
@@ -2479,7 +2415,6 @@ pre,
   -webkit-user-select: text;
 }
 
-
 /* ===== Living Hub Bottom System Bar & Modals (Zero Shadow) ===== */
 .hub-status-avatar {
   position: relative;
@@ -2506,61 +2441,10 @@ pre,
   display: block;
 }
 
-.hub-status-avatar-dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  border: 1.5px solid var(--surface);
-  background: var(--text-muted);
-}
-
-.hub-status-avatar-dot.is-ok {
-  background: var(--success);
-}
-
-.hub-status-avatar-dot.is-warn {
-  background: var(--accent);
-}
-
-.hub-status-avatar-dot.is-err {
-  background: var(--danger);
-}
-
-.hub-status-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.hub-status-meta.is-offline {
-  color: var(--warning);
-}
-
-.hub-status-ver-btn {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
 .hub-status-ver-text {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
-}
-
-.hub-status-dev-tag {
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--border-strong);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .hub-spin {
@@ -2806,9 +2690,7 @@ pre,
 }
 
 @media (max-width: 640px) {
-  .hub-status-center {
-    display: none;
-  }
+  
 
   .hub-sys-summary-cell {
     padding: 10px;
@@ -2820,7 +2702,6 @@ pre,
     white-space: nowrap;
   }
 }
-
 
 .hub-sys-engine-actions {
   display: inline-flex;

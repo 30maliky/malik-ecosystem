@@ -209,9 +209,6 @@ export interface DownloaderStoreState {
   workerStatus: DesktopWorkerStatus | null;
 }
 
-const DRIVE_SUBFOLDER_NAME = "İndirilenler";
-const VIRTUAL_DRIVE_LABEL = `Google Drive / ${DRIVE_SUBFOLDER_NAME}`;
-
 const DEFAULT_PREFS: DownloaderPrefs = {
   outputDir: "",
   driveRoot: null,
@@ -253,16 +250,6 @@ const lastFirestoreSyncAt = new Map<string, number>();
 function setState(patch: Partial<DownloaderStoreState>) {
   state = { ...state, ...patch };
   for (const l of listeners) l();
-}
-
-export function isDrivePath(dir: string): boolean {
-  return /drive'ım|my drive|google drive/i.test(dir || "");
-}
-
-export function getDriveOpenUrl(title?: string): string {
-  const clean = (title || "").trim().slice(0, 64);
-  if (!clean) return "https://drive.google.com/drive/my-drive";
-  return `https://drive.google.com/drive/search?q=${encodeURIComponent(clean)}`;
 }
 
 export function formatBytes(bytes?: number): string {

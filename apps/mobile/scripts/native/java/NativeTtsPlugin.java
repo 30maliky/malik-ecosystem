@@ -27,6 +27,8 @@ import java.util.concurrent.Executors;
 public class NativeTtsPlugin extends Plugin {
     private static final int MAX_TEXT_LENGTH = 220;
     private static final int MIN_VALID_MP3_BYTES = 201;
+    private static final int MAX_CACHE_FILES = 300;
+    private static final long MAX_CACHE_BYTES = 30L * 1024L * 1024L;
     private static final int CONNECT_TIMEOUT_MS = 6000;
     private static final int READ_TIMEOUT_MS = 8000;
     private static final String DEFAULT_VOICE = "fa-IR-FaridNeural";
@@ -34,7 +36,7 @@ public class NativeTtsPlugin extends Plugin {
     private static final String USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ExecutorService executor = Executors.newFixedThreadPool(2);
 
     @Override
     protected void handleOnDestroy() {
@@ -140,6 +142,31 @@ public class NativeTtsPlugin extends Plugin {
         }
     }
 
+    private static void pruneCacheIfNeeded(File cacheDir) {
+        if (cacheDir == null || !cacheDir.isDirectory()) return;
+        File[] files = cacheDir.listFiles((dir, name) -> name.endsWith(".mp3"));
+        if (files == null || files.length == 0) return;
+
+        long totalBytes = 0;
+        for (File f : files) {
+            totalBytes += f.length();
+        }
+        if (files.length <= MAX_CACHE_FILES && totalBytes <= MAX_CACHE_BYTES) {
+            return;
+        }
+
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        int remaining = files.length;
+        for (File f : files) {
+            if (remaining <= MAX_CACHE_FILES && totalBytes <= MAX_CACHE_BYTES) break;
+            long len = f.length();
+            if (f.delete()) {
+                totalBytes -= len;
+                remaining--;
+            }
+        }
+    }
+
     @PluginMethod
     public void synthesize(PluginCall call) {
         String rawText = call.getString("text", "");
@@ -156,17 +183,18 @@ public class NativeTtsPlugin extends Plugin {
         }
 
         final String finalClean = clean;
-        final String voice = normalizeVoice(call.getString("voice", DEFAULT_VOICE));
 
         executor.execute(() -> {
             try {
                 File cacheDir = getCacheDirectory();
-                String hash = sha1Hex("tts-v1:" + voice + ":" + finalClean);
+                // Google Translate TTS serves a single canonical Persian voice; deduplicate cache across voices.
+                String hash = sha1Hex("tts-v2:fa:" + finalClean);
                 File cacheFile = new File(cacheDir, hash + ".mp3");
 
                 if (cacheFile.isFile() && cacheFile.length() >= MIN_VALID_MP3_BYTES) {
                     byte[] cachedBytes = readFileBytes(cacheFile);
                     if (cachedBytes.length >= MIN_VALID_MP3_BYTES) {
+                        cacheFile.setLastModified(System.currentTimeMillis());
                         JSObject ret = new JSObject();
                         ret.put("ok", true);
                         ret.put("cached", true);
@@ -190,6 +218,7 @@ public class NativeTtsPlugin extends Plugin {
 
                 try {
                     writeFileAtomically(cacheFile, downloaded);
+                    pruneCacheIfNeeded(cacheDir);
                 } catch (Exception ignored) {
                     // Disk önbelleği yazılamasa bile ses oynatımı devam etsin
                 }

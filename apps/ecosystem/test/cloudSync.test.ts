@@ -409,4 +409,70 @@ describe("cloudSync", () => {
     expect(noAuth.ok).toBe(false);
     expect(noAuth.error).toBeTruthy();
   });
+
+  it("never pushes local CDN cache keys (*_cache_v*) to Firestore", async () => {
+    const { cloudSync } = await import("../src/core/cloudSync");
+
+    mockAppData.set("gym:catalogue_cache_v2", {
+      data: { items: Array.from({ length: 10 }, (_, i) => ({ id: `ex-${i}` })) },
+      updatedAt: new Date().toISOString()
+    });
+    mockAppData.set("gym:state", {
+      data: { weeklyGoal: 4 },
+      updatedAt: new Date().toISOString()
+    });
+
+    await cloudSync.saveConfig(VALID_CONFIG);
+    authStateCallback?.(MOCK_USER);
+
+    await vi.waitFor(() => {
+      expect(cloudSync.getState().status).toBe("synced");
+    });
+
+    const gymPush = setDocMock.mock.calls.find((c) => c[0]?.path === "users/uid-42/hubs/gym");
+    expect(gymPush).toBeDefined();
+    expect(gymPush?.[1]?.entries).toHaveProperty("state");
+    expect(gymPush?.[1]?.entries).not.toHaveProperty("catalogue_cache_v2");
+  });
+
+  it("does not resurrect offline-deleted keys during two-way sync", async () => {
+    const { cloudSync } = await import("../src/core/cloudSync");
+    const now = Date.now();
+
+    // Delete key while offline/signed out -> persists tombstone
+    cloudSync.notifyLocalAppDataDelete("gym", "old-routine");
+    await flushMicrotasks();
+
+    getDocsMock.mockImplementation(async (ref: { path: string }) => {
+      if (ref.path === "users/uid-42/hubs") {
+        const docs = [
+          {
+            id: "gym",
+            data: () => ({
+              hub: "gym",
+              entries: { "old-routine": { name: "Silinmiş Rutin" } },
+              entryTimestamps: { "old-routine": now - 60_000 },
+              updatedAt: now - 60_000
+            })
+          }
+        ];
+        return {
+          empty: false,
+          size: docs.length,
+          docs,
+          forEach: (cb: (d: (typeof docs)[number]) => void) => docs.forEach(cb)
+        };
+      }
+      return { empty: true, size: 0, docs: [], forEach: () => {} };
+    });
+
+    await cloudSync.saveConfig(VALID_CONFIG);
+    authStateCallback?.(MOCK_USER);
+
+    await vi.waitFor(() => {
+      expect(cloudSync.getState().status).toBe("synced");
+    });
+
+    expect(mockAppData.has("gym:old-routine")).toBe(false);
+  });
 });

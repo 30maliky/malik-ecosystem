@@ -15,7 +15,7 @@ import {
 } from "./desktopOta";
 import { registerDialogIpc } from "./dialogs";
 import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
-import { registerEngineIpc } from "./engineRunner";
+import { registerEngineIpc, stopAllEngineProcesses } from "./engineRunner";
 import { registerLocalDropIpc, stopLocalDropServer } from "./localDrop";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
 import { registerTtsIpc } from "./tts";
@@ -148,8 +148,7 @@ function startLocalStaticServer(distDir: string): Promise<string> {
         }
         const [, folder, id, extName] = mediaMatch;
         const candidateRoots = [
-          path.join(app.getPath("documents"), "MalikEcosystem", "gym-media"),
-          path.join(app.getPath("desktop"), "openGym-main", "catalogue", "media")
+          path.join(app.getPath("documents"), "MalikEcosystem", "gym-media")
         ];
         let mediaFile: string | null = null;
         for (const rootDir of candidateRoots) {
@@ -183,11 +182,19 @@ function startLocalStaticServer(distDir: string): Promise<string> {
           res.statusCode = 206;
           res.setHeader("Content-Range", `bytes ${start}-${end}/${stat.size}`);
           res.setHeader("Content-Length", String(end - start + 1));
-          fs.createReadStream(mediaFile, { start, end }).pipe(res);
+          const stream = fs.createReadStream(mediaFile, { start, end });
+          stream.on("error", () => {
+            if (!res.destroyed) res.destroy();
+          });
+          stream.pipe(res);
           return;
         }
         res.setHeader("Content-Length", String(stat.size));
-        fs.createReadStream(mediaFile).pipe(res);
+        const stream = fs.createReadStream(mediaFile);
+        stream.on("error", () => {
+          if (!res.destroyed) res.destroy();
+        });
+        stream.pipe(res);
         return;
       }
 
@@ -400,6 +407,22 @@ function startLocalStaticServer(distDir: string): Promise<string> {
       res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       if (ext === ".html") {
+        res.setHeader(
+          "Content-Security-Policy",
+          [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*",
+            "media-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*",
+            "font-src 'self' data:",
+            "connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:* http://172.*:* wss:",
+            "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.web.app",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'none'"
+          ].join("; ")
+        );
         // Ensure relative ./assets/ links always resolve from root even when reloading nested routes (/ui-kit/all)
         const html = fs.readFileSync(target, "utf8");
         const patched = html.includes("<base ")
@@ -973,22 +996,73 @@ function createMainWindow(): BrowserWindow {
     if (mainWindow === window) mainWindow = null;
   });
 
+  const triggerOtaRollback = (reason: string) => {
+    if (!app.isPackaged || activeUiSource !== "ota" || otaRollbackAttempted) return false;
+    console.error(`[desktop] Rolling back OTA bundle (${reason})`);
+    otaRollbackAttempted = true;
+    const rb = rollbackDesktopOta(getDesktopOtaRootDir(), getBuiltinWebDistDir());
+    activeOtaVersion = rb.activeVersion;
+    activeUiSource = rb.activeVersion ? "ota" : "builtin";
+    setLocalStaticRoot(rb.activeDir);
+    void startLocalStaticServer(rb.activeDir).then((url) => {
+      if (!window.isDestroyed()) {
+        void window.loadURL(url);
+      }
+    });
+    return true;
+  };
+
   window.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
     console.error(`[desktop] Failed to load UI (${errorCode}): ${errorDescription}`);
-    if (app.isPackaged && activeUiSource === "ota" && !otaRollbackAttempted) {
-      otaRollbackAttempted = true;
-      const rb = rollbackDesktopOta(getDesktopOtaRootDir(), getBuiltinWebDistDir());
-      activeOtaVersion = rb.activeVersion;
-      activeUiSource = rb.activeVersion ? "ota" : "builtin";
-      setLocalStaticRoot(rb.activeDir);
-      void startLocalStaticServer(rb.activeDir).then((url) => {
-        if (!window.isDestroyed()) {
-          void window.loadURL(url);
-        }
-      });
+    if (triggerOtaRollback(`did-fail-load ${errorCode}: ${errorDescription}`)) {
       return;
     }
     window.show();
+  });
+
+  // Boot heartbeat: if an OTA bundle serves HTTP 200 index.html but fails to boot React (white screen),
+  // automatically roll back to the previous known-good bundle or builtin UI.
+  window.webContents.on("did-finish-load", () => {
+    if (!app.isPackaged || activeUiSource !== "ota" || otaRollbackAttempted) return;
+    setTimeout(() => {
+      if (window.isDestroyed() || activeUiSource !== "ota" || otaRollbackAttempted) return;
+      void window.webContents
+        .executeJavaScript("Boolean(window.__MALIK_APP_BOOTED__)", true)
+        .then((booted) => {
+          if (!booted) {
+            triggerOtaRollback("boot-heartbeat-timeout");
+          }
+        })
+        .catch(() => {
+          triggerOtaRollback("boot-heartbeat-eval-error");
+        });
+    }, 8_000);
+  });
+
+  const isAllowedAppNavigation = (targetUrl: string): boolean => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol === "file:") return true;
+      return (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  window.webContents.on("will-navigate", (event, url) => {
+    if (isAllowedAppNavigation(url)) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(url)) {
+      void shell.openExternal(url);
+    }
+  });
+
+  window.webContents.on("will-redirect", (event, url) => {
+    if (isAllowedAppNavigation(url)) return;
+    event.preventDefault();
   });
 
   // Allow Firebase / Google OAuth popups inside a clean sandboxed Electron window,
@@ -1134,6 +1208,8 @@ if (!gotSingleInstanceLock) {
         createMainWindow();
       }
     });
+  }).catch((err) => {
+    console.error("[desktop] Fatal startup error:", err);
   });
 
   app.on("before-quit", () => {
@@ -1148,6 +1224,7 @@ if (!gotSingleInstanceLock) {
       localUiServer = null;
     }
     stopAllDownloads();
+    stopAllEngineProcesses();
     stopMacroEngine();
     void stopLocalDropServer();
     closeDatabase();

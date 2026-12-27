@@ -1,5 +1,5 @@
 import { compareSemver } from "@malik/shared";
-import { idbReadAppData, idbWriteAppData } from "../../core/idbStorage";
+import { idbDeleteAppData, idbReadAppData, idbReadCache, idbWriteCache } from "../../core/idbStorage";
 import { publishFarscaCurriculumToCloud, readCachedCloudFarsca } from "../../core/contentSync";
 import type { CurriculumData } from "./types";
 
@@ -100,16 +100,22 @@ export async function saveFarscaCurriculum(next: CurriculumData): Promise<Curric
     throw new Error("Geçersiz Farsça müfredat verisi.");
   }
   const normalized = normalizeCurriculum(next);
-  await idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, normalized);
+  await idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, normalized);
   await publishFarscaCurriculumToCloud(normalized);
   return normalized;
 }
 
 export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
-  const [localRaw, cloudRaw] = await Promise.all([
-    idbReadAppData<CurriculumData>(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY).catch(() => null),
-    readCachedCloudFarsca().catch(() => null)
-  ]);
+  let localRaw = await idbReadCache<CurriculumData>(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY).catch(() => null);
+  if (!localRaw) {
+    const legacy = await idbReadAppData<CurriculumData>(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY).catch(() => null);
+    if (isValidCurriculum(legacy)) {
+      localRaw = legacy;
+      await idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, legacy).catch(() => undefined);
+      await idbDeleteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY).catch(() => undefined);
+    }
+  }
+  const cloudRaw = await readCachedCloudFarsca().catch(() => null);
 
   const localValid = isValidCurriculum(localRaw) ? normalizeCurriculum(localRaw) : null;
   const cloudValid = isValidCurriculum(cloudRaw) ? normalizeCurriculum(cloudRaw) : null;
@@ -134,7 +140,7 @@ export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
     }
 
     if (shouldPersistLocal) {
-      await idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, best).catch(() => undefined);
+      await idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, best).catch(() => undefined);
     }
     return best;
   }
@@ -142,7 +148,7 @@ export async function loadFarscaCurriculumAuto(): Promise<CurriculumData> {
   // Zero-install seed: automatically fetch from cloud CDN and populate IndexedDB + Firestore
   const fetched = await fetchCurriculumFromCdn(false);
   if (fetched) {
-    await idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, fetched).catch(() => undefined);
+    await idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, fetched).catch(() => undefined);
     await publishFarscaCurriculumToCloud(fetched).catch(() => undefined);
     return fetched;
   }

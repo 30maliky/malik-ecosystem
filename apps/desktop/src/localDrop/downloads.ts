@@ -34,7 +34,11 @@ export function handleFileDownload(req: http.IncomingMessage, res: http.ServerRe
       "Accept-Ranges": "bytes",
       "Content-Disposition": disposition
     });
-    fs.createReadStream(item.filePath, { start, end }).pipe(res);
+    const stream = fs.createReadStream(item.filePath, { start, end });
+    stream.on("error", () => {
+      if (!res.destroyed) res.destroy();
+    });
+    stream.pipe(res);
     return;
   }
 
@@ -44,5 +48,9 @@ export function handleFileDownload(req: http.IncomingMessage, res: http.ServerRe
     "Accept-Ranges": "bytes",
     "Content-Disposition": disposition
   });
-  fs.createReadStream(item.filePath).pipe(res);
+  const stream = fs.createReadStream(item.filePath);
+  stream.on("error", () => {
+    if (!res.destroyed) res.destroy();
+  });
+  stream.pipe(res);
 }

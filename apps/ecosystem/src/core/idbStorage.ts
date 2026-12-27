@@ -7,9 +7,10 @@ import type { StorageEntryMeta } from "@malik/shared";
  */
 
 const DB_NAME = "malik-ecosystem-local";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_PREFS = "prefs";
 const STORE_APP_DATA = "appData";
+const STORE_CACHE = "cdnCache";
 
 interface AppDataRecord {
   id: string;
@@ -21,6 +22,7 @@ interface AppDataRecord {
 
 const memPrefs = new Map<string, unknown>();
 const memAppData = new Map<string, AppDataRecord>();
+const memCache = new Map<string, AppDataRecord>();
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -39,10 +41,17 @@ function openDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
           db.createObjectStore(STORE_APP_DATA, { keyPath: "id" });
         }
+        if (!db.objectStoreNames.contains(STORE_CACHE)) {
+          db.createObjectStore(STORE_CACHE, { keyPath: "id" });
+        }
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
@@ -131,24 +140,6 @@ export async function idbWriteAppData(appId: string, key: string, value: unknown
   });
 }
 
-export async function idbDeleteAppData(appId: string, key: string): Promise<boolean> {
-  const id = makeId(appId, key);
-  memAppData.delete(id);
-  const db = await openDb();
-  if (!db) return true;
-
-  return new Promise<boolean>((resolve) => {
-    try {
-      const tx = db.transaction(STORE_APP_DATA, "readwrite");
-      tx.objectStore(STORE_APP_DATA).delete(id);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
-    } catch {
-      resolve(false);
-    }
-  });
-}
-
 export async function idbListAppData(appId: string): Promise<StorageEntryMeta[]> {
   const db = await openDb();
   if (!db) {
@@ -184,6 +175,90 @@ export async function idbListAppData(appId: string): Promise<StorageEntryMeta[]>
       req.onerror = () => resolve([]);
     } catch {
       resolve([]);
+    }
+  });
+}
+
+export async function idbDeleteAppData(appId: string, key: string): Promise<boolean> {
+  const id = makeId(appId, key);
+  memAppData.delete(id);
+  const db = await openDb();
+  if (!db) return true;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_APP_DATA, "readwrite");
+      tx.objectStore(STORE_APP_DATA).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * Isolated local-only cache store for large CDN payloads (exercise catalogue, curriculum).
+ * Never enumerated by cloudSync (`idbListAppData`), preventing Firestore 1 MiB limit crashes.
+ */
+export async function idbReadCache<T = unknown>(namespace: string, key: string): Promise<T | null> {
+  const id = makeId(namespace, key);
+  const db = await openDb();
+  if (!db) return (memCache.get(id)?.value as T | undefined) ?? null;
+
+  return new Promise<T | null>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CACHE, "readonly");
+      const req = tx.objectStore(STORE_CACHE).get(id);
+      req.onsuccess = () => {
+        const rec = req.result as AppDataRecord | undefined;
+        resolve((rec?.value as T | undefined) ?? null);
+      };
+      req.onerror = () => resolve((memCache.get(id)?.value as T | undefined) ?? null);
+    } catch {
+      resolve((memCache.get(id)?.value as T | undefined) ?? null);
+    }
+  });
+}
+
+export async function idbWriteCache(namespace: string, key: string, value: unknown): Promise<boolean> {
+  const record: AppDataRecord = {
+    id: makeId(namespace, key),
+    appId: namespace,
+    key,
+    value,
+    updatedAt: new Date().toISOString()
+  };
+  memCache.set(record.id, record);
+  const db = await openDb();
+  if (!db) return true;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CACHE, "readwrite");
+      tx.objectStore(STORE_CACHE).put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+export async function idbDeleteCache(namespace: string, key: string): Promise<boolean> {
+  const id = makeId(namespace, key);
+  memCache.delete(id);
+  const db = await openDb();
+  if (!db) return true;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_CACHE, "readwrite");
+      tx.objectStore(STORE_CACHE).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
     }
   });
 }

@@ -33,8 +33,8 @@ export async function startLocalDropServer(): Promise<LocalDropStatus> {
   }
 
   const srv = http.createServer(handleHttpRequest);
-  srv.requestTimeout = 0;
-  srv.headersTimeout = 0;
+  srv.headersTimeout = 30_000;
+  srv.requestTimeout = 30 * 60 * 1000;
 
   try {
     state.port = await listenOnAvailablePort(srv, DEFAULT_PORT);

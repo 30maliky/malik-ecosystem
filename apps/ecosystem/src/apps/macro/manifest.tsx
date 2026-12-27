@@ -1,7 +1,11 @@
+import { Suspense, lazy } from "react";
 import { MousePointerClick } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
-import { MacroModal } from "./MacroModal";
 import { useMacroStore } from "./store";
+
+const MacroModal = lazy(() =>
+  import("./MacroModal").then((m) => ({ default: m.MacroModal }))
+);
 
 const macroToolApp: EcosystemAppDefinition = {
   id: "macro",
@@ -15,7 +19,11 @@ const macroToolApp: EcosystemAppDefinition = {
   defaultRoute: "modal",
   navSections: [],
   renderPage: () => null,
-  renderModal: (props) => <MacroModal {...props} />,
+  renderModal: (props) => (
+    <Suspense fallback={null}>
+      <MacroModal {...props} />
+    </Suspense>
+  ),
   useToolStatus: () => {
     const { running, leftActive, rightActive, config } = useMacroStore();
     if (leftActive && rightActive) return { active: true, label: "Sol + Sağ Aktif" };

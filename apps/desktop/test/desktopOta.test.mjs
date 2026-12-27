@@ -18,8 +18,31 @@ const {
   resolveActiveWebDistDir,
   rollbackDesktopOta,
   pruneOldOtaBundles,
-  fetchDesktopOtaManifest
+  fetchDesktopOtaManifest,
+  downloadAndStageDesktopOta
 } = require("../dist/desktopOta.js");
+
+test("downloadAndStageDesktopOta rejects untrusted hosts and missing SHA-256 checksums", async () => {
+  const tmpDir = makeTempDir("malik-ota-guard-");
+  try {
+    const badHost = await downloadAndStageDesktopOta(tmpDir, {
+      version: "1.2.3",
+      url: "https://evil.example.com/ota.zip",
+      checksum: "a".repeat(64)
+    });
+    assert.equal(badHost.ok, false);
+    assert.match(badHost.error || "", /Güvenilmeyen OTA sunucusu/);
+
+    const missingSha = await downloadAndStageDesktopOta(tmpDir, {
+      version: "1.2.3",
+      url: "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/ota/malik-ota-1.2.3.zip"
+    });
+    assert.equal(missingSha.ok, false);
+    assert.match(missingSha.error || "", /SHA-256/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 
 function makeTempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

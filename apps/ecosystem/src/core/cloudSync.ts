@@ -83,6 +83,19 @@ const SYNCABLE_PREFS = new Set([
 const PREF_FIREBASE_CONFIG = "firebase-config";
 const PREF_DEVICE_ID = "cloud-sync-device-id";
 const PREF_TIMESTAMPS = "cloud-pref-timestamps";
+const PREF_PENDING_HUB_WRITES = "cloud-pending-hub-writes";
+const PREF_PENDING_PREF_WRITES = "cloud-pending-pref-writes";
+const PREF_DELETE_TOMBSTONES = "cloud-delete-tombstones";
+
+const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function isLocalOnlyCacheKey(key: string): boolean {
+  return (
+    key.includes("_cache_v") ||
+    key.startsWith("catalogue_cache") ||
+    key.startsWith("curriculum_cache")
+  );
+}
 
 let state: CloudSyncState = {
   authReady: false,
@@ -110,8 +123,10 @@ let hubsUnsub: FirestoreUnsubscribe | null = null;
 let settingsUnsub: FirestoreUnsubscribe | null = null;
 let currentUser: User | null = null;
 let localDeviceId = "";
-let applyingRemoteDepth = 0;
+const applyingRemoteKeys = new Set<string>();
 let lastResumeSyncAt = 0;
+let offlineStateHydrated = false;
+let remoteApplyChain: Promise<void> = Promise.resolve();
 
 interface PendingHubWrite {
   appId: string;
@@ -123,6 +138,7 @@ interface PendingHubWrite {
 
 const pendingHubWrites = new Map<string, PendingHubWrite>();
 const pendingPrefWrites = new Map<string, { value: unknown; updatedAt: number }>();
+const deleteTombstones = new Map<string, number>();
 
 function emit() {
   for (const listener of listeners) {
@@ -135,12 +151,90 @@ function setState(patch: Partial<CloudSyncState>) {
   emit();
 }
 
-async function withRemoteApply<T>(fn: () => Promise<T>): Promise<T> {
-  applyingRemoteDepth += 1;
+async function withRemoteApply<T>(scopeKey: string, fn: () => Promise<T>): Promise<T> {
+  applyingRemoteKeys.add(scopeKey);
   try {
     return await fn();
   } finally {
-    applyingRemoteDepth = Math.max(0, applyingRemoteDepth - 1);
+    applyingRemoteKeys.delete(scopeKey);
+  }
+}
+
+function enqueueRemoteApply(task: () => Promise<void>): void {
+  remoteApplyChain = remoteApplyChain
+    .then(task)
+    .catch((err) => {
+      setState({
+        status: "error",
+        error: err instanceof Error ? err.message : "Gerçek zamanlı senkronizasyon hatası."
+      });
+    });
+}
+
+function persistPendingHubWrites(): void {
+  const payload = Object.fromEntries(pendingHubWrites.entries());
+  void localSetPref(PREF_PENDING_HUB_WRITES, payload).catch(() => undefined);
+}
+
+function persistPendingPrefWrites(): void {
+  const payload = Object.fromEntries(pendingPrefWrites.entries());
+  void localSetPref(PREF_PENDING_PREF_WRITES, payload).catch(() => undefined);
+}
+
+function persistDeleteTombstones(): void {
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+  for (const [k, ts] of deleteTombstones.entries()) {
+    if (ts < cutoff) deleteTombstones.delete(k);
+  }
+  const payload = Object.fromEntries(deleteTombstones.entries());
+  void localSetPref(PREF_DELETE_TOMBSTONES, payload).catch(() => undefined);
+}
+
+async function hydrateOfflineState(): Promise<void> {
+  if (offlineStateHydrated) return;
+  offlineStateHydrated = true;
+
+  try {
+    const savedHubWrites = await localGetPref<Record<string, PendingHubWrite>>(PREF_PENDING_HUB_WRITES);
+    if (savedHubWrites && typeof savedHubWrites === "object") {
+      for (const [k, entry] of Object.entries(savedHubWrites)) {
+        if (!entry || typeof entry !== "object" || typeof entry.appId !== "string" || typeof entry.key !== "string") {
+          continue;
+        }
+        if (isLocalOnlyCacheKey(entry.key)) continue;
+        const existing = pendingHubWrites.get(k);
+        if (!existing || entry.updatedAt > existing.updatedAt) {
+          pendingHubWrites.set(k, entry);
+        }
+      }
+    }
+
+    const savedPrefWrites = await localGetPref<Record<string, { value: unknown; updatedAt: number }>>(
+      PREF_PENDING_PREF_WRITES
+    );
+    if (savedPrefWrites && typeof savedPrefWrites === "object") {
+      for (const [k, entry] of Object.entries(savedPrefWrites)) {
+        if (!entry || typeof entry !== "object" || !SYNCABLE_PREFS.has(k)) continue;
+        const existing = pendingPrefWrites.get(k);
+        if (!existing || entry.updatedAt > existing.updatedAt) {
+          pendingPrefWrites.set(k, entry);
+        }
+      }
+    }
+
+    const savedTombstones = await localGetPref<Record<string, number>>(PREF_DELETE_TOMBSTONES);
+    if (savedTombstones && typeof savedTombstones === "object") {
+      const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+      for (const [k, ts] of Object.entries(savedTombstones)) {
+        if (typeof ts !== "number" || ts < cutoff) continue;
+        const existing = deleteTombstones.get(k) ?? 0;
+        if (ts > existing) {
+          deleteTombstones.set(k, ts);
+        }
+      }
+    }
+  } catch {
+    // ignore hydration errors
   }
 }
 
@@ -467,6 +561,7 @@ async function performFullTwoWaySync(user: User): Promise<void> {
   const uid = user.uid;
 
   syncInFlight = (async () => {
+    await hydrateOfflineState();
     const deviceId = await ensureDeviceId();
 
     setState({ status: "syncing", error: null });
@@ -505,33 +600,51 @@ async function performFullTwoWaySync(user: User): Promise<void> {
       const localEntries = await localListAppData(appId).catch(() => []);
       const localTsMap = new Map<string, number>();
       for (const entry of localEntries) {
+        if (isLocalOnlyCacheKey(entry.key)) continue;
         const ts = Date.parse(entry.updatedAt);
         localTsMap.set(entry.key, Number.isFinite(ts) ? ts : 0);
       }
 
       const allKeys = new Set<string>([
         ...localTsMap.keys(),
-        ...Object.keys(remoteHub?.entries ?? {})
+        ...Object.keys(remoteHub?.entries ?? {}).filter((k) => !isLocalOnlyCacheKey(k))
       ]);
 
       const pushEntries: Record<string, unknown> = {};
-      const pushTimestamps: Record<string, number> = {};
+      const pushTimestamps: Record<string, number | ReturnType<typeof deleteField>> = {};
       let needsRemotePush = false;
 
       for (const key of allKeys) {
+        const cacheKey = `${appId}:${key}`;
         const hasRemote = Boolean(remoteHub && key in remoteHub.entries);
         const remoteTs = remoteHub?.entryTimestamps[key] ?? remoteHub?.updatedAt ?? 0;
         const localTs = localTsMap.get(key) ?? 0;
         const hasLocal = localTsMap.has(key);
+        const tombstoneTs = deleteTombstones.get(cacheKey) ?? 0;
 
-        if (hasRemote && (!hasLocal || remoteTs > localTs + 1000)) {
+        // Respect local delete tombstones so offline-deleted keys are not resurrected from cloud
+        if (!hasLocal && tombstoneTs > 0 && tombstoneTs >= remoteTs) {
+          if (hasRemote) {
+            pushEntries[key] = deleteField();
+            pushTimestamps[key] = deleteField();
+            needsRemotePush = true;
+            syncedCount++;
+          }
+          continue;
+        }
+
+        if (hasRemote && (!hasLocal || remoteTs > localTs)) {
           const remoteVal = remoteHub!.entries[key];
-          await withRemoteApply(() => localWriteAppData(appId, key, remoteVal));
+          if (tombstoneTs > 0 && remoteTs > tombstoneTs) {
+            deleteTombstones.delete(cacheKey);
+            persistDeleteTombstones();
+          }
+          await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, remoteVal));
           window.dispatchEvent(
             new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
           );
           syncedCount++;
-        } else if (hasLocal && (!hasRemote || localTs > remoteTs + 1000)) {
+        } else if (hasLocal && (!hasRemote || localTs > remoteTs)) {
           const localVal = await localReadAppData(appId, key);
           if (localVal !== null) {
             pushEntries[key] = sanitizeForFirestore(localVal);
@@ -579,7 +692,7 @@ async function performFullTwoWaySync(user: User): Promise<void> {
 
       if (hasRemote && (lTs === 0 || rTs >= lTs)) {
         const val = remotePrefs[prefKey];
-        await withRemoteApply(() => localSetPref(prefKey, val));
+        await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
         localPrefTimestamps[prefKey] = rTs || Date.now();
         localTsChanged = true;
         window.dispatchEvent(
@@ -656,18 +769,23 @@ function attachRealtimeListeners(uid: string) {
           d.entryTimestamps && typeof d.entryTimestamps === "object" ? d.entryTimestamps : {};
         const docUpdatedAt = typeof d.updatedAt === "number" ? d.updatedAt : 0;
 
-        void (async () => {
+        enqueueRemoteApply(async () => {
           const localEntries = await localListAppData(appId).catch(() => []);
           const localTsMap = new Map<string, number>();
           for (const le of localEntries) {
+            if (isLocalOnlyCacheKey(le.key)) continue;
             const ts = Date.parse(le.updatedAt);
             localTsMap.set(le.key, Number.isFinite(ts) ? ts : 0);
           }
           for (const [key, val] of Object.entries(entries)) {
+            if (isLocalOnlyCacheKey(key)) continue;
+            const cacheKey = `${appId}:${key}`;
             const remoteTs = entryTimestamps[key] ?? docUpdatedAt;
             const localTs = localTsMap.get(key) ?? 0;
+            const tombstoneTs = deleteTombstones.get(cacheKey) ?? 0;
+            if (tombstoneTs > 0 && tombstoneTs >= remoteTs) continue;
             if (remoteTs > 0 && localTs > remoteTs) continue;
-            await withRemoteApply(() => localWriteAppData(appId, key, val));
+            await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, val));
             window.dispatchEvent(
               new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
             );
@@ -678,7 +796,7 @@ function attachRealtimeListeners(uid: string) {
             syncedCount: snapshot.size,
             error: null
           });
-        })();
+        });
       }
     },
     (err) => {
@@ -686,37 +804,50 @@ function attachRealtimeListeners(uid: string) {
     }
   );
 
-  settingsUnsub = onSnapshot(doc(db, "users", uid, "settings", "ecosystem"), (docSnap) => {
-    if (!docSnap.exists()) return;
-    const d = docSnap.data() as SettingsCloudDoc;
-    if (d.deviceId && d.deviceId === localDeviceId) return;
+  settingsUnsub = onSnapshot(
+    doc(db, "users", uid, "settings", "ecosystem"),
+    (docSnap) => {
+      if (!docSnap.exists()) return;
+      const d = docSnap.data() as SettingsCloudDoc;
+      if (d.deviceId && d.deviceId === localDeviceId) return;
 
-    const preferences = d.preferences ?? {};
-    const timestamps = d.timestamps ?? {};
+      const preferences = d.preferences ?? {};
+      const timestamps = d.timestamps ?? {};
 
-    void (async () => {
-      for (const [prefKey, val] of Object.entries(preferences)) {
-        if (!SYNCABLE_PREFS.has(prefKey)) continue;
-        await withRemoteApply(() => localSetPref(prefKey, val));
-        await recordPrefTimestamp(
-          prefKey,
-          typeof timestamps[prefKey] === "number" ? timestamps[prefKey]! : Date.now()
-        );
-        window.dispatchEvent(
-          new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
-        );
-      }
-    })();
-  });
+      enqueueRemoteApply(async () => {
+        for (const [prefKey, val] of Object.entries(preferences)) {
+          if (!SYNCABLE_PREFS.has(prefKey)) continue;
+          await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
+          await recordPrefTimestamp(
+            prefKey,
+            typeof timestamps[prefKey] === "number" ? timestamps[prefKey]! : Date.now()
+          );
+          window.dispatchEvent(
+            new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
+          );
+        }
+      });
+    },
+    (err) => {
+      setState({ status: "error", error: err.message });
+    }
+  );
 }
 
 async function flushPendingWrites(): Promise<void> {
+  await hydrateOfflineState();
   if (!currentUser || !firestoreDb) return;
   const uid = currentUser.uid;
   const db = firestoreDb;
   const deviceId = await ensureDeviceId();
 
+  let hubQueueChanged = false;
   for (const [cacheKey, entry] of Array.from(pendingHubWrites.entries())) {
+    if (isLocalOnlyCacheKey(entry.key)) {
+      pendingHubWrites.delete(cacheKey);
+      hubQueueChanged = true;
+      continue;
+    }
     try {
       const hubRef = doc(db, "users", uid, "hubs", entry.appId);
       if (entry.deleted) {
@@ -747,9 +878,13 @@ async function flushPendingWrites(): Promise<void> {
         );
       }
       pendingHubWrites.delete(cacheKey);
+      hubQueueChanged = true;
     } catch {
       // keep queued for next reconnect
     }
+  }
+  if (hubQueueChanged) {
+    persistPendingHubWrites();
   }
 
   if (pendingPrefWrites.size > 0) {
@@ -776,6 +911,7 @@ async function flushPendingWrites(): Promise<void> {
         { merge: true }
       );
       pendingPrefWrites.clear();
+      persistPendingPrefWrites();
     } catch {
       // keep queued for next reconnect
     }
@@ -1100,12 +1236,18 @@ export const cloudSync = {
   },
 
   notifyLocalAppDataWrite(appId: string, key: string, data: unknown): void {
-    if (applyingRemoteDepth > 0) return;
+    if (isLocalOnlyCacheKey(key)) return;
     const cacheKey = `${appId}:${key}`;
+    if (applyingRemoteKeys.has(cacheKey)) return;
     const updatedAt = Date.now();
+
+    if (deleteTombstones.delete(cacheKey)) {
+      persistDeleteTombstones();
+    }
 
     if (!currentUser || !firestoreDb) {
       pendingHubWrites.set(cacheKey, { appId, key, data, updatedAt });
+      persistPendingHubWrites();
       return;
     }
 
@@ -1127,7 +1269,9 @@ export const cloudSync = {
           },
           { merge: true }
         );
-        pendingHubWrites.delete(cacheKey);
+        if (pendingHubWrites.delete(cacheKey)) {
+          persistPendingHubWrites();
+        }
         setState({
           status: "synced",
           lastSyncedAt: new Date().toISOString(),
@@ -1135,6 +1279,7 @@ export const cloudSync = {
         });
       } catch (err) {
         pendingHubWrites.set(cacheKey, { appId, key, data, updatedAt });
+        persistPendingHubWrites();
         setState({
           status: "error",
           error: err instanceof Error ? err.message : "Bulut kaydı başarısız."
@@ -1144,12 +1289,17 @@ export const cloudSync = {
   },
 
   notifyLocalAppDataDelete(appId: string, key: string): void {
-    if (applyingRemoteDepth > 0) return;
+    if (isLocalOnlyCacheKey(key)) return;
     const cacheKey = `${appId}:${key}`;
+    if (applyingRemoteKeys.has(cacheKey)) return;
     const updatedAt = Date.now();
+
+    deleteTombstones.set(cacheKey, updatedAt);
+    persistDeleteTombstones();
 
     if (!currentUser || !firestoreDb) {
       pendingHubWrites.set(cacheKey, { appId, key, deleted: true, updatedAt });
+      persistPendingHubWrites();
       return;
     }
 
@@ -1171,20 +1321,24 @@ export const cloudSync = {
           },
           { merge: true }
         );
-        pendingHubWrites.delete(cacheKey);
+        if (pendingHubWrites.delete(cacheKey)) {
+          persistPendingHubWrites();
+        }
       } catch {
         pendingHubWrites.set(cacheKey, { appId, key, deleted: true, updatedAt });
+        persistPendingHubWrites();
       }
     })();
   },
 
   notifyLocalPrefWrite(key: string, value: unknown): void {
-    if (applyingRemoteDepth > 0 || !SYNCABLE_PREFS.has(key)) return;
+    if (applyingRemoteKeys.has(`pref:${key}`) || !SYNCABLE_PREFS.has(key)) return;
     const updatedAt = Date.now();
     void recordPrefTimestamp(key, updatedAt);
 
     if (!currentUser || !firestoreDb) {
       pendingPrefWrites.set(key, { value, updatedAt });
+      persistPendingPrefWrites();
       return;
     }
 
@@ -1205,9 +1359,12 @@ export const cloudSync = {
           },
           { merge: true }
         );
-        pendingPrefWrites.delete(key);
+        if (pendingPrefWrites.delete(key)) {
+          persistPendingPrefWrites();
+        }
       } catch {
         pendingPrefWrites.set(key, { value, updatedAt });
+        persistPendingPrefWrites();
       }
     })();
   }

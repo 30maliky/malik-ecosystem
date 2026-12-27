@@ -22,17 +22,30 @@ const STORAGE_KEY = "state";
 const PHOTOS_IDB_NAME = "malik-gym-photos";
 const PHOTOS_IDB_STORE = "photos";
 
+let photosDbPromise: Promise<IDBDatabase> | null = null;
+
 function openPhotosDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (photosDbPromise) return photosDbPromise;
+  photosDbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(PHOTOS_IDB_NAME, 1);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(PHOTOS_IDB_STORE)) {
         req.result.createObjectStore(PHOTOS_IDB_STORE);
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => {
+        photosDbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      photosDbPromise = null;
+      reject(req.error);
+    };
   });
+  return photosDbPromise;
 }
 
 export function defaultGymSettings(): GymSettings {

@@ -128,7 +128,10 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
     };
   }
 
-  const timeoutMs = request.timeoutMs ?? 60_000;
+  const rawTimeout = Number(request.timeoutMs ?? 60_000);
+  const timeoutMs = Number.isFinite(rawTimeout)
+    ? Math.max(1_000, Math.min(300_000, Math.round(rawTimeout)))
+    : 60_000;
 
   return new Promise((resolve) => {
     const child = spawn(invocation.command, invocation.args, {
@@ -136,6 +139,7 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
       windowsHide: true,
       env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
     });
+    activeEngineProcesses.add(child);
 
     let stdout = "";
     let stderr = "";
@@ -144,12 +148,17 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
     const finish = (response: EngineCallResponse) => {
       if (settled) return;
       settled = true;
+      activeEngineProcesses.delete(child);
       clearTimeout(timer);
       resolve({ ...response, durationMs: Date.now() - startedAt });
     };
 
     const timer = setTimeout(() => {
-      child.kill();
+      try {
+        child.kill();
+      } catch {
+        // ignore
+      }
       finish({ ok: false, error: `Motor isteği zaman aşımına uğradı (${timeoutMs}ms).` });
     }, timeoutMs);
 
@@ -190,6 +199,7 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
       }
     });
 
+    child.stdin.on("error", () => undefined);
     child.stdin.write(
       JSON.stringify({
         engine: request.engine,
@@ -199,6 +209,27 @@ async function callPythonEngine(request: EngineCallRequest): Promise<EngineCallR
     );
     child.stdin.end();
   });
+}
+
+const activeEngineProcesses = new Set<ReturnType<typeof spawn>>();
+
+export function stopAllEngineProcesses(): void {
+  for (const child of Array.from(activeEngineProcesses)) {
+    try {
+      if (process.platform === "win32" && typeof child.pid === "number" && child.pid > 0) {
+        const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+          windowsHide: true,
+          stdio: "ignore"
+        });
+        killer.on("error", () => undefined);
+      } else {
+        child.kill("SIGTERM");
+      }
+    } catch {
+      // ignore
+    }
+  }
+  activeEngineProcesses.clear();
 }
 
 export function registerEngineIpc(): void {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Capacitor, CapacitorHttp, type PluginListenerHandle } from "@capacitor/core";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import {
   compareSemver,
@@ -10,7 +10,7 @@ import {
   downloadAndInstallNativeApk,
   getNativeShellInfo,
   subscribeApkUpdateProgress
-} from "../apps/downloader/nativeBridge";
+} from "./nativeBridge";
 import { fetchReleaseRegistry } from "./releaseRegistry";
 
 export interface MobileOtaManifest {
@@ -53,11 +53,6 @@ export type MobileOtaCheckResult =
   | { status: "available"; version: string; notes?: string }
   | { status: "ready"; version: string; notes?: string }
   | { status: "error"; error: string };
-
-const NO_CACHE_HEADERS = {
-  "Cache-Control": "no-cache, no-store, must-revalidate",
-  Pragma: "no-cache"
-};
 
 function withCacheBust(rawUrl: string, extra?: Record<string, string>): string {
   try {
@@ -342,17 +337,6 @@ export async function checkMobileOtaUpdate(
       if (isBootCheck) {
         setOtaState({ kind: "mobile", phase: "checking", percent: 0, error: null });
       }
-
-      const fetchWithTimeout = (url: string, ms: number) =>
-        Promise.race([
-          CapacitorHttp.get({
-            url: withCacheBust(url),
-            headers: NO_CACHE_HEADERS
-          }),
-          new Promise<never>((_, reject) =>
-            window.setTimeout(() => reject(new Error("Güncelleme sunucusu zaman aşımına uğradı.")), ms)
-          )
-        ]);
 
       const [shellInfo, registry] = await Promise.all([
         getNativeShellInfo().catch(() => ({

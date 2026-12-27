@@ -1,23 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GymExerciseRaw } from "../src/apps/gym/types";
 
-const { idbStore, mockIdbReadAppData, mockIdbWriteAppData } = vi.hoisted(() => {
+const { idbStore, mockIdbReadCache, mockIdbWriteCache, mockIdbReadAppData, mockIdbDeleteAppData } = vi.hoisted(() => {
   const store = new Map<string, unknown>();
   return {
     idbStore: store,
-    mockIdbReadAppData: vi.fn(async (appId: string, key: string) => {
+    mockIdbReadCache: vi.fn(async (appId: string, key: string) => {
       return (store.get(`${appId}:${key}`) ?? null) as unknown;
     }),
-    mockIdbWriteAppData: vi.fn(async (appId: string, key: string, value: unknown) => {
+    mockIdbWriteCache: vi.fn(async (appId: string, key: string, value: unknown) => {
       store.set(`${appId}:${key}`, value);
       return true;
-    })
+    }),
+    mockIdbReadAppData: vi.fn(async () => null),
+    mockIdbDeleteAppData: vi.fn(async () => true)
   };
 });
 
 vi.mock("../src/core/idbStorage", () => ({
+  idbReadCache: mockIdbReadCache,
+  idbWriteCache: mockIdbWriteCache,
   idbReadAppData: mockIdbReadAppData,
-  idbWriteAppData: mockIdbWriteAppData
+  idbDeleteAppData: mockIdbDeleteAppData
 }));
 
 import {
@@ -63,8 +67,10 @@ function mockJsonResponse(body: unknown, ok = true, status = 200): Response {
 describe("Gym catalogue IndexedDB + CDN loader", () => {
   beforeEach(() => {
     idbStore.clear();
+    mockIdbReadCache.mockClear();
+    mockIdbWriteCache.mockClear();
     mockIdbReadAppData.mockClear();
-    mockIdbWriteAppData.mockClear();
+    mockIdbDeleteAppData.mockClear();
     __resetGymCatalogueForTest();
     vi.restoreAllMocks();
   });
@@ -100,8 +106,8 @@ describe("Gym catalogue IndexedDB + CDN loader", () => {
 
     expect(items).toHaveLength(2);
     expect(items.map((x) => x.id)).toEqual(["ex-bench", "ex-squat"]);
-    expect(mockIdbWriteAppData).toHaveBeenCalledTimes(1);
-    expect(mockIdbWriteAppData).toHaveBeenCalledWith(
+    expect(mockIdbWriteCache).toHaveBeenCalledTimes(1);
+    expect(mockIdbWriteCache).toHaveBeenCalledWith(
       "gym",
       "catalogue_cache_v2",
       expect.objectContaining({
@@ -218,7 +224,7 @@ describe("Gym catalogue IndexedDB + CDN loader", () => {
       updatedAt: "2026-12-21T12:00:00.000Z",
       sha256: "fresh-sha"
     });
-    expect(mockIdbWriteAppData).toHaveBeenCalledTimes(1);
+    expect(mockIdbWriteCache).toHaveBeenCalledTimes(1);
   });
 
   it("resolves both custom exercises and loaded catalogue exercises in findExerciseInCatalogue()", async () => {

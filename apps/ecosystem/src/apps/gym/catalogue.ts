@@ -1,4 +1,4 @@
-import { idbReadAppData, idbWriteAppData } from "../../core/idbStorage";
+import { idbDeleteAppData, idbReadAppData, idbReadCache, idbWriteCache } from "../../core/idbStorage";
 import type { GymExerciseRaw } from "./types";
 
 export const DEFAULT_CATALOGUE_META_URLS = [
@@ -156,7 +156,7 @@ async function fetchAndCacheFromCdn(
     items
   };
 
-  await idbWriteAppData(IDB_APP_ID, IDB_CACHE_KEY, record).catch((err) => {
+  await idbWriteCache(IDB_APP_ID, IDB_CACHE_KEY, record).catch((err) => {
     console.warn("[gym] Failed to persist catalogue to IndexedDB:", err);
   });
 
@@ -204,10 +204,23 @@ export async function loadGymCatalogue(): Promise<GymExerciseRaw[]> {
   if (inflightLoad) return inflightLoad;
 
   inflightLoad = (async () => {
-    const cached = await idbReadAppData<CachedGymCatalogue>(
+    let cached = await idbReadCache<CachedGymCatalogue>(
       IDB_APP_ID,
       IDB_CACHE_KEY
     ).catch(() => null);
+
+    // One-time migration: move legacy catalogue out of synced appData store into isolated cdnCache
+    if (!cached) {
+      const legacy = await idbReadAppData<CachedGymCatalogue>(
+        IDB_APP_ID,
+        IDB_CACHE_KEY
+      ).catch(() => null);
+      if (legacy && Array.isArray(legacy.items) && legacy.items.length > 0) {
+        cached = legacy;
+        await idbWriteCache(IDB_APP_ID, IDB_CACHE_KEY, legacy).catch(() => undefined);
+        await idbDeleteAppData(IDB_APP_ID, IDB_CACHE_KEY).catch(() => undefined);
+      }
+    }
 
     if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
       const items = sanitizeCatalogueItems(cached.items);

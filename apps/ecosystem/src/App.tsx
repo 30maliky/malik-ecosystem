@@ -13,7 +13,7 @@ import {
   consumeNativeSharedUrl,
   subscribeNativeSharedUrl,
   updateNativeYtDlpSilently
-} from "./apps/downloader/nativeBridge";
+} from "./lib/nativeBridge";
 import { idbGetPref, idbSetPref } from "./core/idbStorage";
 import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";

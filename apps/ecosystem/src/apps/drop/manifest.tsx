@@ -1,7 +1,11 @@
+import { Suspense, lazy } from "react";
 import { Wifi } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
-import { DropModal } from "./DropModal";
 import { useDropStore } from "./store";
+
+const DropModal = lazy(() =>
+  import("./DropModal").then((m) => ({ default: m.DropModal }))
+);
 
 const dropToolApp: EcosystemAppDefinition = {
   id: "drop",
@@ -14,7 +18,11 @@ const dropToolApp: EcosystemAppDefinition = {
   defaultRoute: "modal",
   navSections: [],
   renderPage: () => null,
-  renderModal: (props) => <DropModal {...props} />,
+  renderModal: (props) => (
+    <Suspense fallback={null}>
+      <DropModal {...props} />
+    </Suspense>
+  ),
   useToolStatus: () => {
     const { status, savedEndpoint } = useDropStore();
     if (status?.running) {
