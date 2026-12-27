@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
-import type {
-  DownloaderToolStatus,
-  DownloadFormat,
-  DownloadJobStatus,
-  DownloadProgressEvent,
-  DownloadQuality
+import {
+  resolveSocialMedia,
+  type DownloaderToolStatus,
+  type DownloadFormat,
+  type DownloadJobStatus,
+  type DownloadProgressEvent,
+  type DownloadQuality
 } from "@malik/shared";
 import { ecosystemServices } from "../../core/services";
 import { normalizeDownloadUrl } from "./detectMedia";
@@ -33,82 +34,31 @@ async function tryMobileSocialPhotoFallback(
   id: string,
   rawUrl: string
 ): Promise<ReturnType<typeof nativeSaveUrlToDevice> | null> {
-  // 1. X / Twitter photo via api.fxtwitter.com
-  const xMatch = rawUrl.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i);
-  if (xMatch) {
-    try {
-      const res = await nativeHttpFetch({
-        url: `https://api.fxtwitter.com/${xMatch[1]}/status/${xMatch[2]}`,
-        headers: { Accept: "application/json" },
-        timeoutMs: 12000
+  const resolved = await resolveSocialMedia(rawUrl, nativeHttpFetch);
+  if (!resolved) return null;
+
+  // Multi-photo carousel support (X / Instagram / Reddit galleries)
+  if (resolved.mediaKind === "image" && resolved.photos && resolved.photos.length > 1) {
+    let lastResult: Awaited<ReturnType<typeof nativeSaveUrlToDevice>> | null = null;
+    for (let i = 0; i < resolved.photos.length; i += 1) {
+      const photoUrl = resolved.photos[i]!;
+      const res = await nativeSaveUrlToDevice({
+        id: i === 0 ? id : `${id}_p${i + 1}`,
+        url: photoUrl,
+        fileName: `${resolved.title}_${i + 1}`,
+        mimeType: resolved.mimeType || "image/jpeg"
       });
-      if (res.ok && res.body) {
-        const data = JSON.parse(res.body) as {
-          tweet?: { text?: string; media?: { photos?: Array<{ url?: string }> } };
-        };
-        const photoUrl = data.tweet?.media?.photos?.[0]?.url;
-        if (photoUrl) {
-          const cleanName = (data.tweet?.text || `x_${xMatch[2]}`)
-            .replace(/https?:\/\/\S+/g, "")
-            .replace(/[\\/:*?"<>|\r\n]+/g, " ")
-            .trim()
-            .slice(0, 60) || `x_${xMatch[2]}`;
-          return await nativeSaveUrlToDevice({
-            id,
-            url: photoUrl,
-            fileName: cleanName,
-            mimeType: "image/jpeg"
-          });
-        }
-      }
-    } catch {
-      // fall through
+      if (res.ok) lastResult = res;
     }
+    return lastResult;
   }
 
-  // 2. Instagram photo via og:image (facebookexternalhit) or /media/?size=l
-  const igMatch = rawUrl.match(/instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/i);
-  if (igMatch) {
-    const shortcode = igMatch[1]!;
-    try {
-      const res = await nativeHttpFetch({
-        url: `https://www.instagram.com/p/${shortcode}/`,
-        headers: {
-          "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
-          Accept: "text/html,application/xhtml+xml"
-        },
-        timeoutMs: 12000
-      });
-      if (res.ok && res.body) {
-        const ogImg =
-          res.body.match(/property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
-          res.body.match(/content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1];
-        if (ogImg) {
-          const decodedUrl = ogImg.replace(/&amp;/g, "&");
-          return await nativeSaveUrlToDevice({
-            id,
-            url: decodedUrl,
-            fileName: `instagram_${shortcode}`,
-            mimeType: "image/jpeg"
-          });
-        }
-      }
-    } catch {
-      // try direct /media/?size=l fallback
-    }
-    try {
-      return await nativeSaveUrlToDevice({
-        id,
-        url: `https://www.instagram.com/p/${shortcode}/media/?size=l`,
-        fileName: `instagram_${shortcode}`,
-        mimeType: "image/jpeg"
-      });
-    } catch {
-      // fall through
-    }
-  }
-
-  return null;
+  return nativeSaveUrlToDevice({
+    id,
+    url: resolved.directUrl,
+    fileName: resolved.title,
+    mimeType: resolved.mimeType || (resolved.mediaKind === "video" ? "video/mp4" : "image/jpeg")
+  });
 }
 
 /**
@@ -127,8 +77,12 @@ async function runNativeWithSelfHeal(
   } catch (firstErr) {
     const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
 
-    // Layer 1.5: X / Instagram photo post fallback via Universal Native Kernel
-    if (/no video could be found|there is no video|instagram\.com\/p\/|x\.com\/|twitter\.com\//i.test(`${msg} ${cleanOpts.url}`)) {
+    // Layer 1.5: X / Instagram / Reddit multi-tier fallback via Shared Media Resolver
+    if (
+      /no video could be found|there is no video|instagram\.com\/|x\.com\/|twitter\.com\/|reddit\.com\//i.test(
+        `${msg} ${cleanOpts.url}`
+      )
+    ) {
       const photoRes = await tryMobileSocialPhotoFallback(cleanOpts.id, cleanOpts.url);
       if (photoRes?.ok) return photoRes;
     }

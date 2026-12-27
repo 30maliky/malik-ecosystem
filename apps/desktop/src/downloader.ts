@@ -2,11 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { app, ipcMain, shell, type BrowserWindow } from "electron";
-import type {
-  DownloaderToolStatus,
-  DownloadJobRequest,
-  DownloadProgressEvent,
-  MediaInspectResult
+import {
+  resolveSocialMedia,
+  type DownloaderToolStatus,
+  type DownloadJobRequest,
+  type DownloadProgressEvent,
+  type MediaInspectResult,
+  type ResolverHttpFetch
 } from "@malik/shared";
 import { getHubDir } from "./database";
 
@@ -396,89 +398,45 @@ function extractMetaContent(html: string, attrName: string, attrValue: string): 
   return match?.[1] ? decodeHtmlEntities(match[1].trim()) : null;
 }
 
-async function inspectTwitterViaFxApi(parsed: URL): Promise<MediaInspectResult | null> {
-  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
-  if (host !== "x.com" && host !== "twitter.com" && host !== "mobile.twitter.com" && host !== "mobile.x.com") {
-    return null;
-  }
-  const m = parsed.pathname.match(/\/status\/(\d+)/i);
-  if (!m?.[1]) return null;
-  const tweetId = m[1];
-
-  try {
-    const res = await fetch(`https://api.fxtwitter.com/status/${tweetId}`, {
-      headers: { "User-Agent": "MalikEcosystem/1.0" },
-      signal: AbortSignal.timeout(12_000)
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      tweet?: {
-        text?: string;
-        author?: { name?: string; screen_name?: string };
-        media?: {
-          photos?: Array<{ url?: string }>;
-          videos?: Array<{ url?: string; thumbnail_url?: string; duration?: number }>;
-        };
-      };
-    };
-    const tweet = data?.tweet;
-    if (!tweet) return null;
-
-    const author = tweet.author?.name || (tweet.author?.screen_name ? `@${tweet.author.screen_name}` : undefined);
-    const cleanText = (tweet.text || "").replace(/https?:\/\/t\.co\/\S+/g, "").replace(/\s+/g, " ").trim();
-    const title = cleanText ? cleanText.slice(0, 90) : author ? `${author} - X Gönderisi` : `x_${tweetId}`;
-
-    const photos = (tweet.media?.photos ?? [])
-      .map((p) => p.url)
-      .filter((u): u is string => typeof u === "string" && /^https?:\/\//i.test(u));
-
-    if (photos.length > 0) {
-      return {
-        ok: true,
-        url: parsed.toString(),
-        title,
-        uploader: author,
-        thumbnail: photos[0],
-        platform: "X / Twitter",
-        isDirectFile: true,
-        mediaKind: "image",
-        directUrl: photos[0],
-        photos
-      };
-    }
-
-    const firstVideo = (tweet.media?.videos ?? []).find(
-      (v) => typeof v.url === "string" && /^https?:\/\//i.test(v.url)
-    );
-    if (firstVideo?.url) {
-      return {
-        ok: true,
-        url: parsed.toString(),
-        title,
-        uploader: author,
-        durationSec: typeof firstVideo.duration === "number" ? Math.round(firstVideo.duration) : undefined,
-        thumbnail: firstVideo.thumbnail_url,
-        platform: "X / Twitter",
-        isDirectFile: true,
-        mediaKind: "video",
-        directUrl: firstVideo.url
-      };
-    }
-  } catch {
-    // fall through
-  }
-  return null;
-}
+const desktopResolverFetch: ResolverHttpFetch = async ({ url, headers, timeoutMs }) => {
+  const res = await fetch(url, {
+    redirect: "follow",
+    headers,
+    signal: AbortSignal.timeout(timeoutMs ?? 12_000)
+  });
+  const body = await res.text();
+  return {
+    ok: res.ok,
+    status: res.status,
+    finalUrl: res.url,
+    contentType: res.headers.get("content-type") ?? undefined,
+    body
+  };
+};
 
 async function inspectSocialPhotoFallback(
   parsed: URL,
   platform: string
 ): Promise<MediaInspectResult | null> {
-  // 1. X / Twitter dedicated high-res photo & video resolver
-  const fxResult = await inspectTwitterViaFxApi(parsed);
-  if (fxResult) return fxResult;
+  // 1. Unified Multi-Tier Resolver (X 3-tier, Instagram 3-tier, Reddit JSON)
+  const sharedResolved = await resolveSocialMedia(parsed.toString(), desktopResolverFetch);
+  if (sharedResolved) {
+    return {
+      ok: true,
+      url: parsed.toString(),
+      title: sharedResolved.title,
+      uploader: sharedResolved.uploader,
+      durationSec: sharedResolved.durationSec,
+      thumbnail: sharedResolved.thumbnail,
+      platform: sharedResolved.platform || platform,
+      isDirectFile: true,
+      mediaKind: sharedResolved.mediaKind,
+      directUrl: sharedResolved.directUrl,
+      photos: sharedResolved.photos
+    };
+  }
 
-  // 2. Instagram & general HTML og:image / twitter:image extractor
+  // 2. General HTML og:image / twitter:image extractor for other websites
   const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
   const isInstagram = host === "instagram.com" || host === "m.instagram.com";
   const cleanIgPath = parsed.pathname.replace(/\/+$/, "");
@@ -612,9 +570,19 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
     }
   }
 
-  // Fast-path for X/Twitter: resolves both photos AND videos cleanly without login walls
-  const fxFast = await inspectTwitterViaFxApi(parsed);
-  if (fxFast) return fxFast;
+  // Fast-path for X/Twitter & Reddit: 3-tier resilient resolver (FxTwitter -> VxTwitter -> Official Syndication / Reddit JSON)
+  const fastHost = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  if (
+    fastHost === "x.com" ||
+    fastHost === "twitter.com" ||
+    fastHost === "mobile.x.com" ||
+    fastHost === "mobile.twitter.com" ||
+    fastHost === "reddit.com" ||
+    fastHost.endsWith(".reddit.com")
+  ) {
+    const fastResolved = await inspectSocialPhotoFallback(parsed, platform);
+    if (fastResolved) return fastResolved;
+  }
 
   const ytBin = await resolveBinaryAsync("yt-dlp");
   if (!ytBin) {
