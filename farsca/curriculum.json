@@ -1,0 +1,918 @@
+{
+  "meta": {
+    "title": "Farsça Stüdyosu",
+    "subtitle": "Bulut Müfredatı · Sıfırdan İran Farsçası",
+    "version": "2.0.0",
+    "lastUpdated": "2026-12-26",
+    "totalAlphabetCount": 32
+  },
+  "lessons": [
+    {
+      "id": "ders-1",
+      "number": 1,
+      "title": "Fars Alfabesi & Yazım Sistemi (32 Harf)",
+      "date": "2026-12-26",
+      "summary": "Farsçanın 32 harfini şekil ailelerine göre tek seferde çöz: 4 pozisyon formu, sola birleşmeyen Altın 7 kuralı, Farsça'ya özgü 4 harf, 6 ünlü sistemi, İran Farsçası eşsesli grupları ve yarı-boşluk (ZWNJ).",
+      "grammarNotes": [
+        {
+          "title": "Sağdan Sola & 4 Yazılış Formu",
+          "body": "Farsça sağdan sola (RTL) yazılır ve büyük/küçük harf ayrımı yoktur. Harfler kelime içindeki konumlarına göre 4 biçim alabilir: Yalın, Başta, Ortada ve Sonda. Şekillerin çoğu sadece bağlantı kollarıyla değişir; ana gövde ve nokta sayısı her zaman aynı kalır. Örnek: س → سـ → ـسـ → ـس (سلام = salâm)"
+        },
+        {
+          "title": "Altın Kural: Sola Birleşmeyen 7 Harf (ا د ذ ر ز ژ و)",
+          "body": "32 harfin 25'i hem sağındaki hem solundaki harfe bağlanır; ancak yalnızca 7 harf (ا د ذ ر ز ژ و) kendisinden sonraki (soldaki) harfe asla birleşmez. Bu yüzden sadece 2 formları vardır (Yalın ve Sonda). Bir kelimenin içinde boşluk gibi görünen kesintilerin sebebi bu 7 harftir. Örnek: ایران (ا، ر ve ا sonrası kopar) · کتاب (ا sonrası ب tek kalır)"
+        },
+        {
+          "title": "Farsça'ya Özgü 4 Harf (پ چ ژ گ)",
+          "body": "Fars alfabesi, Arap alfabesindeki 28 harfe ek olarak Türkçede de bulunan 4 sesi karşılayan 4 özgün harf içerir: پ (p), چ (ç), ژ (j) ve گ (g). Ayrıca Farsça ک (Kef) ve sonda noktasız ی (Ye) yazım stili kullanılır. Örnek: پدر (pedar = baba), چای (çây = çay), ژاله (jâle), گل (gol = çiçek)"
+        },
+        {
+          "title": "6 Ünlü Sistemi: 3 Uzun Yazılır, 3 Kısa Yazılmaz",
+          "body": "İran Farsçasında 6 temel ünlü vardır. 3 uzun ünlü her zaman harf olarak yazılır: آ/ا (â), و (u), ی (i). 3 kısa ünlü ise günlük yazıda gösterilmez, kelime yapısından bilinir: e/a (üstün), e (esre), o (ötre). İpucu: کتاب kelimesi k-t-â-b harfleriyle yazılır ama 'ketâb' okunur."
+        },
+        {
+          "title": "İran Farsçası Eşsesli Harf Grupları",
+          "body": "Arapçada farklı boğaz/peltek çıkışları olan bazı harfler günümüz İran Farsçasında birebir aynı sesle okunur; fark yalnızca yazımdadır: t = (ت · ط), s = (س · ث · ص), z = (ز · ذ · ض · ظ), h = (ح · ه), ğ/q = (غ · ق). Not: Yeni bir kelime öğrenirken telaffuzu kolaydır, hangi harfle yazıldığını görsel hafızayla pekiştirirsin."
+        },
+        {
+          "title": "Yarı-Boşluk (نیم‌فاصله / ZWNJ) Kuralı",
+          "body": "Farsçada bazı ön ekler (میـ) ve çoğul eki (ها) kelimeye bitişik görünür ama harfleri birbirine yapışmaz; araya görünmez yarı-boşluk (ZWNJ) konur. Harf Birleştirme Laboratuvarında ZWNJ tuşuyla farkı canlı görebilirsin. Örnek: می‌روم (miravam = gidiyorum), کتاب‌ها (ketâbhâ = kitaplar)"
+        }
+      ],
+      "letterIds": [
+        "elif",
+        "be",
+        "pe",
+        "te",
+        "se",
+        "cim",
+        "ce",
+        "ha",
+        "he",
+        "dal",
+        "zal",
+        "re",
+        "ze",
+        "je",
+        "sin",
+        "sin-noktali",
+        "sad",
+        "zad",
+        "ta",
+        "za",
+        "ayn",
+        "gayn",
+        "fe",
+        "qaf",
+        "kaf",
+        "gaf",
+        "lam",
+        "mim",
+        "nun",
+        "vav",
+        "he-iki-goz",
+        "ye"
+      ],
+      "wordIds": []
+    }
+  ],
+  "letters": [
+    {
+      "id": "elif",
+      "lessonId": "ders-1",
+      "char": "ا",
+      "altChar": "آ",
+      "name": "Elif",
+      "sound": "â / e / i / o (taşıyıcı)",
+      "ipa": "ɒː / ʔ",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "elif",
+      "groupLabel": "Elif (Tekli Uzun Ünlü & Taşıyıcı)",
+      "homophoneGroup": null,
+      "joinNote": "Sola birleşmez; kendisinden önceki harfe bağlanır (ـا), sonraki harften kopar.",
+      "forms": {
+        "isolated": "ا",
+        "initial": "ا",
+        "medial": "ـا",
+        "final": "ـا"
+      },
+      "tip": "Kelime başında şapkalı آ uzun 'â' (âb = su) okunur. Şapkasız ا kelime başında kısa ünlü (e, i, o) taşıyıcısı, ortada ve sonda uzun 'â' sesidir.",
+      "examples": [
+        "آب",
+        "ایران"
+      ]
+    },
+    {
+      "id": "be",
+      "lessonId": "ders-1",
+      "char": "ب",
+      "altChar": null,
+      "name": "Be",
+      "sound": "b",
+      "ipa": "b",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "be",
+      "groupLabel": "Be Ailesi (Tekne Gövdeli Harfler: ب پ ت ث)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; başta ve ortada tek bir diş ve altında 1 nokta olarak görünür.",
+      "forms": {
+        "isolated": "ب",
+        "initial": "بـ",
+        "medial": "ـبـ",
+        "final": "ـب"
+      },
+      "tip": "Türkçedeki 'b' sesinin birebir karşılığıdır. Altında tek nokta vardır.",
+      "examples": [
+        "باران",
+        "کتاب"
+      ]
+    },
+    {
+      "id": "pe",
+      "lessonId": "ders-1",
+      "char": "پ",
+      "altChar": null,
+      "name": "Pe",
+      "sound": "p",
+      "ipa": "p",
+      "nonConnecting": false,
+      "persianOnly": true,
+      "groupId": "be",
+      "groupLabel": "Be Ailesi (Tekne Gövdeli Harfler: ب پ ت ث)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Be ile aynı gövde, altında 3 nokta bulunur.",
+      "forms": {
+        "isolated": "پ",
+        "initial": "پـ",
+        "medial": "ـپـ",
+        "final": "ـپ"
+      },
+      "tip": "Farsça'ya özgü 4 harften ilkidir (Arapçada yoktur). Türkçedeki 'p' sesidir.",
+      "examples": [
+        "پدر",
+        "پول"
+      ]
+    },
+    {
+      "id": "te",
+      "lessonId": "ders-1",
+      "char": "ت",
+      "altChar": null,
+      "name": "Te",
+      "sound": "t",
+      "ipa": "t",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "be",
+      "groupLabel": "Be Ailesi (Tekne Gövdeli Harfler: ب پ ت ث)",
+      "homophoneGroup": "t (ت · ط)",
+      "joinNote": "İki yandan birleşir; üstünde yan yana 2 nokta bulunur.",
+      "forms": {
+        "isolated": "ت",
+        "initial": "تـ",
+        "medial": "ـتـ",
+        "final": "ـت"
+      },
+      "tip": "İran Farsçasında ط (Tı) ile birebir aynı 't' sesiyle okunur; günlük Farsça kelimelerin çoğunda ت kullanılır.",
+      "examples": [
+        "تهران",
+        "دوست"
+      ]
+    },
+    {
+      "id": "se",
+      "lessonId": "ders-1",
+      "char": "ث",
+      "altChar": null,
+      "name": "Se (Peltek Se)",
+      "sound": "s",
+      "ipa": "s",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "be",
+      "groupLabel": "Be Ailesi (Tekne Gövdeli Harfler: ب پ ت ث)",
+      "homophoneGroup": "s (س · ث · ص)",
+      "joinNote": "İki yandan birleşir; üstünde 3 nokta bulunur.",
+      "forms": {
+        "isolated": "ث",
+        "initial": "ثـ",
+        "medial": "ـثـ",
+        "final": "ـث"
+      },
+      "tip": "İran Farsçasında peltek okunmaz! س ve ص ile birebir aynı düz 's' sesiyle telaffuz edilir; Arapça kökenli kelimelerde yazım farkı oluşturur.",
+      "examples": [
+        "ثانیه",
+        "مثال"
+      ]
+    },
+    {
+      "id": "cim",
+      "lessonId": "ders-1",
+      "char": "ج",
+      "altChar": null,
+      "name": "Cim",
+      "sound": "c",
+      "ipa": "dʒ",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "cim",
+      "groupLabel": "Cim Ailesi (Kancalı Gövdeler: ج چ ح خ)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; başta ve ortada kuyruğu düşer, altında 1 nokta kalır.",
+      "forms": {
+        "isolated": "ج",
+        "initial": "جـ",
+        "medial": "ـجـ",
+        "final": "ـج"
+      },
+      "tip": "Türkçedeki 'c' sesinin aynısıdır. Karnında/altında tek nokta vardır.",
+      "examples": [
+        "جان",
+        "پنج"
+      ]
+    },
+    {
+      "id": "ce",
+      "lessonId": "ders-1",
+      "char": "چ",
+      "altChar": null,
+      "name": "Çe",
+      "sound": "ç",
+      "ipa": "tʃ",
+      "nonConnecting": false,
+      "persianOnly": true,
+      "groupId": "cim",
+      "groupLabel": "Cim Ailesi (Kancalı Gövdeler: ج چ ح خ)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Cim ile aynı gövde, altında 3 nokta taşır.",
+      "forms": {
+        "isolated": "چ",
+        "initial": "چـ",
+        "medial": "ـچـ",
+        "final": "ـچ"
+      },
+      "tip": "Farsça'ya özgü 4 harften ikincisidir. Türkçedeki 'ç' sesidir (çây = çay).",
+      "examples": [
+        "چای",
+        "چشم"
+      ]
+    },
+    {
+      "id": "ha",
+      "lessonId": "ders-1",
+      "char": "ح",
+      "altChar": null,
+      "name": "Ha (Hâ-ye Hotti)",
+      "sound": "h",
+      "ipa": "h",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "cim",
+      "groupLabel": "Cim Ailesi (Kancalı Gövdeler: ج چ ح خ)",
+      "homophoneGroup": "h (ح · ه)",
+      "joinNote": "İki yandan birleşir; hiç noktası yoktur.",
+      "forms": {
+        "isolated": "ح",
+        "initial": "حـ",
+        "medial": "ـحـ",
+        "final": "ـح"
+      },
+      "tip": "İran Farsçasında boğazdan sert çıkarılmaz; ه ile aynı yumuşak Türkçedeki 'h' sesiyle okunur.",
+      "examples": [
+        "حال",
+        "صبح"
+      ]
+    },
+    {
+      "id": "he",
+      "lessonId": "ders-1",
+      "char": "خ",
+      "altChar": null,
+      "name": "Hı (Xe)",
+      "sound": "h (hırıltılı x)",
+      "ipa": "x",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "cim",
+      "groupLabel": "Cim Ailesi (Kancalı Gövdeler: ج چ ح خ)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; üstünde 1 nokta bulunur.",
+      "forms": {
+        "isolated": "خ",
+        "initial": "خـ",
+        "medial": "ـخـ",
+        "final": "ـخ"
+      },
+      "tip": "Boğazın arka kısmından hafif hırıltılı 'h/x' sesiyle çıkar (xub = iyi, xâne = ev). 'خوا' birleşiminde و çoğu zaman okunmaz (خواب = xâb).",
+      "examples": [
+        "خانه",
+        "خوب"
+      ]
+    },
+    {
+      "id": "dal",
+      "lessonId": "ders-1",
+      "char": "د",
+      "altChar": null,
+      "name": "Dal",
+      "sound": "d",
+      "ipa": "d",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "dal-re",
+      "groupLabel": "Birleşmeyen Çiftler (د ذ · ر ز ژ)",
+      "homophoneGroup": null,
+      "joinNote": "Sola birleşmeyen 7 harftendir; yalnızca sağdan bağlanır (ـد).",
+      "forms": {
+        "isolated": "د",
+        "initial": "د",
+        "medial": "ـد",
+        "final": "ـد"
+      },
+      "tip": "Türkçedeki 'd' sesidir. Satır çizgisi üzerinde dik bir dirsek gibi oturur, aşağı sarkmaz.",
+      "examples": [
+        "دریا",
+        "پدر"
+      ]
+    },
+    {
+      "id": "zal",
+      "lessonId": "ders-1",
+      "char": "ذ",
+      "altChar": null,
+      "name": "Zal",
+      "sound": "z",
+      "ipa": "z",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "dal-re",
+      "groupLabel": "Birleşmeyen Çiftler (د ذ · ر ز ژ)",
+      "homophoneGroup": "z (ز · ذ · ض · ظ)",
+      "joinNote": "Sola birleşmeyen 7 harftendir; Dal'ın üstünde 1 noktalı halidir.",
+      "forms": {
+        "isolated": "ذ",
+        "initial": "ذ",
+        "medial": "ـذ",
+        "final": "ـذ"
+      },
+      "tip": "İran Farsçasında ز، ض ve ظ ile birebir aynı 'z' sesiyle okunur.",
+      "examples": [
+        "گذشت",
+        "لذت"
+      ]
+    },
+    {
+      "id": "re",
+      "lessonId": "ders-1",
+      "char": "ر",
+      "altChar": null,
+      "name": "Re",
+      "sound": "r",
+      "ipa": "ɾ",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "dal-re",
+      "groupLabel": "Birleşmeyen Çiftler (د ذ · ر ز ژ)",
+      "homophoneGroup": null,
+      "joinNote": "Sola birleşmeyen 7 harftendir; satırın altına doğru yumuşak bir yay çizer.",
+      "forms": {
+        "isolated": "ر",
+        "initial": "ر",
+        "medial": "ـر",
+        "final": "ـر"
+      },
+      "tip": "Türkçedeki akıcı 'r' sesidir. Dal'dan farkı daha açık yaylı olması ve satır altına inmesidir.",
+      "examples": [
+        "روز",
+        "مادر"
+      ]
+    },
+    {
+      "id": "ze",
+      "lessonId": "ders-1",
+      "char": "ز",
+      "altChar": null,
+      "name": "Ze",
+      "sound": "z",
+      "ipa": "z",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "dal-re",
+      "groupLabel": "Birleşmeyen Çiftler (د ذ · ر ز ژ)",
+      "homophoneGroup": "z (ز · ذ · ض · ظ)",
+      "joinNote": "Sola birleşmeyen 7 harftendir; Re'nin üstünde 1 noktalı halidir.",
+      "forms": {
+        "isolated": "ز",
+        "initial": "ز",
+        "medial": "ـز",
+        "final": "ـز"
+      },
+      "tip": "Farsçada en yaygın kullanılan 'z' harfidir (zendegi = yaşam, ruz = gün).",
+      "examples": [
+        "زندگی",
+        "روز"
+      ]
+    },
+    {
+      "id": "je",
+      "lessonId": "ders-1",
+      "char": "ژ",
+      "altChar": null,
+      "name": "Je",
+      "sound": "j",
+      "ipa": "ʒ",
+      "nonConnecting": true,
+      "persianOnly": true,
+      "groupId": "dal-re",
+      "groupLabel": "Birleşmeyen Çiftler (د ذ · ر ز ژ)",
+      "homophoneGroup": null,
+      "joinNote": "Sola birleşmeyen 7 harftendir; Re gövdesi üzerinde 3 nokta bulunur.",
+      "forms": {
+        "isolated": "ژ",
+        "initial": "ژ",
+        "medial": "ـژ",
+        "final": "ـژ"
+      },
+      "tip": "Farsça'ya özgü 4 harften üçüncüsüdür. Türkçedeki 'j' (jale, garaj) sesidir.",
+      "examples": [
+        "ژاله",
+        "پژوهش"
+      ]
+    },
+    {
+      "id": "sin",
+      "lessonId": "ders-1",
+      "char": "س",
+      "altChar": null,
+      "name": "Sin",
+      "sound": "s",
+      "ipa": "s",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": "s (س · ث · ص)",
+      "joinNote": "İki yandan birleşir; 3 küçük dişi vardır ve noktasızdır.",
+      "forms": {
+        "isolated": "س",
+        "initial": "سـ",
+        "medial": "ـسـ",
+        "final": "ـس"
+      },
+      "tip": "Farsçanın temel 's' harfidir (salâm = merhaba, sâl = yıl).",
+      "examples": [
+        "سلام",
+        "ستاره"
+      ]
+    },
+    {
+      "id": "sin-noktali",
+      "lessonId": "ders-1",
+      "char": "ش",
+      "altChar": null,
+      "name": "Şın",
+      "sound": "ş",
+      "ipa": "ʃ",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Sin ile aynı gövde, üstünde 3 nokta bulunur.",
+      "forms": {
+        "isolated": "ش",
+        "initial": "شـ",
+        "medial": "ـشـ",
+        "final": "ـش"
+      },
+      "tip": "Türkçedeki 'ş' sesinin birebir karşılığıdır (şab = gece, şehr = şehir).",
+      "examples": [
+        "شب",
+        "شهر"
+      ]
+    },
+    {
+      "id": "sad",
+      "lessonId": "ders-1",
+      "char": "ص",
+      "altChar": null,
+      "name": "Sad",
+      "sound": "s",
+      "ipa": "s",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": "s (س · ث · ص)",
+      "joinNote": "İki yandan birleşir; oval bir ilmek ve ardından tek bir küçük diş çizer.",
+      "forms": {
+        "isolated": "ص",
+        "initial": "صـ",
+        "medial": "ـصـ",
+        "final": "ـص"
+      },
+      "tip": "İran Farsçasında س ve ث ile birebir aynı 's' sesiyle okunur (sobh = sabah, sedâ = ses).",
+      "examples": [
+        "صبح",
+        "صدا"
+      ]
+    },
+    {
+      "id": "zad",
+      "lessonId": "ders-1",
+      "char": "ض",
+      "altChar": null,
+      "name": "Zad (Dad)",
+      "sound": "z",
+      "ipa": "z",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": "z (ز · ذ · ض · ظ)",
+      "joinNote": "İki yandan birleşir; Sad'ın üstünde 1 noktalı halidir.",
+      "forms": {
+        "isolated": "ض",
+        "initial": "ضـ",
+        "medial": "ـضـ",
+        "final": "ـض"
+      },
+      "tip": "Arapçada 'd' gibi duyulsa da İran Farsçasında kesinlikle düz 'z' okunur (hâzer = hazır, riyâzi = matematik).",
+      "examples": [
+        "حاضر",
+        "ریاضی"
+      ]
+    },
+    {
+      "id": "ta",
+      "lessonId": "ders-1",
+      "char": "ط",
+      "altChar": null,
+      "name": "Tı (Tâ-ye Daste-dâr)",
+      "sound": "t",
+      "ipa": "t",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": "t (ت · ط)",
+      "joinNote": "İki yandan birleşir ve 4 konumda da gövde şekli neredeyse değişmez.",
+      "forms": {
+        "isolated": "ط",
+        "initial": "طـ",
+        "medial": "ـطـ",
+        "final": "ـط"
+      },
+      "tip": "İran Farsçasında ت ile aynı 't' sesiyle okunur (taraf = taraf, xat = çizgi/hat).",
+      "examples": [
+        "طلا",
+        "طرف"
+      ]
+    },
+    {
+      "id": "za",
+      "lessonId": "ders-1",
+      "char": "ظ",
+      "altChar": null,
+      "name": "Zı",
+      "sound": "z",
+      "ipa": "z",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "sin-sad-ta",
+      "groupLabel": "Tarak & Oval Ailesi (س ش · ص ض · ط ظ)",
+      "homophoneGroup": "z (ز · ذ · ض · ظ)",
+      "joinNote": "İki yandan birleşir; Tı gövdesi üzerinde 1 nokta bulunur.",
+      "forms": {
+        "isolated": "ظ",
+        "initial": "ظـ",
+        "medial": "ـظـ",
+        "final": "ـظ"
+      },
+      "tip": "İran Farsçasında ز، ذ ve ض ile aynı 'z' sesiyle okunur (zohr = öğle, nazar = görüş).",
+      "examples": [
+        "ظهر",
+        "نظر"
+      ]
+    },
+    {
+      "id": "ayn",
+      "lessonId": "ders-1",
+      "char": "ع",
+      "altChar": null,
+      "name": "Ayn",
+      "sound": "kesme / ünlü taşıyıcı",
+      "ipa": "ʔ",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "ayn-fe",
+      "groupLabel": "Boğaz & Göz Ailesi (ع غ · ف ق)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; ortada ve sonda üçgenimsi kapalı bir baş (ـعـ / ـع) alır.",
+      "forms": {
+        "isolated": "ع",
+        "initial": "عـ",
+        "medial": "ـعـ",
+        "final": "ـع"
+      },
+      "tip": "İran Farsçasında kelime başında kısa ünlü (a/e/o) gibi, ortada ise çok hafif bir duraksama/uzatma olarak okunur (eşq = aşk, sâ'at = saat).",
+      "examples": [
+        "عشق",
+        "ساعت"
+      ]
+    },
+    {
+      "id": "gayn",
+      "lessonId": "ders-1",
+      "char": "غ",
+      "altChar": null,
+      "name": "Gayn",
+      "sound": "ğ / g (gırtlaktan)",
+      "ipa": "ɢ / ɣ",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "ayn-fe",
+      "groupLabel": "Boğaz & Göz Ailesi (ع غ · ف ق)",
+      "homophoneGroup": "q/ğ (غ · ق)",
+      "joinNote": "İki yandan birleşir; Ayn ile aynı gövde, üstünde 1 nokta vardır.",
+      "forms": {
+        "isolated": "غ",
+        "initial": "غـ",
+        "medial": "ـغـ",
+        "final": "ـغ"
+      },
+      "tip": "İran Farsçasında ق ile birebir aynı yumuşak gırtlak 'ğ/g' sesiyle okunur (ğazâ = yemek, bâğ = bahçe).",
+      "examples": [
+        "غذا",
+        "باغ"
+      ]
+    },
+    {
+      "id": "fe",
+      "lessonId": "ders-1",
+      "char": "ف",
+      "altChar": null,
+      "name": "Fe",
+      "sound": "f",
+      "ipa": "f",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "ayn-fe",
+      "groupLabel": "Boğaz & Göz Ailesi (ع غ · ف ق)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; küçük yuvarlak başı ve üstünde 1 noktası vardır.",
+      "forms": {
+        "isolated": "ف",
+        "initial": "فـ",
+        "medial": "ـفـ",
+        "final": "ـف"
+      },
+      "tip": "Türkçedeki 'f' sesinin aynısıdır (fârsi = Farsça, fardâ = yarın).",
+      "examples": [
+        "فارسی",
+        "فردا"
+      ]
+    },
+    {
+      "id": "qaf",
+      "lessonId": "ders-1",
+      "char": "ق",
+      "altChar": null,
+      "name": "Kaf (Ğâf)",
+      "sound": "ğ / g (gırtlaktan)",
+      "ipa": "ɢ / ɣ",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "ayn-fe",
+      "groupLabel": "Boğaz & Göz Ailesi (ع غ · ف ق)",
+      "homophoneGroup": "q/ğ (غ · ق)",
+      "joinNote": "İki yandan birleşir; Fe'ye benzer ama üstünde 2 nokta vardır ve sonda çanağı derindir.",
+      "forms": {
+        "isolated": "ق",
+        "initial": "قـ",
+        "medial": "ـقـ",
+        "final": "ـق"
+      },
+      "tip": "İran Farsçasında غ ile aynı gırtlak 'ğ/g' sesiyle çıkar (ğahve = kahve, ğalb = kalp).",
+      "examples": [
+        "قهوه",
+        "قلب"
+      ]
+    },
+    {
+      "id": "kaf",
+      "lessonId": "ders-1",
+      "char": "ک",
+      "altChar": null,
+      "name": "Kef",
+      "sound": "k",
+      "ipa": "k",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "kaf-lam",
+      "groupLabel": "Çizgi & Bağlantılılar (ک گ · ل م ن)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Farsça ک harfinin içinde küçük hemze yoktur, eğik tek çizgilidir.",
+      "forms": {
+        "isolated": "ک",
+        "initial": "کـ",
+        "medial": "ـکـ",
+        "final": "ـک"
+      },
+      "tip": "Türkçedeki ince 'k' sesidir (ketâb = kitap, kâr = iş). Arapça ك yerine Farsça ک yazılır.",
+      "examples": [
+        "کتاب",
+        "کار"
+      ]
+    },
+    {
+      "id": "gaf",
+      "lessonId": "ders-1",
+      "char": "گ",
+      "altChar": null,
+      "name": "Gef",
+      "sound": "g",
+      "ipa": "ɡ",
+      "nonConnecting": false,
+      "persianOnly": true,
+      "groupId": "kaf-lam",
+      "groupLabel": "Çizgi & Bağlantılılar (ک گ · ل م ن)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Kef'in üstüne ikinci bir paralel çizgi eklenir.",
+      "forms": {
+        "isolated": "گ",
+        "initial": "گـ",
+        "medial": "ـگـ",
+        "final": "ـگ"
+      },
+      "tip": "Farsça'ya özgü 4 harften dördüncüsüdür. Türkçedeki 'g' sesidir (gol = çiçek, garm = sıcak).",
+      "examples": [
+        "گل",
+        "گرم"
+      ]
+    },
+    {
+      "id": "lam",
+      "lessonId": "ders-1",
+      "char": "ل",
+      "altChar": null,
+      "name": "Lam",
+      "sound": "l",
+      "ipa": "l",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "kaf-lam",
+      "groupLabel": "Çizgi & Bağlantılılar (ک گ · ل م ن)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; Elif'ten farkı sola da bağlanmasıdır. ل + ا birlikte لا (lâ) olur.",
+      "forms": {
+        "isolated": "ل",
+        "initial": "لـ",
+        "medial": "ـلـ",
+        "final": "ـل"
+      },
+      "tip": "Türkçedeki 'l' sesidir. Başta ve ortada dik çizgisi sola doğru kıvrılarak sonraki harfe tutunur.",
+      "examples": [
+        "لب",
+        "سال"
+      ]
+    },
+    {
+      "id": "mim",
+      "lessonId": "ders-1",
+      "char": "م",
+      "altChar": null,
+      "name": "Mim",
+      "sound": "m",
+      "ipa": "m",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "kaf-lam",
+      "groupLabel": "Çizgi & Bağlantılılar (ک گ · ل م ن)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; küçük yuvarlak başı vardır, sonda kuyruğu aşağı iner.",
+      "forms": {
+        "isolated": "م",
+        "initial": "مـ",
+        "medial": "ـمـ",
+        "final": "ـم"
+      },
+      "tip": "Türkçedeki 'm' sesinin aynısıdır (mâdar = anne, man = ben).",
+      "examples": [
+        "مادر",
+        "من"
+      ]
+    },
+    {
+      "id": "nun",
+      "lessonId": "ders-1",
+      "char": "ن",
+      "altChar": null,
+      "name": "Nun",
+      "sound": "n",
+      "ipa": "n",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "kaf-lam",
+      "groupLabel": "Çizgi & Bağlantılılar (ک گ · ل م ن)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; başta ve ortada tek diş + üstte 1 nokta, sonda derin çanak şeklindedir.",
+      "forms": {
+        "isolated": "ن",
+        "initial": "نـ",
+        "medial": "ـنـ",
+        "final": "ـن"
+      },
+      "tip": "Türkçedeki 'n' sesidir. ب harfinden önce geldiğinde konuşmada 'm' gibi duyulur (şanbe → şambe).",
+      "examples": [
+        "نان",
+        "باران"
+      ]
+    },
+    {
+      "id": "vav",
+      "lessonId": "ders-1",
+      "char": "و",
+      "altChar": null,
+      "name": "Vav",
+      "sound": "v / u / o",
+      "ipa": "v / uː / o",
+      "nonConnecting": true,
+      "persianOnly": false,
+      "groupId": "vav-he-ye",
+      "groupLabel": "Ünlü & Kuyruklar (و · ه · ی)",
+      "homophoneGroup": null,
+      "joinNote": "Sola birleşmeyen 7 harften sonuncusudur; yalnızca sağdan bağlanır (ـو).",
+      "forms": {
+        "isolated": "و",
+        "initial": "و",
+        "medial": "ـو",
+        "final": "ـو"
+      },
+      "tip": "Hem ünsüz 'v' (vaqt = vakit) hem uzun ünlü 'u' (dust = arkadaş) hem de bazı kelimelerde 'o' (to = sen) sesi verir.",
+      "examples": [
+        "دوست",
+        "وقت"
+      ]
+    },
+    {
+      "id": "he-iki-goz",
+      "lessonId": "ders-1",
+      "char": "ه",
+      "altChar": null,
+      "name": "He (Hâ-ye Do-çeşm)",
+      "sound": "h / sonda -e",
+      "ipa": "h / e",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "vav-he-ye",
+      "groupLabel": "Ünlü & Kuyruklar (و · ه · ی)",
+      "homophoneGroup": "h (ح · ه)",
+      "joinNote": "İki yandan birleşir; ortada kelebek (ـهـ), sonda yumuşak damla (ـه) şeklini alır.",
+      "forms": {
+        "isolated": "ه",
+        "initial": "هـ",
+        "medial": "ـهـ",
+        "final": "ـه"
+      },
+      "tip": "Kelime başında ve ortasında 'h' okunur (havâ = hava). Kelime sonunda ise çoğu zaman sessizdir ve son heceyi '-e' okutur (xâne = ev, nâme = mektup).",
+      "examples": [
+        "هوا",
+        "خانه"
+      ]
+    },
+    {
+      "id": "ye",
+      "lessonId": "ders-1",
+      "char": "ی",
+      "altChar": null,
+      "name": "Ye",
+      "sound": "y / i",
+      "ipa": "j / iː",
+      "nonConnecting": false,
+      "persianOnly": false,
+      "groupId": "vav-he-ye",
+      "groupLabel": "Ünlü & Kuyruklar (و · ه · ی)",
+      "homophoneGroup": null,
+      "joinNote": "İki yandan birleşir; başta ve ortada altında 2 nokta (یـ / ـیـ), yalın ve sonda (ی / ـی) noktasız yazılır!",
+      "forms": {
+        "isolated": "ی",
+        "initial": "یـ",
+        "medial": "ـیـ",
+        "final": "ـی"
+      },
+      "tip": "Hem ünsüz 'y' (yek = bir) hem uzun ünlü 'i' (fârsi = Farsça) sesi verir. Farsça ی sonda noktasızdır.",
+      "examples": [
+        "یک",
+        "فارسی"
+      ]
+    }
+  ],
+  "upcomingLetters": [],
+  "words": [],
+  "sentences": [],
+  "dialogues": [],
+  "verbs": []
+}
