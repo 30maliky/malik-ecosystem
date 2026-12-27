@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { asSafeNumber, defineVersionedSchema } from "@malik/shared";
 import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
 import { getCloudFirestoreContext } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
@@ -82,6 +83,7 @@ function createSeededStarterRoutines(): GymRoutine[] {
 
 export function defaultGymData(): GymPersistedData {
   return {
+    schemaVersion: 2,
     routines: createSeededStarterRoutines(),
     templatesSeeded: true,
     weeklyPlan: defaultWeeklyPlan(),
@@ -94,44 +96,57 @@ export function defaultGymData(): GymPersistedData {
   };
 }
 
-function normalizeGymData(raw: unknown): GymPersistedData {
-  const base = defaultGymData();
-  if (!raw || typeof raw !== "object") return base;
-  const obj = raw as Partial<GymPersistedData>;
-  const rawPlan =
-    obj.weeklyPlan && typeof obj.weeklyPlan === "object"
-      ? (obj.weeklyPlan as Record<string, unknown>)
-      : {};
-  const normalizedPlan = defaultWeeklyPlan();
-  for (const key of Object.keys(normalizedPlan) as GymWeekdayKey[]) {
-    const val = rawPlan[key];
-    if (Array.isArray(val)) {
-      normalizedPlan[key] = Array.from(
-        new Set(val.filter((x): x is string => typeof x === "string" && x.length > 0))
-      );
-    } else if (typeof val === "string" && val.length > 0) {
-      normalizedPlan[key] = [val];
+const gymDataSchema = defineVersionedSchema<GymPersistedData>({
+  currentVersion: 2,
+  fallback: defaultGymData,
+  parse(raw) {
+    const obj = raw as Partial<GymPersistedData>;
+    const rawPlan =
+      obj.weeklyPlan && typeof obj.weeklyPlan === "object"
+        ? (obj.weeklyPlan as Record<string, unknown>)
+        : {};
+    const normalizedPlan = defaultWeeklyPlan();
+    for (const key of Object.keys(normalizedPlan) as GymWeekdayKey[]) {
+      const val = rawPlan[key];
+      if (Array.isArray(val)) {
+        normalizedPlan[key] = Array.from(
+          new Set(val.filter((x): x is string => typeof x === "string" && x.length > 0))
+        );
+      } else if (typeof val === "string" && val.length > 0) {
+        normalizedPlan[key] = [val];
+      }
     }
+    const existingRoutines = Array.isArray(obj.routines)
+      ? obj.routines.filter((r) => r && typeof r === "object" && r.id !== "tpl-5x5")
+      : [];
+    // One-time seamless migration: if user has never had starter templates seeded and has 0 routines, seed them
+    const shouldSeed = !obj.templatesSeeded && existingRoutines.length === 0;
+    const rawSettings = obj.settings && typeof obj.settings === "object" ? obj.settings : undefined;
+    const defaultSettings = defaultGymSettings();
+    return {
+      schemaVersion: 2,
+      routines: shouldSeed ? createSeededStarterRoutines() : existingRoutines,
+      templatesSeeded: true,
+      weeklyPlan: normalizedPlan,
+      workouts: Array.isArray(obj.workouts) ? obj.workouts : [],
+      customExercises: Array.isArray(obj.customExercises) ? obj.customExercises : [],
+      bodyEntries: Array.isArray(obj.bodyEntries) ? obj.bodyEntries : [],
+      activeSession: obj.activeSession ?? null,
+      settings: {
+        ...defaultSettings,
+        ...(rawSettings ?? {}),
+        weeklyGoal: asSafeNumber(rawSettings?.weeklyGoal, defaultSettings.weeklyGoal, { min: 1, max: 14, integer: true }),
+        defaultRestSec: asSafeNumber(rawSettings?.defaultRestSec, defaultSettings.defaultRestSec, { min: 10, max: 600, integer: true }),
+        weightUnit: rawSettings?.weightUnit === "lb" ? "lb" : "kg",
+        mediaBaseUrl: typeof rawSettings?.mediaBaseUrl === "string" ? rawSettings.mediaBaseUrl : ""
+      },
+      updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : new Date().toISOString()
+    };
   }
-  const existingRoutines = Array.isArray(obj.routines)
-    ? obj.routines.filter((r) => r.id !== "tpl-5x5")
-    : [];
-  // One-time seamless migration: if user has never had starter templates seeded and has 0 routines, seed them
-  const shouldSeed = !obj.templatesSeeded && existingRoutines.length === 0;
-  return {
-    routines: shouldSeed ? createSeededStarterRoutines() : existingRoutines,
-    templatesSeeded: true,
-    weeklyPlan: normalizedPlan,
-    workouts: Array.isArray(obj.workouts) ? obj.workouts : [],
-    customExercises: Array.isArray(obj.customExercises) ? obj.customExercises : [],
-    bodyEntries: Array.isArray(obj.bodyEntries) ? obj.bodyEntries : [],
-    activeSession: obj.activeSession ?? null,
-    settings: {
-      ...defaultGymSettings(),
-      ...(obj.settings && typeof obj.settings === "object" ? obj.settings : {})
-    },
-    updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : base.updatedAt
-  };
+});
+
+function normalizeGymData(raw: unknown): GymPersistedData {
+  return gymDataSchema.decode(raw);
 }
 
 export interface GymStoreState {

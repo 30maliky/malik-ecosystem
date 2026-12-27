@@ -138,6 +138,7 @@ export interface GymSettings {
 }
 
 export interface GymPersistedData {
+  schemaVersion?: number;
   routines: GymRoutine[];
   /** Prevents re-seeding starter templates after user intentionally edits/deletes them */
   templatesSeeded?: boolean;

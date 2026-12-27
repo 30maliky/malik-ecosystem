@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { computeNextSm2 } from "@malik/shared";
+import { computeNextSm2, defineVersionedSchema, sanitizeSm2State } from "@malik/shared";
 import { idbWriteAppData } from "../../core/idbStorage";
 import { ecosystemServices } from "../../core/services";
 import { speakPersian } from "./audio";
@@ -58,33 +58,50 @@ export function defaultProgress(): ProgressData {
   };
 }
 
-function normalizeProgress(raw: Partial<ProgressData> | null | undefined): ProgressData {
-  const base = defaultProgress();
-  if (!raw) return base;
-  return {
-    version: 4,
-    settings: {
-      ...base.settings,
-      ...(raw.settings || {}),
-      voice:
-        raw.settings?.voice === "fa-IR-DilaraNeural" || raw.settings?.voice === "fa-IR-FaridNeural"
-          ? raw.settings.voice
-          : base.settings.voice,
-      defaultRegister: raw.settings?.defaultRegister === "spoken" ? "spoken" : "formal",
-      persianFontScale:
-        raw.settings?.persianFontScale === "normal" ||
-        raw.settings?.persianFontScale === "large" ||
-        raw.settings?.persianFontScale === "xlarge"
-          ? raw.settings.persianFontScale
-          : base.settings.persianFontScale
-    },
-    cards: raw.cards || {},
-    mistakes: raw.mistakes || {},
-    stats: {
-      ...base.stats,
-      ...(raw.stats || {})
+const farscaProgressSchema = defineVersionedSchema<ProgressData & { schemaVersion?: number }>({
+  currentVersion: 4,
+  legacyVersionKey: "version",
+  fallback: defaultProgress,
+  parse(raw) {
+    const base = defaultProgress();
+    const obj = raw as Partial<ProgressData>;
+    const cleanCards: Record<string, SrsCardRecord> = {};
+    if (obj.cards && typeof obj.cards === "object") {
+      for (const [cardId, rec] of Object.entries(obj.cards)) {
+        if (!cardId || !rec || typeof rec !== "object") continue;
+        cleanCards[cardId] = sanitizeSm2State(rec);
+      }
     }
-  };
+    return {
+      version: 4,
+      schemaVersion: 4,
+      settings: {
+        ...base.settings,
+        ...(obj.settings || {}),
+        voice:
+          obj.settings?.voice === "fa-IR-DilaraNeural" || obj.settings?.voice === "fa-IR-FaridNeural"
+            ? obj.settings.voice
+            : base.settings.voice,
+        defaultRegister: obj.settings?.defaultRegister === "spoken" ? "spoken" : "formal",
+        persianFontScale:
+          obj.settings?.persianFontScale === "normal" ||
+          obj.settings?.persianFontScale === "large" ||
+          obj.settings?.persianFontScale === "xlarge"
+            ? obj.settings.persianFontScale
+            : base.settings.persianFontScale
+      },
+      cards: cleanCards,
+      mistakes: obj.mistakes && typeof obj.mistakes === "object" ? obj.mistakes : {},
+      stats: {
+        ...base.stats,
+        ...(obj.stats || {})
+      }
+    };
+  }
+});
+
+function normalizeProgress(raw: Partial<ProgressData> | null | undefined): ProgressData {
+  return farscaProgressSchema.decode(raw);
 }
 
 export function applySm2(existing: SrsCardRecord | undefined, quality: 1 | 2 | 3 | 4): SrsCardRecord {
