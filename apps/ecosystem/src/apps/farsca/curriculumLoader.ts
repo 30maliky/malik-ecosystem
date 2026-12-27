@@ -7,8 +7,8 @@ export const FARSCA_CACHE_APP_ID = "farsca";
 export const FARSCA_CACHE_KEY = "curriculum_cache_v1";
 
 export const FARSCA_CDN_URLS = [
-  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem-data@main/farsca/curriculum.json",
-  "https://raw.githubusercontent.com/30maliky/malik-ecosystem-data/main/farsca/curriculum.json"
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@data/farsca/curriculum.json",
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/data/farsca/curriculum.json"
 ] as const;
 
 export const EMPTY_CURRICULUM: CurriculumData = {

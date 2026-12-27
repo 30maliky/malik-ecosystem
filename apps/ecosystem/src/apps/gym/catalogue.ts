@@ -2,13 +2,13 @@ import { idbDeleteAppData, idbReadAppData, idbReadCache, idbWriteCache } from ".
 import type { GymExerciseRaw } from "./types";
 
 export const DEFAULT_CATALOGUE_META_URLS = [
-  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem-data@main/gym/meta.json",
-  "https://raw.githubusercontent.com/30maliky/malik-ecosystem-data/main/gym/meta.json"
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@data/gym/meta.json",
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/data/gym/meta.json"
 ] as const;
 
 export const DEFAULT_CATALOGUE_DATA_URLS = [
-  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem-data@main/gym/catalogue.json",
-  "https://raw.githubusercontent.com/30maliky/malik-ecosystem-data/main/gym/catalogue.json"
+  "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@data/gym/catalogue.json",
+  "https://raw.githubusercontent.com/30maliky/malik-ecosystem/data/gym/catalogue.json"
 ] as const;
 
 const IDB_APP_ID = "gym";

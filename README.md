@@ -34,12 +34,12 @@ Firestore: users/{uid}/
 └── downloadQueue/       # Hızlı İndirici canlı iş kuyruğu
 ```
 
-İndirilen tüm medya/dosyalar hem masaüstünde hem telefonda doğrudan **Google Drive → `İndirilenler`** klasörüne kaydedilir.
+İndirilen tüm medya/dosyalar hem masaüstünde hem telefonda doğrudan cihazına (`İndirilenler` / Galeri) kaydedilir.
 
 ### Sıfır Statik Veri & CDN Mimarisi
 
-Ana repoda büyük veri `.json` dosyaları veya ses klipleri tutulmaz:
-- **Gym Kataloğu (6.554 egzersiz):** `30maliky/malik-ecosystem-data` CDN'inden (`jsDelivr` + `raw.githubusercontent`) çekilir ve **IndexedDB**'de `stale-while-revalidate` (SHA-256 doğrulamalı) olarak çevrimdışı önbelleklenir. Egzersiz videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akıtılır.
+Ana `main` dalında büyük veri `.json` dosyaları veya ses klipleri tutulmaz:
+- **Gym Kataloğu (6.554 egzersiz):** `30maliky/malik-ecosystem` (`data` dalı) CDN'inden (`jsDelivr` + `raw.githubusercontent`) çekilir ve **IndexedDB**'de (`cdnCache`, `stale-while-revalidate`) çevrimdışı önbelleklenir. Egzersiz videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akıtılır.
 - **Farsça Müfredatı & Sesler:** Müfredat **Firebase Firestore** (`users/{uid}/content/farsca`) + **IndexedDB** ile tüm cihazlarda çift yönlü senkronize edilir (sıfır kurulumda CDN'den otomatik seed). Telaffuz sesleri masaüstünde Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip cihaz önbelleğinde saklanır.
 
 ---
