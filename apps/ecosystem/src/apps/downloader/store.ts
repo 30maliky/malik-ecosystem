@@ -61,31 +61,53 @@ async function tryMobileSocialPhotoFallback(
   });
 }
 
+const activeSelfHealIds = new Set<string>();
+
 /**
  * Multi-layer Mobile self-heal:
- * 1. Canonical URL (e.g. music.youtube.com -> www.youtube.com/watch?v=ID) + requested format
- * 2. If Instagram/X has no video (photo post) -> Universal Native Kernel (httpFetch + saveUrlToDevice)
- * 3. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
- * 4. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
+ * 1. Fast-path for Instagram /p/, X /status/, and Reddit /comments/ via Shared Multi-Tier Resolver
+ *    (avoids yt-dlp English "no video" errors and downloads full uncropped photos/carousels directly!)
+ * 2. Canonical URL (e.g. music.youtube.com -> www.youtube.com/watch?v=ID) + requested format via yt-dlp
+ * 3. If yt-dlp still fails on social posts -> Shared Multi-Tier Resolver fallback
+ * 4. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
+ * 5. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
  */
 async function runNativeWithSelfHeal(
   opts: Parameters<typeof runNativeMobileDownloadToDevice>[0]
 ): ReturnType<typeof runNativeMobileDownloadToDevice> {
   const cleanOpts = { ...opts, url: normalizeDownloadUrl(opts.url) };
+  activeSelfHealIds.add(cleanOpts.id);
   try {
-    return await runNativeMobileDownloadToDevice(cleanOpts);
-  } catch (firstErr) {
-    const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
-
-    // Layer 1.5: X / Instagram / Reddit multi-tier fallback via Shared Media Resolver
+    // Layer 0 (Fast-path): Instagram /p/, X /status/, Reddit /comments/ -> resolve before yt-dlp
     if (
-      /no video could be found|there is no video|instagram\.com\/|x\.com\/|twitter\.com\/|reddit\.com\//i.test(
-        `${msg} ${cleanOpts.url}`
+      cleanOpts.format !== "mp3" &&
+      cleanOpts.format !== "m4a" &&
+      /instagram\.com\/p\/|x\.com\/[^/]+\/status\/|twitter\.com\/[^/]+\/status\/|reddit\.com\/.*\/comments\//i.test(
+        cleanOpts.url
       )
     ) {
-      const photoRes = await tryMobileSocialPhotoFallback(cleanOpts.id, cleanOpts.url);
-      if (photoRes?.ok) return photoRes;
+      try {
+        const fastRes = await tryMobileSocialPhotoFallback(cleanOpts.id, cleanOpts.url);
+        if (fastRes?.ok) return fastRes;
+      } catch {
+        // Fall through to yt-dlp
+      }
     }
+
+    try {
+      return await runNativeMobileDownloadToDevice(cleanOpts);
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+
+      // Layer 1.5: X / Instagram / Reddit multi-tier fallback via Shared Media Resolver
+      if (
+        /no video could be found|there is no video|instagram\.com\/|x\.com\/|twitter\.com\/|reddit\.com\//i.test(
+          `${msg} ${cleanOpts.url}`
+        )
+      ) {
+        const photoRes = await tryMobileSocialPhotoFallback(cleanOpts.id, cleanOpts.url);
+        if (photoRes?.ok) return photoRes;
+      }
 
     if (!EXTRACTOR_FAIL_RE.test(msg)) throw firstErr;
 
@@ -108,11 +130,17 @@ async function runNativeWithSelfHeal(
       return await runNativeMobileDownloadToDevice({ ...cleanOpts, format: "m4a" });
     }
     throw firstErr;
+    }
+  } finally {
+    activeSelfHealIds.delete(cleanOpts.id);
   }
 }
 
 function friendlyDownloadError(raw: unknown, fallback: string): string {
   const msg = raw instanceof Error ? raw.message : "";
+  if (/no video could be found|there is no video/i.test(msg)) {
+    return "Bu gönderide indirilebilir video bulunamadı. Fotoğraf gönderisi özel/gizli hesapta olabilir.";
+  }
   if (/login required|sign in|cookies|rate-limit|confirm you.re not a bot/i.test(msg)) {
     return "Platform bu linkte doğrulama/giriş istedi. Bilgisayarın açıkken denersen PC tarayıcı oturumuyla otomatik indirir.";
   }
@@ -224,7 +252,7 @@ function toRemoteJob(item: DownloadItem): RemoteDownloadJob {
     format: item.format,
     quality: item.quality,
     outputDir: item.outputDir,
-    isDriveTarget: true,
+    isDriveTarget: false,
     subtitles: item.subtitles,
     status: item.status,
     percent: item.percent,
@@ -251,6 +279,11 @@ function syncJobProgressToCloud(item: DownloadItem, force: boolean) {
 }
 
 function handleProgressEvent(evt: DownloadProgressEvent) {
+  // Suppress intermediate error events while multi-tier self-heal is still trying fallbacks
+  if (evt.status === "error" && activeSelfHealIds.has(evt.id)) {
+    return;
+  }
+
   let updatedItem: DownloadItem | null = null;
   let completedItem: DownloadItem | null = null;
 
@@ -642,6 +675,7 @@ export const downloaderActions = {
       };
 
       setState({ jobs: [item, ...state.jobs] });
+      syncJobProgressToCloud(item, true);
 
       void runNativeWithSelfHeal({
         id,
@@ -650,6 +684,7 @@ export const downloaderActions = {
         quality: params.quality
       })
         .then((result) => {
+          activeSelfHealIds.delete(id);
           const existing = state.jobs.find((j) => j.id === id) || item;
           const done: DownloadItem = {
             ...existing,
@@ -658,11 +693,22 @@ export const downloaderActions = {
             outputDir: result.savedLocation || "Galeri & İndirilenler",
             status: "completed",
             percent: 100,
+            speed: undefined,
+            eta: undefined,
+            error: undefined,
             completedAt: new Date().toISOString()
           };
-          setState({ jobs: state.jobs.map((j) => (j.id === id ? done : j)) });
+          const nextHistory = [done, ...state.history.filter((h) => h.id !== done.id)].slice(0, 200);
+          setState({
+            jobs: state.jobs.map((j) => (j.id === id ? done : j)),
+            history: nextHistory
+          });
+          void ecosystemServices.storage.write("downloader", "history", nextHistory);
+          syncJobProgressToCloud(done, true);
+          lastFirestoreSyncAt.delete(id);
         })
         .catch((err) => {
+          activeSelfHealIds.delete(id);
           const existing = state.jobs.find((j) => j.id === id) || item;
           if (existing.status === "canceled") return;
           const failed: DownloadItem = {
@@ -673,6 +719,8 @@ export const downloaderActions = {
           setState({
             jobs: state.jobs.map((j) => (j.id === id ? failed : j))
           });
+          syncJobProgressToCloud(failed, true);
+          lastFirestoreSyncAt.delete(id);
         });
 
       return { ok: true };

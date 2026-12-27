@@ -323,6 +323,38 @@ async function resolveTwitterViaOfficialSyndication(
   return null;
 }
 
+function isCroppedOrLowResIgUrl(url: string): boolean {
+  // Instagram crop/thumbnail markers: s150x150 (avatar), p640x640, c0.xxx (cropped square)
+  return /\/(?:s150x150|s320x320|p150x150|c\d+\.\d+\.\d+\.\d+)/i.test(url);
+}
+
+function pickBestSrcsetUrl(srcset: string): string | null {
+  let bestUrl: string | null = null;
+  let bestWidth = -1;
+  for (const part of srcset.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const pieces = trimmed.split(/\s+/);
+    const url = pieces[0];
+    if (!isHttpUrl(url)) continue;
+    const widthMatch = pieces[1]?.match(/^(\d+)w$/i);
+    const width = widthMatch?.[1] ? Number.parseInt(widthMatch[1], 10) : 0;
+    if (width >= bestWidth) {
+      bestWidth = width;
+      bestUrl = decodeHtmlEntities(url);
+    }
+  }
+  return bestUrl;
+}
+
+function rankInstagramImages(urls: Array<string | undefined | null>): string[] {
+  const unique = dedupeUrls(urls).filter((u) => !/\/s150x150\//i.test(u));
+  // Always prefer full-aspect uncropped images over cropped square thumbnails
+  const uncropped = unique.filter((u) => !isCroppedOrLowResIgUrl(u));
+  const cropped = unique.filter((u) => isCroppedOrLowResIgUrl(u));
+  return [...uncropped, ...cropped];
+}
+
 // ---------------------------------------------------------------------------
 // 2. Instagram 3-Tier Cascade: Official Embed -> OpenGraph -> Direct /media/
 // ---------------------------------------------------------------------------
@@ -334,7 +366,7 @@ async function resolveInstagram(
 ): Promise<ResolvedSocialMedia | null> {
   const fallbackTitle = `instagram_${shortcode}`;
 
-  // Tier 1: Official Instagram captioned embed page (no login required, high-res image/video)
+  // Tier 1: Official Instagram captioned embed page (no login required, full uncropped display_url / srcset)
   try {
     const res = await httpFetch({
       url: `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
@@ -347,17 +379,25 @@ async function resolveInstagram(
     if (res.ok && res.body) {
       const html = res.body;
       const videoMatch = html.match(/"video_url"\s*:\s*"(https?:[^"]+)"/i)?.[1];
+
+      // 1a. Full-resolution uncropped display_url values from embedded JSON (supports carousels too)
       const displayMatches = Array.from(
         html.matchAll(/"display_url"\s*:\s*"(https?:[^"]+)"/gi),
         (m) => m[1]
       );
-      const embedImgMatch = html.match(/class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]+src=["']([^"']+)["']/i)?.[1];
+
+      // 1b. Highest-width candidate from EmbeddedMediaImage srcset / src
+      const imgTagMatch = html.match(/<img[^>]+class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const srcsetAttr = imgTagMatch.match(/srcset=["']([^"']+)["']/i)?.[1];
+      const bestFromSrcset = srcsetAttr ? pickBestSrcsetUrl(srcsetAttr) : null;
+      const embedImgMatch = imgTagMatch.match(/src=["']([^"']+)["']/i)?.[1];
+
       const captionMatch = html.match(/class=["']Caption["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]?.replace(/<[^>]+>/g, " ");
       const title = sanitizeTitle(captionMatch, fallbackTitle);
 
       if (videoMatch) {
         const videoUrl = decodeHtmlEntities(videoMatch);
-        const thumb = dedupeUrls([...displayMatches, embedImgMatch])[0];
+        const thumb = rankInstagramImages([...displayMatches, bestFromSrcset, embedImgMatch])[0];
         return {
           ok: true,
           sourceUrl,
@@ -371,7 +411,7 @@ async function resolveInstagram(
         };
       }
 
-      const photos = dedupeUrls([...displayMatches, embedImgMatch]);
+      const photos = rankInstagramImages([...displayMatches, bestFromSrcset, embedImgMatch]);
       if (photos.length > 0) {
         return {
           ok: true,
@@ -420,7 +460,8 @@ async function resolveInstagram(
           mimeType: "video/mp4"
         };
       }
-      if (isHttpUrl(ogImg)) {
+      const rankedOg = rankInstagramImages([ogImg]);
+      if (rankedOg[0]) {
         return {
           ok: true,
           sourceUrl,
@@ -428,9 +469,9 @@ async function resolveInstagram(
           platform: "Instagram",
           title,
           mediaKind: "image",
-          directUrl: ogImg,
-          thumbnail: ogImg,
-          photos: [ogImg],
+          directUrl: rankedOg[0],
+          thumbnail: rankedOg[0],
+          photos: rankedOg,
           mimeType: "image/jpeg"
         };
       }
