@@ -13,10 +13,8 @@ Malik/
 │   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, CommandPalette, DataTable, Modal, useZodForm vb.)
 ├── apps/
 │   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Araç Hub'ları)
-│   ├── desktop/         # Electron kabuğu (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg, LAN Drop, makro, Python köprüsü)
-│   └── mobile/          # Capacitor Android Super Shell v4 (modüler native betik, NativeTtsPlugin, yt-dlp/ffmpeg, Drive REST v3, OTA + APK güncelleyici)
-├── engines/
-│   └── python/          # Polyglot Python arka plan motoru (fa-IR konuşma tanıma, sistem araçları)
+│   ├── desktop/         # Electron kabuğu (yerel SQLite önbellek, Edge TTS, native STT, yt-dlp/ffmpeg, LAN Drop, makro)
+│   └── mobile/          # Capacitor Android Super Shell v5 (modüler native betik, NativeTtsPlugin, yt-dlp/ffmpeg, OTA + APK güncelleyici)
 └── assets/brand/        # Marka logoları, manifest, sw.js ve version.json
 ```
 

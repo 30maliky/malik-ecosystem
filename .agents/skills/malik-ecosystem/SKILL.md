@@ -15,8 +15,8 @@ description: >-
 - `packages/ui` (`@malik/ui`): Paylaşımlı UI bileşen kütüphanesi (`src/styles.css` + `./dist/index.js`).
   - **DERLEME KURALI:** Vite geliştirme sunucusu ve bundle'ı kaynak alias'ı ile `packages/ui/src` üzerinden anlık HMR destekler; ancak dışa aktarılan TypeScript imzalarını (`.d.ts`) değiştirdiğinde tam `typecheck` öncesi **`npm.cmd run build --workspace=@malik/ui`** çalıştır.
 - `apps/ecosystem` (`@malik/ecosystem`): Ana React + Vite uygulaması (Hub + `AppHost` + otomatik keşfedilen hub'lar).
-- `apps/desktop` (`@malik/desktop`): Electron ana süreç ve preload köprüsü (yerel SQLite önbellek, Edge TTS, yt-dlp/ffmpeg indirici, yerel LAN aktarım sunucusu, Windows makro motoru, Python köprüsü).
-- `apps/mobile` (`@malik/mobile`): Capacitor Android kabuğu (`Super Shell v4` — modüler `scripts/native/` üretimi, yerel `yt-dlp`/`ffmpeg`, `NativeTtsPlugin` canlı Farsça TTS + disk önbelleği, Google Drive REST v3 yükleme, `network_security_config.xml`, Share Target, uygulama içi APK güncelleyici ve `@capgo/capacitor-updater` OTA).
+- `apps/desktop` (`@malik/desktop`): Electron ana süreç ve preload köprüsü (yerel SQLite önbellek, Edge TTS, native Node 22 STT, yt-dlp/ffmpeg indirici, yerel LAN aktarım sunucusu, Windows makro motoru).
+- `apps/mobile` (`@malik/mobile`): Capacitor Android kabuğu (`Super Shell v5` — modüler `scripts/native/` üretimi, yerel `yt-dlp`/`ffmpeg`, `NativeTtsPlugin` canlı Farsça TTS + LRU disk önbelleği, `network_security_config.xml`, Share Target, uygulama içi APK güncelleyici ve `@capgo/capacitor-updater` OTA).
 
 ### Komutlar (Windows PowerShell 5.1)
 - PowerShell 5.1'de `&&` yerine `;` ve `$LASTEXITCODE` kullan, `npm` yerine `npm.cmd` tercih et.
@@ -49,5 +49,5 @@ description: >-
 - **Hızlı İndirici:** Hem PC'de hem telefonda tek linkle otomatik tür algılayarak (Video/Ses/Resim/Dosya) en iyi kalitede doğrudan cihaza kaydeder (Windows'ta `İndirilenler`, Android'de MediaStore `Movies/Malik`, `Pictures/Malik`, `Music/Malik`, `Download`).
 - **Sıfır Statik Veri & Medya:** Ana `main` dalında statik veri `.json` (egzersiz kataloğu, müfredat) veya `.mp3` ses dosyası tutulmaz. Gym kataloğu (6.554 egzersiz) `30maliky/malik-ecosystem` (`data` dalı) CDN'inden çekilip IndexedDB'de (`cdnCache`, `stale-while-revalidate`) önbelleklenir; Gym videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akar; Farsça müfredatı Firestore + IndexedDB'de tutulur (sıfır kurulumda `data` dalından otomatik seed); Farsça sesler PC'de Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip diskte önbelleklenir.
 - **Sıfır `localStorage` / `sessionStorage`:** Ana uygulamada tarayıcı deposu kullanılmaz; tüm tercihler `ecosystemServices.db` + `cloudSync` üzerinden yönetilir.
-- **Sıfır `spawnSync` / `execSync`:** `apps/desktop/src/` altında tüm harici komut çağrıları (`yt-dlp`, `ffmpeg`, `uv`, `python`, PowerShell) asenkron (`execFile` / `spawn`) çalışır.
+- **Sıfır `spawnSync` / `execSync`:** `apps/desktop/src/` altında tüm harici komut çağrıları (`yt-dlp`, `ffmpeg`, PowerShell) asenkron (`execFile` / `spawn`) çalışır.
 - **Path Güvenliği:** Tüm dış dosya, klasör ve hub ID girdileri `apps/desktop/src/security.ts` (`sanitizeHubId`, `resolveSafeChildPath`) ve klasör doğrulaması üzerinden geçirilir.
