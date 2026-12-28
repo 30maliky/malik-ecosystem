@@ -3,389 +3,756 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Malik Ecosystem — İndir</title>
-  <meta name="description" content="Malik Ecosystem Windows ve Android resmi indirme sayfası." />
+  <title>Malik Ecosystem</title>
+  <meta name="description" content="Malik Ecosystem — Windows ve Android resmi istemci indirme merkezi." />
+  <link rel="icon" type="image/x-icon" href="./malik-ecosystem.ico" />
+  <link rel="icon" type="image/png" href="./logo-circle.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #141413;
-      --surface: #1b1b19;
-      --surface-elevated: #222220;
-      --border: #2c2c29;
-      --border-strong: #3a3a36;
-      --text-primary: #f5f5f2;
-      --text-secondary: #b5b4ad;
-      --text-muted: #84837c;
+      --canvas: #0e0e0d;
+      --surface: #151513;
+      --surface-2: #1b1b18;
+      --border: #262622;
+      --border-strong: #383832;
+      --ink: #f4f3ef;
+      --ink-2: #a8a69d;
+      --ink-3: #6e6d66;
       --accent: #ff9000;
-      --accent-soft: rgba(255, 144, 0, 0.12);
+      --accent-soft: rgba(255, 144, 0, 0.1);
+      --accent-line: rgba(255, 144, 0, 0.36);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--canvas);
-      color: var(--text-primary);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      display: grid;
-      place-items: center;
-      padding: 28px 18px;
-    }
-
-    .shell {
       width: 100%;
-      max-width: 720px;
-      display: grid;
-      gap: 20px;
+      height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
-    .header {
+    /* Full-viewport architectural canvas */
+    .viewport {
+      position: relative;
+      min-height: 100dvh;
+      width: 100%;
+      display: grid;
+      grid-template-rows: 64px 1fr 52px;
+      isolation: isolate;
+    }
+
+    /* Subtle engineered coordinate grid + floating ambient geometry (no cheap neon slop) */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 80% 75% at 50% 48%, #000 35%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .bg-field {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Minimal floating architectural rings & hairline planes */
+    .float-ring {
+      position: absolute;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      will-change: transform;
+    }
+
+    .float-ring.r1 {
+      width: 680px;
+      height: 680px;
+      top: -210px;
+      right: -120px;
+      animation: driftA 24s ease-in-out infinite alternate;
+    }
+
+    .float-ring.r2 {
+      width: 460px;
+      height: 460px;
+      bottom: -180px;
+      left: -110px;
+      border-color: rgba(255, 144, 0, 0.08);
+      animation: driftB 19s ease-in-out infinite alternate;
+    }
+
+    .float-plane {
+      position: absolute;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.012);
+      border-radius: 14px;
+      will-change: transform;
+    }
+
+    .float-plane.p1 {
+      width: 128px;
+      height: 128px;
+      top: 17%;
+      left: 6%;
+      animation: floatY 9s ease-in-out infinite alternate;
+    }
+
+    .float-plane.p2 {
+      width: 84px;
+      height: 84px;
+      bottom: 16%;
+      right: 7%;
+      border-color: rgba(255, 144, 0, 0.14);
+      animation: floatY 11s ease-in-out infinite alternate-reverse;
+    }
+
+    .float-plane.p3 {
+      width: 52px;
+      height: 52px;
+      top: 24%;
+      right: 26%;
+      border-radius: 10px;
+      animation: floatY 7.5s ease-in-out infinite alternate;
+    }
+
+    /* Subtle warm radial focus behind logo */
+    .bg-glow {
+      position: fixed;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 144, 0, 0.075) 0%, rgba(255, 144, 0, 0) 68%);
+      top: 50%;
+      left: 26%;
+      transform: translate(-50%, -50%);
+      z-index: -1;
+      pointer-events: none;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes driftA {
+      from { transform: translate3d(0, 0, 0) rotate(0deg); }
+      to { transform: translate3d(-28px, 24px, 0) rotate(14deg); }
+    }
+
+    @keyframes driftB {
+      from { transform: translate3d(0, 0, 0) rotate(0deg); }
+      to { transform: translate3d(26px, -22px, 0) rotate(-12deg); }
+    }
+
+    @keyframes floatY {
+      from { transform: translate3d(0, 0, 0) rotate(6deg); }
+      to { transform: translate3d(0, -18px, 0) rotate(12deg); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top bar — edge-to-edge */
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 16px;
+      padding: 0 clamp(20px, 4vw, 56px);
       border-bottom: 1px solid var(--border);
+      background: rgba(14, 14, 13, 0.72);
+      backdrop-filter: blur(8px);
     }
 
-    .brand {
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-logo-sm {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .topbar-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .logo {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-2);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulseDot 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .top-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 500;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .top-gh:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    /* Main Stage — Full-width balanced 2-column viewport */
+    .stage {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(28px, 5vw, 72px);
+      padding: clamp(24px, 4vh, 48px) clamp(20px, 5vw, 72px);
+    }
+
+    /* Left: Identity & Manifesto */
+    .hero-col {
+      display: grid;
+      gap: 22px;
+      align-content: center;
+      animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .logo-stage {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 1rem;
+      animation: logoFloat 6s ease-in-out infinite alternate;
+    }
+
+    .logo-stage::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 22px;
+      border: 1px dashed rgba(255, 144, 0, 0.22);
+      pointer-events: none;
+    }
+
+    .logo-stage img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      display: block;
+    }
+
+    @keyframes logoFloat {
+      from { transform: translateY(0); }
+      to { transform: translateY(-6px); }
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
       color: var(--accent);
-      letter-spacing: -0.02em;
     }
 
-    .brand-name {
-      font-size: 1rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
+    .headline {
+      font-size: clamp(2rem, 4.1vw, 3.35rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.07;
+      color: var(--ink);
     }
 
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
+    .headline span {
+      color: var(--ink-3);
     }
 
-    .ver-pill {
+    .lead {
+      font-size: clamp(0.95rem, 1.2vw, 1.04rem);
+      line-height: 1.6;
+      color: var(--ink-2);
+      max-width: 500px;
+    }
+
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .spec-chip {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 11px;
-      border-radius: 999px;
+      padding: 6px 11px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
-      font-size: 0.78rem;
+      font-size: 0.77rem;
+      color: var(--ink-2);
+    }
+
+    .spec-chip b {
+      color: var(--ink);
       font-weight: 600;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
     }
 
-    .ver-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .hero {
+    /* Right: Interactive Floating Download Modules */
+    .downloads-col {
       display: grid;
-      gap: 8px;
+      gap: 14px;
+      perspective: 1100px;
+      animation: fadeUp 0.65s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    .hero h1 {
-      margin: 0;
-      font-size: clamp(1.45rem, 3.2vw, 1.95rem);
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      line-height: 1.2;
-    }
-
-    .hero p {
-      margin: 0;
-      font-size: 0.94rem;
-      color: var(--text-secondary);
-      line-height: 1.55;
-      max-width: 560px;
-    }
-
-    .cards {
+    .dl-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.22s ease-out, border-color 0.18s ease, background 0.18s ease;
+      overflow: hidden;
+    }
+
+    .dl-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 144, 0, 0.08),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .dl-card:hover {
+      border-color: var(--accent-line);
+      background: var(--surface-2);
+    }
+
+    .dl-card:hover::before {
+      opacity: 1;
+    }
+
+    .dl-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 14px;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      display: grid;
-      gap: 16px;
-      align-content: space-between;
-      transition: border-color 0.15s ease;
-    }
-
-    .card:hover {
-      border-color: var(--border-strong);
-    }
-
-    .card-head {
+    .dl-id {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
+      align-items: center;
+      gap: 14px;
     }
 
-    .platform-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(255, 144, 0, 0.28);
+    .dl-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--canvas);
       color: var(--accent);
       display: grid;
       place-items: center;
+      flex-shrink: 0;
     }
 
-    .ext-tag {
-      font-size: 0.72rem;
+    .dl-name {
+      font-size: 1.08rem;
       font-weight: 700;
-      color: var(--text-muted);
+      letter-spacing: -0.015em;
+    }
+
+    .dl-sub {
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .dl-ext {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-2);
       border: 1px solid var(--border);
       background: var(--canvas);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 4px 9px;
+      border-radius: 7px;
     }
 
-    .card-title {
-      margin: 0 0 4px;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .card-desc {
-      margin: 0;
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .card-meta {
+    .dl-card-bottom {
       display: flex;
-      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
       flex-wrap: wrap;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
     }
 
-    .dl-btn {
+    .dl-meta {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--ink-3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dl-action {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 42px;
-      width: 100%;
+      height: 40px;
+      padding: 0 18px;
       border-radius: 9px;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: #141413;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
-    .dl-btn:hover {
-      opacity: 0.92;
+    .dl-action.primary {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: #111110;
     }
 
-    .dl-btn.secondary {
-      background: var(--surface-elevated);
-      border-color: var(--border-strong);
-      color: var(--text-primary);
+    .dl-action.primary:hover {
+      background: #ffa024;
+      border-color: #ffa024;
     }
 
-    .dl-btn.secondary:hover {
+    .dl-action.secondary {
+      background: var(--canvas);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+    }
+
+    .dl-action.secondary:hover {
       border-color: var(--accent);
       color: var(--accent);
-      opacity: 1;
     }
 
-    .info-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      line-height: 1.55;
-      display: grid;
-      gap: 6px;
+    .note-line {
+      font-size: 0.77rem;
+      color: var(--ink-3);
+      padding: 2px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    .info-box strong {
-      color: var(--text-secondary);
+    .note-line code {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-2);
     }
 
+    /* Footer — edge-to-edge */
     .footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-top: 12px;
+      gap: 12px;
+      padding: 0 clamp(20px, 4vw, 56px);
       border-top: 1px solid var(--border);
       font-size: 0.76rem;
-      color: var(--text-muted);
+      color: var(--ink-3);
     }
 
-    .footer a {
-      color: var(--text-secondary);
-      text-decoration: none;
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
     }
 
-    .footer a:hover {
-      color: var(--accent);
-    }
+    @media (max-width: 960px) {
+      .viewport {
+        grid-template-rows: 58px 1fr auto;
+      }
 
-    @media (max-width: 640px) {
-      .cards {
+      .stage {
         grid-template-columns: 1fr;
+        gap: 28px;
+        align-content: center;
+      }
+
+      .footer {
+        padding-top: 14px;
+        padding-bottom: 14px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .float-ring, .float-plane, .logo-stage, .live-dot, .hero-col, .downloads-col {
+        animation: none !important;
       }
     }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="header">
-      <div class="brand">
-        <div class="logo" aria-hidden="true">M</div>
-        <div>
-          <div class="brand-name">Malik Ecosystem</div>
-          <div class="brand-sub">Resmi İndirme Merkezi</div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-field" aria-hidden="true">
+    <div class="float-ring r1"></div>
+    <div class="float-ring r2"></div>
+    <div class="float-plane p1"></div>
+    <div class="float-plane p2"></div>
+    <div class="float-plane p3"></div>
+  </div>
+  <div class="bg-glow" id="bgGlow" aria-hidden="true"></div>
+
+  <div class="viewport">
+    <header class="topbar">
+      <a class="brand-link" href="/">
+        <img class="brand-logo-sm" src="./logo-mark.png" alt="Malik Ecosystem" />
+        <span class="brand-title">Malik Ecosystem</span>
+      </a>
+
+      <div class="topbar-right">
+        <div class="live-badge" id="liveBadge">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="versionText">v1.0</span>
         </div>
-      </div>
-      <div class="ver-pill" id="versionPill">
-        <span class="ver-dot" aria-hidden="true"></span>
-        <span id="versionText">Sürüm yükleniyor...</span>
+        <a
+          class="top-gh"
+          href="https://github.com/30maliky/malik-ecosystem/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Sürümler
+        </a>
       </div>
     </header>
 
-    <section class="hero">
-      <h1>Masaüstü ve Mobil İstemciyi İndir</h1>
-      <p>
-        Kurulumdan sonra yetkili Google hesabınla giriş yapabilirsin. Tüm yeni içerikler ve güncellemeler
-        uygulama içinden otomatik (OTA) olarak alınır.
-      </p>
-    </section>
+    <main class="stage">
+      <section class="hero-col">
+        <div class="logo-stage">
+          <img src="./logo-mark.png" alt="Malik Ecosystem Logosu" />
+        </div>
 
-    <section class="cards" aria-label="Platform indirme seçenekleri">
-      <article class="card">
-        <div>
-          <div class="card-head">
-            <div class="platform-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-                <line x1="8" y1="21" x2="16" y2="21"></line>
-                <line x1="12" y1="17" x2="12" y2="21"></line>
-              </svg>
+        <div class="eyebrow">KİŞİSEL ÇALIŞMA EKOSİSTEMİ</div>
+
+        <h1 class="headline">
+          Tek çekirdek.<br />
+          <span>Masaüstü ve mobil.</span>
+        </h1>
+
+        <p class="lead">
+          Windows ve Android istemcini indir, yetkili Google hesabınla oturum aç.
+          Tüm yeni modüller ve güncellemeler doğrudan uygulama içinden otomatik olarak alınır.
+        </p>
+
+        <div class="spec-strip">
+          <div class="spec-chip"><b>Google Girişi</b> · Salt okunur paylaşım</div>
+          <div class="spec-chip"><b>Otomatik OTA</b> · SHA-256 doğrulamalı</div>
+          <div class="spec-chip"><b>Çevrimdışı</b> · Anında açılış</div>
+        </div>
+      </section>
+
+      <section class="downloads-col" aria-label="İndirme seçenekleri">
+        <article class="dl-card" data-tilt>
+          <div class="dl-card-top">
+            <div class="dl-id">
+              <div class="dl-icon" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="dl-name">Windows</div>
+                <div class="dl-sub">Windows 10 / 11 · 64-bit tek tık kurulum</div>
+              </div>
             </div>
-            <span class="ext-tag">.exe</span>
+            <span class="dl-ext">.EXE</span>
           </div>
-          <h2 class="card-title" style="margin-top:14px;">Windows (64-bit)</h2>
-          <p class="card-desc">Windows 10 / 11 için tek tık kurulum ve otomatik güncelleme desteği.</p>
-        </div>
-        <div style="display:grid; gap:10px;">
-          <div class="card-meta" id="winMeta">Sürüm kontrol ediliyor...</div>
-          <a
-            id="winBtn"
-            class="dl-btn"
-            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Windows.exe"
-          >
-            Windows için İndir
-          </a>
-        </div>
-      </article>
 
-      <article class="card">
-        <div>
-          <div class="card-head">
-            <div class="platform-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="5" y="2" width="14" height="20" rx="2"></rect>
-                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          <div class="dl-card-bottom">
+            <div class="dl-meta" id="winMeta">Sürüm alınıyor...</div>
+            <a
+              id="winBtn"
+              class="dl-action primary"
+              href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Windows.exe"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
-            </div>
-            <span class="ext-tag">.apk</span>
+              İndir
+            </a>
           </div>
-          <h2 class="card-title" style="margin-top:14px;">Android</h2>
-          <p class="card-desc">Android 7.0+ cihazlar için yerel mobil istemci ve uygulama içi güncelleme.</p>
-        </div>
-        <div style="display:grid; gap:10px;">
-          <div class="card-meta" id="apkMeta">Sürüm kontrol ediliyor...</div>
-          <a
-            id="apkBtn"
-            class="dl-btn secondary"
-            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Android.apk"
-          >
-            Android için İndir
-          </a>
-        </div>
-      </article>
-    </section>
+        </article>
 
-    <section class="info-box">
-      <div><strong>Kurulum Notu:</strong> Windows&apos;ta SmartScreen uyarısı çıkarsa <em>Ek bilgi → Yine de çalıştır</em> seçeneğini kullanabilirsin.</div>
-      <div><strong>Android:</strong> APK kurulumu için tarayıcından <em>Bilinmeyen kaynaklardan yükleme</em> izni vermen yeterlidir.</div>
-    </section>
+        <article class="dl-card" data-tilt>
+          <div class="dl-card-top">
+            <div class="dl-id">
+              <div class="dl-icon" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="dl-name">Android</div>
+                <div class="dl-sub">Android 7.0+ · Yerel mobil uygulama</div>
+              </div>
+            </div>
+            <span class="dl-ext">.APK</span>
+          </div>
+
+          <div class="dl-card-bottom">
+            <div class="dl-meta" id="apkMeta">Sürüm alınıyor...</div>
+            <a
+              id="apkBtn"
+              class="dl-action secondary"
+              href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Android.apk"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              İndir
+            </a>
+          </div>
+        </article>
+
+        <div class="note-line">
+          <span>Windows SmartScreen uyarısında: <code>Ek bilgi → Yine de çalıştır</code></span>
+          <span id="releaseDate"></span>
+        </div>
+      </section>
+    </main>
 
     <footer class="footer">
-      <span>Malik Ecosystem · Kişisel Çalışma ve Araç Paketi</span>
-      <a href="https://github.com/30maliky/malik-ecosystem/releases" target="_blank" rel="noopener noreferrer">
-        Tüm Sürümler (GitHub)
-      </a>
+      <span>Malik Ecosystem</span>
+      <div class="footer-right">
+        <span>malik-ecosystem.web.app</span>
+        <span id="otaChannel">OTA · AKTİF</span>
+      </div>
     </footer>
-  </main>
+  </div>
 
   <script>
-    (async function loadRegistry() {
+    // Subtle 3D tilt + specular hairline glow matching Ecosystem HubView DNA
+    document.querySelectorAll("[data-tilt]").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        card.style.setProperty("--rx", ((0.5 - py) * 5).toFixed(2) + "deg");
+        card.style.setProperty("--ry", ((px - 0.5) * 6).toFixed(2) + "deg");
+        card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+        card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      });
+    });
+
+    // Gentle ambient glow follow on desktop pointer
+    const glow = document.getElementById("bgGlow");
+    if (glow && window.matchMedia("(pointer: fine)").matches) {
+      window.addEventListener("pointermove", (e) => {
+        const dx = (e.clientX / window.innerWidth - 0.5) * 36;
+        const dy = (e.clientY / window.innerHeight - 0.5) * 36;
+        glow.style.transform = "translate(calc(-50% + " + dx.toFixed(1) + "px), calc(-50% + " + dy.toFixed(1) + "px))";
+      }, { passive: true });
+    }
+
+    // Live release metadata from unified GitHub ota-data registry
+    (async function hydrateRegistry() {
       const urls = [
         "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
         "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
       ];
 
-      function fmtMb(bytes) {
-        if (!bytes || !Number.isFinite(bytes)) return "";
-        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-      }
-
-      function fmtDate(iso) {
+      const fmtMb = (b) => (b && Number.isFinite(b) ? (b / (1024 * 1024)).toFixed(1) + " MB" : "");
+      const fmtDate = (iso) => {
         if (!iso) return "";
         const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return "";
-        return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" });
-      }
+        return Number.isNaN(d.getTime())
+          ? ""
+          : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" });
+      };
 
       for (const url of urls) {
         try {
@@ -397,18 +764,23 @@
 
           if (reg.desktop?.url) {
             document.getElementById("winBtn").href = reg.desktop.url;
-            const parts = ["v" + (reg.desktop.version || latest), fmtMb(reg.desktop.size), fmtDate(reg.desktop.releasedAt)].filter(Boolean);
-            document.getElementById("winMeta").textContent = parts.join(" · ");
+            const meta = ["v" + (reg.desktop.version || latest), fmtMb(reg.desktop.size)].filter(Boolean);
+            document.getElementById("winMeta").textContent = meta.join(" · ");
           } else {
-            document.getElementById("winMeta").textContent = "v" + latest + " · Güncel kurulum";
+            document.getElementById("winMeta").textContent = "v" + latest;
           }
 
           if (reg.android?.url || reg.android?.apkUrl) {
             document.getElementById("apkBtn").href = reg.android.url || reg.android.apkUrl;
-            const parts = ["v" + (reg.android.version || latest), fmtMb(reg.android.size), fmtDate(reg.android.releasedAt)].filter(Boolean);
-            document.getElementById("apkMeta").textContent = parts.join(" · ");
+            const meta = ["v" + (reg.android.version || latest), fmtMb(reg.android.size)].filter(Boolean);
+            document.getElementById("apkMeta").textContent = meta.join(" · ");
           } else {
-            document.getElementById("apkMeta").textContent = "v" + latest + " · Güncel APK";
+            document.getElementById("apkMeta").textContent = "v" + latest;
+          }
+
+          const updated = fmtDate(reg.updatedAt || reg.ota?.releasedAt);
+          if (updated) {
+            document.getElementById("releaseDate").textContent = "Son güncelleme: " + updated;
           }
           return;
         } catch {
@@ -416,9 +788,8 @@
         }
       }
 
-      document.getElementById("versionText").textContent = "Güncel Sürüm";
-      document.getElementById("winMeta").textContent = "En son GitHub sürümü";
-      document.getElementById("apkMeta").textContent = "En son GitHub sürümü";
+      document.getElementById("winMeta").textContent = "Güncel sürüm";
+      document.getElementById("apkMeta").textContent = "Güncel sürüm";
     })();
   </script>
 </body>
