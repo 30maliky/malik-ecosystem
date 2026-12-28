@@ -1,0 +1,1248 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-28T18:36:04.272Z",
+  "sections": [
+    {
+      "id": 1,
+      "code": "4.3",
+      "title": "L'Hôpital Kuralı ve Belirsiz Limitler"
+    },
+    {
+      "id": 2,
+      "code": "4.4 – 4.6",
+      "title": "Ekstremum, Konkavlık ve Grafik Çizimi"
+    },
+    {
+      "id": 3,
+      "code": "4.8",
+      "title": "Optimizasyon Problemleri"
+    },
+    {
+      "id": 4,
+      "code": "5.1 – 5.4",
+      "title": "Riemann Toplamları ve Belirli İntegral"
+    },
+    {
+      "id": 5,
+      "code": "5.5",
+      "title": "Kalkülüsün Temel Teoremi (FTC)"
+    },
+    {
+      "id": 6,
+      "code": "5.6",
+      "title": "Değişken Değiştirme ve Trig İntegraller"
+    },
+    {
+      "id": 7,
+      "code": "6.1",
+      "title": "Kısmi İntegrasyon"
+    },
+    {
+      "id": 8,
+      "code": "6.2",
+      "title": "Basit Kesirlere Ayırma"
+    },
+    {
+      "id": 9,
+      "code": "6.3",
+      "title": "Trigonometrik Değişken Değiştirme"
+    },
+    {
+      "id": 10,
+      "code": "5.7",
+      "title": "Düzlem Bölgesinin Alanı"
+    },
+    {
+      "id": 11,
+      "code": "7.1",
+      "title": "Dönel Cisimlerin Hacmi"
+    },
+    {
+      "id": 12,
+      "code": "6.5 · 2.8 · 3.6",
+      "title": "Genelleştirilmiş İntegraller ve Ekler"
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "2025 Güz Final · S1",
+      "isFinal": true,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0} \\frac{x \\arctan(3x)}{\\ln(1 + x^2)}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{x \\arctan(3x)}{\\ln(1 + x^2)}$$</div>"
+    },
+    {
+      "id": 2,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "Final Review #1 · S6",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 1^+} x^{1/(1-x)}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 1^+} x^{1/(1-x)}$$</div>"
+    },
+    {
+      "id": 3,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "2026 Güz Vize · S9",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0} \\frac{\\arcsin(2x) - 2x}{x^3}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{\\arcsin(2x) - 2x}{x^3}$$</div>"
+    },
+    {
+      "id": 4,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "Exercises 3 · S5a",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0} \\frac{1 - x^2/2 - \\cos x}{x^4}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{1 - x^2/2 - \\cos x}{x^4}$$</div>"
+    },
+    {
+      "id": 5,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "Exercises 3 · S5b",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0} \\frac{x - \\tan x}{e^x - e^{-x} - 2x}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{x - \\tan x}{e^x - e^{-x} - 2x}$$</div>"
+    },
+    {
+      "id": 6,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q9",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0} \\frac{1 - \\cos x}{\\ln(1 + x^2)}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{1 - \\cos x}{\\ln(1 + x^2)}$$</div>"
+    },
+    {
+      "id": 7,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q10",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 1} \\frac{\\ln(ex) - 1}{\\sin(\\pi x)}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 1} \\frac{\\ln(ex) - 1}{\\sin(\\pi x)}$$</div>"
+    },
+    {
+      "id": 8,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q11",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{r \\to \\pi/2} \\frac{\\ln(\\sin r)}{\\cos r}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{r \\to \\pi/2} \\frac{\\ln(\\sin r)}{\\cos r}$$</div>"
+    },
+    {
+      "id": 9,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q12",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to \\infty} x\\,(2\\arctan x - \\pi)$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to \\infty} x\\,(2\\arctan x - \\pi)$$</div>"
+    },
+    {
+      "id": 10,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q13",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 0^+} (\\csc x)^{\\sin^2 x}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0^+} (\\csc x)^{\\sin^2 x}$$</div>"
+    },
+    {
+      "id": 11,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q14",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{x \\to 1^+} \\left(\\frac{x}{x - 1} - \\frac{1}{\\ln x}\\right)$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to 1^+} \\left(\\frac{x}{x - 1} - \\frac{1}{\\ln x}\\right)$$</div>"
+    },
+    {
+      "id": 12,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q15",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti hesaplayınız: $$\\lim_{t \\to 0} (\\cos 2t)^{1/t^2}$$",
+      "html": "<p>Aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{t \\to 0} (\\cos 2t)^{1/t^2}$$</div>"
+    },
+    {
+      "id": 13,
+      "section": 1,
+      "sectionTitle": "L'Hôpital Kuralı ve Belirsiz Limitler",
+      "sectionCode": "4.3",
+      "source": "PS-8 · Q16",
+      "isFinal": false,
+      "rawText": "$f$ iki kez türevlenebilir bir fonksiyon ise aşağıdaki limiti hesaplayınız: $$\\lim_{h \\to 0} \\frac{f(x+h) - 2f(x) + f(x-h)}{h^2}$$",
+      "html": "<p>$f$ iki kez türevlenebilir bir fonksiyon ise aşağıdaki limiti hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{h \\to 0} \\frac{f(x+h) - 2f(x) + f(x-h)}{h^2}$$</div>"
+    },
+    {
+      "id": 14,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "2025 Güz Final · S2",
+      "isFinal": true,
+      "rawText": "$f(x) = (x + 1)e^{-x}$ fonksiyonunu ele alalım. $f(x)$ fonksiyonunun tanım kümesini (domain) ve eksenleri kestiği noktaları (intercepts) bulunuz. Eğer varsa, $f(x)$ fonksiyonunun tüm asimptotlarını (asymptotes) bulunuz. $f(x)$ fonksiyonunun artan (increasing) veya azalan (decreasing) olduğu aralıkları belirleyiniz. Eğer varsa, $f(x)$ fonksiyonunun tüm yerel ekstremum değerlerini (local extremum values) bulunuz. $f(x)$ fonksiyonunun yukarı konkav (concave up) veya aşağı konkav (concave down) olduğu aralıkları belirleyiniz. Eğer varsa, $f(x)$ fonksiyonunun tüm büküm noktalarını (inflection points) bulunuz. $f(x)$ fonksiyonunun grafiğini ayrıntılı şekilde çiziniz.",
+      "html": "<p>$f(x) = (x + 1)e^{-x}$ fonksiyonunu ele alalım.</p>\n<ol type=\"a\">\n<li>$f(x)$ fonksiyonunun tanım kümesini (domain) ve eksenleri kestiği noktaları (intercepts) bulunuz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm asimptotlarını (asymptotes) bulunuz.</li>\n<li>$f(x)$ fonksiyonunun artan (increasing) veya azalan (decreasing) olduğu aralıkları belirleyiniz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm yerel ekstremum değerlerini (local extremum values) bulunuz.</li>\n<li>$f(x)$ fonksiyonunun yukarı konkav (concave up) veya aşağı konkav (concave down) olduğu aralıkları belirleyiniz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm büküm noktalarını (inflection points) bulunuz.</li>\n<li>$f(x)$ fonksiyonunun grafiğini ayrıntılı şekilde çiziniz.</li>\n</ol>"
+    },
+    {
+      "id": 15,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "2023 Güz Final · S2",
+      "isFinal": true,
+      "rawText": "$f(x) = x^3 - 3x - 2$ fonksiyonunun $[-2, 3]$ aralığında aldığı mutlak maksimum (absolute maximum) değeri bulunuz.",
+      "html": "<p>$f(x) = x^3 - 3x - 2$ fonksiyonunun $[-2, 3]$ aralığında aldığı mutlak maksimum (absolute maximum) değeri bulunuz.</p>"
+    },
+    {
+      "id": 16,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "2023 Güz Final · S3",
+      "isFinal": true,
+      "rawText": "$f$, $f'$ ve $f''$ aşağıda verilmiştir: $$f(x) = \\frac{x^2 - 4}{x^2 - 5x + 6}, \\qquad f'(x) = \\frac{-5}{(x - 3)^2}, \\qquad f''(x) = \\frac{10}{(x - 3)^3}$$ $f(x)$ fonksiyonunun tanım kümesini (domain) ve eksenleri kestiği noktaları (intercepts) bulunuz. Eğer varsa, $f(x)$ fonksiyonunun tüm asimptotlarını bulunuz. $f(x)$ fonksiyonunun artan veya azalan olduğu aralıkları belirleyiniz. Eğer varsa, $f(x)$ fonksiyonunun tüm yerel ekstremum değerlerini bulunuz. $f(x)$ fonksiyonunun yukarı konkav veya aşağı konkav olduğu aralıkları belirleyiniz. Eğer varsa, $f(x)$ fonksiyonunun tüm büküm noktalarını (inflection points) bulunuz. $f$ fonksiyonunun grafiğini ayrıntılı şekilde çiziniz.",
+      "html": "<p>$f$, $f'$ ve $f''$ aşağıda verilmiştir:</p>\n<div class=\"math-block\">$$f(x) = \\frac{x^2 - 4}{x^2 - 5x + 6}, \\qquad f'(x) = \\frac{-5}{(x - 3)^2}, \\qquad f''(x) = \\frac{10}{(x - 3)^3}$$</div>\n<ol type=\"a\">\n<li>$f(x)$ fonksiyonunun tanım kümesini (domain) ve eksenleri kestiği noktaları (intercepts) bulunuz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm asimptotlarını bulunuz.</li>\n<li>$f(x)$ fonksiyonunun artan veya azalan olduğu aralıkları belirleyiniz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm yerel ekstremum değerlerini bulunuz.</li>\n<li>$f(x)$ fonksiyonunun yukarı konkav veya aşağı konkav olduğu aralıkları belirleyiniz.</li>\n<li>Eğer varsa, $f(x)$ fonksiyonunun tüm büküm noktalarını (inflection points) bulunuz.</li>\n<li>$f$ fonksiyonunun grafiğini ayrıntılı şekilde çiziniz.</li>\n</ol>"
+    },
+    {
+      "id": 17,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "2022 Güz Final (Grup B) · S1",
+      "isFinal": true,
+      "rawText": "$f(x) = \\frac{1+x^2}{1-x^2}$ fonksiyonu ile birinci ve ikinci türevleri aşağıda verilmiştir: $$f'(x) = \\frac{4x}{(1 - x^2)^2}, \\qquad f''(x) = \\frac{4(3x^2 + 1)}{(1 - x^2)^3}$$ $f(x)$ grafiği için aşağıdaki ifadelerden hangilerinin doğru , hangilerinin yanlış olduğunu gerekçesiyle belirleyiniz: Dikey asimptotlar (vertical asymptotes): $x = -1$ ve $x = 1$. Yatay asimptot (horizontal asymptote): $y = -1$. $y$-eksenini kestiği nokta yoktur. Orijine göre simetriktir (symmetric with respect to the origin). $(-\\infty, 0)$ aralığında artan ve $(0, \\infty)$ aralığında azalandır. $(-\\infty, -1)$ ve $(1, \\infty)$ aralıklarında aşağı konkav, $(-1, 1)$ aralığında yukarı konkavdır. Tanım kümesi içerisinde büküm noktası (inflection point) yoktur.",
+      "html": "<p>$f(x) = \\frac{1+x^2}{1-x^2}$ fonksiyonu ile birinci ve ikinci türevleri aşağıda verilmiştir:</p>\n<div class=\"math-block\">$$f'(x) = \\frac{4x}{(1 - x^2)^2}, \\qquad f''(x) = \\frac{4(3x^2 + 1)}{(1 - x^2)^3}$$</div>\n<p>$f(x)$ grafiği için aşağıdaki ifadelerden hangilerinin <b>doğru</b>, hangilerinin <b>yanlış</b> olduğunu gerekçesiyle belirleyiniz:</p>\n<ol type=\"I\">\n<li>Dikey asimptotlar (vertical asymptotes): $x = -1$ ve $x = 1$.</li>\n<li>Yatay asimptot (horizontal asymptote): $y = -1$.</li>\n<li>$y$-eksenini kestiği nokta yoktur.</li>\n<li>Orijine göre simetriktir (symmetric with respect to the origin).</li>\n<li>$(-\\infty, 0)$ aralığında artan ve $(0, \\infty)$ aralığında azalandır.</li>\n<li>$(-\\infty, -1)$ ve $(1, \\infty)$ aralıklarında aşağı konkav, $(-1, 1)$ aralığında yukarı konkavdır.</li>\n<li>Tanım kümesi içerisinde büküm noktası (inflection point) yoktur.</li>\n</ol>"
+    },
+    {
+      "id": 18,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "2021 Güz Final (Grup A) · S10",
+      "isFinal": true,
+      "rawText": "$f(x) = \\frac{x^2}{x^2 + 16}$ ($-\\infty < x < \\infty$) fonksiyonunun artan/azalan olduğu aralıkları, yukarı/aşağı konkav olduğu aralıkları, büküm noktalarını (inflection points) ve varsa asimptotlarını bulunuz; ardından $f$'nin grafiğini çiziniz.",
+      "html": "<p>$f(x) = \\frac{x^2}{x^2 + 16}$ ($-\\infty < x < \\infty$) fonksiyonunun artan/azalan olduğu aralıkları, yukarı/aşağı konkav olduğu aralıkları, büküm noktalarını (inflection points) ve varsa asimptotlarını bulunuz; ardından $f$'nin grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 19,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Final Review #1 · S7",
+      "isFinal": false,
+      "rawText": "$f(x) = x e^{-x}$ fonksiyonunu ele alalım. Varsa tüm asimptotlarını bulunuz. Artan/azalan olduğu ve yukarı/aşağı konkav olduğu aralıkları bulunuz. Yerel ekstremum değerlerini ve varsa büküm noktalarını (inflection points) belirleyiniz. $f(x)$ fonksiyonunun grafiğini çiziniz.",
+      "html": "<p>$f(x) = x e^{-x}$ fonksiyonunu ele alalım.</p>\n<ol type=\"a\">\n<li>Varsa tüm asimptotlarını bulunuz.</li>\n<li>Artan/azalan olduğu ve yukarı/aşağı konkav olduğu aralıkları bulunuz.</li>\n<li>Yerel ekstremum değerlerini ve varsa büküm noktalarını (inflection points) belirleyiniz.</li>\n<li>$f(x)$ fonksiyonunun grafiğini çiziniz.</li>\n</ol>"
+    },
+    {
+      "id": 20,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Exercises 4 · S1",
+      "isFinal": false,
+      "rawText": "$f(x) = -x^4 + \\frac{21}{2}x^2 - 10x$ fonksiyonunun $[-3, 3]$ aralığındaki mutlak maksimum ve mutlak minimum (absolute extrema) değerlerini bulunuz.",
+      "html": "<p>$f(x) = -x^4 + \\frac{21}{2}x^2 - 10x$ fonksiyonunun $[-3, 3]$ aralığındaki mutlak maksimum ve mutlak minimum (absolute extrema) değerlerini bulunuz.</p>"
+    },
+    {
+      "id": 21,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Exercises 4 · S2",
+      "isFinal": false,
+      "rawText": "$f(x) = x^4 - 4x^3 + 10$ fonksiyonunun grafiğinin aşağıdaki dört durumun her birinde olduğu aralıkları belirleyiniz: yukarı konkav ve artan , yukarı konkav ve azalan , aşağı konkav ve artan , aşağı konkav ve azalan .",
+      "html": "<p>$f(x) = x^4 - 4x^3 + 10$ fonksiyonunun grafiğinin aşağıdaki dört durumun her birinde olduğu aralıkları belirleyiniz: <i>yukarı konkav ve artan</i>, <i>yukarı konkav ve azalan</i>, <i>aşağı konkav ve artan</i>, <i>aşağı konkav ve azalan</i>.</p>"
+    },
+    {
+      "id": 22,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Exercises 4 · S3",
+      "isFinal": false,
+      "rawText": "Aşağıdaki fonksiyonların tanım kümelerini (domain) ve tüm asimptotlarını bulunuz: $y = \\dfrac{x^2 + 3x + 1}{4x^2 - 9}$ $y = \\dfrac{x + 3}{x^2 + 9}$",
+      "html": "<p>Aşağıdaki fonksiyonların tanım kümelerini (domain) ve tüm asimptotlarını bulunuz:</p>\n<ol type=\"a\">\n<li>$y = \\dfrac{x^2 + 3x + 1}{4x^2 - 9}$</li>\n<li>$y = \\dfrac{x + 3}{x^2 + 9}$</li>\n</ol>"
+    },
+    {
+      "id": 23,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Exercises 4 · S4",
+      "isFinal": false,
+      "rawText": "$y = \\frac{1}{x^2 + 1}$ fonksiyonunun $y'$ ve $y''$ türevlerini hesaplayıp işaretlerini belirleyerek; kritik noktalarını, büküm noktalarını ve eksenleri kestiği noktaları bularak grafiğini çiziniz.",
+      "html": "<p>$y = \\frac{1}{x^2 + 1}$ fonksiyonunun $y'$ ve $y''$ türevlerini hesaplayıp işaretlerini belirleyerek; kritik noktalarını, büküm noktalarını ve eksenleri kestiği noktaları bularak grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 24,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "Exercises 4 · S5",
+      "isFinal": false,
+      "rawText": "$(-\\infty, \\infty)$ üzerinde iki kez türevlenebilir bir $f$ fonksiyonu aşağıdaki koşulları sağlamaktadır: $f(-2) = A$, $f(-1) = B$, $f(0) = C$, $f(1/2) = -1$, $f(D) = 0$ ve $A $\\lim_{x \\to -\\infty} f(x) = -1$ ve $\\lim_{x \\to \\infty} f(x) = 1$. $x -1$ için $f'(x) > 0$. $x 1/2$ için $f''(x) 0$. $y = f(x)$ fonksiyonunun grafiğini çiziniz.",
+      "html": "<p>$(-\\infty, \\infty)$ üzerinde iki kez türevlenebilir bir $f$ fonksiyonu aşağıdaki koşulları sağlamaktadır:</p>\n<ol>\n<li>$f(-2) = A$, $f(-1) = B$, $f(0) = C$, $f(1/2) = -1$, $f(D) = 0$ ve $A < C$.</li>\n<li>$\\lim_{x \\to -\\infty} f(x) = -1$ ve $\\lim_{x \\to \\infty} f(x) = 1$.</li>\n<li>$x < -1$ için $f'(x) < 0$, $x > -1$ için $f'(x) > 0$.</li>\n<li>$x < -2$ ve $x > 1/2$ için $f''(x) < 0$, $-2 < x < 1/2$ için $f''(x) > 0$.</li>\n</ol>\n<p>$y = f(x)$ fonksiyonunun grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 25,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-8 · Q17",
+      "isFinal": false,
+      "rawText": "Aşağıdaki fonksiyonların verilen aralıklarda yerel veya mutlak ekstremum (local or absolute extreme values) değerlerinin olup olmadığını belirleyiniz ve varsa bulunuz: $f(x) = x^2 - 1$, $(2, 3)$ aralığında $f(x) = \\dfrac{1}{x - 1}$, $[2, 3]$ aralığında",
+      "html": "<p>Aşağıdaki fonksiyonların verilen aralıklarda yerel veya mutlak ekstremum (local or absolute extreme values) değerlerinin olup olmadığını belirleyiniz ve varsa bulunuz:</p>\n<ol type=\"a\">\n<li>$f(x) = x^2 - 1$, $(2, 3)$ aralığında</li>\n<li>$f(x) = \\dfrac{1}{x - 1}$, $[2, 3]$ aralığında</li>\n</ol>"
+    },
+    {
+      "id": 26,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-8 · Q18a",
+      "isFinal": false,
+      "rawText": "$f(x) = x(x^2 - 1)^2$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.",
+      "html": "<p>$f(x) = x(x^2 - 1)^2$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 27,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-8 · Q18b",
+      "isFinal": false,
+      "rawText": "$f(x) = x - 2\\arctan x$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.",
+      "html": "<p>$f(x) = x - 2\\arctan x$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 28,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-8 · Q18c",
+      "isFinal": false,
+      "rawText": "$f(x) = 2x - \\arcsin x$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.",
+      "html": "<p>$f(x) = 2x - \\arcsin x$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 29,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-8 · Q18d",
+      "isFinal": false,
+      "rawText": "$f(x) = \\sin|x|$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.",
+      "html": "<p>$f(x) = \\sin|x|$ fonksiyonunun tüm yerel ekstremum değerlerini bulup sınıflandırınız; bunlardan herhangi birinin mutlak ekstremum olup olmadığını belirleyiniz ve fonksiyonun grafiğini çiziniz.</p>"
+    },
+    {
+      "id": 30,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q19a",
+      "isFinal": false,
+      "rawText": "$f(x) = 10x^3 - 3x^5$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.",
+      "html": "<p>$f(x) = 10x^3 - 3x^5$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.</p>"
+    },
+    {
+      "id": 31,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q19b",
+      "isFinal": false,
+      "rawText": "$f(x) = \\ln(1 + x^2)$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.",
+      "html": "<p>$f(x) = \\ln(1 + x^2)$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.</p>"
+    },
+    {
+      "id": 32,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q19c",
+      "isFinal": false,
+      "rawText": "$f(x) = (x - 1)^{1/3} + (x + 1)^{1/3}$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.",
+      "html": "<p>$f(x) = (x - 1)^{1/3} + (x + 1)^{1/3}$ fonksiyonunun konkavlığının sabit olduğu aralıkları belirleyiniz ve varsa tüm büküm noktalarını (inflection points) bulunuz.</p>"
+    },
+    {
+      "id": 33,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q20a",
+      "isFinal": false,
+      "rawText": "Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x + \\frac{4}{x}$ fonksiyonunun kritik noktalarını sınıflandırınız.",
+      "html": "<p>Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x + \\frac{4}{x}$ fonksiyonunun kritik noktalarını sınıflandırınız.</p>"
+    },
+    {
+      "id": 34,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q20b",
+      "isFinal": false,
+      "rawText": "Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x e^x$ fonksiyonunun kritik noktalarını sınıflandırınız.",
+      "html": "<p>Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x e^x$ fonksiyonunun kritik noktalarını sınıflandırınız.</p>"
+    },
+    {
+      "id": 35,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q20c",
+      "isFinal": false,
+      "rawText": "Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x^2 e^{-2x^2}$ fonksiyonunun kritik noktalarını sınıflandırınız.",
+      "html": "<p>Mümkün olduğunda İkinci Türev Testi'ni (Second Derivative Test) kullanarak $f(x) = x^2 e^{-2x^2}$ fonksiyonunun kritik noktalarını sınıflandırınız.</p>"
+    },
+    {
+      "id": 36,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q1",
+      "isFinal": false,
+      "rawText": "Aşağıdaki koşulları sağlayan bir $f$ fonksiyonunun grafiğini çiziniz. Varsa tüm kritik noktaları (critical points), tekil noktaları (singular points), yerel maksimum/minimum noktalarını ve büküm noktalarını (inflection points) belirleyiniz. Aksi belirtilmedikçe $f$'nin her yerde sürekli olduğunu varsayınız: $f(-1) = 0$, $f(0) = 2$, $f(1) = 1$, $f(2) = 0$, $f(3) = 1$ $\\lim_{x \\to \\pm\\infty} \\bigl(f(x) + 1 - x\\bigr) = 0$ $f'(x) > 0$: $(-\\infty, -1)$, $(-1, 0)$ ve $(2, \\infty)$ aralıklarında; &nbsp; $f'(x) $f''(x) > 0$: $(-\\infty, -1)$ ve $(1, 3)$ aralıklarında; &nbsp; $f''(x)",
+      "html": "<p>Aşağıdaki koşulları sağlayan bir $f$ fonksiyonunun grafiğini çiziniz. Varsa tüm kritik noktaları (critical points), tekil noktaları (singular points), yerel maksimum/minimum noktalarını ve büküm noktalarını (inflection points) belirleyiniz. Aksi belirtilmedikçe $f$'nin her yerde sürekli olduğunu varsayınız:</p>\n<ul>\n<li>$f(-1) = 0$, $f(0) = 2$, $f(1) = 1$, $f(2) = 0$, $f(3) = 1$</li>\n<li>$\\lim_{x \\to \\pm\\infty} \\bigl(f(x) + 1 - x\\bigr) = 0$</li>\n<li>$f'(x) > 0$: $(-\\infty, -1)$, $(-1, 0)$ ve $(2, \\infty)$ aralıklarında; &nbsp; $f'(x) < 0$: $(0, 2)$ aralığında; &nbsp; $\\lim_{x \\to -1} f'(x) = \\infty$</li>\n<li>$f''(x) > 0$: $(-\\infty, -1)$ ve $(1, 3)$ aralıklarında; &nbsp; $f''(x) < 0$: $(-1, 1)$ ve $(3, \\infty)$ aralıklarında</li>\n</ul>"
+    },
+    {
+      "id": 37,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q2a",
+      "isFinal": false,
+      "rawText": "Fonksiyonun kendisi ile birinci ve ikinci türevlerinden elde edilen tüm bilgileri kullanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, simetri, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları): $$y = \\frac{x^3}{x^2 - 1}$$",
+      "html": "<p>Fonksiyonun kendisi ile birinci ve ikinci türevlerinden elde edilen tüm bilgileri kullanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, simetri, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları):</p>\n<div class=\"math-block\">$$y = \\frac{x^3}{x^2 - 1}$$</div>"
+    },
+    {
+      "id": 38,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q2b",
+      "isFinal": false,
+      "rawText": "Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, simetri, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları): $$y = \\frac{x^3 - 4x}{x^2 - 1}$$",
+      "html": "<p>Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, simetri, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları):</p>\n<div class=\"math-block\">$$y = \\frac{x^3 - 4x}{x^2 - 1}$$</div>"
+    },
+    {
+      "id": 39,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q2c",
+      "isFinal": false,
+      "rawText": "Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, artan/azalan, ekstremum, konkavlık ve büküm noktaları): $$y = \\frac{x^3 - 3x^2 + 1}{x^3}$$",
+      "html": "<p>Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, artan/azalan, ekstremum, konkavlık ve büküm noktaları):</p>\n<div class=\"math-block\">$$y = \\frac{x^3 - 3x^2 + 1}{x^3}$$</div>"
+    },
+    {
+      "id": 40,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q2d",
+      "isFinal": false,
+      "rawText": "Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları): $$y = e^{-x} \\sin x, \\qquad x > 0$$",
+      "html": "<p>Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları):</p>\n<div class=\"math-block\">$$y = e^{-x} \\sin x, \\qquad x > 0$$</div>"
+    },
+    {
+      "id": 41,
+      "section": 2,
+      "sectionTitle": "Ekstremum, Konkavlık ve Grafik Çizimi",
+      "sectionCode": "4.4 – 4.6",
+      "source": "PS-9 · Q2e",
+      "isFinal": false,
+      "rawText": "Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları): $$y = x^2 e^x$$",
+      "html": "<p>Birinci ve ikinci türevlerden yararlanarak aşağıdaki fonksiyonun grafiğini ayrıntılı şekilde çiziniz (asimptotlar, eksen kesenler, artan/azalan, ekstremum, konkavlık ve büküm noktaları):</p>\n<div class=\"math-block\">$$y = x^2 e^x$$</div>"
+    },
+    {
+      "id": 42,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "2022 Güz Final (Grup B) · S2",
+      "isFinal": true,
+      "rawText": "İki negatif olmayan (nonnegative) sayının toplamı $22$ olsun. Bu iki sayının karelerinin toplamının alabileceği en küçük değer nedir?",
+      "html": "<p>İki negatif olmayan (nonnegative) sayının toplamı $22$ olsun. Bu iki sayının karelerinin toplamının alabileceği en küçük değer nedir?</p>"
+    },
+    {
+      "id": 43,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "2021 Güz Final (Grup A) · S1",
+      "isFinal": true,
+      "rawText": "$y = 2x + 1$ doğrusu üzerinde $(2, 1)$ noktasına en yakın noktanın koordinatları nedir?",
+      "html": "<p>$y = 2x + 1$ doğrusu üzerinde $(2, 1)$ noktasına en yakın noktanın koordinatları nedir?</p>"
+    },
+    {
+      "id": 44,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "Final Review #2 · S6",
+      "isFinal": false,
+      "rawText": "$y^2 - x^2 = 1$ ve $0 \\le x \\le 3$ koşullarını sağlayan noktalar arasından $(2, 0)$ noktasına en uzak olan tüm $(x, y)$ noktalarını bulunuz.",
+      "html": "<p>$y^2 - x^2 = 1$ ve $0 \\le x \\le 3$ koşullarını sağlayan noktalar arasından $(2, 0)$ noktasına <b>en uzak</b> olan tüm $(x, y)$ noktalarını bulunuz.</p>"
+    },
+    {
+      "id": 45,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q5",
+      "isFinal": false,
+      "rawText": "Eşit kenarları $10\\text{ cm}$ uzunluğunda olan bir ikizkenar üçgenin alabileceği maksimum alanı bulunuz. (Üçgenin alanını ifade ederken üçüncü kenarın uzunluğunun yarısını değişken olarak kullanınız.)",
+      "html": "<p>Eşit kenarları $10\\text{ cm}$ uzunluğunda olan bir ikizkenar üçgenin alabileceği maksimum alanı bulunuz. (Üçgenin alanını ifade ederken üçüncü kenarın uzunluğunun yarısını değişken olarak kullanınız.)</p>"
+    },
+    {
+      "id": 46,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q6",
+      "isFinal": false,
+      "rawText": "$70\\text{ cm} \\times 150\\text{ cm}$ boyutlarında dikdörtgen bir kartonun dört köşesinden eşit kareler kesilip kenarları yukarı katlanarak üstü açık bir kutu yapılacaktır. Kutunun alabileceği en büyük hacim nedir?",
+      "html": "<p>$70\\text{ cm} \\times 150\\text{ cm}$ boyutlarında dikdörtgen bir kartonun dört köşesinden eşit kareler kesilip kenarları yukarı katlanarak üstü açık bir kutu yapılacaktır. Kutunun alabileceği en büyük hacim nedir?</p>"
+    },
+    {
+      "id": 47,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q7",
+      "isFinal": false,
+      "rawText": "Çölde bir arazi aracıyla (dune buggy), doğu–batı yönünde uzanan düz bir yola en yakın $A$ noktasının $12\\text{ km}$ güneyinde bulunuyorsunuz. Yol üzerinde $A$'nın $10\\text{ km}$ doğusundaki $B$ noktasına ulaşmak istiyorsunuz. Araç çölde ortalama $15\\text{ km/sa}$, yolda ise $39\\text{ km/sa}$ hızla gidebiliyorsa, $B$'ye ulaşma sürenizi en aza indirmek (minimize) için yoldaki hangi noktaya doğru ilerlemelisiniz?",
+      "html": "<p>Çölde bir arazi aracıyla (dune buggy), doğu–batı yönünde uzanan düz bir yola en yakın $A$ noktasının $12\\text{ km}$ güneyinde bulunuyorsunuz. Yol üzerinde $A$'nın $10\\text{ km}$ doğusundaki $B$ noktasına ulaşmak istiyorsunuz. Araç çölde ortalama $15\\text{ km/sa}$, yolda ise $39\\text{ km/sa}$ hızla gidebiliyorsa, $B$'ye ulaşma sürenizi en aza indirmek (minimize) için yoldaki hangi noktaya doğru ilerlemelisiniz?</p>"
+    },
+    {
+      "id": 48,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q8",
+      "isFinal": false,
+      "rawText": "Yolcu uçaklarının uçuş irtifasında rüzgârlar batıdan doğuya yaklaşık $100\\text{ knot}$ hızla esmektedir. Londra'dan Toronto'ya batıya doğru uçan bir yolcu uçağı $3000$ deniz mili boyunca doğrudan bu rüzgâra karşı uçmaktadır. Uçağın birim zamanda harcadığı enerji, havaya göre hızı $v$ olmak üzere $v^3$ ile orantılıdır. Bu uçuşta en az enerji harcatan hız nedir? Bu optimal hızda uçuşun kaç saat süreceğini hesaplayınız ve bu hızın ticari uçaklar için olağan bir hız olup olmadığını açıklayınız.",
+      "html": "<p>Yolcu uçaklarının uçuş irtifasında rüzgârlar batıdan doğuya yaklaşık $100\\text{ knot}$ hızla esmektedir. Londra'dan Toronto'ya batıya doğru uçan bir yolcu uçağı $3000$ deniz mili boyunca doğrudan bu rüzgâra karşı uçmaktadır. Uçağın birim zamanda harcadığı enerji, havaya göre hızı $v$ olmak üzere $v^3$ ile orantılıdır. Bu uçuşta en az enerji harcatan hız nedir? Bu optimal hızda uçuşun kaç saat süreceğini hesaplayınız ve bu hızın ticari uçaklar için olağan bir hız olup olmadığını açıklayınız.</p>"
+    },
+    {
+      "id": 49,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q9",
+      "isFinal": false,
+      "rawText": "$1\\text{ metre}$ uzunluğunda sert bir tel iki parçaya kesiliyor. Bir parça çember, diğer parça kare haline getiriliyor. Çember ile karenin alanları toplamının: maksimum, minimum olması için kareye ayrılan tel parçasının uzunluğu ne olmalıdır?",
+      "html": "<p>$1\\text{ metre}$ uzunluğunda sert bir tel iki parçaya kesiliyor. Bir parça çember, diğer parça kare haline getiriliyor. Çember ile karenin alanları toplamının:</p>\n<ol type=\"a\">\n<li>maksimum,</li>\n<li>minimum</li>\n</ol>\n<p>olması için kareye ayrılan tel parçasının uzunluğu ne olmalıdır?</p>"
+    },
+    {
+      "id": 50,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q10",
+      "isFinal": false,
+      "rawText": "Orijinden $x^2 y^4 = 1$ eğrisine olan en kısa uzaklığı bulunuz.",
+      "html": "<p>Orijinden $x^2 y^4 = 1$ eğrisine olan en kısa uzaklığı bulunuz.</p>"
+    },
+    {
+      "id": 51,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q3",
+      "isFinal": false,
+      "rawText": "Toplamları $16$ olan iki sayıdan birinin küpü ile diğerinin beşinci kuvvetinin çarpımının en büyük (maximum) olması için bu sayılar ne olmalıdır?",
+      "html": "<p>Toplamları $16$ olan iki sayıdan birinin küpü ile diğerinin beşinci kuvvetinin çarpımının en büyük (maximum) olması için bu sayılar ne olmalıdır?</p>"
+    },
+    {
+      "id": 52,
+      "section": 3,
+      "sectionTitle": "Optimizasyon Problemleri",
+      "sectionCode": "4.8",
+      "source": "PS-9 · Q4",
+      "isFinal": false,
+      "rawText": "Kenarları koordinat eksenlerine paralel olan bir dikdörtgen, $$\\frac{x^2}{a^2} + \\frac{y^2}{b^2} = 1$$ elipsinin içine yerleştirilmiştir (inscribed). Bu dikdörtgenin alabileceği en büyük alanı bulunuz.",
+      "html": "<p>Kenarları koordinat eksenlerine paralel olan bir dikdörtgen,</p>\n<div class=\"math-block\">$$\\frac{x^2}{a^2} + \\frac{y^2}{b^2} = 1$$</div>\n<p>elipsinin içine yerleştirilmiştir (inscribed). Bu dikdörtgenin alabileceği en büyük alanı bulunuz.</p>"
+    },
+    {
+      "id": 53,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "2025 Güz Final · S3",
+      "isFinal": true,
+      "rawText": "$y = 2x + 1$ doğrusunun altında ve $x$-ekseni üzerinde, $[0, 3]$ aralığında kalan bölgenin alanını; $[0, 3]$ aralığının $n$ eşit alt aralığa bölünmesiyle elde edilen $P_n$ bölmesi (partition) için üst Riemann toplamını (upper Riemann sum) hesaplayarak bulunuz.",
+      "html": "<p>$y = 2x + 1$ doğrusunun altında ve $x$-ekseni üzerinde, $[0, 3]$ aralığında kalan bölgenin alanını; $[0, 3]$ aralığının $n$ eşit alt aralığa bölünmesiyle elde edilen $P_n$ bölmesi (partition) için üst Riemann toplamını (upper Riemann sum) hesaplayarak bulunuz.</p>"
+    },
+    {
+      "id": 54,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "2023 Güz Final · S4",
+      "isFinal": true,
+      "rawText": "Aşağıdaki limiti bir belirli integral (definite integral) olarak ifade edip hesaplayınız: $$\\lim_{n \\to \\infty} \\frac{1}{n} \\sum_{k=1}^{n} \\sqrt{1 + \\frac{k}{n}}$$",
+      "html": "<p>Aşağıdaki limiti bir belirli integral (definite integral) olarak ifade edip hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{n \\to \\infty} \\frac{1}{n} \\sum_{k=1}^{n} \\sqrt{1 + \\frac{k}{n}}$$</div>"
+    },
+    {
+      "id": 55,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "2022 Güz Final (Grup B) · S3",
+      "isFinal": true,
+      "rawText": "Aşağıdaki belirli integralleri hesaplayınız: $\\displaystyle \\int_{0}^{3} \\left(3 + \\sqrt{9 - x^2}\\right) dx$ $\\displaystyle \\int_{-3}^{3} \\left(\\cos^2 x \\sin^3 x\\right) dx$",
+      "html": "<p>Aşağıdaki belirli integralleri hesaplayınız:</p>\n<ol type=\"i\">\n<li>$\\displaystyle \\int_{0}^{3} \\left(3 + \\sqrt{9 - x^2}\\right) dx$</li>\n<li>$\\displaystyle \\int_{-3}^{3} \\left(\\cos^2 x \\sin^3 x\\right) dx$</li>\n</ol>"
+    },
+    {
+      "id": 56,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "2021 Güz Final (Grup A) · S9",
+      "isFinal": true,
+      "rawText": "$$\\lim_{n \\to \\infty} \\sum_{k=1}^{n} \\frac{\\pi}{n} \\sin\\left(\\frac{k\\pi}{n}\\right)$$ limitini $xy$-düzleminde belirli bir bölgenin alanı olarak ifade ediniz ve limiti hesaplayınız.",
+      "html": "<div class=\"math-block\">$$\\lim_{n \\to \\infty} \\sum_{k=1}^{n} \\frac{\\pi}{n} \\sin\\left(\\frac{k\\pi}{n}\\right)$$</div>\n<p>limitini $xy$-düzleminde belirli bir bölgenin alanı olarak ifade ediniz ve limiti hesaplayınız.</p>"
+    },
+    {
+      "id": 57,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "Final Review #2 · S3",
+      "isFinal": false,
+      "rawText": "Aşağıdaki limiti uygun bir belirli integral olarak ifade ederek hesaplayınız: $$\\lim_{n \\to \\infty} \\frac{2}{n} \\sum_{k=1}^{n} \\frac{1}{1 + (2k/n)^2}$$",
+      "html": "<p>Aşağıdaki limiti uygun bir belirli integral olarak ifade ederek hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{n \\to \\infty} \\frac{2}{n} \\sum_{k=1}^{n} \\frac{1}{1 + (2k/n)^2}$$</div>"
+    },
+    {
+      "id": 58,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q1",
+      "isFinal": false,
+      "rawText": "Aşağıdaki toplamı açık olarak yazınız (expand): $$\\sum_{j=3}^{n} \\frac{(-2)^j}{(j - 2)^2}$$",
+      "html": "<p>Aşağıdaki toplamı açık olarak yazınız (expand):</p>\n<div class=\"math-block\">$$\\sum_{j=3}^{n} \\frac{(-2)^j}{(j - 2)^2}$$</div>"
+    },
+    {
+      "id": 59,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q2",
+      "isFinal": false,
+      "rawText": "Aşağıdaki toplamı sigma gösterimiyle (sigma notation) yazınız: $$1 - \\frac{1}{4} + \\frac{1}{9} - \\frac{1}{16} + \\dots + \\frac{(-1)^{n-1}}{n^2}$$",
+      "html": "<p>Aşağıdaki toplamı sigma gösterimiyle (sigma notation) yazınız:</p>\n<div class=\"math-block\">$$1 - \\frac{1}{4} + \\frac{1}{9} - \\frac{1}{16} + \\dots + \\frac{(-1)^{n-1}}{n^2}$$</div>"
+    },
+    {
+      "id": 60,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q3",
+      "isFinal": false,
+      "rawText": "Aşağıdaki toplam için kapalı form (closed-form) değerini bulunuz: $$\\sum_{i=1}^{n} (2^i - i^2)$$",
+      "html": "<p>Aşağıdaki toplam için kapalı form (closed-form) değerini bulunuz:</p>\n<div class=\"math-block\">$$\\sum_{i=1}^{n} (2^i - i^2)$$</div>"
+    },
+    {
+      "id": 61,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q4",
+      "isFinal": false,
+      "rawText": "Aşağıdaki toplamı hesaplayınız: $$\\sum_{i=m}^{2m} \\left(\\frac{1}{i} - \\frac{1}{i + 1}\\right)$$",
+      "html": "<p>Aşağıdaki toplamı hesaplayınız:</p>\n<div class=\"math-block\">$$\\sum_{i=m}^{2m} \\left(\\frac{1}{i} - \\frac{1}{i + 1}\\right)$$</div>"
+    },
+    {
+      "id": 62,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q5a",
+      "isFinal": false,
+      "rawText": "Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = 2x - 1$ doğrusunun altında, $y = 0$ doğrusunun üstünde, $x = 1$ ile $x = 3$ arasında kalan bölgenin alanını bulunuz.",
+      "html": "<p>Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = 2x - 1$ doğrusunun altında, $y = 0$ doğrusunun üstünde, $x = 1$ ile $x = 3$ arasında kalan bölgenin alanını bulunuz.</p>"
+    },
+    {
+      "id": 63,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q5b",
+      "isFinal": false,
+      "rawText": "Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = x^2 + 1$ eğrisinin altında, $y = 0$ doğrusunun üstünde, $x = 0$ ile $x = a$ ($a > 0$) arasında kalan bölgenin alanını bulunuz.",
+      "html": "<p>Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = x^2 + 1$ eğrisinin altında, $y = 0$ doğrusunun üstünde, $x = 0$ ile $x = a$ ($a > 0$) arasında kalan bölgenin alanını bulunuz.</p>"
+    },
+    {
+      "id": 64,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q5c",
+      "isFinal": false,
+      "rawText": "Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = x^2 - 2x$ parabolünün üstünde ve $y = 0$ doğrusunun altında kalan bölgenin alanını bulunuz.",
+      "html": "<p>Eşit uzunluklu alt aralıklar (Riemann toplamı limiti) yöntemini kullanarak $y = x^2 - 2x$ parabolünün üstünde ve $y = 0$ doğrusunun altında kalan bölgenin alanını bulunuz.</p>"
+    },
+    {
+      "id": 65,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q6",
+      "isFinal": false,
+      "rawText": "$[a, b]$ aralığını $\\Delta x = \\frac{b-a}{n}$ uzunluklu $n$ eşit alt aralığa bölen $P_n$ bölmesi için $L(f, P_n)$ alt toplamını ve $U(f, P_n)$ üst toplamını hesaplayınız. $\\lim_{n \\to \\infty} L(f, P_n) = \\lim_{n \\to \\infty} U(f, P_n)$ olduğunu göstererek $f$'nin neden $[a, b]$ üzerinde integrallenebilir (integrable) olduğunu açıklayınız ve $\\int_a^b f(x)\\,dx$ değerini bulunuz: $f(x) = x$, $[a, b] = [0, 1]$ $f(x) = e^x$, $[a, b] = [0, 3]$",
+      "html": "<p>$[a, b]$ aralığını $\\Delta x = \\frac{b-a}{n}$ uzunluklu $n$ eşit alt aralığa bölen $P_n$ bölmesi için $L(f, P_n)$ alt toplamını ve $U(f, P_n)$ üst toplamını hesaplayınız. $\\lim_{n \\to \\infty} L(f, P_n) = \\lim_{n \\to \\infty} U(f, P_n)$ olduğunu göstererek $f$'nin neden $[a, b]$ üzerinde integrallenebilir (integrable) olduğunu açıklayınız ve $\\int_a^b f(x)\\,dx$ değerini bulunuz:</p>\n<ol type=\"a\">\n<li>$f(x) = x$, $[a, b] = [0, 1]$</li>\n<li>$f(x) = e^x$, $[a, b] = [0, 3]$</li>\n</ol>"
+    },
+    {
+      "id": 66,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q7a",
+      "isFinal": false,
+      "rawText": "Aşağıdaki toplam limitini bir belirli integral (definite integral) olarak ifade ediniz: $$\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{1}{n} \\sqrt{\\frac{i}{n}}$$",
+      "html": "<p>Aşağıdaki toplam limitini bir belirli integral (definite integral) olarak ifade ediniz:</p>\n<div class=\"math-block\">$$\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{1}{n} \\sqrt{\\frac{i}{n}}$$</div>"
+    },
+    {
+      "id": 67,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q8",
+      "isFinal": false,
+      "rawText": "Belirli integralin özelliklerini ve alan yorumunu kullanarak aşağıdaki integralleri hesaplayınız: $\\displaystyle \\int_{0}^{2} (3x + 1)\\,dx$ $\\displaystyle \\int_{-\\pi}^{\\pi} \\sin(x^3)\\,dx$ $\\displaystyle \\int_{0}^{1} \\sqrt{4 - x^2}\\,dx$",
+      "html": "<p>Belirli integralin özelliklerini ve alan yorumunu kullanarak aşağıdaki integralleri hesaplayınız:</p>\n<ol type=\"a\">\n<li>$\\displaystyle \\int_{0}^{2} (3x + 1)\\,dx$</li>\n<li>$\\displaystyle \\int_{-\\pi}^{\\pi} \\sin(x^3)\\,dx$</li>\n<li>$\\displaystyle \\int_{0}^{1} \\sqrt{4 - x^2}\\,dx$</li>\n</ol>"
+    },
+    {
+      "id": 68,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q9",
+      "isFinal": false,
+      "rawText": "$\\displaystyle \\int_{0}^{a} x^2\\,dx = \\frac{a^3}{3}$ olduğu bilindiğine göre, aşağıdaki integrali hesaplayınız: $$\\int_{-6}^{6} x^2 (2 + \\sin x)\\,dx$$",
+      "html": "<p>$\\displaystyle \\int_{0}^{a} x^2\\,dx = \\frac{a^3}{3}$ olduğu bilindiğine göre, aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{-6}^{6} x^2 (2 + \\sin x)\\,dx$$</div>"
+    },
+    {
+      "id": 69,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q10",
+      "isFinal": false,
+      "rawText": "$\\displaystyle \\int_{1}^{x} \\frac{1}{t}\\,dt = \\ln x$ olduğuna göre $\\displaystyle \\int_{1}^{2} \\frac{1}{x}\\,dx$ değerini bulunuz.",
+      "html": "<p>$\\displaystyle \\int_{1}^{x} \\frac{1}{t}\\,dt = \\ln x$ olduğuna göre $\\displaystyle \\int_{1}^{2} \\frac{1}{x}\\,dx$ değerini bulunuz.</p>"
+    },
+    {
+      "id": 70,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q11",
+      "isFinal": false,
+      "rawText": "$f(t) = 1 + \\sin t$ fonksiyonunun $[-\\pi, \\pi]$ aralığındaki ortalama değerini (average value) bulunuz.",
+      "html": "<p>$f(t) = 1 + \\sin t$ fonksiyonunun $[-\\pi, \\pi]$ aralığındaki ortalama değerini (average value) bulunuz.</p>"
+    },
+    {
+      "id": 71,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q12",
+      "isFinal": false,
+      "rawText": "$$g(x) = \\begin{cases} x^2, & 0 \\le x \\le 1 \\\\ x, & 1 < x \\le 2 \\end{cases}$$ olduğuna göre $\\displaystyle \\int_{0}^{2} g(x)\\,dx$ değerini bulunuz.",
+      "html": "<div class=\"math-block\">$$g(x) = \\begin{cases} x^2, & 0 \\le x \\le 1 \\\\ x, & 1 < x \\le 2 \\end{cases}$$</div>\n<p>olduğuna göre $\\displaystyle \\int_{0}^{2} g(x)\\,dx$ değerini bulunuz.</p>"
+    },
+    {
+      "id": 72,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q13",
+      "isFinal": false,
+      "rawText": "Aşağıdaki integrali alan yorumuyla hesaplayınız ($\\operatorname{sgn}$ işaret fonksiyonudur): $$\\int_{0}^{2} \\sqrt{4 - x^2}\\,\\operatorname{sgn}(x - 1)\\,dx$$",
+      "html": "<p>Aşağıdaki integrali alan yorumuyla hesaplayınız ($\\operatorname{sgn}$ işaret fonksiyonudur):</p>\n<div class=\"math-block\">$$\\int_{0}^{2} \\sqrt{4 - x^2}\\,\\operatorname{sgn}(x - 1)\\,dx$$</div>"
+    },
+    {
+      "id": 73,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q14",
+      "isFinal": false,
+      "rawText": "Aşağıdaki belirli integralleri hesaplayınız: $\\displaystyle \\int_{1}^{2} \\left(\\frac{2}{x^3} - \\frac{x^3}{2}\\right) dx$ $\\displaystyle \\int_{0}^{\\pi/3} \\sec^2 \\theta\\,d\\theta$ $\\displaystyle \\int_{0}^{e} a^x\\,dx \\quad (a > 0,\\; a \\neq 1)$",
+      "html": "<p>Aşağıdaki belirli integralleri hesaplayınız:</p>\n<ol type=\"a\">\n<li>$\\displaystyle \\int_{1}^{2} \\left(\\frac{2}{x^3} - \\frac{x^3}{2}\\right) dx$</li>\n<li>$\\displaystyle \\int_{0}^{\\pi/3} \\sec^2 \\theta\\,d\\theta$</li>\n<li>$\\displaystyle \\int_{0}^{e} a^x\\,dx \\quad (a > 0,\\; a \\neq 1)$</li>\n</ol>"
+    },
+    {
+      "id": 74,
+      "section": 4,
+      "sectionTitle": "Riemann Toplamları ve Belirli İntegral",
+      "sectionCode": "5.1 – 5.4",
+      "source": "PS-10 · Q16",
+      "isFinal": false,
+      "rawText": "Parçalı sürekli fonksiyonun integralini hesaplayınız: $$\\int_{0}^{3\\pi/2} |\\cos x|\\,dx$$",
+      "html": "<p>Parçalı sürekli fonksiyonun integralini hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{3\\pi/2} |\\cos x|\\,dx$$</div>"
+    },
+    {
+      "id": 75,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "2025 Güz Final · S4",
+      "isFinal": true,
+      "rawText": "$F(x) = \\int_{1}^{x^2} e^{t^2}\\,dt$ fonksiyonu verilmiş olsun. $y = F(x)$ eğrisinin $x = 1$ noktasındaki teğet doğrusunun (tangent line) denklemini bulunuz.",
+      "html": "<p>$F(x) = \\int_{1}^{x^2} e^{t^2}\\,dt$ fonksiyonu verilmiş olsun. $y = F(x)$ eğrisinin $x = 1$ noktasındaki teğet doğrusunun (tangent line) denklemini bulunuz.</p>"
+    },
+    {
+      "id": 76,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "2023 Güz Final · S1",
+      "isFinal": true,
+      "rawText": "Aşağıda verilen limiti hesaplayınız (Kalkülüsün Temel Teoremi ve L'Hôpital kuralı): $$\\lim_{x \\to 0} \\frac{\\int_{0}^{x} t e^{-t^3}\\,dt}{x \\sin x}$$",
+      "html": "<p>Aşağıda verilen limiti hesaplayınız (Kalkülüsün Temel Teoremi ve L'Hôpital kuralı):</p>\n<div class=\"math-block\">$$\\lim_{x \\to 0} \\frac{\\int_{0}^{x} t e^{-t^3}\\,dt}{x \\sin x}$$</div>"
+    },
+    {
+      "id": 77,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "2022 Güz Final (Grup B) · S4",
+      "isFinal": true,
+      "rawText": "Her $x$ için $$\\int_{0}^{x^3} f(t)\\,dt + \\int_{0}^{x} f(t^3)\\,dt = x$$ eşitliğini sağlayan sürekli $f$ fonksiyonu için $f(8)$ değerini bulunuz.",
+      "html": "<p>Her $x$ için</p>\n<div class=\"math-block\">$$\\int_{0}^{x^3} f(t)\\,dt + \\int_{0}^{x} f(t^3)\\,dt = x$$</div>\n<p>eşitliğini sağlayan sürekli $f$ fonksiyonu için $f(8)$ değerini bulunuz.</p>"
+    },
+    {
+      "id": 78,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "2021 Güz Final (Grup A) · S2",
+      "isFinal": true,
+      "rawText": "Her $x$ için $$\\int_{0}^{4x + \\sin(\\pi x)} f(t)\\,dt = x$$ eşitliğini sağlayan sürekli $f$ fonksiyonu için $f(5)$ değerini bulunuz.",
+      "html": "<p>Her $x$ için</p>\n<div class=\"math-block\">$$\\int_{0}^{4x + \\sin(\\pi x)} f(t)\\,dt = x$$</div>\n<p>eşitliğini sağlayan sürekli $f$ fonksiyonu için $f(5)$ değerini bulunuz.</p>"
+    },
+    {
+      "id": 79,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "Final Review #2 · S4",
+      "isFinal": false,
+      "rawText": "$F(x) = \\int_{x}^{e^x + 1} (\\ln(t - 1))^{2018}\\,dt$ ise $F'(x)$ türevini bulunuz.",
+      "html": "<p>$F(x) = \\int_{x}^{e^x + 1} (\\ln(t - 1))^{2018}\\,dt$ ise $F'(x)$ türevini bulunuz.</p>"
+    },
+    {
+      "id": 80,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "PS-10 · Q17",
+      "isFinal": false,
+      "rawText": "Aşağıda istenen türevleri (Kalkülüsün Temel Teoremi ile) bulunuz: $\\displaystyle \\frac{d}{d\\theta} \\int_{\\sin\\theta}^{\\cos\\theta} \\frac{1}{1 - x^2}\\,dx$ $\\displaystyle F(t) = \\int_{0}^{t} \\cos(u^2)\\,du$ ise $\\displaystyle \\frac{d}{dx} F(\\sqrt{x})$",
+      "html": "<p>Aşağıda istenen türevleri (Kalkülüsün Temel Teoremi ile) bulunuz:</p>\n<ol type=\"a\">\n<li>$\\displaystyle \\frac{d}{d\\theta} \\int_{\\sin\\theta}^{\\cos\\theta} \\frac{1}{1 - x^2}\\,dx$</li>\n<li>$\\displaystyle F(t) = \\int_{0}^{t} \\cos(u^2)\\,du$ ise $\\displaystyle \\frac{d}{dx} F(\\sqrt{x})$</li>\n</ol>"
+    },
+    {
+      "id": 81,
+      "section": 5,
+      "sectionTitle": "Kalkülüsün Temel Teoremi (FTC)",
+      "sectionCode": "5.5",
+      "source": "PS-10 · Q18",
+      "isFinal": false,
+      "rawText": "Aşağıdaki integral denklemini çözerek $f(x)$ fonksiyonunu bulunuz: $$f(x) = \\pi \\left(1 + \\int_{1}^{x} f(t)\\,dt\\right)$$",
+      "html": "<p>Aşağıdaki integral denklemini çözerek $f(x)$ fonksiyonunu bulunuz:</p>\n<div class=\"math-block\">$$f(x) = \\pi \\left(1 + \\int_{1}^{x} f(t)\\,dt\\right)$$</div>"
+    },
+    {
+      "id": 82,
+      "section": 6,
+      "sectionTitle": "Değişken Değiştirme ve Trig İntegraller",
+      "sectionCode": "5.6",
+      "source": "2025 Güz Final · S5a",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{0}^{\\pi/2} (1 + \\sin^4 x)\\cos^3 x\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\pi/2} (1 + \\sin^4 x)\\cos^3 x\\,dx$$</div>"
+    },
+    {
+      "id": 83,
+      "section": 6,
+      "sectionTitle": "Değişken Değiştirme ve Trig İntegraller",
+      "sectionCode": "5.6",
+      "source": "2021 Güz Final (Grup A) · S3",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{-2}^{-1} \\frac{2}{x^2 + 4x + 5}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{-2}^{-1} \\frac{2}{x^2 + 4x + 5}\\,dx$$</div>"
+    },
+    {
+      "id": 84,
+      "section": 6,
+      "sectionTitle": "Değişken Değiştirme ve Trig İntegraller",
+      "sectionCode": "5.6",
+      "source": "Final Review #2 · S1a",
+      "isFinal": false,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{0}^{\\pi/2} \\sin(2x)\\sqrt{\\sin^2 x + 1}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\pi/2} \\sin(2x)\\sqrt{\\sin^2 x + 1}\\,dx$$</div>"
+    },
+    {
+      "id": 85,
+      "section": 7,
+      "sectionTitle": "Kısmi İntegrasyon",
+      "sectionCode": "6.1",
+      "source": "2025 Güz Final · S5b",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\arcsin(x)\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\arcsin(x)\\,dx$$</div>"
+    },
+    {
+      "id": 86,
+      "section": 7,
+      "sectionTitle": "Kısmi İntegrasyon",
+      "sectionCode": "6.1",
+      "source": "2023 Güz Final · S8",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int e^{\\sqrt{3s + 9}}\\,ds$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int e^{\\sqrt{3s + 9}}\\,ds$$</div>"
+    },
+    {
+      "id": 87,
+      "section": 7,
+      "sectionTitle": "Kısmi İntegrasyon",
+      "sectionCode": "6.1",
+      "source": "2022 Güz Final (Grup B) · S9",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{0}^{\\pi} x^2 \\cos(4x)\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\pi} x^2 \\cos(4x)\\,dx$$</div>"
+    },
+    {
+      "id": 88,
+      "section": 7,
+      "sectionTitle": "Kısmi İntegrasyon",
+      "sectionCode": "6.1",
+      "source": "2021 Güz Final (Grup A) · S4",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{0}^{1} t^7 e^{-t^4}\\,dt$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{1} t^7 e^{-t^4}\\,dt$$</div>"
+    },
+    {
+      "id": 89,
+      "section": 7,
+      "sectionTitle": "Kısmi İntegrasyon",
+      "sectionCode": "6.1",
+      "source": "Final Review #2 · S1b",
+      "isFinal": false,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{1}^{e} \\sqrt{x}\\ln x\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{1}^{e} \\sqrt{x}\\ln x\\,dx$$</div>"
+    },
+    {
+      "id": 90,
+      "section": 8,
+      "sectionTitle": "Basit Kesirlere Ayırma",
+      "sectionCode": "6.2",
+      "source": "2025 Güz Final · S6",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{3x^2 + 4x + 1}{x(x^2 + 1)}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{3x^2 + 4x + 1}{x(x^2 + 1)}\\,dx$$</div>"
+    },
+    {
+      "id": 91,
+      "section": 8,
+      "sectionTitle": "Basit Kesirlere Ayırma",
+      "sectionCode": "6.2",
+      "source": "2023 Güz Final · S6",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int_{0}^{\\pi} \\frac{x^5}{1 + x^2}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\pi} \\frac{x^5}{1 + x^2}\\,dx$$</div>"
+    },
+    {
+      "id": 92,
+      "section": 8,
+      "sectionTitle": "Basit Kesirlere Ayırma",
+      "sectionCode": "6.2",
+      "source": "2022 Güz Final (Grup B) · S7",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{4x}{(x + 5)(2x - 1)}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{4x}{(x + 5)(2x - 1)}\\,dx$$</div>"
+    },
+    {
+      "id": 93,
+      "section": 8,
+      "sectionTitle": "Basit Kesirlere Ayırma",
+      "sectionCode": "6.2",
+      "source": "2021 Güz Final (Grup A) · S5",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{12}{x^3 - 2x^2}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{12}{x^3 - 2x^2}\\,dx$$</div>"
+    },
+    {
+      "id": 94,
+      "section": 8,
+      "sectionTitle": "Basit Kesirlere Ayırma",
+      "sectionCode": "6.2",
+      "source": "Final Review #2 · S1c",
+      "isFinal": false,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{x}{x^2 + 3x + 2}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{x}{x^2 + 3x + 2}\\,dx$$</div>"
+    },
+    {
+      "id": 95,
+      "section": 9,
+      "sectionTitle": "Trigonometrik Değişken Değiştirme",
+      "sectionCode": "6.3",
+      "source": "2025 Güz Final · S7",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{x^2}{\\sqrt{16 - x^2}}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{x^2}{\\sqrt{16 - x^2}}\\,dx$$</div>"
+    },
+    {
+      "id": 96,
+      "section": 9,
+      "sectionTitle": "Trigonometrik Değişken Değiştirme",
+      "sectionCode": "6.3",
+      "source": "2023 Güz Final · S7",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{1}{x^2\\sqrt{x^2 + 1}}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{1}{x^2\\sqrt{x^2 + 1}}\\,dx$$</div>"
+    },
+    {
+      "id": 97,
+      "section": 9,
+      "sectionTitle": "Trigonometrik Değişken Değiştirme",
+      "sectionCode": "6.3",
+      "source": "2022 Güz Final (Grup B) · S5",
+      "isFinal": true,
+      "rawText": "Aşağıdaki integrali hesaplayınız: $$\\int \\frac{x}{\\sqrt{-2x^2 - 4x + 7}}\\,dx$$",
+      "html": "<p>Aşağıdaki integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int \\frac{x}{\\sqrt{-2x^2 - 4x + 7}}\\,dx$$</div>"
+    },
+    {
+      "id": 98,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "2025 Güz Final · S8",
+      "isFinal": true,
+      "rawText": "$x = y^2$ parabolünün sağında ve $x = 2y + 3$ doğrusunun solunda kalan düzlem bölgesinin alanını bulunuz.",
+      "html": "<p>$x = y^2$ parabolünün sağında ve $x = 2y + 3$ doğrusunun solunda kalan düzlem bölgesinin alanını bulunuz.</p>"
+    },
+    {
+      "id": 99,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "2023 Güz Final · S5",
+      "isFinal": true,
+      "rawText": "$x + y = 2$ doğrusu ve $y^2 = x$ parabolü ile sınırlanan bölgeyi ele alalım. Bu bölgeyi çiziniz. Yukarıdaki bölgenin alanını bulunuz.",
+      "html": "<p>$x + y = 2$ doğrusu ve $y^2 = x$ parabolü ile sınırlanan bölgeyi ele alalım.</p>\n<ol type=\"a\">\n<li>Bu bölgeyi çiziniz.</li>\n<li>Yukarıdaki bölgenin alanını bulunuz.</li>\n</ol>"
+    },
+    {
+      "id": 100,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "2022 Güz Final (Grup B) · S6",
+      "isFinal": true,
+      "rawText": "$x = y^2$ ve $x = 6y - y^2$ eğrileri ile sınırlı olan sonlu bölgenin alanını bulunuz.",
+      "html": "<p>$x = y^2$ ve $x = 6y - y^2$ eğrileri ile sınırlı olan sonlu bölgenin alanını bulunuz.</p>"
+    },
+    {
+      "id": 101,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "2021 Güz Final (Grup A) · S6",
+      "isFinal": true,
+      "rawText": "$y = x^4$ ve $y = \\sqrt[4]{x}$ eğrileriyle sınırlanan düzlem bölgesinin alanını bulunuz.",
+      "html": "<p>$y = x^4$ ve $y = \\sqrt[4]{x}$ eğrileriyle sınırlanan düzlem bölgesinin alanını bulunuz.</p>"
+    },
+    {
+      "id": 102,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "Final Review #2 · S5a",
+      "isFinal": false,
+      "rawText": "Birinci bölgede (first quadrant) $y = \\sqrt{1 - x^2}$ eğrisi ve $x + y = 1$ doğrusu ile sınırlanan $R$ bölgesinin alanını bulunuz. (İpucu: Ters trigonometrik değişken değiştirme kullanınız.)",
+      "html": "<p>Birinci bölgede (first quadrant) $y = \\sqrt{1 - x^2}$ eğrisi ve $x + y = 1$ doğrusu ile sınırlanan $R$ bölgesinin alanını bulunuz. <i>(İpucu: Ters trigonometrik değişken değiştirme kullanınız.)</i></p>"
+    },
+    {
+      "id": 103,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "PS-10 · Q15a",
+      "isFinal": false,
+      "rawText": "$y = \\frac{1}{x}$, $y = 0$, $x = e$ ve $x = e^2$ ile sınırlanan $R$ bölgesinin alanını bulunuz (bölgeyi çizmeniz önerilir).",
+      "html": "<p>$y = \\frac{1}{x}$, $y = 0$, $x = e$ ve $x = e^2$ ile sınırlanan $R$ bölgesinin alanını bulunuz (bölgeyi çizmeniz önerilir).</p>"
+    },
+    {
+      "id": 104,
+      "section": 10,
+      "sectionTitle": "Düzlem Bölgesinin Alanı",
+      "sectionCode": "5.7",
+      "source": "PS-10 · Q15b",
+      "isFinal": false,
+      "rawText": "$y = x^{1/3}$ ve $y = x^{1/2}$ eğrileri ile $x = 1$ arasında kalan $R$ bölgesinin (yani $y = x^{1/3} - x^{1/2}$, $y = 0$, $x = 1$ ile sınırlı bölgenin) alanını bulunuz.",
+      "html": "<p>$y = x^{1/3}$ ve $y = x^{1/2}$ eğrileri ile $x = 1$ arasında kalan $R$ bölgesinin (yani $y = x^{1/3} - x^{1/2}$, $y = 0$, $x = 1$ ile sınırlı bölgenin) alanını bulunuz.</p>"
+    },
+    {
+      "id": 105,
+      "section": 11,
+      "sectionTitle": "Dönel Cisimlerin Hacmi",
+      "sectionCode": "7.1",
+      "source": "2025 Güz Final · S9",
+      "isFinal": true,
+      "rawText": "$y = x^2$ ve $y = 4x - x^2$ eğrileri ile sınırlanan bölgenin: kesit/disk yöntemi (slicing method) kullanılarak $x$-ekseni, silindirik kabuk yöntemi (cylindrical shells) kullanılarak $y$-ekseni etrafında döndürülmesiyle elde edilen cisimlerin hacimlerini belirli integraller olarak ifade ediniz ( integralleri hesaplamayınız ).",
+      "html": "<p>$y = x^2$ ve $y = 4x - x^2$ eğrileri ile sınırlanan bölgenin:</p>\n<ol type=\"a\">\n<li>kesit/disk yöntemi (slicing method) kullanılarak $x$-ekseni,</li>\n<li>silindirik kabuk yöntemi (cylindrical shells) kullanılarak $y$-ekseni</li>\n</ol>\n<p>etrafında döndürülmesiyle elde edilen cisimlerin hacimlerini belirli integraller olarak ifade ediniz (<b>integralleri hesaplamayınız</b>).</p>"
+    },
+    {
+      "id": 106,
+      "section": 11,
+      "sectionTitle": "Dönel Cisimlerin Hacmi",
+      "sectionCode": "7.1",
+      "source": "2023 Güz Final · S10",
+      "isFinal": true,
+      "rawText": "$y = x^2$, $x = 1$ ve $y = 4$ eğrileri ile sınırlanan bölgenin: $x$-ekseni, $x = 2$ doğrusu etrafında döndürülmesiyle elde edilen cisimlerin hacimlerini belirli integraller olarak ifade ediniz ( integralleri hesaplamayınız ).",
+      "html": "<p>$y = x^2$, $x = 1$ ve $y = 4$ eğrileri ile sınırlanan bölgenin:</p>\n<ol type=\"a\">\n<li>$x$-ekseni,</li>\n<li>$x = 2$ doğrusu</li>\n</ol>\n<p>etrafında döndürülmesiyle elde edilen cisimlerin hacimlerini belirli integraller olarak ifade ediniz (<b>integralleri hesaplamayınız</b>).</p>"
+    },
+    {
+      "id": 107,
+      "section": 11,
+      "sectionTitle": "Dönel Cisimlerin Hacmi",
+      "sectionCode": "7.1",
+      "source": "2022 Güz Final (Grup B) · S8",
+      "isFinal": true,
+      "rawText": "$y = x^3$, $y = 27$ ve $x = 0$ ile sınırlandırılmış bölgenin $y$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.",
+      "html": "<p>$y = x^3$, $y = 27$ ve $x = 0$ ile sınırlandırılmış bölgenin $y$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.</p>"
+    },
+    {
+      "id": 108,
+      "section": 11,
+      "sectionTitle": "Dönel Cisimlerin Hacmi",
+      "sectionCode": "7.1",
+      "source": "2021 Güz Final (Grup A) · S8",
+      "isFinal": true,
+      "rawText": "$[-1, 1]$ aralığında $x^2 + y^2 = 49$ ve $x^2 + y^2 = 25$ çemberlerinin $x$-ekseni üstündeki yayları arasında kalan bölgenin $x$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.",
+      "html": "<p>$[-1, 1]$ aralığında $x^2 + y^2 = 49$ ve $x^2 + y^2 = 25$ çemberlerinin $x$-ekseni üstündeki yayları arasında kalan bölgenin $x$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.</p>"
+    },
+    {
+      "id": 109,
+      "section": 11,
+      "sectionTitle": "Dönel Cisimlerin Hacmi",
+      "sectionCode": "7.1",
+      "source": "Final Review #2 · S5b–c",
+      "isFinal": false,
+      "rawText": "Birinci bölgede $y = \\sqrt{1 - x^2}$ eğrisi ve $x + y = 1$ doğrusu ile sınırlanan $R$ bölgesinin: $x$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz. $y$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.",
+      "html": "<p>Birinci bölgede $y = \\sqrt{1 - x^2}$ eğrisi ve $x + y = 1$ doğrusu ile sınırlanan $R$ bölgesinin:</p>\n<ol type=\"a\">\n<li>$x$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.</li>\n<li>$y$-ekseni etrafında döndürülmesiyle oluşan katı cismin hacmini bulunuz.</li>\n</ol>"
+    },
+    {
+      "id": 110,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2025 Güz Final · S10",
+      "isFinal": true,
+      "rawText": "Aşağıdaki genelleştirilmiş integralin (improper integral) yakınsak (convergent) mı yoksa ıraksak (divergent) mı olduğunu belirleyiniz (yakınsaksa değerini bulunuz): $$\\int_{1}^{4} \\frac{1}{\\sqrt{x - 1}}\\,dx$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integralin (improper integral) yakınsak (convergent) mı yoksa ıraksak (divergent) mı olduğunu belirleyiniz (yakınsaksa değerini bulunuz):</p>\n<div class=\"math-block\">$$\\int_{1}^{4} \\frac{1}{\\sqrt{x - 1}}\\,dx$$</div>"
+    },
+    {
+      "id": 111,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2023 Güz Final · S9",
+      "isFinal": true,
+      "rawText": "Aşağıdaki genelleştirilmiş integrali hesaplayınız: $$\\int_{0}^{\\infty} \\frac{dx}{(x + 1)(2x + 3)}$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\infty} \\frac{dx}{(x + 1)(2x + 3)}$$</div>"
+    },
+    {
+      "id": 112,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2022 Güz Final (Grup B) · S10",
+      "isFinal": true,
+      "rawText": "Aşağıdaki genelleştirilmiş integrali hesaplayınız: $$\\int_{-\\infty}^{\\infty} \\frac{1}{x^2 + 16}\\,dx$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{-\\infty}^{\\infty} \\frac{1}{x^2 + 16}\\,dx$$</div>"
+    },
+    {
+      "id": 113,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2021 Güz Final (Grup A) · S7",
+      "isFinal": true,
+      "rawText": "Aşağıdaki genelleştirilmiş integrali hesaplayınız: $$\\int_{-\\infty}^{\\infty} \\frac{dx}{25e^x + e^{-x}}$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{-\\infty}^{\\infty} \\frac{dx}{25e^x + e^{-x}}$$</div>"
+    },
+    {
+      "id": 114,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "Final Review #2 · S1d",
+      "isFinal": false,
+      "rawText": "Aşağıdaki genelleştirilmiş integrali (değişken değiştirme kullanarak) hesaplayınız: $$\\int_{1}^{e} \\frac{1}{x\\sqrt{\\ln x}}\\,dx$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integrali (değişken değiştirme kullanarak) hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{1}^{e} \\frac{1}{x\\sqrt{\\ln x}}\\,dx$$</div>"
+    },
+    {
+      "id": 115,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "Final Review #2 · S1e",
+      "isFinal": false,
+      "rawText": "Aşağıdaki genelleştirilmiş integrali hesaplayınız: $$\\int_{0}^{\\infty} x e^{-x}\\,dx$$",
+      "html": "<p>Aşağıdaki genelleştirilmiş integrali hesaplayınız:</p>\n<div class=\"math-block\">$$\\int_{0}^{\\infty} x e^{-x}\\,dx$$</div>"
+    },
+    {
+      "id": 116,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "Final Review #2 · S2",
+      "isFinal": false,
+      "rawText": "Karşılaştırma testini (comparison test) kullanarak aşağıdaki integralin yakınsak (convergent) olup olmadığını belirleyiniz: $$\\int_{1}^{\\infty} \\frac{x - 1}{\\sqrt{x^5 + 2}}\\,dx$$",
+      "html": "<p>Karşılaştırma testini (comparison test) kullanarak aşağıdaki integralin yakınsak (convergent) olup olmadığını belirleyiniz:</p>\n<div class=\"math-block\">$$\\int_{1}^{\\infty} \\frac{x - 1}{\\sqrt{x^5 + 2}}\\,dx$$</div>"
+    },
+    {
+      "id": 117,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2026 Güz Vize · S1b",
+      "isFinal": false,
+      "rawText": "[Ek Konu — Hiperbolik Fonksiyonlar, 3.6] Aşağıdaki limiti (L'Hôpital kuralı kullanmadan) hesaplayınız: $$\\lim_{x \\to \\ln 2} \\left[\\frac{\\cosh x + \\sinh x}{\\cosh x - \\sinh x} + \\arctan(1 - e^x)\\right]$$",
+      "html": "<p><i>[Ek Konu — Hiperbolik Fonksiyonlar, 3.6]</i> Aşağıdaki limiti (L'Hôpital kuralı kullanmadan) hesaplayınız:</p>\n<div class=\"math-block\">$$\\lim_{x \\to \\ln 2} \\left[\\frac{\\cosh x + \\sinh x}{\\cosh x - \\sinh x} + \\arctan(1 - e^x)\\right]$$</div>"
+    },
+    {
+      "id": 118,
+      "section": 12,
+      "sectionTitle": "Genelleştirilmiş İntegraller ve Ekler",
+      "sectionCode": "6.5 · 2.8 · 3.6",
+      "source": "2024 Yaz Vize · S4",
+      "isFinal": false,
+      "rawText": "[Ek Konu — Ortalama Değer Teoremi, 2.8] Ortalama Değer Teoremi'ni (Mean Value Theorem) ifade ediniz. Türevlenebilir bir $f$ fonksiyonu için $f(0) = -3$ ve tüm $x$ değerleri için $f'(x) \\le 5$ olduğuna göre, $f(2)$ değerinin alabileceği en büyük değeri bulunuz.",
+      "html": "<p><i>[Ek Konu — Ortalama Değer Teoremi, 2.8]</i></p>\n<ol type=\"a\">\n<li>Ortalama Değer Teoremi'ni (Mean Value Theorem) ifade ediniz.</li>\n<li>Türevlenebilir bir $f$ fonksiyonu için $f(0) = -3$ ve tüm $x$ değerleri için $f'(x) \\le 5$ olduğuna göre, $f(2)$ değerinin alabileceği en büyük değeri bulunuz.</li>\n</ol>"
+    }
+  ]
+}
