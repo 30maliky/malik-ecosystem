@@ -39,13 +39,23 @@ export function compareSemver(a: string | null | undefined, b: string | null | u
   return 0;
 }
 
+export type SemverBump = "patch" | "minor" | "major";
+
 /**
- * Increments version using Malik Ecosystem's 10-step rollover rule:
- * 1.0.0 -> 1.0.1 -> ... -> 1.0.9 -> 1.1.0.
+ * Increments version using standard Semantic Versioning (SemVer):
+ * - patch (default): 1.1.9 -> 1.1.10
+ * - minor:           1.1.9 -> 1.2.0
+ * - major:           1.1.9 -> 2.0.0
  */
-export function incrementEcosystemVersion(current: string | null | undefined): string {
+export function incrementEcosystemVersion(
+  current: string | null | undefined,
+  bump: SemverBump = "patch"
+): string {
   const p = parseSemver(current);
-  if (p.patch >= 9) {
+  if (bump === "major") {
+    return `${p.major + 1}.0.0`;
+  }
+  if (bump === "minor") {
     return `${p.major}.${p.minor + 1}.0`;
   }
   return `${p.major}.${p.minor}.${p.patch + 1}`;

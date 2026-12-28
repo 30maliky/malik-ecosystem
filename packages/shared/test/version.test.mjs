@@ -21,11 +21,11 @@ describe("@malik/shared version engine", () => {
     assert.equal(compareSemver("1.0.0", "1.0.2"), -1);
   });
 
-  it("increments with 10-step rollover (1.0.9 -> 1.1.0)", () => {
+  it("increments with standard SemVer (patch, minor, major)", () => {
     assert.equal(incrementEcosystemVersion("1.0.0"), "1.0.1");
-    assert.equal(incrementEcosystemVersion("1.0.8"), "1.0.9");
-    assert.equal(incrementEcosystemVersion("1.0.9"), "1.1.0");
-    assert.equal(incrementEcosystemVersion("1.1.0"), "1.1.1");
+    assert.equal(incrementEcosystemVersion("1.0.9"), "1.0.10");
+    assert.equal(incrementEcosystemVersion("1.1.9", "minor"), "1.2.0");
+    assert.equal(incrementEcosystemVersion("1.2.4", "major"), "2.0.0");
   });
 
   it("formats display version without commit hashes", () => {

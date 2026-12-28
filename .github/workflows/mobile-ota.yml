@@ -39,6 +39,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           rm -rf /tmp/ota-data
           mkdir -p /tmp/ota-data
@@ -59,6 +60,7 @@ jobs:
           NEXT_VER="$(node -e '
             const fs = require("fs");
             const path = "/tmp/ota-data/registry.json";
+            const msg = String(process.env.COMMIT_MSG || "");
 
             function parseSemver(raw) {
               const cleaned = String(raw || "").trim().replace(/^v/i, "").split("-")[0].split("+")[0].trim();
@@ -80,9 +82,10 @@ jobs:
               return 0;
             }
 
-            function incrementEcosystemVersion(current) {
+            function incrementSemver(current, commitMsg) {
               const p = parseSemver(current);
-              if (p.patch >= 9) return `${p.major}.${p.minor + 1}.0`;
+              if (/\[major\]/i.test(commitMsg)) return `${p.major + 1}.0.0`;
+              if (/\[minor\]/i.test(commitMsg)) return `${p.major}.${p.minor + 1}.0`;
               return `${p.major}.${p.minor}.${p.patch + 1}`;
             }
 
@@ -99,7 +102,7 @@ jobs:
               }
             }
 
-            console.log(incrementEcosystemVersion(baseVersion));
+            console.log(incrementSemver(baseVersion, msg));
           ')"
 
           echo "next_ver=${NEXT_VER}" >> "$GITHUB_OUTPUT"

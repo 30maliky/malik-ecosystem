@@ -5,41 +5,11 @@ import type { ClientRuntime } from "./runtime";
 
 export const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.1.0";
 
-export interface ReleaseManifest {
-  version: string;
-  releasedAt?: string;
-  notes?: string;
-  downloads?: {
-    windows?: string;
-    macos?: string;
-    android?: string;
-  };
-}
-
 /**
  * Returns > 0 if `remote` is newer than `current`, 0 if equal, < 0 if older.
  */
 export function compareVersions(remote: string, current: string): number {
   return compareSemver(remote, current);
-}
-
-/**
- * Fetches the zero-dependency `version.json` manifest from either a custom
- * `VITE_UPDATE_MANIFEST_URL` (e.g. GitHub Releases / own domain) or local `/version.json`.
- */
-export async function fetchReleaseManifest(): Promise<ReleaseManifest | null> {
-  const customUrl = (import.meta.env.VITE_UPDATE_MANIFEST_URL ?? "").trim();
-  const targetUrl = customUrl || "./version.json";
-
-  try {
-    const res = await fetch(targetUrl, { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = (await res.json()) as ReleaseManifest;
-    if (!data || typeof data.version !== "string") return null;
-    return data;
-  } catch {
-    return null;
-  }
 }
 
 let waitingWorker: ServiceWorker | null = null;
@@ -108,8 +78,8 @@ export type UpdateCheckOutcome =
   | { status: "offline" };
 
 /**
- * Unified manual update check across Desktop (Electron IPC), Mobile (version.json),
- * and Web/PWA (Service Worker + version.json).
+ * Unified manual update check across Desktop (Electron IPC + ota-data),
+ * Mobile (ota-data), and Web (Service Worker + ota-data registry.json).
  */
 export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateCheckOutcome> {
   if (runtime.kind === "desktop" && window.malikDesktop?.updater) {
@@ -169,15 +139,15 @@ export async function checkForAppUpdate(runtime: ClientRuntime): Promise<UpdateC
     }
   }
 
-  const manifest = await fetchReleaseManifest();
-  if (!manifest) return { status: "offline" };
+  const registry = await fetchReleaseRegistry(8_000).catch(() => null);
+  const remoteVersion = registry?.ota?.version || registry?.latestVersion;
+  if (!remoteVersion) return { status: "offline" };
 
-  if (compareVersions(manifest.version, APP_VERSION) > 0) {
+  if (compareVersions(remoteVersion, APP_VERSION) > 0) {
     return {
       status: "update-available",
-      version: manifest.version,
-      downloadUrl: manifest.downloads?.android || undefined,
-      notes: manifest.notes
+      version: remoteVersion,
+      notes: registry?.ota?.notes
     };
   }
 
