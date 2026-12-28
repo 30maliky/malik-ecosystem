@@ -32,6 +32,7 @@ import {
   type Unsubscribe as FirestoreUnsubscribe
 } from "firebase/firestore";
 import { getAllApps } from "./registry";
+import { fetchGuestAllowedHubIds } from "./hubSharing";
 import {
   idbGetPref,
   idbListAppData,
@@ -63,6 +64,8 @@ export interface CloudSyncState {
   configSource: "env" | "local" | "none";
   projectId: string | null;
   status: CloudSyncStatus;
+  role: "owner" | "guest" | null;
+  allowedHubIds: string[];
   userEmail: string | null;
   userName: string | null;
   userPhotoUrl: string | null;
@@ -102,6 +105,8 @@ let state: CloudSyncState = {
   configSource: "none",
   projectId: null,
   status: "unconfigured",
+  role: null,
+  allowedHubIds: [],
   userEmail: null,
   userName: null,
   userPhotoUrl: null,
@@ -888,6 +893,8 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
         setState({
           authReady: true,
           status: "signed_out",
+          role: null,
+          allowedHubIds: [],
           userEmail: null,
           userName: null,
           userPhotoUrl: null,
@@ -897,10 +904,55 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
         return;
       }
 
-      const emailAuthorized =
+      const isOwner =
         isAuthorizedEcosystemEmail(user.email, extraAllowedEmails) && user.emailVerified !== false;
 
-      if (!emailAuthorized) {
+      if (!isOwner) {
+        if (user.email && user.emailVerified !== false && firestoreDb) {
+          const db = firestoreDb;
+          const candidateEmail = user.email;
+          void fetchGuestAllowedHubIds(db, candidateEmail).then((allowedHubIds) => {
+            if (currentUser?.uid !== user.uid) return;
+            if (allowedHubIds.length > 0) {
+              stickyAuthError = null;
+              detachRealtimeListeners();
+              setState({
+                authReady: true,
+                status: "synced",
+                role: "guest",
+                allowedHubIds,
+                userEmail: user.email,
+                userName: user.displayName,
+                userPhotoUrl: user.photoURL,
+                userUid: user.uid,
+                lastSyncedAt: new Date().toISOString(),
+                error: null
+              });
+              return;
+            }
+
+            const deniedMsg = `Bu ekosistem yalnızca yetkili hesaplara açıktır (${candidateEmail} için paylaşılmış bir hub bulunamadı).`;
+            stickyAuthError = deniedMsg;
+            currentUser = null;
+            detachRealtimeListeners();
+            setState({
+              authReady: true,
+              status: "signed_out",
+              role: null,
+              allowedHubIds: [],
+              userEmail: null,
+              userName: null,
+              userPhotoUrl: null,
+              userUid: null,
+              error: deniedMsg
+            });
+            if (firebaseAuth) {
+              void signOut(firebaseAuth).catch(() => undefined);
+            }
+          });
+          return;
+        }
+
         const deniedMsg = user.email
           ? `Bu ekosistem yalnızca yetkili hesaplara açıktır (${user.email} erişim yetkisine sahip değil).`
           : "Bu hesap yetkili değil. Malik Ecosystem yalnızca yetkili Google hesabı ile kullanılabilir.";
@@ -910,6 +962,8 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
         setState({
           authReady: true,
           status: "signed_out",
+          role: null,
+          allowedHubIds: [],
           userEmail: null,
           userName: null,
           userPhotoUrl: null,
@@ -927,6 +981,8 @@ async function bootWithConfig(config: FirebaseWebConfig, source: "env" | "local"
       setState({
         authReady: true,
         status: "syncing",
+        role: "owner",
+        allowedHubIds: ["*"],
         userEmail: user.email,
         userName: user.displayName,
         userPhotoUrl: user.photoURL,
@@ -1128,12 +1184,13 @@ export const cloudSync = {
   },
 
   async syncNow(): Promise<void> {
-    if (!currentUser) return;
+    if (!currentUser || state.role !== "owner") return;
     await flushPendingWrites();
     await performFullTwoWaySync(currentUser);
   },
 
   notifyLocalAppDataWrite(appId: string, key: string, data: unknown): void {
+    if (state.role === "guest") return;
     if (isLocalOnlyCacheKey(key)) return;
     const cacheKey = `${appId}:${key}`;
     if (applyingRemoteKeys.has(cacheKey)) return;
@@ -1187,6 +1244,7 @@ export const cloudSync = {
   },
 
   notifyLocalAppDataDelete(appId: string, key: string): void {
+    if (state.role === "guest") return;
     if (isLocalOnlyCacheKey(key)) return;
     const cacheKey = `${appId}:${key}`;
     if (applyingRemoteKeys.has(cacheKey)) return;
@@ -1230,6 +1288,7 @@ export const cloudSync = {
   },
 
   notifyLocalPrefWrite(key: string, value: unknown): void {
+    if (state.role === "guest") return;
     if (applyingRemoteKeys.has(`pref:${key}`) || !SYNCABLE_PREFS.has(key)) return;
     const updatedAt = Date.now();
     void recordPrefTimestamp(key, updatedAt);

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malik Ecosystem — İndir</title>
+  <meta name="description" content="Malik Ecosystem Windows ve Android resmi indirme sayfası." />
+  <style>
+    :root {
+      --canvas: #141413;
+      --surface: #1b1b19;
+      --surface-elevated: #222220;
+      --border: #2c2c29;
+      --border-strong: #3a3a36;
+      --text-primary: #f5f5f2;
+      --text-secondary: #b5b4ad;
+      --text-muted: #84837c;
+      --accent: #ff9000;
+      --accent-soft: rgba(255, 144, 0, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 720px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-name {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ver-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .hero {
+      display: grid;
+      gap: 8px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 3.2vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      max-width: 560px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+      align-content: space-between;
+      transition: border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .platform-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 144, 0, 0.28);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .ext-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .card-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #141413;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .dl-btn:hover {
+      opacity: 0.92;
+    }
+
+    .dl-btn.secondary {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .dl-btn.secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .info-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      display: grid;
+      gap: 6px;
+    }
+
+    .info-box strong {
+      color: var(--text-secondary);
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 640px) {
+      .cards {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">M</div>
+        <div>
+          <div class="brand-name">Malik Ecosystem</div>
+          <div class="brand-sub">Resmi İndirme Merkezi</div>
+        </div>
+      </div>
+      <div class="ver-pill" id="versionPill">
+        <span class="ver-dot" aria-hidden="true"></span>
+        <span id="versionText">Sürüm yükleniyor...</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Masaüstü ve Mobil İstemciyi İndir</h1>
+      <p>
+        Kurulumdan sonra yetkili Google hesabınla giriş yapabilirsin. Tüm yeni içerikler ve güncellemeler
+        uygulama içinden otomatik (OTA) olarak alınır.
+      </p>
+    </section>
+
+    <section class="cards" aria-label="Platform indirme seçenekleri">
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <div class="platform-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </div>
+            <span class="ext-tag">.exe</span>
+          </div>
+          <h2 class="card-title" style="margin-top:14px;">Windows (64-bit)</h2>
+          <p class="card-desc">Windows 10 / 11 için tek tık kurulum ve otomatik güncelleme desteği.</p>
+        </div>
+        <div style="display:grid; gap:10px;">
+          <div class="card-meta" id="winMeta">Sürüm kontrol ediliyor...</div>
+          <a
+            id="winBtn"
+            class="dl-btn"
+            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Windows.exe"
+          >
+            Windows için İndir
+          </a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <div class="platform-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+            </div>
+            <span class="ext-tag">.apk</span>
+          </div>
+          <h2 class="card-title" style="margin-top:14px;">Android</h2>
+          <p class="card-desc">Android 7.0+ cihazlar için yerel mobil istemci ve uygulama içi güncelleme.</p>
+        </div>
+        <div style="display:grid; gap:10px;">
+          <div class="card-meta" id="apkMeta">Sürüm kontrol ediliyor...</div>
+          <a
+            id="apkBtn"
+            class="dl-btn secondary"
+            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Android.apk"
+          >
+            Android için İndir
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <section class="info-box">
+      <div><strong>Kurulum Notu:</strong> Windows&apos;ta SmartScreen uyarısı çıkarsa <em>Ek bilgi → Yine de çalıştır</em> seçeneğini kullanabilirsin.</div>
+      <div><strong>Android:</strong> APK kurulumu için tarayıcından <em>Bilinmeyen kaynaklardan yükleme</em> izni vermen yeterlidir.</div>
+    </section>
+
+    <footer class="footer">
+      <span>Malik Ecosystem · Kişisel Çalışma ve Araç Paketi</span>
+      <a href="https://github.com/30maliky/malik-ecosystem/releases" target="_blank" rel="noopener noreferrer">
+        Tüm Sürümler (GitHub)
+      </a>
+    </footer>
+  </main>
+
+  <script>
+    (async function loadRegistry() {
+      const urls = [
+        "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
+        "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
+      ];
+
+      function fmtMb(bytes) {
+        if (!bytes || !Number.isFinite(bytes)) return "";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" });
+      }
+
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) continue;
+          const reg = await res.json();
+          const latest = reg.latestVersion || reg.ota?.version || "1.0.0";
+          document.getElementById("versionText").textContent = "v" + latest;
+
+          if (reg.desktop?.url) {
+            document.getElementById("winBtn").href = reg.desktop.url;
+            const parts = ["v" + (reg.desktop.version || latest), fmtMb(reg.desktop.size), fmtDate(reg.desktop.releasedAt)].filter(Boolean);
+            document.getElementById("winMeta").textContent = parts.join(" · ");
+          } else {
+            document.getElementById("winMeta").textContent = "v" + latest + " · Güncel kurulum";
+          }
+
+          if (reg.android?.url || reg.android?.apkUrl) {
+            document.getElementById("apkBtn").href = reg.android.url || reg.android.apkUrl;
+            const parts = ["v" + (reg.android.version || latest), fmtMb(reg.android.size), fmtDate(reg.android.releasedAt)].filter(Boolean);
+            document.getElementById("apkMeta").textContent = parts.join(" · ");
+          } else {
+            document.getElementById("apkMeta").textContent = "v" + latest + " · Güncel APK";
+          }
+          return;
+        } catch {
+          // try next mirror
+        }
+      }
+
+      document.getElementById("versionText").textContent = "Güncel Sürüm";
+      document.getElementById("winMeta").textContent = "En son GitHub sürümü";
+      document.getElementById("apkMeta").textContent = "En son GitHub sürümü";
+    })();
+  </script>
+</body>
+</html>

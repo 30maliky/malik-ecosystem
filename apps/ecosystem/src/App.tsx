@@ -15,7 +15,7 @@ import {
   updateNativeYtDlpSilently
 } from "./lib/nativeBridge";
 import { idbGetPref, idbSetPref } from "./core/idbStorage";
-import { getAllApps, getAppById, isAppDisabledOnRuntime } from "./core/registry";
+import { getAllApps, isAppDisabledOnRuntime } from "./core/registry";
 import { navigateTo, parseLocation, subscribeLocation, type ParsedLocation } from "./core/router";
 import { ecosystemServices } from "./core/services";
 import { setShortcutsSnapshot, useShortcuts, type ShortcutMap } from "./core/shortcuts";
@@ -34,10 +34,17 @@ export function App() {
 }
 
 function EcosystemAppInner() {
-  const apps = useMemo(() => getAllApps(), []);
-  const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
+  const allRegisteredApps = useMemo(() => getAllApps(), []);
   const runtime = useMemo(() => getClientRuntime(), []);
   const cloud = useCloudSyncState();
+  const apps = useMemo(() => {
+    if (cloud.role === "guest") {
+      const allowed = new Set(cloud.allowedHubIds);
+      return allRegisteredApps.filter((app) => allowed.has(app.id));
+    }
+    return allRegisteredApps;
+  }, [allRegisteredApps, cloud.role, cloud.allowedHubIds]);
+  const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const ota = useMobileOtaState();
   const isAuthenticated = Boolean(cloud.userUid);
   const isOtaChecking =
@@ -87,11 +94,11 @@ function EcosystemAppInner() {
   });
 
   const activeApp = useMemo(() => {
-    const found = getAppById(location.appId);
+    const found = apps.find((a) => a.id === location.appId);
     return found && found.kind !== "tool" && !isAppDisabledOnRuntime(found, runtime)
       ? found
       : undefined;
-  }, [location.appId, runtime]);
+  }, [apps, location.appId, runtime]);
 
   useEffect(() => {
     if (location.appId && !activeApp) {
@@ -101,11 +108,11 @@ function EcosystemAppInner() {
   }, [location.appId, activeApp]);
 
   const activeToolApp = useMemo(() => {
-    const found = getAppById(activeToolId);
+    const found = apps.find((a) => a.id === activeToolId);
     return found && found.kind === "tool" && !isAppDisabledOnRuntime(found, runtime)
       ? found
       : undefined;
-  }, [activeToolId, runtime]);
+  }, [apps, activeToolId, runtime]);
 
   useEffect(() => {
     lastAppIdRef.current = location.appId;
@@ -219,7 +226,7 @@ function EcosystemAppInner() {
   const openApp = useCallback(
     (appId: string, routeId?: string | null) => {
       if (window.innerWidth <= 860) handleSidebarOpenChange(false);
-      const target = getAppById(appId);
+      const target = apps.find((a) => a.id === appId);
       if (!target) {
         if (location.appId !== null) triggerTransitionLoader();
         navigateTo(null);
@@ -281,18 +288,18 @@ function EcosystemAppInner() {
   }, []);
 
   useEffect(() => {
-    if (!cloud.userUid) return undefined;
+    if (!cloud.userUid || cloud.role !== "owner") return undefined;
     return subscribeCloudHubContent(cloud.userUid);
-  }, [cloud.userUid]);
+  }, [cloud.userUid, cloud.role]);
 
   useEffect(() => {
-    if (!cloud.userUid) return undefined;
+    if (!cloud.userUid || cloud.role !== "owner") return undefined;
     return startDownloaderCloudSync(cloud.userUid, runtime.kind === "desktop");
-  }, [cloud.userUid, runtime.kind]);
+  }, [cloud.userUid, cloud.role, runtime.kind]);
 
   // Android Share Target & weekly silent yt-dlp self-update
   useEffect(() => {
-    if (runtime.kind !== "mobile" || !cloud.userUid) return undefined;
+    if (runtime.kind !== "mobile" || !cloud.userUid || cloud.role !== "owner") return undefined;
 
     const openWithSharedUrl = (sharedUrl: string) => {
       downloaderActions.setIncomingSharedUrl(sharedUrl);
