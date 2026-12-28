@@ -11,409 +11,319 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    /* Exact Malik Ecosystem Dark Theme Tokens (from packages/shared/src/theme.ts) */
     :root {
-      --canvas: #0e0e0d;
-      --surface: #151513;
-      --surface-2: #1b1b18;
-      --border: #262622;
-      --border-strong: #383832;
-      --ink: #f4f3ef;
-      --ink-2: #a8a69d;
-      --ink-3: #6e6d66;
+      --canvas: #141413;
+      --surface: #1c1c1a;
+      --surface-elevated: #242421;
+      --glass: rgba(28, 28, 26, 0.78);
+      --border: #2e2e2a;
+      --border-strong: #3f3f39;
+      --text: #ededeb;
+      --text-secondary: #c2c2ba;
+      --text-muted: #8c8c84;
       --accent: #ff9000;
-      --accent-soft: rgba(255, 144, 0, 0.1);
-      --accent-line: rgba(255, 144, 0, 0.36);
+      --accent-hover: #ffa32b;
+      --accent-soft: rgba(255, 144, 0, 0.16);
       --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(237, 237, 235, 0.16) transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(237, 237, 235, 0.16); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 144, 0, 0.55); }
+
     html, body {
       width: 100%;
-      height: 100%;
+      min-height: 100%;
       background: var(--canvas);
-      color: var(--ink);
+      color: var(--text);
       font-family: var(--sans);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    /* Full-viewport architectural canvas */
-    .viewport {
-      position: relative;
-      min-height: 100dvh;
-      width: 100%;
+    /* Boot Splash (Exact LogoLoader DNA) */
+    .boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--canvas);
       display: grid;
-      grid-template-rows: 64px 1fr 52px;
-      isolation: isolate;
+      place-items: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .boot-splash.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .logo-stroke {
+      stroke: var(--accent);
+      stroke-width: 24;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawStroke 0.7s cubic-bezier(0.32, 0.04, 0.2, 1) forwards;
+    }
+    .logo-fill { fill: var(--accent); }
+    .logo-curtain {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transform: scaleY(0);
+      animation: fillRise 0.42s 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .logo-sheen {
+      opacity: 0;
+      animation: sheenSweep 0.42s 0.84s ease-out forwards;
+    }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+    @keyframes fillRise { to { transform: scaleY(1); } }
+    @keyframes sheenSweep {
+      0% { transform: translateX(0); opacity: 0.9; }
+      100% { transform: translateX(1480px); opacity: 0; }
     }
 
-    /* Subtle engineered coordinate grid + floating ambient geometry (no cheap neon slop) */
+    /* Subtle warm stone grid */
     .bg-grid {
       position: fixed;
       inset: 0;
-      z-index: -3;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-      background-size: 72px 72px;
-      mask-image: radial-gradient(ellipse 80% 75% at 50% 48%, #000 35%, transparent 100%);
-      pointer-events: none;
-    }
-
-    .bg-field {
-      position: fixed;
-      inset: 0;
       z-index: -2;
-      overflow: hidden;
+      background-image:
+        linear-gradient(to right, rgba(237, 237, 235, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(237, 237, 235, 0.028) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 30%, transparent 100%);
       pointer-events: none;
     }
 
-    /* Minimal floating architectural rings & hairline planes */
-    .float-ring {
-      position: absolute;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.045);
-      will-change: transform;
-    }
-
-    .float-ring.r1 {
-      width: 680px;
-      height: 680px;
-      top: -210px;
-      right: -120px;
-      animation: driftA 24s ease-in-out infinite alternate;
-    }
-
-    .float-ring.r2 {
-      width: 460px;
-      height: 460px;
-      bottom: -180px;
-      left: -110px;
-      border-color: rgba(255, 144, 0, 0.08);
-      animation: driftB 19s ease-in-out infinite alternate;
-    }
-
-    .float-plane {
-      position: absolute;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      background: rgba(255, 255, 255, 0.012);
-      border-radius: 14px;
-      will-change: transform;
-    }
-
-    .float-plane.p1 {
-      width: 128px;
-      height: 128px;
-      top: 17%;
-      left: 6%;
-      animation: floatY 9s ease-in-out infinite alternate;
-    }
-
-    .float-plane.p2 {
-      width: 84px;
-      height: 84px;
-      bottom: 16%;
-      right: 7%;
-      border-color: rgba(255, 144, 0, 0.14);
-      animation: floatY 11s ease-in-out infinite alternate-reverse;
-    }
-
-    .float-plane.p3 {
-      width: 52px;
-      height: 52px;
-      top: 24%;
-      right: 26%;
-      border-radius: 10px;
-      animation: floatY 7.5s ease-in-out infinite alternate;
-    }
-
-    /* Subtle warm radial focus behind logo */
     .bg-glow {
       position: fixed;
-      width: 560px;
-      height: 560px;
+      width: 540px;
+      height: 540px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 144, 0, 0.075) 0%, rgba(255, 144, 0, 0) 68%);
+      background: radial-gradient(circle, rgba(255, 144, 0, 0.07) 0%, rgba(255, 144, 0, 0) 68%);
       top: 50%;
-      left: 26%;
+      left: 65%;
       transform: translate(-50%, -50%);
       z-index: -1;
       pointer-events: none;
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    @keyframes driftA {
-      from { transform: translate3d(0, 0, 0) rotate(0deg); }
-      to { transform: translate3d(-28px, 24px, 0) rotate(14deg); }
+    /* Single-Viewport Layout (Floating Blurred Topbar only — zero bottom clutter) */
+    .viewport {
+      min-height: 100dvh;
+      width: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 18px clamp(18px, 4vw, 48px) 28px;
+      gap: 20px;
     }
 
-    @keyframes driftB {
-      from { transform: translate3d(0, 0, 0) rotate(0deg); }
-      to { transform: translate3d(26px, -22px, 0) rotate(-12deg); }
-    }
-
-    @keyframes floatY {
-      from { transform: translate3d(0, 0, 0) rotate(6deg); }
-      to { transform: translate3d(0, -18px, 0) rotate(12deg); }
-    }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Top bar — edge-to-edge */
-    .topbar {
+    .floating-top {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      height: 54px;
+      padding: 0 14px 0 16px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 clamp(20px, 4vw, 56px);
-      border-bottom: 1px solid var(--border);
-      background: rgba(14, 14, 13, 0.72);
-      backdrop-filter: blur(8px);
+      gap: 12px;
     }
 
-    .brand-link {
+    .brand {
       display: inline-flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       text-decoration: none;
-      color: var(--ink);
+      color: var(--text);
     }
-
-    .brand-logo-sm {
-      width: 28px;
-      height: 28px;
+    .brand img {
+      width: 24px;
+      height: 24px;
       object-fit: contain;
       display: block;
     }
-
-    .brand-title {
-      font-size: 0.92rem;
+    .brand-name {
+      font-size: 0.9rem;
       font-weight: 700;
       letter-spacing: -0.015em;
     }
 
-    .topbar-right {
+    .top-right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
     }
-
-    .live-badge {
+    .ver-tag {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      height: 30px;
-      padding: 0 12px;
-      border-radius: 999px;
+      gap: 7px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: var(--canvas);
       font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--ink-2);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
     }
-
-    .live-dot {
+    .ver-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: var(--accent);
-      animation: pulseDot 2.4s ease-in-out infinite;
     }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    .top-gh {
+    .top-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 11px;
+      height: 28px;
+      padding: 0 10px;
       border-radius: 8px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--ink-2);
+      border: 1px solid transparent;
+      color: var(--text-muted);
       text-decoration: none;
       font-size: 0.78rem;
       font-weight: 500;
-      transition: border-color 0.15s ease, color 0.15s ease;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .top-link:hover {
+      color: var(--text);
+      border-color: var(--border);
     }
 
-    .top-gh:hover {
-      border-color: var(--border-strong);
-      color: var(--ink);
-    }
-
-    /* Main Stage — Full-width balanced 2-column viewport */
+    /* Main Stage */
     .stage {
       width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 420px);
       align-items: center;
-      gap: clamp(28px, 5vw, 72px);
-      padding: clamp(24px, 4vh, 48px) clamp(20px, 5vw, 72px);
+      gap: clamp(28px, 6vw, 84px);
+      padding: 0 6px;
     }
 
-    /* Left: Identity & Manifesto */
-    .hero-col {
+    .hero {
       display: grid;
-      gap: 22px;
+      gap: 16px;
       align-content: center;
-      animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .logo-stage {
-      position: relative;
-      width: 74px;
-      height: 74px;
-      border-radius: 18px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      display: grid;
-      place-items: center;
-      animation: logoFloat 6s ease-in-out infinite alternate;
-    }
-
-    .logo-stage::after {
-      content: "";
-      position: absolute;
-      inset: -6px;
-      border-radius: 22px;
-      border: 1px dashed rgba(255, 144, 0, 0.22);
-      pointer-events: none;
-    }
-
-    .logo-stage img {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      display: block;
-    }
-
-    @keyframes logoFloat {
-      from { transform: translateY(0); }
-      to { transform: translateY(-6px); }
     }
 
     .eyebrow {
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 600;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--accent);
     }
 
-    .headline {
-      font-size: clamp(2rem, 4.1vw, 3.35rem);
+    .hero-title {
+      font-size: clamp(2.2rem, 4.4vw, 3.45rem);
       font-weight: 800;
-      letter-spacing: -0.035em;
-      line-height: 1.07;
-      color: var(--ink);
+      letter-spacing: -0.038em;
+      line-height: 1.06;
+      color: var(--text);
     }
 
-    .headline span {
-      color: var(--ink-3);
+    .hero-title span {
+      color: var(--text-muted);
     }
 
-    .lead {
-      font-size: clamp(0.95rem, 1.2vw, 1.04rem);
-      line-height: 1.6;
-      color: var(--ink-2);
-      max-width: 500px;
+    .hero-desc {
+      font-size: 0.96rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+      max-width: 460px;
     }
 
-    .spec-strip {
+    .spec-line {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 4px;
-    }
-
-    .spec-chip {
-      display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 0.77rem;
-      color: var(--ink-2);
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
     }
 
-    .spec-chip b {
-      color: var(--ink);
-      font-weight: 600;
+    .spec-sep {
+      width: 1px;
+      height: 12px;
+      background: var(--border-strong);
     }
 
-    /* Right: Interactive Floating Download Modules */
-    .downloads-col {
+    /* Compact Download Stack */
+    .dl-stack {
       display: grid;
-      gap: 14px;
-      perspective: 1100px;
-      animation: fadeUp 0.65s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+      gap: 12px;
+      perspective: 1000px;
     }
 
-    .dl-card {
+    .dl-tile {
       position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px 26px;
-      display: grid;
-      gap: 18px;
-      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      transition: transform 0.22s ease-out, border-color 0.18s ease, background 0.18s ease;
-      overflow: hidden;
-    }
-
-    .dl-card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        340px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(255, 144, 0, 0.08),
-        transparent 60%
-      );
-      opacity: 0;
-      transition: opacity 0.2s ease;
-      pointer-events: none;
-    }
-
-    .dl-card:hover {
-      border-color: var(--accent-line);
-      background: var(--surface-2);
-    }
-
-    .dl-card:hover::before {
-      opacity: 1;
-    }
-
-    .dl-card-top {
+      border-radius: 12px;
+      padding: 15px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.2s ease-out, border-color 0.16s ease, background 0.16s ease;
+      overflow: hidden;
     }
 
-    .dl-id {
+    .dl-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        240px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 144, 0, 0.1),
+        transparent 62%
+      );
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+
+    .dl-tile:hover {
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+    }
+
+    .dl-tile:hover::before { opacity: 1; }
+
+    .dl-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      min-width: 0;
     }
 
     .dl-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 11px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
       border: 1px solid var(--border-strong);
       background: var(--canvas);
       color: var(--accent);
@@ -422,174 +332,132 @@
       flex-shrink: 0;
     }
 
-    .dl-name {
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .dl-sub {
-      font-size: 0.8rem;
-      color: var(--ink-3);
-      margin-top: 2px;
-    }
-
+    .dl-info { display: grid; gap: 2px; min-width: 0; }
+    .dl-head { display: flex; align-items: center; gap: 8px; }
+    .dl-title { font-size: 0.94rem; font-weight: 700; }
     .dl-ext {
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.66rem;
       font-weight: 600;
-      color: var(--ink-2);
+      color: var(--text-muted);
       border: 1px solid var(--border);
       background: var(--canvas);
-      padding: 4px 9px;
-      border-radius: 7px;
+      padding: 1px 6px;
+      border-radius: 5px;
     }
-
-    .dl-card-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
     .dl-meta {
       font-family: var(--mono);
-      font-size: 0.75rem;
-      color: var(--ink-3);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: var(--text-muted);
     }
 
-    .dl-action {
+    .dl-btn {
+      position: relative;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 18px;
-      border-radius: 9px;
-      font-size: 0.85rem;
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 8px;
+      font-size: 0.8rem;
       font-weight: 700;
       text-decoration: none;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
-
-    .dl-action.primary {
+    .dl-btn.primary {
       background: var(--accent);
       border: 1px solid var(--accent);
-      color: #111110;
+      color: #141413;
     }
-
-    .dl-action.primary:hover {
-      background: #ffa024;
-      border-color: #ffa024;
+    .dl-btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
-
-    .dl-action.secondary {
+    .dl-btn.secondary {
       background: var(--canvas);
       border: 1px solid var(--border-strong);
-      color: var(--ink);
+      color: var(--text);
     }
-
-    .dl-action.secondary:hover {
+    .dl-btn.secondary:hover {
       border-color: var(--accent);
       color: var(--accent);
     }
 
-    .note-line {
-      font-size: 0.77rem;
-      color: var(--ink-3);
-      padding: 2px 4px;
+    .quiet-note {
+      font-size: 0.73rem;
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
+      padding: 2px 4px;
     }
-
-    .note-line code {
+    .quiet-note code {
       font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--ink-2);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
     }
 
-    /* Footer — edge-to-edge */
-    .footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 clamp(20px, 4vw, 56px);
-      border-top: 1px solid var(--border);
-      font-size: 0.76rem;
-      color: var(--ink-3);
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-    }
-
-    @media (max-width: 960px) {
-      .viewport {
-        grid-template-rows: 58px 1fr auto;
-      }
-
+    @media (max-width: 900px) {
       .stage {
         grid-template-columns: 1fr;
         gap: 28px;
         align-content: center;
       }
-
-      .footer {
-        padding-top: 14px;
-        padding-bottom: 14px;
-        flex-direction: column;
-        align-items: flex-start;
-      }
+      .spec-sep { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .float-ring, .float-plane, .logo-stage, .live-dot, .hero-col, .downloads-col {
-        animation: none !important;
-      }
+      .boot-splash { display: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-field" aria-hidden="true">
-    <div class="float-ring r1"></div>
-    <div class="float-ring r2"></div>
-    <div class="float-plane p1"></div>
-    <div class="float-plane p2"></div>
-    <div class="float-plane p3"></div>
+  <!-- Boot Splash -->
+  <div class="boot-splash" id="bootSplash" role="status" aria-label="Yükleniyor">
+    <svg viewBox="-32 -32 880 1088" width="76" height="94" fill="none" aria-hidden="true">
+      <defs>
+        <clipPath id="mlk-mark">
+          <path d="M 0 0 L 154 0 L 408 549 L 662 0 L 816 0 L 816 748 L 662 748 L 662 360 L 485 748 L 485 868 L 816 868 L 816 1024 L 0 1024 L 0 868 L 331 868 L 331 748 L 154 360 L 154 748 L 0 748 Z" />
+        </clipPath>
+        <clipPath id="mlk-rise">
+          <rect class="logo-curtain" x="-24" y="-24" width="864" height="1072" />
+        </clipPath>
+        <linearGradient id="mlk-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="48%" stop-color="#ffffff" stop-opacity="0.48" />
+          <stop offset="56%" stop-color="#ffffff" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <g clip-path="url(#mlk-mark)">
+        <path class="logo-fill" d="M 0 0 L 154 0 L 408 549 L 662 0 L 816 0 L 816 748 L 662 748 L 662 360 L 485 748 L 485 868 L 816 868 L 816 1024 L 0 1024 L 0 868 L 331 868 L 331 748 L 154 360 L 154 748 L 0 748 Z" clip-path="url(#mlk-rise)" />
+        <rect class="logo-sheen" x="-520" y="-140" width="380" height="1320" fill="url(#mlk-sheen)" />
+      </g>
+      <path class="logo-stroke" d="M 408 549 L 154 0 L 0 0 L 0 748 L 154 748 L 154 360 L 331 748 L 331 868 L 0 868 L 0 1024 L 408 1024" pathLength="1000" />
+      <path class="logo-stroke" d="M 408 549 L 662 0 L 816 0 L 816 748 L 662 748 L 662 360 L 485 748 L 485 868 L 816 868 L 816 1024 L 408 1024" pathLength="1000" />
+    </svg>
   </div>
+
+  <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-glow" id="bgGlow" aria-hidden="true"></div>
 
   <div class="viewport">
-    <header class="topbar">
-      <a class="brand-link" href="/">
-        <img class="brand-logo-sm" src="./logo-mark.png" alt="Malik Ecosystem" />
-        <span class="brand-title">Malik Ecosystem</span>
+    <header class="floating-top">
+      <a class="brand" href="/">
+        <img src="./logo-mark.png" alt="Malik Ecosystem" />
+        <span class="brand-name">Malik Ecosystem</span>
       </a>
-
-      <div class="topbar-right">
-        <div class="live-badge" id="liveBadge">
-          <span class="live-dot" aria-hidden="true"></span>
+      <div class="top-right">
+        <span class="ver-tag">
+          <span class="ver-dot" aria-hidden="true"></span>
           <span id="versionText">v1.0</span>
-        </div>
+        </span>
         <a
-          class="top-gh"
+          class="top-link"
           href="https://github.com/30maliky/malik-ecosystem/releases"
           target="_blank"
           rel="noopener noreferrer"
@@ -600,125 +468,102 @@
     </header>
 
     <main class="stage">
-      <section class="hero-col">
-        <div class="logo-stage">
-          <img src="./logo-mark.png" alt="Malik Ecosystem Logosu" />
-        </div>
-
-        <div class="eyebrow">KİŞİSEL ÇALIŞMA EKOSİSTEMİ</div>
-
-        <h1 class="headline">
-          Tek çekirdek.<br />
+      <section class="hero">
+        <div class="eyebrow">RESMİ İSTEMCİ</div>
+        <h1 class="hero-title">
+          Malik Ecosystem.<br />
           <span>Masaüstü ve mobil.</span>
         </h1>
-
-        <p class="lead">
-          Windows ve Android istemcini indir, yetkili Google hesabınla oturum aç.
-          Tüm yeni modüller ve güncellemeler doğrudan uygulama içinden otomatik olarak alınır.
+        <p class="hero-desc">
+          Yetkili Google hesabınla oturum aç; paylaşılan çalışma masaları ve tüm güncellemeler
+          doğrudan uygulama içinden otomatik gelsin.
         </p>
-
-        <div class="spec-strip">
-          <div class="spec-chip"><b>Google Girişi</b> · Salt okunur paylaşım</div>
-          <div class="spec-chip"><b>Otomatik OTA</b> · SHA-256 doğrulamalı</div>
-          <div class="spec-chip"><b>Çevrimdışı</b> · Anında açılış</div>
+        <div class="spec-line">
+          <span>Google OAuth</span>
+          <span class="spec-sep" aria-hidden="true"></span>
+          <span>SHA-256 OTA</span>
+          <span class="spec-sep" aria-hidden="true"></span>
+          <span>Çevrimdışı Önbellek</span>
         </div>
       </section>
 
-      <section class="downloads-col" aria-label="İndirme seçenekleri">
-        <article class="dl-card" data-tilt>
-          <div class="dl-card-top">
-            <div class="dl-id">
-              <div class="dl-icon" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-                  <line x1="8" y1="21" x2="16" y2="21"></line>
-                  <line x1="12" y1="17" x2="12" y2="21"></line>
-                </svg>
-              </div>
-              <div>
-                <div class="dl-name">Windows</div>
-                <div class="dl-sub">Windows 10 / 11 · 64-bit tek tık kurulum</div>
-              </div>
-            </div>
-            <span class="dl-ext">.EXE</span>
-          </div>
-
-          <div class="dl-card-bottom">
-            <div class="dl-meta" id="winMeta">Sürüm alınıyor...</div>
-            <a
-              id="winBtn"
-              class="dl-action primary"
-              href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Windows.exe"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
+      <section class="dl-stack" aria-label="İndirme seçenekleri">
+        <article class="dl-tile" data-tilt>
+          <div class="dl-left">
+            <div class="dl-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
               </svg>
-              İndir
-            </a>
+            </div>
+            <div class="dl-info">
+              <div class="dl-head">
+                <span class="dl-title">Windows</span>
+                <span class="dl-ext">.EXE</span>
+              </div>
+              <div class="dl-meta" id="winMeta">64-bit · Sürüm alınıyor...</div>
+            </div>
           </div>
+          <a
+            id="winBtn"
+            class="dl-btn primary"
+            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Windows.exe"
+          >
+            İndir
+          </a>
         </article>
 
-        <article class="dl-card" data-tilt>
-          <div class="dl-card-top">
-            <div class="dl-id">
-              <div class="dl-icon" aria-hidden="true">
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="2" width="14" height="20" rx="2"></rect>
-                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                </svg>
-              </div>
-              <div>
-                <div class="dl-name">Android</div>
-                <div class="dl-sub">Android 7.0+ · Yerel mobil uygulama</div>
-              </div>
-            </div>
-            <span class="dl-ext">.APK</span>
-          </div>
-
-          <div class="dl-card-bottom">
-            <div class="dl-meta" id="apkMeta">Sürüm alınıyor...</div>
-            <a
-              id="apkBtn"
-              class="dl-action secondary"
-              href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Android.apk"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
+        <article class="dl-tile" data-tilt>
+          <div class="dl-left">
+            <div class="dl-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
               </svg>
-              İndir
-            </a>
+            </div>
+            <div class="dl-info">
+              <div class="dl-head">
+                <span class="dl-title">Android</span>
+                <span class="dl-ext">.APK</span>
+              </div>
+              <div class="dl-meta" id="apkMeta">Android 7+ · Sürüm alınıyor...</div>
+            </div>
           </div>
+          <a
+            id="apkBtn"
+            class="dl-btn secondary"
+            href="https://github.com/30maliky/malik-ecosystem/releases/latest/download/Malik-Ecosystem-Android.apk"
+          >
+            İndir
+          </a>
         </article>
 
-        <div class="note-line">
-          <span>Windows SmartScreen uyarısında: <code>Ek bilgi → Yine de çalıştır</code></span>
+        <div class="quiet-note">
+          <span>SmartScreen: <code>Ek bilgi → Yine de çalıştır</code></span>
           <span id="releaseDate"></span>
         </div>
       </section>
     </main>
-
-    <footer class="footer">
-      <span>Malik Ecosystem</span>
-      <div class="footer-right">
-        <span>malik-ecosystem.web.app</span>
-        <span id="otaChannel">OTA · AKTİF</span>
-      </div>
-    </footer>
   </div>
 
   <script>
-    // Subtle 3D tilt + specular hairline glow matching Ecosystem HubView DNA
+    window.addEventListener("DOMContentLoaded", () => {
+      const splash = document.getElementById("bootSplash");
+      if (!splash) return;
+      setTimeout(() => {
+        splash.classList.add("is-hidden");
+        setTimeout(() => splash.remove(), 400);
+      }, 1250);
+    });
+
     document.querySelectorAll("[data-tilt]").forEach((card) => {
       card.addEventListener("mousemove", (e) => {
         const r = card.getBoundingClientRect();
         const px = (e.clientX - r.left) / r.width;
         const py = (e.clientY - r.top) / r.height;
-        card.style.setProperty("--rx", ((0.5 - py) * 5).toFixed(2) + "deg");
-        card.style.setProperty("--ry", ((px - 0.5) * 6).toFixed(2) + "deg");
+        card.style.setProperty("--rx", ((0.5 - py) * 4.5).toFixed(2) + "deg");
+        card.style.setProperty("--ry", ((px - 0.5) * 5.5).toFixed(2) + "deg");
         card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
         card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
       });
@@ -728,23 +573,20 @@
       });
     });
 
-    // Gentle ambient glow follow on desktop pointer
     const glow = document.getElementById("bgGlow");
     if (glow && window.matchMedia("(pointer: fine)").matches) {
       window.addEventListener("pointermove", (e) => {
-        const dx = (e.clientX / window.innerWidth - 0.5) * 36;
-        const dy = (e.clientY / window.innerHeight - 0.5) * 36;
+        const dx = (e.clientX / window.innerWidth - 0.5) * 32;
+        const dy = (e.clientY / window.innerHeight - 0.5) * 32;
         glow.style.transform = "translate(calc(-50% + " + dx.toFixed(1) + "px), calc(-50% + " + dy.toFixed(1) + "px))";
       }, { passive: true });
     }
 
-    // Live release metadata from unified GitHub ota-data registry
     (async function hydrateRegistry() {
       const urls = [
         "https://cdn.jsdelivr.net/gh/30maliky/malik-ecosystem@ota-data/registry.json",
         "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/registry.json"
       ];
-
       const fmtMb = (b) => (b && Number.isFinite(b) ? (b / (1024 * 1024)).toFixed(1) + " MB" : "");
       const fmtDate = (iso) => {
         if (!iso) return "";
@@ -764,32 +606,19 @@
 
           if (reg.desktop?.url) {
             document.getElementById("winBtn").href = reg.desktop.url;
-            const meta = ["v" + (reg.desktop.version || latest), fmtMb(reg.desktop.size)].filter(Boolean);
-            document.getElementById("winMeta").textContent = meta.join(" · ");
-          } else {
-            document.getElementById("winMeta").textContent = "v" + latest;
+            document.getElementById("winMeta").textContent = ["v" + (reg.desktop.version || latest), fmtMb(reg.desktop.size)].filter(Boolean).join(" · ");
           }
-
           if (reg.android?.url || reg.android?.apkUrl) {
             document.getElementById("apkBtn").href = reg.android.url || reg.android.apkUrl;
-            const meta = ["v" + (reg.android.version || latest), fmtMb(reg.android.size)].filter(Boolean);
-            document.getElementById("apkMeta").textContent = meta.join(" · ");
-          } else {
-            document.getElementById("apkMeta").textContent = "v" + latest;
+            document.getElementById("apkMeta").textContent = ["v" + (reg.android.version || latest), fmtMb(reg.android.size)].filter(Boolean).join(" · ");
           }
-
           const updated = fmtDate(reg.updatedAt || reg.ota?.releasedAt);
-          if (updated) {
-            document.getElementById("releaseDate").textContent = "Son güncelleme: " + updated;
-          }
+          if (updated) document.getElementById("releaseDate").textContent = updated;
           return;
         } catch {
           // try next mirror
         }
       }
-
-      document.getElementById("winMeta").textContent = "Güncel sürüm";
-      document.getElementById("apkMeta").textContent = "Güncel sürüm";
     })();
   </script>
 </body>
