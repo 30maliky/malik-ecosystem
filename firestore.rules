@@ -4,25 +4,22 @@ rules_version = '2';
 // Assumed Data Model
 // ===============================================================
 //
-// Collection: users/{userId}/{document=**}
-//   Owner-only private user workspace (profile, hubs, settings, content,
-//   downloadQueue, gymPhotos). Strictly accessible only by the verified owner.
+// Strictly single-owner private workspace for malik-ecosystem.
+// Only the verified owner (30maliky@gmail.com, email_verified == true)
+// matching the document's userId UID may access any data.
 //
-// Collection: sharedHubs/{hubId}
-// Document ID: hubId (string, 1..64 chars)
+// Collection: users/{userId}
+// Document ID: Firebase Auth UID of the verified owner
 // Fields:
-//   - hubId: string (required, immutable, must match document ID, 1..64 chars)
-//   - enabled: bool (required) - whether read-only sharing is currently active
-//   - allowedEmails: list<string> (required, max 50 entries) - verified emails
-//       granted read-only access to this shared hub snapshot
-//   - updatedAt: timestamp | ISO-8601 string (required, max 64 chars if string)
-//   - createdAt: timestamp | ISO-8601 string (optional, immutable if present)
-//   - data: map (optional) - shared hub key-value snapshot payload
-//   - entries: map (optional) - alternative shared hub entries payload
-//   - title / hubName: string (optional, max 200 chars)
-//   - ownerName: string (optional, max 100 chars)
-//   - ownerEmail: string (optional, valid email format)
-//   - version: number (optional)
+//   - email: string | null (optional, valid email format, max 254 chars)
+//   - displayName: string | null (optional, max 200 chars)
+//   - photoURL: string | null (optional, max 2048 chars)
+//   - lastActiveAt: timestamp | ISO-8601 string (optional, max 64 chars if string)
+//   - schemaVersion: int (optional, 1..100)
+//
+// Subcollections: users/{userId}/{document=**}
+//   Private owner-only subcollections (hubs, settings, downloadQueue,
+//   content, gymPhotos, etc.). Strictly accessible only by the verified owner.
 //
 // ===============================================================
 
@@ -37,21 +34,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner() {
+    function isOwner(userId) {
       return isAuthenticated()
+        && request.auth.uid == userId
         && request.auth.token.email == "30maliky@gmail.com"
         && request.auth.token.email_verified == true;
     }
 
-    function isSharedHubViewer() {
-      return isAuthenticated()
-        && request.auth.token.email_verified == true
-        && resource.data.enabled == true
-        && request.auth.token.email in resource.data.allowedEmails;
-    }
-
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
     }
 
     function isValidEmail(email) {
@@ -66,45 +57,28 @@ service cloud.firestore {
         && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
     }
 
-    function isValidTimestampOrDateString(val) {
-      return val is timestamp || isValidDateString(val);
-    }
-
-    function isValidOptionalString(field, minLen, maxLen) {
+    function isValidOptionalNullableString(field, maxLen) {
       return !(field in request.resource.data)
+        || request.resource.data[field] == null
         || (request.resource.data[field] is string
-            && request.resource.data[field].size() >= minLen
             && request.resource.data[field].size() <= maxLen);
-    }
-
-    function isValidList(listVal, maxSize) {
-      return listVal is list && listVal.size() <= maxSize;
     }
 
     // ===============================================================
     // Domain Validators
     // ===============================================================
 
-    function isValidSharedHub(hubId) {
+    function isValidUserProfile() {
       let data = request.resource.data;
-      return data.keys().size() <= 20
-        && hasRequiredFields(['hubId', 'allowedEmails', 'enabled', 'updatedAt'])
-        && data.hubId is string
-        && data.hubId.size() >= 1
-        && data.hubId.size() <= 64
-        && data.hubId == hubId
-        && data.enabled is bool
-        && isValidList(data.allowedEmails, 50)
-        && (data.allowedEmails.size() == 0 || isValidEmail(data.allowedEmails[0]))
-        && isValidTimestampOrDateString(data.updatedAt)
-        && (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt))
-        && (!('data' in data) || data.data is map)
-        && (!('entries' in data) || data.entries is map)
-        && isValidOptionalString('title', 0, 200)
-        && isValidOptionalString('hubName', 0, 200)
-        && isValidOptionalString('ownerName', 0, 100)
-        && (!('ownerEmail' in data) || isValidEmail(data.ownerEmail))
-        && (!('version' in data) || data.version is number);
+      return hasOnlyAllowedFields(['email', 'displayName', 'photoURL', 'lastActiveAt', 'schemaVersion'])
+        && (!('email' in data) || data.email == null || isValidEmail(data.email))
+        && isValidOptionalNullableString('displayName', 200)
+        && isValidOptionalNullableString('photoURL', 2048)
+        && (!('lastActiveAt' in data)
+            || data.lastActiveAt is timestamp
+            || isValidDateString(data.lastActiveAt))
+        && (!('schemaVersion' in data)
+            || (data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100));
     }
 
     // ===============================================================
@@ -112,24 +86,15 @@ service cloud.firestore {
     // ===============================================================
 
     // Owner's private workspace: strictly locked to the verified owner UID and email
-    match /users/{userId}/{document=**} {
-      allow read, write: if isOwner() && request.auth.uid == userId;
-    }
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserProfile();
+      allow delete: if isOwner(userId);
 
-    // Read-only email-based shared hub snapshots
-    match /sharedHubs/{hubId} {
-      // Supports both `get` and `list` queries filtered by:
-      // where("enabled", "==", true) and where("allowedEmails", "array-contains", userEmail)
-      allow read: if isOwner() || isSharedHubViewer();
-
-      allow create: if isOwner() && isValidSharedHub(hubId);
-
-      allow update: if isOwner()
-        && isValidSharedHub(hubId)
-        && request.resource.data.hubId == resource.data.hubId
-        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
-
-      allow delete: if isOwner();
+      // Owner's private subcollections (hubs, settings, downloadQueue, content, gymPhotos, etc.)
+      match /{document=**} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     // Explicit default deny for all other paths
