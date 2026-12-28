@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import html2canvas from "html2canvas";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Flag,
   Play,
-  RefreshCw,
-  Search,
-  Sparkles
+  RefreshCw
 } from "lucide-react";
-import { Badge, Button, Input, Progress, useToast } from "@malik/ui";
+import { Badge, Button, Card, Progress, useToast } from "@malik/ui";
 import { MathRichText } from "../MathText";
 import { mathActions, useMathStore } from "../store";
 import "../math101.css";
@@ -24,12 +23,13 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
   const { ready, loadingContent, content, progress } = useMathStore();
   const { toast } = useToast();
 
-  // "overview" = professional landing dashboard; "solve" = focused single-question desk + right rail
   const [stage, setStage] = useState<"overview" | "solve">("overview");
-  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKind>("all");
-  const [sectionId, setSectionId] = useState<number | "all">("all");
+  const [sectionId, setSectionId] = useState<string>("all");
   const [activeIdx, setActiveIdx] = useState(0);
+  const [capturing, setCapturing] = useState(false);
+
+  const cardRef = useRef<HTMLElement | null>(null);
 
   const solvedSet = useMemo(() => new Set(progress.solvedIds), [progress.solvedIds]);
   const flaggedSet = useMemo(() => new Set(progress.flaggedIds), [progress.flaggedIds]);
@@ -50,24 +50,25 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
       const qs = allQuestions.filter((q) => q.section === sec.id);
       const solved = qs.filter((q) => solvedSet.has(q.id)).length;
       const finals = qs.filter((q) => q.isFinal).length;
-      return { ...sec, total: qs.length, solved, finals, pct: qs.length ? Math.round((solved / qs.length) * 100) : 0 };
+      return {
+        ...sec,
+        total: qs.length,
+        solved,
+        finals,
+        pct: qs.length ? Math.round((solved / qs.length) * 100) : 0
+      };
     });
   }, [allSections, allQuestions, solvedSet]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return allQuestions.filter((item) => {
-      if (sectionId !== "all" && item.section !== sectionId) return false;
+      if (sectionId !== "all" && String(item.section) !== sectionId) return false;
       if (filter === "finals" && !item.isFinal) return false;
       if (filter === "unsolved" && solvedSet.has(item.id)) return false;
       if (filter === "flagged" && !flaggedSet.has(item.id)) return false;
-      if (q) {
-        const hay = `${item.id} ${item.source} ${item.sectionCode} ${item.sectionTitle} ${item.rawText}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
-  }, [allQuestions, sectionId, filter, search, solvedSet, flaggedSet]);
+  }, [allQuestions, sectionId, filter, solvedSet, flaggedSet]);
 
   useEffect(() => {
     if (activeIdx >= filtered.length) {
@@ -75,31 +76,36 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
     }
   }, [filtered.length, activeIdx]);
 
+  // Lock global sidebar ArrowLeft/ArrowRight shortcuts while solving questions
   useEffect(() => {
     if (stage !== "solve") return undefined;
+    document.documentElement.dataset.studySession = "true";
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight") {
+        e.preventDefault();
         setActiveIdx((i) => Math.min(filtered.length - 1, i + 1));
       } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
         setActiveIdx((i) => Math.max(0, i - 1));
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      delete document.documentElement.dataset.studySession;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [stage, filtered.length]);
 
-  const startSolving = (opts?: { filter?: FilterKind; section?: number | "all" }) => {
+  const startSolving = (opts?: { filter?: FilterKind; section?: string }) => {
     const nextFilter = opts?.filter ?? "all";
     const nextSection = opts?.section ?? "all";
     setFilter(nextFilter);
     setSectionId(nextSection);
-    setSearch("");
 
-    // Pick the first unsolved question in the target subset
     const subset = allQuestions.filter((item) => {
-      if (nextSection !== "all" && item.section !== nextSection) return false;
+      if (nextSection !== "all" && String(item.section) !== nextSection) return false;
       if (nextFilter === "finals" && !item.isFinal) return false;
       if (nextFilter === "unsolved" && solvedSet.has(item.id)) return false;
       if (nextFilter === "flagged" && !flaggedSet.has(item.id)) return false;
@@ -110,18 +116,48 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
     setStage("solve");
   };
 
-  const handleCopyQuestion = async (rawText: string, id: number) => {
+  // Direct clipboard image copy ONLY (Ctrl+V ready, never downloads a file)
+  const handleCopyQuestionImage = async (questionId: number) => {
+    const card = cardRef.current;
+    if (!card || capturing) return;
+
+    if (!navigator.clipboard || typeof window.ClipboardItem === "undefined") {
+      toast({ title: "Bu tarayıcı görsel pano kopyalamasını desteklemiyor", variant: "danger" });
+      return;
+    }
+
+    setCapturing(true);
     try {
-      await navigator.clipboard.writeText(rawText);
-      toast({ title: `Soru #${id} LaTeX metni kopyalandı`, variant: "success" });
+      const bgColor =
+        getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() || "#1c1c1a";
+      const canvas = await html2canvas(card, {
+        backgroundColor: bgColor,
+        scale: 2,
+        useCORS: true,
+        logging: false
+      });
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/png")
+      );
+      if (!blob) throw new Error("PNG oluşturulamadı");
+
+      window.focus();
+      await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+      toast({
+        title: `Soru #${questionId} panoya görsel olarak kopyalandı`,
+        variant: "success"
+      });
     } catch {
-      toast({ title: "Kopyalama başarısız", variant: "danger" });
+      toast({ title: "Görsel panoya kopyalanamadı", variant: "danger" });
+    } finally {
+      setCapturing(false);
     }
   };
 
   if (!ready || (loadingContent && allQuestions.length === 0)) {
     return (
-      <div className="math-shell">
+      <div className="math-page">
         <div className="math-empty-card">
           <RefreshCw size={20} strokeWidth={1.75} className="math-spin" />
           <div>MATH 101 soru bankası buluttan yükleniyor...</div>
@@ -132,11 +168,14 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
 
   if (allQuestions.length === 0) {
     return (
-      <div className="math-shell">
+      <div className="math-page">
         <div className="math-empty-card">
           <div>Soru bankası şu an yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</div>
-          <Button variant="primary" onClick={() => void mathActions.refreshContent()}>
-            <RefreshCw size={14} strokeWidth={1.8} />
+          <Button
+            variant="primary"
+            leftIcon={<RefreshCw size={14} strokeWidth={1.8} />}
+            onClick={() => void mathActions.refreshContent()}
+          >
             Tekrar Dene
           </Button>
         </div>
@@ -147,347 +186,222 @@ export function QuestionsPage({ onOpenFormulas }: { onOpenFormulas: () => void }
   const pct = counts.total > 0 ? Math.round((counts.solved / counts.total) * 100) : 0;
 
   // =========================================================================
-  // VIEW 1: PROFESSIONAL OVERVIEW DASHBOARD + RIGHT SECTION RAIL
+  // VIEW 1: CLEAN FULL-WIDTH OVERVIEW
   // =========================================================================
   if (stage === "overview") {
     return (
-      <div className="math-layout">
-        <div className="math-main-col">
-          <section className="math-overview-hero">
-            <div className="math-overview-top">
-              <div>
-                <div className="math-eyebrow">MATH 101 · FİNAL ÇALIŞMA MASASI</div>
-                <h1 className="math-title">
-                  {counts.solved === 0
-                    ? "Final hazırlığına başla"
-                    : counts.unsolved === 0
-                      ? "Tüm 118 soruyu tamamladın"
-                      : `${counts.unsolved} soru kaldı`}
-                </h1>
-                <p className="math-subtitle">
-                  12 bölüm, {counts.total} derlenmiş soru ({counts.finals} geçmiş final sorusu) ve
-                  interaktif görsel formül rehberi.
-                </p>
-              </div>
-              <div className="math-overview-cta">
-                <Button variant="primary" onClick={() => startSolving({ filter: "all", section: "all" })}>
-                  <Play size={14} strokeWidth={2.2} />
-                  {counts.solved > 0 ? "Kaldığın Yerden Devam Et" : "Soru Çözmeye Başla"}
-                </Button>
-                <Button variant="secondary" onClick={onOpenFormulas}>
-                  <BookOpen size={14} strokeWidth={1.8} />
-                  Formül Rehberi
-                </Button>
-              </div>
-            </div>
-
-            <div className="math-kpi-row">
-              <div className="math-kpi-card">
-                <span className="math-kpi-label">GENEL İLERLEME</span>
-                <strong className="math-kpi-val">
-                  {counts.solved} <small>/ {counts.total}</small>
-                </strong>
-                <Progress value={pct} />
-              </div>
-              <button
-                type="button"
-                className="math-kpi-card is-clickable"
-                onClick={() => startSolving({ filter: "finals", section: "all" })}
+      <div className="math-page">
+        <Card
+          variant="header"
+          kicker="MATH 101 · FİNAL ÇALIŞMA MASASI"
+          title={
+            counts.solved === 0
+              ? "Final hazırlığına başla"
+              : counts.unsolved === 0
+                ? "Tüm 118 soruyu tamamladın"
+                : `${counts.unsolved} soru kaldı`
+          }
+          description={`12 bölüm, ${counts.total} derlenmiş soru (${counts.finals} geçmiş final) ve görsel formül rehberi.`}
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                leftIcon={<BookOpen size={14} strokeWidth={1.8} />}
+                onClick={onOpenFormulas}
               >
-                <span className="math-kpi-label">GEÇMİŞ FİNALLER</span>
-                <strong className="math-kpi-val is-accent">{counts.finals} soru</strong>
-                <span className="math-kpi-hint">Sadece final sorularıyla başla →</span>
-              </button>
-              <button
-                type="button"
-                className="math-kpi-card is-clickable"
-                onClick={() => startSolving({ filter: "flagged", section: "all" })}
-                disabled={counts.flagged === 0}
+                Formül Rehberi
+              </Button>
+              <Button
+                variant="primary"
+                leftIcon={<Play size={14} strokeWidth={2.2} />}
+                onClick={() => startSolving({ filter: "all", section: "all" })}
               >
-                <span className="math-kpi-label">TAKILDIKLARIM</span>
-                <strong className="math-kpi-val">{counts.flagged} soru</strong>
-                <span className="math-kpi-hint">
-                  {counts.flagged > 0 ? "İşaretlediklerini tekrar et →" : "Henüz işaretlenen yok"}
-                </span>
-              </button>
-            </div>
-          </section>
+                {counts.solved > 0 ? "Devam Et" : "Soru Çözmeye Başla"}
+              </Button>
+            </>
+          }
+        />
 
-          <section className="math-sections-wrap">
-            <div className="math-section-heading">
-              <span>BÖLÜMLER (12)</span>
-              <span className="math-section-sub">Bir bölüme tıklayarak doğrudan o konudan soru çözmeye başla</span>
-            </div>
-            <div className="math-section-grid">
-              {sectionStats.map((sec) => (
-                <button
-                  key={sec.id}
-                  type="button"
-                  className={`math-sec-card${sec.solved === sec.total && sec.total > 0 ? " is-done" : ""}`}
-                  onClick={() => startSolving({ filter: "all", section: sec.id })}
-                >
-                  <div className="math-sec-top">
-                    <span className="math-sec-code">{sec.code}</span>
-                    {sec.finals > 0 && <Badge variant="warning">{sec.finals} final</Badge>}
-                  </div>
-                  <div className="math-sec-title">{sec.title}</div>
-                  <div className="math-sec-foot">
-                    <span>
-                      {sec.solved} / {sec.total} çözüldü
-                    </span>
-                    <ArrowRight size={13} strokeWidth={1.9} />
-                  </div>
-                  <div className="math-sec-bar">
-                    <span style={{ width: `${sec.pct}%` }} />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+        <div className="math-kpi-row">
+          <div className="math-kpi-card">
+            <span className="math-kpi-label">GENEL İLERLEME</span>
+            <strong className="math-kpi-val">
+              {counts.solved} <small>/ {counts.total}</small>
+            </strong>
+            <Progress value={pct} />
+          </div>
+          <button
+            type="button"
+            className="math-kpi-card is-clickable"
+            onClick={() => startSolving({ filter: "finals", section: "all" })}
+          >
+            <span className="math-kpi-label">GEÇMİŞ FİNALLER</span>
+            <strong className="math-kpi-val is-accent">{counts.finals} soru</strong>
+            <span className="math-kpi-hint">Sadece final sorularını çöz →</span>
+          </button>
+          <button
+            type="button"
+            className="math-kpi-card is-clickable"
+            onClick={() => startSolving({ filter: "flagged", section: "all" })}
+            disabled={counts.flagged === 0}
+          >
+            <span className="math-kpi-label">TAKILDIKLARIM</span>
+            <strong className="math-kpi-val">{counts.flagged} soru</strong>
+            <span className="math-kpi-hint">
+              {counts.flagged > 0 ? "İşaretlediklerini tekrar et →" : "Henüz işaretlenen yok"}
+            </span>
+          </button>
         </div>
 
-        {/* Right Rail: Section Outline (Farsca LessonsPage DNA) */}
-        <aside className="math-right-rail" aria-label="Ders çizelgesi">
-          <div className="math-rail-head">
-            <span>DERS ÇİZELGESİ</span>
-            <span className="math-rail-pct">%{pct}</span>
+        <section className="math-sections-wrap">
+          <div className="math-section-heading">
+            <span>BÖLÜMLER (12)</span>
+            <span className="math-section-sub">Konu seçerek doğrudan o bölümden soru çözmeye başla</span>
           </div>
-          <div className="math-rail-list">
-            {sectionStats.map((sec) => {
-              const done = sec.total > 0 && sec.solved === sec.total;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  className={`math-rail-item${done ? " is-done" : ""}`}
-                  onClick={() => startSolving({ filter: "all", section: sec.id })}
-                >
-                  <span className="math-rail-dot" aria-hidden="true" />
-                  <span className="math-rail-label">
-                    <b>{sec.code}</b> · {sec.title}
+          <div className="math-section-grid">
+            {sectionStats.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                className={`math-sec-card${sec.solved === sec.total && sec.total > 0 ? " is-done" : ""}`}
+                onClick={() => startSolving({ filter: "all", section: String(sec.id) })}
+              >
+                <div className="math-sec-top">
+                  <span className="math-sec-code">{sec.code}</span>
+                  {sec.finals > 0 && <Badge variant="accent">{sec.finals} final</Badge>}
+                </div>
+                <div className="math-sec-title">{sec.title}</div>
+                <div className="math-sec-foot">
+                  <span>
+                    {sec.solved} / {sec.total} çözüldü
                   </span>
-                  <span className="math-rail-count">
-                    {sec.solved}/{sec.total}
-                  </span>
-                </button>
-              );
-            })}
+                  <ArrowRight size={13} strokeWidth={1.9} />
+                </div>
+                <div className="math-sec-bar">
+                  <span style={{ width: `${sec.pct}%` }} />
+                </div>
+              </button>
+            ))}
           </div>
-        </aside>
+        </section>
       </div>
     );
   }
 
   // =========================================================================
-  // VIEW 2: FOCUSED SINGLE-QUESTION WORKSPACE + RIGHT QUESTION MATRIX RAIL
+  // VIEW 2: UNIFIED SESSION BAR + PURE COMPACT QUESTION BOX + CENTERED ACTIONS
   // =========================================================================
   const currentQ = filtered[activeIdx];
+  const posPct = filtered.length > 0 ? Math.round(((activeIdx + 1) / filtered.length) * 100) : 0;
 
   return (
-    <div className="math-layout">
-      <div className="math-main-col">
-        {/* Top Control Bar */}
-        <div className="math-solve-topbar">
-          <div className="math-solve-left">
-            <Button variant="secondary" size="sm" onClick={() => setStage("overview")}>
-              <ArrowLeft size={14} strokeWidth={1.9} />
-              Ana Sayfa
-            </Button>
-            <div className="math-filter-pills" role="tablist" aria-label="Soru filtreleri">
-              {(
-                [
-                  { id: "all", label: "Tümü" },
-                  { id: "finals", label: "Finaller" },
-                  { id: "unsolved", label: "Kalan" },
-                  { id: "flagged", label: "Takıldım" }
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === tab.id}
-                  className={`math-pill${filter === tab.id ? " is-active" : ""}`}
-                  onClick={() => {
-                    setFilter(tab.id);
-                    setActiveIdx(0);
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="math-solve-right">
-            <Button variant="secondary" size="sm" onClick={onOpenFormulas}>
-              <BookOpen size={14} strokeWidth={1.8} />
-              Formül Rehberi
-            </Button>
-          </div>
-        </div>
-
-        {/* Single Focused Question Card */}
-        {!currentQ ? (
-          <div className="math-empty-card">
-            <div>Bu filtrede gösterilecek soru kalmadı.</div>
+    <div className="math-solve-stage">
+      {/* Unified Session Bar (Farsca SrsSessionBar DNA) */}
+      <div className="math-session-bar">
+        <div className="math-session-bar-inner">
+          <div className="math-session-left">
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => {
-                setFilter("all");
-                setSectionId("all");
-                setSearch("");
-              }}
+              leftIcon={<ArrowLeft size={14} strokeWidth={1.9} />}
+              onClick={() => setStage("overview")}
             >
-              Tüm Sorulara Dön
+              Ana Sayfa
+            </Button>
+
+            {currentQ && (
+              <div className="math-q-meta-pill">
+                <span className="math-q-pill-num">#{String(currentQ.id).padStart(2, "0")}</span>
+                <span className="math-q-pill-sep" aria-hidden="true" />
+                <span className="math-q-pill-source">{currentQ.source}</span>
+                <span className="math-q-pill-topic">· {currentQ.sectionTitle}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="math-session-right">
+            <span className="math-pos-counter">
+              {filtered.length > 0 ? `${activeIdx + 1} / ${filtered.length}` : "0 / 0"}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<ChevronLeft size={14} />}
+              disabled={activeIdx <= 0}
+              onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
+            >
+              Önceki
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              rightIcon={<ChevronRight size={14} />}
+              disabled={activeIdx >= filtered.length - 1}
+              onClick={() => setActiveIdx((i) => Math.min(filtered.length - 1, i + 1))}
+            >
+              Sonraki
             </Button>
           </div>
-        ) : (
+        </div>
+
+        <div className="math-session-rail" aria-hidden="true">
+          <div className="math-session-rail-fill" style={{ width: `${posPct}%` }} />
+        </div>
+      </div>
+
+      {/* Pure Question Box — Zero Header Clutter, Balanced Padding */}
+      {!currentQ ? (
+        <div className="math-empty-card">
+          <div>Bu bölümde gösterilecek soru kalmadı.</div>
+          <Button variant="secondary" size="sm" onClick={() => setStage("overview")}>
+            Ana Sayfaya Dön
+          </Button>
+        </div>
+      ) : (
+        <>
           <article
+            ref={cardRef}
             className={`math-focus-card${solvedSet.has(currentQ.id) ? " is-solved" : ""}${flaggedSet.has(currentQ.id) ? " is-flagged" : ""}`}
           >
-            <header className="math-focus-head">
-              <div className="math-q-meta">
-                <span className="math-q-num">SORU #{String(currentQ.id).padStart(2, "0")}</span>
-                <Badge variant={currentQ.isFinal ? "warning" : "neutral"}>
-                  {currentQ.isFinal && <Sparkles size={11} strokeWidth={2} />}
-                  {currentQ.source}
-                </Badge>
-                <span className="math-q-sec-label">
-                  {currentQ.sectionCode} · {currentQ.sectionTitle}
-                </span>
-              </div>
-              <span className="math-focus-pos">
-                {activeIdx + 1} / {filtered.length}
-              </span>
-            </header>
-
             <div className="math-focus-body">
               <MathRichText content={currentQ.html} />
             </div>
-
-            <footer className="math-focus-foot">
-              <div className="math-q-actions">
-                <button
-                  type="button"
-                  className={`math-q-btn${solvedSet.has(currentQ.id) ? " is-solved" : ""}`}
-                  onClick={() => void mathActions.toggleSolved(currentQ.id)}
-                  aria-pressed={solvedSet.has(currentQ.id)}
-                >
-                  <Check size={14} strokeWidth={2.2} />
-                  <span>{solvedSet.has(currentQ.id) ? "Çözüldü" : "Çözdüm"}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`math-q-btn${flaggedSet.has(currentQ.id) ? " is-flagged" : ""}`}
-                  onClick={() => void mathActions.toggleFlagged(currentQ.id)}
-                  aria-pressed={flaggedSet.has(currentQ.id)}
-                >
-                  <Flag size={14} strokeWidth={2} />
-                  <span>{flaggedSet.has(currentQ.id) ? "Takıldım" : "İşaretle"}</span>
-                </button>
-                <button
-                  type="button"
-                  className="math-q-btn"
-                  onClick={() => void handleCopyQuestion(currentQ.rawText, currentQ.id)}
-                >
-                  <Copy size={14} strokeWidth={1.9} />
-                  <span>Kopyala</span>
-                </button>
-              </div>
-
-              <div className="math-nav-pair">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={activeIdx <= 0}
-                  onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
-                >
-                  <ChevronLeft size={14} />
-                  Önceki
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={activeIdx >= filtered.length - 1}
-                  onClick={() => setActiveIdx((i) => Math.min(filtered.length - 1, i + 1))}
-                >
-                  Sonraki
-                  <ChevronRight size={14} />
-                </Button>
-              </div>
-            </footer>
           </article>
-        )}
-      </div>
 
-      {/* Right Rail: Search + Section Filter + Question Number Matrix */}
-      <aside className="math-right-rail" aria-label="Soru çizelgesi">
-        <div className="math-rail-head">
-          <span>SORU ÇİZELGESİ</span>
-          <span className="math-rail-pct">
-            {counts.solved}/{counts.total}
-          </span>
-        </div>
-
-        <div className="math-rail-search">
-          <Search size={13} strokeWidth={1.8} className="math-rail-search-icon" />
-          <Input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setActiveIdx(0);
-            }}
-            placeholder="Ara (2025, arcsin...)"
-            className="math-rail-search-input"
-          />
-        </div>
-
-        <div className="math-rail-sections-mini">
-          <button
-            type="button"
-            className={`math-mini-sec${sectionId === "all" ? " is-active" : ""}`}
-            onClick={() => {
-              setSectionId("all");
-              setActiveIdx(0);
-            }}
-          >
-            Tümü
-          </button>
-          {allSections.map((sec) => (
-            <button
-              key={sec.id}
-              type="button"
-              className={`math-mini-sec${sectionId === sec.id ? " is-active" : ""}`}
-              onClick={() => {
-                setSectionId(sec.id);
-                setActiveIdx(0);
-              }}
-            >
-              {sec.code}
-            </button>
-          ))}
-        </div>
-
-        <div className="math-matrix">
-          {filtered.map((q, idx) => {
-            const isActive = idx === activeIdx;
-            const isSolved = solvedSet.has(q.id);
-            const isFlagged = flaggedSet.has(q.id);
-            return (
+          {/* Centered Bottom Action Bar */}
+          <footer className="math-solve-footer">
+            <div className="math-q-actions">
               <button
-                key={q.id}
                 type="button"
-                className={`math-cell${isActive ? " is-active" : ""}${isSolved ? " is-solved" : ""}${isFlagged ? " is-flagged" : ""}`}
-                onClick={() => setActiveIdx(idx)}
+                className={`math-q-btn${solvedSet.has(currentQ.id) ? " is-solved" : ""}`}
+                onClick={() => void mathActions.toggleSolved(currentQ.id)}
+                aria-pressed={solvedSet.has(currentQ.id)}
               >
-                {q.id}
+                <Check size={14} strokeWidth={2.2} />
+                <span>{solvedSet.has(currentQ.id) ? "Çözüldü" : "Çözdüm"}</span>
               </button>
-            );
-          })}
-        </div>
-      </aside>
+              <button
+                type="button"
+                className={`math-q-btn${flaggedSet.has(currentQ.id) ? " is-flagged" : ""}`}
+                onClick={() => void mathActions.toggleFlagged(currentQ.id)}
+                aria-pressed={flaggedSet.has(currentQ.id)}
+              >
+                <Flag size={14} strokeWidth={2} />
+                <span>{flaggedSet.has(currentQ.id) ? "Takıldım" : "İşaretle"}</span>
+              </button>
+              <button
+                type="button"
+                className="math-q-btn"
+                disabled={capturing}
+                onClick={() => void handleCopyQuestionImage(currentQ.id)}
+              >
+                <Camera size={14} strokeWidth={1.9} />
+                <span>{capturing ? "Kopyalanıyor..." : "Görsel Kopyala"}</span>
+              </button>
+            </div>
+          </footer>
+        </>
+      )}
     </div>
   );
 }

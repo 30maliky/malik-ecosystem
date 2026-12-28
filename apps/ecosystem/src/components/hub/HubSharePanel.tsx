@@ -130,8 +130,12 @@ export function HubSharePanel({ hubId, hubTitle }: HubSharePanelProps) {
             disabled={saving}
           />
         </div>
-        <Button type="submit" variant="primary" disabled={saving || !emailInput.trim()}>
-          <Plus size={14} strokeWidth={2} />
+        <Button
+          type="submit"
+          variant="primary"
+          leftIcon={<Plus size={14} strokeWidth={2} />}
+          disabled={saving || !emailInput.trim()}
+        >
           Ekle
         </Button>
       </form>

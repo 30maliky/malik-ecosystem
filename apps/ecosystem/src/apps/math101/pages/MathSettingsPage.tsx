@@ -52,12 +52,21 @@ export function MathSettingsPage() {
           {progress.solvedIds.length} çözüldü · {progress.flaggedIds.length} takıldım
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <Button variant="secondary" size="sm" onClick={() => void handleRefresh()} disabled={refreshing}>
-            <RefreshCw size={14} strokeWidth={1.8} />
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<RefreshCw size={14} strokeWidth={1.8} />}
+            onClick={() => void handleRefresh()}
+            disabled={refreshing}
+          >
             {refreshing ? "Yenileniyor..." : "Buluttan Yenile"}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => void handleReset()}>
-            <RotateCcw size={14} strokeWidth={1.8} />
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<RotateCcw size={14} strokeWidth={1.8} />}
+            onClick={() => void handleReset()}
+          >
             İlerlemeyi Sıfırla
           </Button>
         </div>

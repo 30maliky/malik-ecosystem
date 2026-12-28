@@ -18,6 +18,7 @@
     "@malik/shared": "*",
     "@malik/ui": "*",
     "firebase": "^13.5.0",
+    "html2canvas": "^1.4.1",
     "katex": "^0.19.4",
     "lucide-react": "^1.88.0",
     "react": "^19.0.0",
