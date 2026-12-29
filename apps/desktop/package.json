@@ -33,12 +33,12 @@
     "files": [
       "dist/**/*",
       {
-        "from": "../../packages/shared/dist",
-        "to": "node_modules/@malik/shared/dist"
-      },
-      {
-        "from": "../../packages/shared/package.json",
-        "to": "node_modules/@malik/shared/package.json"
+        "from": "../../packages/shared",
+        "to": "node_modules/@malik/shared",
+        "filter": [
+          "package.json",
+          "dist/**/*"
+        ]
       },
       {
         "from": "../ecosystem/dist",
