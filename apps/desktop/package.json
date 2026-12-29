@@ -33,6 +33,14 @@
     "files": [
       "dist/**/*",
       {
+        "from": "../../packages/shared/dist",
+        "to": "node_modules/@malik/shared/dist"
+      },
+      {
+        "from": "../../packages/shared/package.json",
+        "to": "node_modules/@malik/shared/package.json"
+      },
+      {
         "from": "../ecosystem/dist",
         "to": "web-dist"
       },
