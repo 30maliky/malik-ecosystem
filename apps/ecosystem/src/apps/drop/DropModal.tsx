@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy,
   Download,
@@ -9,27 +9,17 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
-  Smartphone,
+  Sparkles,
   Square,
   Trash2,
   Wifi,
   Zap
 } from "lucide-react";
 import type { LocalDropItem } from "@malik/shared";
-import {
-  Badge,
-  Button,
-  FileDropzone,
-  Input,
-  Modal,
-  Progress,
-  Scroll,
-  Tooltip,
-  useToast
-} from "@malik/ui";
+import { Badge, Button, FileDropzone, Input, Modal, Progress, Scroll, Tooltip, useToast } from "@malik/ui";
 import type { ToolModalProps } from "../../core/types";
+import { getClientRuntime } from "../../lib/runtime";
 import { buildLanBaseUrl } from "./lanGuard";
-import { generateQrMatrix } from "./qrCode";
 import { dropActions, useDropStore } from "./store";
 import "./drop.css";
 
@@ -41,52 +31,27 @@ function formatSize(bytes?: number): string {
   return `${(bytes / 1073741824).toFixed(2)} GB`;
 }
 
-function formatPinDisplay(pin: string): string {
-  const clean = pin.trim();
-  if (clean.length === 6) return `${clean.slice(0, 3)} ${clean.slice(3)}`;
-  return clean;
-}
-
-function QrSvg({ value }: { value: string }) {
-  const matrix = useMemo(() => generateQrMatrix(value), [value]);
-  if (!matrix) return null;
-  const n = matrix.length;
-  const pad = 2;
-  const total = n + pad * 2;
-  return (
-    <svg
-      viewBox={`0 0 ${total} ${total}`}
-      className="drop-qr-svg"
-      role="img"
-      aria-label="Yerel aktarım QR kodu"
-      shapeRendering="crispEdges"
-    >
-      <rect width={total} height={total} fill="#ffffff" />
-      {matrix.map((row, r) =>
-        row.map((dark, c) =>
-          dark ? (
-            <rect key={`${r}-${c}`} x={c + pad} y={r + pad} width={1} height={1} fill="#141413" />
-          ) : null
-        )
-      )}
-    </svg>
-  );
+function formatTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
 }
 
 export function DropModal({ open, onClose }: ToolModalProps) {
   const { status, savedEndpoint, loading } = useDropStore();
   const { toast } = useToast();
+  const runtime = useMemo(() => getClientRuntime(), []);
   const isDesktop = Boolean(typeof window !== "undefined" && window.malikDesktop?.drop);
   const desktopRunning = Boolean(isDesktop && status?.running);
 
   // Desktop state
   const [textDraft, setTextDraft] = useState("");
 
-  // Mobile in-app LAN client state (100% inside the app — zero external browser redirect)
-  const [manualOpen, setManualOpen] = useState(false);
-  const [manualIp, setManualIp] = useState("");
-  const [manualPin, setManualPin] = useState("");
+  // Mobile / Web zero-IP zero-PIN auto-paired client state
   const [mobileConnected, setMobileConnected] = useState(false);
+  const [mobileConnecting, setMobileConnecting] = useState(false);
   const [mobileError, setMobileError] = useState<string | null>(null);
   const [mobileItems, setMobileItems] = useState<LocalDropItem[]>([]);
   const [mobileTextDraft, setMobileTextDraft] = useState("");
@@ -95,67 +60,98 @@ export function DropModal({ open, onClose }: ToolModalProps) {
     percent: number;
     speed: string;
   } | null>(null);
+  const activeUploadXhrRef = useRef<XMLHttpRequest | null>(null);
+  const uploadAbortedRef = useRef(false);
+  const connectTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (savedEndpoint) {
-      setManualIp(savedEndpoint.ip);
-      setManualPin(savedEndpoint.pin);
+    if (!open && activeUploadXhrRef.current) {
+      uploadAbortedRef.current = true;
+      activeUploadXhrRef.current.abort();
+      activeUploadXhrRef.current = null;
+      setUploadProgress(null);
     }
-  }, [savedEndpoint?.ip, savedEndpoint?.pin]);
+    return () => {
+      if (activeUploadXhrRef.current) {
+        uploadAbortedRef.current = true;
+        activeUploadXhrRef.current.abort();
+        activeUploadXhrRef.current = null;
+      }
+      if (connectTimeoutRef.current !== null) {
+        window.clearTimeout(connectTimeoutRef.current);
+        connectTimeoutRef.current = null;
+      }
+    };
+  }, [open]);
 
   const activeBaseUrl = useMemo(() => {
-    const ip = (manualIp || savedEndpoint?.ip || "").trim();
-    const port = savedEndpoint?.port || 47831;
-    if (!ip) return null;
-    return buildLanBaseUrl(ip, port);
-  }, [manualIp, savedEndpoint]);
+    if (!savedEndpoint?.ip || !savedEndpoint.active) return null;
+    return buildLanBaseUrl(savedEndpoint.ip, savedEndpoint.port || 47831);
+  }, [savedEndpoint?.ip, savedEndpoint?.port, savedEndpoint?.active]);
 
-  const activePin = (manualPin || savedEndpoint?.pin || "").trim();
+  const activePin = (savedEndpoint?.pin || "").trim();
 
-  async function refreshMobileLan() {
+  async function probeDesktopLan(silent = true): Promise<boolean> {
     if (!activeBaseUrl || !activePin) {
       setMobileConnected(false);
-      return;
+      return false;
     }
     try {
       const res = await fetch(`${activeBaseUrl}/api/items?pin=${encodeURIComponent(activePin)}`, {
         cache: "no-store"
       });
-      if (res.status === 401) {
-        setMobileConnected(false);
-        setMobileError("PIN hatalı. PC ekranındaki 6 haneli PIN'i gir.");
-        return;
-      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { items?: LocalDropItem[] };
       setMobileConnected(true);
+      setMobileConnecting(false);
       setMobileError(null);
       setMobileItems(Array.isArray(data.items) ? data.items : []);
+      if (connectTimeoutRef.current !== null) {
+        window.clearTimeout(connectTimeoutRef.current);
+        connectTimeoutRef.current = null;
+      }
+      return true;
     } catch {
       setMobileConnected(false);
-      setMobileError(
-        "PC'ye aynı Wi-Fi üzerinden ulaşılamadı. PC'de Yerel Aktarım'ın açık olduğundan emin ol."
-      );
+      if (!silent) {
+        setMobileError("PC'ye ulaşılamadı. Bilgisayarının açık ve aynı Wi-Fi'da olduğundan emin ol.");
+      }
+      return false;
     }
   }
 
+  // Auto-connect whenever PC publishes an active endpoint via cloudSync
   useEffect(() => {
-    if (!open || isDesktop || !activeBaseUrl || !activePin) return;
+    if (!open || isDesktop) return;
+    if (!activeBaseUrl || !activePin) {
+      setMobileConnected(false);
+      return;
+    }
+
     let alive = true;
-    void refreshMobileLan();
+    let sseConnected = false;
+    void probeDesktopLan(true);
 
     const pollId = window.setInterval(() => {
-      if (alive) void refreshMobileLan();
-    }, 3000);
+      if (alive && !sseConnected) void probeDesktopLan(true);
+    }, 2500);
 
     let es: EventSource | null = null;
     try {
       es = new EventSource(`${activeBaseUrl}/api/events?pin=${encodeURIComponent(activePin)}`);
+      es.onopen = () => {
+        sseConnected = true;
+      };
+      es.onerror = () => {
+        sseConnected = false;
+      };
       es.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data) as { type?: string; items?: LocalDropItem[] };
           if (msg.type === "items" && Array.isArray(msg.items) && alive) {
+            sseConnected = true;
             setMobileConnected(true);
+            setMobileConnecting(false);
             setMobileError(null);
             setMobileItems(msg.items);
           }
@@ -175,31 +171,63 @@ export function DropModal({ open, onClose }: ToolModalProps) {
   }, [open, isDesktop, activeBaseUrl, activePin]);
 
   async function handleToggleDesktopServer() {
-    if (status?.running) {
+    if (desktopRunning) {
       await dropActions.stop();
+      toast({ variant: "info", title: "Yerel Aktarım durduruldu", durationMs: 1800 });
     } else {
-      await dropActions.start();
+      const st = await dropActions.start();
+      if (st?.running) {
+        toast({
+          variant: "success",
+          title: "Yerel Aktarım başlatıldı",
+          description: "Aynı Wi-Fi'daki cihazların otomatik bağlanacak.",
+          durationMs: 2400
+        });
+      }
     }
   }
 
-  async function handleCopyUrl() {
-    if (!status?.url) return;
-    await dropActions.copyText(status.url);
-    toast({ variant: "success", title: "Bağlantı kopyalandı", durationMs: 1800 });
+  async function handleMobileStartTransfer() {
+    setMobileError(null);
+    setMobileConnecting(true);
+
+    // 1. If PC is already running, connect immediately
+    const immediate = await probeDesktopLan(true);
+    if (immediate) return;
+
+    // 2. Otherwise wake PC's LAN server silently via cloudSync signal
+    await dropActions.requestDesktopStart(runtime.kind === "mobile" ? "mobile" : "web");
+
+    if (connectTimeoutRef.current !== null) {
+      window.clearTimeout(connectTimeoutRef.current);
+    }
+    connectTimeoutRef.current = window.setTimeout(() => {
+      connectTimeoutRef.current = null;
+      setMobileConnecting(false);
+      setMobileError("PC'ye ulaşılamadı. Bilgisayarının açık ve aynı Wi-Fi'da olduğundan emin ol.");
+    }, 10_000);
   }
 
-  async function handleCopyPin() {
-    if (!status?.pin) return;
-    await dropActions.copyText(status.pin);
-    toast({ variant: "success", title: "PIN kopyalandı", durationMs: 1800 });
+  async function handleMobileStopTransfer() {
+    if (activeUploadXhrRef.current) {
+      uploadAbortedRef.current = true;
+      activeUploadXhrRef.current.abort();
+      activeUploadXhrRef.current = null;
+    }
+    setUploadProgress(null);
+    setMobileConnected(false);
+    setMobileConnecting(false);
+    setMobileItems([]);
+    await dropActions.requestDesktopStop(runtime.kind === "mobile" ? "mobile" : "web");
+    toast({ variant: "info", title: "Yerel Aktarım durduruldu", durationMs: 1800 });
   }
 
-  async function handleSendTextDesktop() {
+  async function handleSendDesktopText() {
     const t = textDraft.trim();
     if (!t) return;
     await dropActions.sendText(t);
     setTextDraft("");
-    toast({ variant: "success", title: "Metin paylaşıldı", durationMs: 1800 });
+    toast({ variant: "success", title: "Cihazlara gönderildi", durationMs: 1600 });
   }
 
   async function handleMobileSendText() {
@@ -211,22 +239,23 @@ export function DropModal({ open, onClose }: ToolModalProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: t })
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error("fail");
       setMobileTextDraft("");
-      toast({ variant: "success", title: "Metin PC'ye gönderildi" });
-      void refreshMobileLan();
+      toast({ variant: "success", title: "PC'ye gönderildi", durationMs: 1600 });
+      void probeDesktopLan(true);
     } catch {
       toast({ variant: "danger", title: "Metin gönderilemedi" });
     }
   }
 
-  async function handleDesktopDropFiles(droppedFiles: File[]) {
-    if (!droppedFiles.length) return;
-    const paths = droppedFiles
+  async function handleDesktopDropFiles(files: File[]) {
+    if (!files.length) return;
+    const paths = files
       .map((f) => {
-        const viaBridge = window.malikDesktop?.drop?.getPathForFile?.(f);
-        if (viaBridge) return viaBridge;
-        const legacy = (f as File & { path?: string }).path;
+        const bridge = window.malikDesktop as { getPathForFile?: (file: File) => string } | undefined;
+        const resolved = bridge?.getPathForFile?.(f);
+        if (resolved) return resolved;
+        const legacy = (f as unknown as { path?: string }).path;
         return typeof legacy === "string" ? legacy : "";
       })
       .filter(Boolean);
@@ -241,6 +270,7 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
   async function handleMobileUploadFiles(files: File[]) {
     if (!files.length || !activeBaseUrl || !activePin) return;
+    uploadAbortedRef.current = false;
 
     let okCount = 0;
     for (let i = 0; i < files.length; i++) {
@@ -253,6 +283,7 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
       const ok = await new Promise<boolean>((resolve) => {
         const xhr = new XMLHttpRequest();
+        activeUploadXhrRef.current = xhr;
         const started = performance.now();
         xhr.open(
           "POST",
@@ -260,7 +291,7 @@ export function DropModal({ open, onClose }: ToolModalProps) {
         );
         xhr.setRequestHeader("Content-Type", f.type || "application/octet-stream");
         xhr.upload.onprogress = (ev) => {
-          if (!ev.lengthComputable) return;
+          if (!ev.lengthComputable || uploadAbortedRef.current) return;
           const pct = Math.round((ev.loaded / ev.total) * 100);
           const sec = Math.max(0.05, (performance.now() - started) / 1000);
           const mbps = (ev.loaded / 1048576 / sec).toFixed(1);
@@ -270,37 +301,32 @@ export function DropModal({ open, onClose }: ToolModalProps) {
             speed: `${mbps} MB/s`
           });
         };
-        xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
-        xhr.onerror = () => resolve(false);
+        xhr.onload = () => {
+          if (activeUploadXhrRef.current === xhr) activeUploadXhrRef.current = null;
+          resolve(xhr.status >= 200 && xhr.status < 300);
+        };
+        xhr.onerror = () => {
+          if (activeUploadXhrRef.current === xhr) activeUploadXhrRef.current = null;
+          resolve(false);
+        };
+        xhr.onabort = () => {
+          if (activeUploadXhrRef.current === xhr) activeUploadXhrRef.current = null;
+          resolve(false);
+        };
         xhr.send(f);
       });
 
+      if (uploadAbortedRef.current) break;
       if (ok) okCount += 1;
     }
 
     setUploadProgress(null);
     if (okCount > 0) {
       toast({ variant: "success", title: `${okCount} dosya PC'ye aktarıldı` });
-      void refreshMobileLan();
-    } else {
+      void probeDesktopLan(true);
+    } else if (!uploadAbortedRef.current) {
       toast({ variant: "danger", title: "Dosya gönderilemedi" });
     }
-  }
-
-  async function handleMobileSaveEndpoint() {
-    if (!manualIp.trim() || !manualPin.trim()) return;
-    if (!buildLanBaseUrl(manualIp, savedEndpoint?.port || 47831)) {
-      toast({
-        variant: "danger",
-        title: "Geçersiz adres",
-        description:
-          "Yalnızca yerel ağ IP'leri kabul edilir (192.168.x.x, 10.x.x.x, 172.16-31.x.x)."
-      });
-      return;
-    }
-    await dropActions.saveManualEndpoint(manualIp, savedEndpoint?.port || 47831, manualPin);
-    setManualOpen(false);
-    void refreshMobileLan();
   }
 
   return (
@@ -309,16 +335,16 @@ export function DropModal({ open, onClose }: ToolModalProps) {
       onClose={onClose}
       title="Yerel Aktarım"
       icon={<Wifi size={16} strokeWidth={1.8} />}
-      maxWidth={desktopRunning ? 780 : 500}
+      maxWidth={desktopRunning || mobileConnected ? 580 : 480}
     >
       {isDesktop ? (
         desktopRunning && status ? (
-          /* ACTIVE DESKTOP COMMAND CENTER (2-Column) */
+          /* ACTIVE DESKTOP — Zero IP / Zero PIN / Zero QR clutter */
           <div className="drop-stack">
             <div className="drop-active-bar">
               <div className="drop-active-meta">
                 <Badge variant="success" dot>
-                  Sunucu Aktif
+                  Aktarım Aktif
                 </Badge>
                 <span className="drop-active-clients">
                   {status.connectedClients === 0
@@ -327,14 +353,6 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 </span>
               </div>
               <div className="drop-active-actions">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<FolderOpen size={13} strokeWidth={1.8} />}
-                  onClick={() => void dropActions.openReceiveDir()}
-                >
-                  Gelen Klasörü
-                </Button>
                 <Button
                   variant="danger"
                   size="sm"
@@ -347,165 +365,129 @@ export function DropModal({ open, onClose }: ToolModalProps) {
               </div>
             </div>
 
-            <div className="drop-two-col">
-              {/* Left: QR + Click-to-Copy LAN & PIN */}
-              <div className="drop-qr-panel">
-                {status.url && (
-                  <div className="drop-qr-box">
-                    <QrSvg value={status.url} />
-                  </div>
+            <FileDropzone
+              files={[]}
+              unlimited
+              title="Dosya bırakın veya seçin"
+              subtitle="Bağlı cihazlara tam Wi-Fi hızında anında gönderilir"
+              onChange={(picked) => void handleDesktopDropFiles(picked)}
+            />
+
+            <Input
+              value={textDraft}
+              onChange={(e) => setTextDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleSendDesktopText();
+              }}
+              placeholder="Cihazlara link veya metin gönder..."
+              aria-label="Cihazlara gönderilecek metin"
+              rightAction={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Send size={12} strokeWidth={1.9} />}
+                  disabled={!textDraft.trim()}
+                  onClick={() => void handleSendDesktopText()}
+                >
+                  Gönder
+                </Button>
+              }
+            />
+
+            <div className="drop-feed">
+              <div className="drop-feed-head">
+                <span>Aktarım Akışı · {status.items.length}</span>
+                {status.items.length > 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void dropActions.clearItems()}
+                  >
+                    Temizle
+                  </Button>
                 )}
-
-                <div className="drop-cred-stack">
-                  <Tooltip content="Bağlantıyı kopyala" placement="top">
-                    <button
-                      type="button"
-                      className="drop-copy-pill"
-                      onClick={() => void handleCopyUrl()}
-                    >
-                      <span className="drop-copy-pill-val">
-                        {status.ip}:{status.port}
-                      </span>
-                      <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                  </Tooltip>
-
-                  <Tooltip content="6 haneli PIN kodunu kopyala" placement="top">
-                    <button
-                      type="button"
-                      className="drop-pin-pill"
-                      onClick={() => void handleCopyPin()}
-                    >
-                      <span className="drop-pin-pill-k">PIN</span>
-                      <strong className="drop-pin-pill-v">{formatPinDisplay(status.pin)}</strong>
-                      <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
-                    </button>
-                  </Tooltip>
-                </div>
               </div>
 
-              {/* Right: Share Actions + Live Feed */}
-              <div className="drop-workspace-col">
-                <FileDropzone
-                  files={[]}
-                  unlimited
-                  title="Dosyaları buraya sürükleyin veya seçin"
-                  subtitle="Sınırsız boyut · İnternetsiz tam Wi-Fi hızı"
-                  onClickSelect={() => void dropActions.addFiles()}
-                  onChange={(dropped) => void handleDesktopDropFiles(dropped)}
-                />
-
-                <Input
-                  value={textDraft}
-                  onChange={(e) => setTextDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleSendTextDesktop();
-                  }}
-                  placeholder="Telefona link veya metin gönder..."
-                  aria-label="Telefona gönderilecek metin"
-                  rightAction={
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      leftIcon={<Send size={12} strokeWidth={1.9} />}
-                      disabled={!textDraft.trim()}
-                      onClick={() => void handleSendTextDesktop()}
-                    >
-                      Gönder
-                    </Button>
-                  }
-                />
-
-                <div className="drop-feed">
-                  <div className="drop-feed-head">
-                    <span>Aktarım Akışı · {status.items.length}</span>
-                    {status.items.length > 0 && (
-                      <Button variant="secondary" size="sm" onClick={() => void dropActions.clearItems()}>
-                        Temizle
-                      </Button>
-                    )}
-                  </div>
-                  <Scroll fadeEdges className="drop-feed-scroll">
-                    <div className="drop-feed-list">
-                      {status.items.length === 0 ? (
-                        <div className="drop-empty">
-                          QR kodu telefonla tara veya yukarıdan dosya/metin ekle.
-                        </div>
-                      ) : (
-                        status.items.map((item) => (
-                          <div key={item.id} className="drop-item">
-                            <div className="drop-item-left">
-                              <div className="drop-item-ico">
-                                {item.kind === "text" ? (
-                                  <FileText size={14} strokeWidth={1.75} />
-                                ) : (
-                                  <Paperclip size={14} strokeWidth={1.75} />
-                                )}
-                              </div>
-                              <div className="drop-item-copy">
-                                <span className="drop-item-name">
-                                  {item.kind === "text" ? item.text : item.name}
-                                </span>
-                                <span className="drop-item-meta">
-                                  {item.direction === "device_to_pc"
-                                    ? "Telefondan geldi"
-                                    : "PC'den paylaşıldı"}
-                                  {item.sizeBytes ? ` · ${formatSize(item.sizeBytes)}` : ""}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="drop-item-actions">
-                              {item.kind === "text" && item.text ? (
-                                <Tooltip content="Kopyala" placement="top">
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    iconOnly
-                                    onClick={() => {
-                                      void dropActions.copyText(item.text!);
-                                      toast({ variant: "success", title: "Panoya kopyalandı" });
-                                    }}
-                                    aria-label="Kopyala"
-                                  >
-                                    <Copy size={13} />
-                                  </Button>
-                                </Tooltip>
-                              ) : item.filePath ? (
-                                <Tooltip content="Klasörde göster" placement="top">
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    iconOnly
-                                    onClick={() => void dropActions.showInFolder(item.filePath!)}
-                                    aria-label="Klasörde göster"
-                                  >
-                                    <FolderOpen size={13} />
-                                  </Button>
-                                </Tooltip>
-                              ) : null}
-                              <Tooltip content="Kaldır" placement="top">
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  iconOnly
-                                  onClick={() => void dropActions.removeItem(item.id)}
-                                  aria-label="Kaldır"
-                                >
-                                  <Trash2 size={13} />
-                                </Button>
-                              </Tooltip>
-                            </div>
-                          </div>
-                        ))
-                      )}
+              <Scroll fadeEdges className="drop-feed-scroll">
+                <div className="drop-feed-list">
+                  {status.items.length === 0 ? (
+                    <div className="drop-empty">
+                      Henüz aktarım yok. Telefondan Yerel Aktarım&apos;ı açtığında otomatik bağlanır.
                     </div>
-                  </Scroll>
+                  ) : (
+                    status.items.map((item) => (
+                      <div key={item.id} className="drop-item">
+                        <div className="drop-item-left">
+                          <div className="drop-item-ico">
+                            {item.kind === "text" ? (
+                              <FileText size={14} strokeWidth={1.8} />
+                            ) : (
+                              <Paperclip size={14} strokeWidth={1.8} />
+                            )}
+                          </div>
+                          <div className="drop-item-copy">
+                            <span className="drop-item-name">
+                              {item.kind === "text" ? item.text : item.name}
+                            </span>
+                            <span className="drop-item-meta">
+                              {item.direction === "pc_to_device" ? "PC → Cihaz" : "Cihaz → PC"}
+                              {item.sizeBytes ? ` · ${formatSize(item.sizeBytes)}` : ""}
+                              {` · ${formatTime(item.createdAt)}`}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="drop-item-actions">
+                          {item.kind === "text" && item.text && (
+                            <Tooltip content="Panoya kopyala" placement="top">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                iconOnly
+                                onClick={() => {
+                                  void dropActions.copyText(item.text!);
+                                  toast({ variant: "success", title: "Panoya kopyalandı", durationMs: 1400 });
+                                }}
+                                aria-label="Metni kopyala"
+                              >
+                                <Copy size={13} />
+                              </Button>
+                            </Tooltip>
+                          )}
+                          {item.kind === "file" && item.filePath && (
+                            <Tooltip content="Klasörde göster" placement="top">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                iconOnly
+                                onClick={() => void dropActions.showInFolder(item.filePath!)}
+                                aria-label="Klasörde göster"
+                              >
+                                <FolderOpen size={13} />
+                              </Button>
+                            </Tooltip>
+                          )}
+                          <Tooltip content="Listeden kaldır" placement="top">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              iconOnly
+                              onClick={() => void dropActions.removeItem(item.id)}
+                              aria-label="Öğeyi kaldır"
+                            >
+                              <Trash2 size={13} />
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-              </div>
+              </Scroll>
             </div>
           </div>
         ) : (
-          /* REFINED IDLE HERO (Desktop) */
+          /* UNIFIED IDLE HERO (Desktop) */
           <div className="drop-idle-hero">
             <span className="drop-idle-icon" aria-hidden="true">
               <Wifi size={20} strokeWidth={1.8} />
@@ -514,8 +496,8 @@ export function DropModal({ open, onClose }: ToolModalProps) {
             <div className="drop-idle-copy">
               <h3>Aynı Wi-Fi&apos;da Anında Aktarım</h3>
               <p>
-                İnternet kullanmadan telefon, tablet ve bilgisayar arasında tam hızda dosya, fotoğraf
-                ve metin paylaş.
+                İnternet kullanmadan bilgisayarın ve telefonun arasında tam Wi-Fi hızında dosya,
+                fotoğraf ve metin paylaş.
               </p>
             </div>
 
@@ -525,12 +507,12 @@ export function DropModal({ open, onClose }: ToolModalProps) {
                 Tam Wi-Fi Hızı
               </span>
               <span className="drop-spec-chip">
-                <ShieldCheck size={12} strokeWidth={1.9} aria-hidden="true" />
-                6 Haneli PIN
+                <Sparkles size={12} strokeWidth={1.9} aria-hidden="true" />
+                Otomatik Eşleşme
               </span>
               <span className="drop-spec-chip">
-                <Smartphone size={12} strokeWidth={1.9} aria-hidden="true" />
-                QR ile Bağlan
+                <ShieldCheck size={12} strokeWidth={1.9} aria-hidden="true" />
+                Şifreli Oturum
               </span>
             </div>
 
@@ -541,182 +523,170 @@ export function DropModal({ open, onClose }: ToolModalProps) {
               loading={loading}
               onClick={() => void handleToggleDesktopServer()}
             >
-              Sunucuyu Başlat
+              Aktarımı Başlat
             </Button>
           </div>
         )
-      ) : (
-        /* Ultra-Clean Mobile / Web LAN Transfer UI */
+      ) : mobileConnected ? (
+        /* ACTIVE MOBILE / WEB — Identical clean layout to Desktop */
         <div className="drop-stack">
-          <div className="drop-mob-top">
+          <div className="drop-active-bar">
             <div className="drop-active-meta">
-              <Badge variant={mobileConnected ? "success" : "neutral"} dot>
-                {mobileConnected ? "Bağlı" : "Bağlı Değil"}
+              <Badge variant="success" dot>
+                PC Bağlı
               </Badge>
-              <span className="drop-active-clients">
-                {manualIp || savedEndpoint?.ip || "Aynı Wi-Fi"}
-              </span>
+              <span className="drop-active-clients">Aynı Wi-Fi · Tam Hız</span>
             </div>
-            <div className="drop-item-actions">
+            <div className="drop-active-actions">
               <Button
-                variant="secondary"
+                variant="danger"
                 size="sm"
-                iconOnly
-                onClick={() => void refreshMobileLan()}
-                aria-label="Yeniden bağlan"
+                leftIcon={<Square size={12} strokeWidth={2.2} />}
+                onClick={() => void handleMobileStopTransfer()}
               >
-                <RefreshCw size={13} />
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setManualOpen((v) => !v)}>
-                {manualOpen ? "Gizle" : "Ayarla"}
+                Durdur
               </Button>
             </div>
           </div>
 
-          {manualOpen && (
-            <div className="drop-manual-box">
-              <div className="drop-manual-grid">
-                <Input
-                  value={manualIp}
-                  onChange={(e) => setManualIp(e.target.value)}
-                  placeholder="PC IP (192.168.1.x)"
-                />
-                <Input
-                  value={manualPin}
-                  onChange={(e) => setManualPin(e.target.value)}
-                  placeholder="PIN"
-                  maxLength={6}
-                />
+          <FileDropzone
+            files={[]}
+            unlimited
+            title="Dosya, fotoğraf veya video seçin"
+            subtitle="PC'ye tam Wi-Fi hızında anında gönderilir"
+            onChange={(picked) => void handleMobileUploadFiles(picked)}
+          />
+
+          {uploadProgress && (
+            <div className="drop-prog-box">
+              <div className="drop-prog-meta">
+                <span>{uploadProgress.name}</span>
+                <span>
+                  %{uploadProgress.percent} · {uploadProgress.speed}
+                </span>
               </div>
+              <Progress value={uploadProgress.percent} variant="accent" size="sm" />
+            </div>
+          )}
+
+          <Input
+            value={mobileTextDraft}
+            onChange={(e) => setMobileTextDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void handleMobileSendText();
+            }}
+            placeholder="PC'ye link veya metin gönder..."
+            aria-label="PC'ye gönderilecek metin"
+            rightAction={
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => void handleMobileSaveEndpoint()}
+                leftIcon={<Send size={12} strokeWidth={1.9} />}
+                disabled={!mobileTextDraft.trim()}
+                onClick={() => void handleMobileSendText()}
               >
-                Bağlan
+                Gönder
               </Button>
-            </div>
-          )}
+            }
+          />
 
-          {mobileConnected ? (
-            <>
-              <FileDropzone
-                files={[]}
-                unlimited
-                title="Dosya, fotoğraf veya video seçin"
-                subtitle="Sınırsız boyut · İnternetsiz tam Wi-Fi hızı"
-                onChange={(picked) => void handleMobileUploadFiles(picked)}
-              />
-
-              {uploadProgress && (
-                <div className="drop-prog-box">
-                  <div className="drop-prog-meta">
-                    <span>{uploadProgress.name}</span>
-                    <span>
-                      %{uploadProgress.percent} · {uploadProgress.speed}
-                    </span>
-                  </div>
-                  <Progress value={uploadProgress.percent} variant="accent" size="sm" />
-                </div>
-              )}
-
-              <Input
-                value={mobileTextDraft}
-                onChange={(e) => setMobileTextDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void handleMobileSendText();
-                }}
-                placeholder="PC'ye link veya metin gönder..."
-                aria-label="PC'ye gönderilecek metin"
-                rightAction={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    leftIcon={<Send size={12} strokeWidth={1.9} />}
-                    disabled={!mobileTextDraft.trim()}
-                    onClick={() => void handleMobileSendText()}
-                  >
-                    Gönder
-                  </Button>
-                }
-              />
-
-              {mobileItems.length > 0 && (
-                <div className="drop-feed">
-                  <div className="drop-feed-head">
-                    <span>Aktarım Akışı · {mobileItems.length}</span>
-                  </div>
-                  <Scroll fadeEdges className="drop-feed-scroll">
-                    <div className="drop-feed-list">
-                      {mobileItems.map((item) => (
-                        <div key={item.id} className="drop-item">
-                          <div className="drop-item-left">
-                            <div className="drop-item-ico">
-                              {item.kind === "text" ? (
-                                <FileText size={14} />
-                              ) : (
-                                <Paperclip size={14} />
-                              )}
-                            </div>
-                            <div className="drop-item-copy">
-                              <span className="drop-item-name">
-                                {item.kind === "text" ? item.text : item.name}
-                              </span>
-                              <span className="drop-item-meta">
-                                {item.direction === "pc_to_device" ? "PC'den" : "Telefondan"}
-                                {item.sizeBytes ? ` · ${formatSize(item.sizeBytes)}` : ""}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="drop-item-actions">
-                            {item.kind === "text" && item.text ? (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                leftIcon={<Copy size={12} />}
-                                onClick={() => {
-                                  void dropActions.copyText(item.text!);
-                                  toast({ variant: "success", title: "Panoya kopyalandı" });
-                                }}
-                              >
-                                Kopyala
-                              </Button>
-                            ) : (
-                              <a
-                                href={`${activeBaseUrl}/api/file/${encodeURIComponent(item.id)}?pin=${encodeURIComponent(activePin)}`}
-                                download={item.name}
-                                className="ui-btn ui-btn-primary ui-btn-sm"
-                                style={{ textDecoration: "none" }}
-                              >
-                                <Download size={12} /> İndir
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </Scroll>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="drop-mob-wait">
-              <p className="drop-mob-wait-txt">
-                {mobileError ??
-                  "PC'de Yerel Aktarım'ı başlattığında aynı Wi-Fi üzerinden otomatik bağlanır."}
-              </p>
-              <div className="drop-mob-wait-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leftIcon={<RefreshCw size={13} />}
-                  onClick={() => void refreshMobileLan()}
-                >
-                  Tekrar Dene
-                </Button>
+          {mobileItems.length > 0 && (
+            <div className="drop-feed">
+              <div className="drop-feed-head">
+                <span>Aktarım Akışı · {mobileItems.length}</span>
               </div>
+              <Scroll fadeEdges className="drop-feed-scroll">
+                <div className="drop-feed-list">
+                  {mobileItems.map((item) => (
+                    <div key={item.id} className="drop-item">
+                      <div className="drop-item-left">
+                        <div className="drop-item-ico">
+                          {item.kind === "text" ? (
+                            <FileText size={14} />
+                          ) : (
+                            <Paperclip size={14} />
+                          )}
+                        </div>
+                        <div className="drop-item-copy">
+                          <span className="drop-item-name">
+                            {item.kind === "text" ? item.text : item.name}
+                          </span>
+                          <span className="drop-item-meta">
+                            {item.direction === "pc_to_device" ? "PC'den" : "Telefondan"}
+                            {item.sizeBytes ? ` · ${formatSize(item.sizeBytes)}` : ""}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="drop-item-actions">
+                        {item.kind === "text" && item.text ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leftIcon={<Copy size={12} />}
+                            onClick={() => {
+                              void dropActions.copyText(item.text!);
+                              toast({ variant: "success", title: "Panoya kopyalandı" });
+                            }}
+                          >
+                            Kopyala
+                          </Button>
+                        ) : (
+                          <a
+                            href={`${activeBaseUrl}/api/file/${encodeURIComponent(item.id)}?pin=${encodeURIComponent(activePin)}`}
+                            download={item.name}
+                            className="ui-btn ui-btn-accent ui-btn-sm"
+                            style={{ textDecoration: "none" }}
+                          >
+                            <Download size={12} /> İndir
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Scroll>
             </div>
           )}
+        </div>
+      ) : (
+        /* UNIFIED IDLE HERO (Mobile / Web — 100% identical to Desktop!) */
+        <div className="drop-idle-hero">
+          <span className="drop-idle-icon" aria-hidden="true">
+            <Wifi size={20} strokeWidth={1.8} />
+          </span>
+
+          <div className="drop-idle-copy">
+            <h3>Aynı Wi-Fi&apos;da Anında Aktarım</h3>
+            <p>
+              {mobileError ??
+                "İnternet kullanmadan bilgisayarın ve telefonun arasında tam Wi-Fi hızında dosya, fotoğraf ve metin paylaş."}
+            </p>
+          </div>
+
+          <div className="drop-idle-specs">
+            <span className="drop-spec-chip">
+              <Zap size={12} strokeWidth={1.9} aria-hidden="true" />
+              Tam Wi-Fi Hızı
+            </span>
+            <span className="drop-spec-chip">
+              <Sparkles size={12} strokeWidth={1.9} aria-hidden="true" />
+              Otomatik Eşleşme
+            </span>
+            <span className="drop-spec-chip">
+              <ShieldCheck size={12} strokeWidth={1.9} aria-hidden="true" />
+              Şifreli Oturum
+            </span>
+          </div>
+
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Power size={14} strokeWidth={2} />}
+            loading={mobileConnecting}
+            onClick={() => void handleMobileStartTransfer()}
+          >
+            {mobileConnecting ? "PC'ye Bağlanılıyor..." : "Aktarımı Başlat"}
+          </Button>
         </div>
       )}
     </Modal>

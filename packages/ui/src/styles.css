@@ -896,23 +896,6 @@ svg.lucide {
 
 /* ===== Shared UI Kit: Form System ===== */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Input */
 .ui-input-wrap {
   display: flex;
@@ -1046,7 +1029,6 @@ svg.lucide {
 }
 
 /* Textarea */
-
 
 .ui-textarea {
   width: 100%;
@@ -1188,12 +1170,6 @@ svg.lucide {
   color: var(--text-muted);
 }
 
-
-
-
-
-
-
 .ui-select-list {
   padding: 6px;
   max-height: 240px;
@@ -1266,21 +1242,7 @@ svg.lucide {
 
 /* RadioGroup */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* Switch & Checkbox */
-
 
 .ui-switch-row {
   display: flex;
@@ -1331,8 +1293,6 @@ svg.lucide {
   user-select: none;
 }
 
-
-
 .ui-check-box {
   width: 18px;
   height: 18px;
@@ -1373,8 +1333,6 @@ svg.lucide {
   color: var(--text-muted);
   line-height: 1.4;
 }
-
-
 
 /* ===== Shared UI Kit: Overlay Scrollbar (0px layout impact) ===== */
 .ui-overlay-scrollbar {
@@ -1477,16 +1435,6 @@ svg.lucide {
   min-width: 0;
   flex: 1;
 }
-
-
-
-
-
-
-
-
-
-
 
 /* ===== Advanced Form Controls (Strength, Number, Slider, Segmented, TagInput, Dropzone) ===== */
 .ui-input-group {
@@ -1616,19 +1564,6 @@ svg.lucide {
 
 /* RangeSlider */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* SegmentedControl */
 .ui-segmented {
   display: grid;
@@ -1668,11 +1603,6 @@ svg.lucide {
 }
 
 /* TagInput */
-
-
-
-
-
 
 /* FileDropzone */
 .ui-dropzone-wrap {
@@ -1763,15 +1693,6 @@ svg.lucide {
 }
 
 /* ===== OtpInput ===== */
-
-
-
-
-
-
-
-
-
 
 /* ===== Hand-Drawn Animated Brand Logo Loader (Single Fullscreen Mode) ===== */
 .app-boot-splash {
@@ -1982,7 +1903,6 @@ svg.lucide {
 
 /* ===== @malik/ui Responsive Rules ===== */
 
-
 @media (max-width: 560px) {
   
 
@@ -2029,7 +1949,6 @@ svg.lucide {
     flex-wrap: wrap;
   }
 }
-
 
 /* ===== Shared UI Kit: Tooltip (Portal, Zero-Shadow, Shortcut-Aware) ===== */
 .ui-tooltip {
@@ -2105,7 +2024,6 @@ svg.lucide {
     transition: none;
   }
 }
-
 
 /* ===== Shared UI Kit: Date & Time Pickers (custom, OS-independent) ===== */
 .ui-select-search input::-webkit-search-cancel-button {
@@ -2217,8 +2135,6 @@ svg.lucide {
   border-top: 1px solid var(--border);
 }
 
-
-
 .ui-cal-link {
   border: none;
   background: transparent;
@@ -2239,23 +2155,6 @@ svg.lucide {
   opacity: 0.4;
   cursor: not-allowed;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ===== Shared UI Kit: EmptyState (Zero-Shadow) ===== */
 .ui-empty-state {
@@ -2428,10 +2327,6 @@ svg.lucide {
   color: var(--text);
 }
 
-
-
-
-
 @media (max-width: 560px) {
   .ui-table-toolbar {
     height: auto;
@@ -2452,7 +2347,6 @@ svg.lucide {
     justify-content: space-between;
   }
 }
-
 
 /* ===== DataTable Pro Additions (SVG Sort, Filters, Toggle, Bulk Bar, Expand, Cols, Pagination) ===== */
 .ui-table-toggle {
@@ -2698,8 +2592,6 @@ svg.lucide {
   color: var(--text-muted);
 }
 
-
-
 .ui-table-page-btn {
   min-width: 28px;
   height: 28px;
@@ -2743,7 +2635,6 @@ svg.lucide {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-
 
 /* ===== Visual Polish: Compact Select/MultiSelect Options ===== */
 .ui-select-list {
@@ -2996,17 +2887,6 @@ svg.lucide {
   color: var(--accent-text);
 }
 
-
-
-
-
-
-
-
-
-
-
-
 /* ===== Pro Preferences: SettingsRow, ShortcutRecorder, ColorSwatches, Rating ===== */
 .ui-settings-row {
   display: flex;
@@ -3032,40 +2912,6 @@ svg.lucide {
   display: flex;
   align-items: center;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @media (max-width: 640px) {
   .ui-settings-row {
@@ -3100,7 +2946,6 @@ svg.lucide {
     justify-content: center;
   }
 }
-
 
 /* ===== Shared UI Kit: DropdownMenu (Zero-Shadow Action & Switcher Menu) ===== */
 .ui-dropdown-root {
@@ -3259,7 +3104,6 @@ svg.lucide {
   color: var(--accent-text);
 }
 
-
 /* ===== Editable Table Page Size Combo ===== */
 .ui-table-pagesize-control {
   display: inline-flex;
@@ -3352,6 +3196,13 @@ svg.lucide {
   background: var(--danger-soft);
   border-color: transparent;
   color: var(--danger);
+}
+
+.ui-badge-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
 }
 
 .ui-badge-dot {
@@ -3541,34 +3392,6 @@ svg.lucide {
 }
 
 /* ===== Shared UI Kit: Accordion (Full-bleed dividers, smooth Grid reveal) ===== */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ===== DropdownMenu Optional Blur Backdrop (Portaled to document.body) ===== */
 .ui-dropdown-backdrop {
@@ -3844,9 +3667,6 @@ svg.lucide {
   color: var(--text-muted);
 }
 
-
-
-
 /* Hide keyboard shortcut badges on touch/mobile devices */
 @media (hover: none) and (pointer: coarse) {
   .ui-tooltip-kbd {
@@ -3862,9 +3682,6 @@ svg.lucide {
   top: auto;
   bottom: calc(100% + 6px);
 }
-
-
-
 
 /* ===== Shared Layout Primitives (PageHeader, SectionCard, StatGrid) ===== */
 .ui-page-header {
@@ -3939,57 +3756,6 @@ svg.lucide {
   flex-wrap: wrap;
   flex-shrink: 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ===== OutlineTree (Curved-Elbow Roadmap Component) ===== */
 .ui-outline-tree {
@@ -4359,8 +4125,8 @@ svg.lucide {
   .ui-input,
   .ui-textarea,
   .ui-select-trigger {
-    min-height: 42px;
-    font-size: 16px;
+    min-height: 38px;
+    font-size: 0.875rem;
   }
 
   /* OutlineTree clean mobile rows */
@@ -4852,9 +4618,9 @@ svg.lucide {
 /* Mobile: 44px touch target + 16px font-size prevents iOS Safari auto-zoom */
 @media (max-width: 640px) {
   .ui-select-trigger {
-    min-height: 44px;
-    height: 44px;
-    font-size: 16px;
+    min-height: 40px;
+    height: 40px;
+    font-size: 0.875rem;
     padding: 0 10px 0 12px;
   }
 

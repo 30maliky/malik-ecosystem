@@ -1,24 +1,34 @@
-# Güvenlik Politikası (Security Policy)
+# Güvenlik
 
-## Güvenlik Mimarisi Özeti
+Bu depo kişisel kullanım için geliştirildi; yine de hem yerel cihazda hem de bulut tarafında verileri korumak için belirli kurallara bağlı kalıyorum.
 
-Malik Ecosystem, kişisel çapraz-platform verilerini korumak için aşağıdaki katmanları uygular:
+## Hesap ve Bulut Verileri
 
-1. **Kimlik Doğrulama & Firestore İzolasyonu**
-   - Giriş yalnızca Google OAuth üzerinden yapılır.
-   - `firestore.rules` tüm kullanıcı koleksiyonlarını (`users/{userId}/**`) yalnızca doğrulanmış hesap sahibine (`request.auth.uid == userId` ve `email_verified == true`) sınırlar; diğer tüm yollar varsayılan olarak reddedilir.
-   - Uygulama içi tarayıcı deposu (`localStorage` / `sessionStorage`) kullanılmaz; çevrimdışı önbellek yalnızca IndexedDB / yerel SQLite katmanında tutulur.
+- Giriş yalnızca Google hesabı üzerinden yapılır; şifre saklanmaz.
+- [firestore.rules](firestore.rules) dosyası tüm koleksiyonları yalnızca doğrulanmış hesap sahibine (`uid` + doğrulanmış e-posta) açar; bunun dışındaki her yol kapalıdır.
+- `hubs`, `settings`, `downloadQueue`, `content` ve `gymPhotos` alt koleksiyonlarının her biri için beklenen alanlar, tipler ve boyut sınırları (`gymPhotos` için doküman başına en fazla 900 KB) kural seviyesinde kontrol edilir.
+- Uygulama kodunda `localStorage` veya `sessionStorage` kullanılmaz; çevrimdışı önbellek IndexedDB ve yerel SQLite üzerinden tutulur.
 
-2. **Masaüstü (Electron) Süreç & Yol Güvenliği**
-   - Tüm dış dosya, klasör ve hub ID girdileri `apps/desktop/src/security.ts` (`sanitizeHubId`, `resolveSafeChildPath`) üzerinden platform-bağımsız (Windows/POSIX) yol doğrulamasından geçer.
-   - Harici araç çağrıları (`yt-dlp`, `ffmpeg`, PowerShell vb.) senkron kabuk çağrısı (`execSync`/`spawnSync`) olmadan asenkron yürütülür.
-   - Yerel Aktarım (Drop) sunucusu yalnızca özel LAN IP aralıklarını kabul eder ve sabit zamanlı PIN doğrulaması (`crypto.timingSafeEqual`) kullanır.
+## Masaüstü (Windows / Electron)
 
-3. **Mobil (Android / Capacitor) Ağ Güvenliği**
-   - `network_security_config.xml` üretim alan adları (Google, Firebase, GitHub) için işletim sistemi düzeyinde HTTPS zorlar ve yalnızca sistem CA sertifikalarına güvenir.
-   - Yerel Aktarım (Drop) HTTP istemcisi `lanGuard.ts` ile yalnızca RFC1918 / link-local / loopback LAN hedeflerine izin verir; dış ağ HTTP hedeflerini reddeder.
-   - OTA paketleri zorunlu SHA-256 doğrulaması, Zip Slip koruması ve 8 saniyelik otomatik geri alma (rollback) güvencesiyle dağıtılır.
+- Pencereler `contextIsolation: true`, `nodeIntegration: false` ve `sandbox: true` ile açılır. `file:` protokolüne navigasyon kapalıdır, yalnızca aktif yerel port izinli tutulur.
+- Dışarıdan gelen tüm dosya yolları ve hub kimlikleri [apps/desktop/src/security.ts](apps/desktop/src/security.ts) üzerinden geçer: dizin dışına taşma (`../`), Windows rezerve aygıt adları (`CON`, `NUL` vb.) ve UNC ağ paylaşımları (`\\host\share`) engellenir.
+- Hızlı İndirici iç ağ ve loopback hedeflerine (`localhost`, `127.0.0.1`, `169.254.169.254`, özel IP aralıkları) istek atmaz.
+- `yt-dlp`, `ffmpeg` ve PowerShell çağrıları senkron kabuk açmadan (`spawnSync`/`execSync` yok) asenkron çalışır.
+- OTA paketleri yalnızca `30maliky/malik-ecosystem` deposundan HTTPS ile indirilir; yönlendirme sonrası son sunucu doğrulanır, SHA-256 kontrolü (`timingSafeEqual`), Zip Slip ve symlink denetimi yapılır. Yeni paket 8 saniye içinde açılmazsa uygulama otomatik olarak önceki sürüme döner.
 
-## Güvenlik Açığı Bildirimi
+## Yerel Aktarım (LAN Drop)
 
-Bir güvenlik zafiyeti tespit ederseniz, herkese açık bir GitHub Issue açmak yerine doğrudan depo sahibiyle GitHub Security Advisories (Private Vulnerability Reporting) üzerinden iletişime geçin.
+- Yerel sunucu her oturumda kriptografik rastgele 6 haneli anahtar (`crypto.randomInt`) üretir ve bunu sabit zamanlı karşılaştırma ile doğrular.
+- IP başına hatalı deneme kilidi (5 deneme / 5 dk), en fazla 20 eşzamanlı SSE bağlantısı ve 2 GB dosya sınırı vardır.
+- İstemci tarafındaki `lanGuard.ts` yalnızca yerel ağ (RFC1918 / link-local / loopback) adreslerine bağlanır. Aktarım yerel Wi-Fi üzerinden şifresiz HTTP ile yapıldığı için halka açık ağlarda kullanılmaması gerekir.
+
+## Mobil (Android / Capacitor)
+
+- `network_security_config.xml` Google, Firebase, GitHub, jsDelivr ve Hugging Face alan adlarını işletim sistemi seviyesinde HTTPS'e zorlar ve yalnızca sistem sertifikalarına güvenir.
+- Uygulama içi APK güncelleyici yalnızca bu deponun resmi release adreslerini ve zorunlu SHA-256 doğrulamasını kabul eder.
+- Yerel TTS eklentisi yalnızca `audio/` içerik türünü kabul eder ve 2 MB üst sınır uygular.
+
+## Sorun Bildirimi
+
+Bir güvenlik açığı fark ederseniz herkese açık Issue açmak yerine GitHub üzerinden **Private Vulnerability Reporting** (Security Advisories) kullanarak doğrudan bana ulaşabilirsiniz.

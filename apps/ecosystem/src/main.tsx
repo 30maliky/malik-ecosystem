@@ -4,7 +4,6 @@ import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { getClientRuntime } from "./lib/runtime";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/vazirmatn";
 import "@malik/ui/styles.css";
 import "./styles.css";
 

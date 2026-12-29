@@ -34,7 +34,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
     () => allCards.filter((c) => isCardDue(progress, c.cardId)).length,
     [allCards, progress]
   );
-  const weakItems = useMemo(() => getWeakItems(progress, register), [progress, register]);
+  const weakItems = useMemo(() => getWeakItems(progress, register), [progress, register, curriculumVersion]);
 
   const accuracy =
     progress.stats.totalReviews > 0

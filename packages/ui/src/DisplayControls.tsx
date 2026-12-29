@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span className={`ui-badge ui-badge-${variant} ${className}`.trim()}>
       {dot && <span className="ui-badge-dot" aria-hidden="true" />}
-      <span>{children}</span>
+      <span className="ui-badge-content">{children}</span>
       {onRemove && (
         <button
           type="button"

@@ -129,7 +129,7 @@ function ProgressionChart({
 }
 
 export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
-  const { data } = useGymStore();
+  const { data, catalogueReady } = useGymStore();
   const confirm = useConfirm();
   const { toast } = useToast();
 
@@ -147,7 +147,7 @@ export function GymHistoryPage({ ctx }: { ctx: AppRuntimeContext }) {
         ...best
       }))
       .sort((a, b) => b.best1RM - a.best1RM);
-  }, [data.workouts, data.customExercises]);
+  }, [data.workouts, data.customExercises, catalogueReady]);
 
   const loggedExerciseOptions = useMemo(
     () =>

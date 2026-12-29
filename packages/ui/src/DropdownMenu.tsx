@@ -163,7 +163,42 @@ export function DropdownMenu({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        const focusable = rootRef.current?.querySelector<HTMLElement>(
+          "button, [href], [tabindex]:not([tabindex='-1'])"
+        );
+        focusable?.focus();
+        return;
+      }
+
+      if (
+        event.key === "ArrowDown" ||
+        event.key === "ArrowUp" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        const menuEl = menuRef.current;
+        if (!menuEl) return;
+        const items = Array.from(
+          menuEl.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')
+        );
+        if (items.length === 0) return;
+        event.preventDefault();
+        const activeIdx = items.indexOf(document.activeElement as HTMLButtonElement);
+        let nextIdx = 0;
+        if (event.key === "ArrowDown") {
+          nextIdx = activeIdx >= 0 ? (activeIdx + 1) % items.length : 0;
+        } else if (event.key === "ArrowUp") {
+          nextIdx = activeIdx >= 0 ? (activeIdx - 1 + items.length) % items.length : items.length - 1;
+        } else if (event.key === "Home") {
+          nextIdx = 0;
+        } else if (event.key === "End") {
+          nextIdx = items.length - 1;
+        }
+        items[nextIdx]?.focus();
+      }
     }
 
     function handleForceClose() {
@@ -231,6 +266,7 @@ export function DropdownMenu({
                         key={item.id}
                         type="button"
                         role="menuitem"
+                        aria-current={item.active ? "true" : undefined}
                         disabled={item.disabled}
                         className={[
                           "ui-dropdown-item",

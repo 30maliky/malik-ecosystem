@@ -22,7 +22,16 @@ export function parseLocation(): ParsedLocation {
     return { appId: null, routeId: null };
   }
 
-  const parts = cleaned.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+  const parts = cleaned
+    .split("/")
+    .filter(Boolean)
+    .map((p) => {
+      try {
+        return decodeURIComponent(p);
+      } catch {
+        return p;
+      }
+    });
   return {
     appId: parts[0] ?? null,
     routeId: parts[1] ?? null

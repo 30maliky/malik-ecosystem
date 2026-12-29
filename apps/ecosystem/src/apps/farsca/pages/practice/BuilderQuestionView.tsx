@@ -99,6 +99,24 @@ export function BuilderQuestionView({
             </>
           )}
 
+          {q.picked.length > 0 && !q.checked && (
+            <div
+              className="fa-text fa-sz-lg"
+              lang="fa"
+              aria-live="polite"
+              style={{
+                padding: "4px 14px",
+                borderRadius: "8px",
+                border: "1px solid var(--border)",
+                background: "var(--surface-elevated)",
+                color: "var(--accent-text)",
+                minHeight: "38px"
+              }}
+            >
+              {q.picked.map((t) => t.text).join("")}
+            </div>
+          )}
+
           <div
             className={`fa-builder-slot${q.checked ? (q.isCorrect ? " is-correct" : " is-wrong") : ""}`}
           >

@@ -188,17 +188,23 @@ async function fetchRegistryFromUrl(url: string, timeoutMs: number): Promise<Rel
 }
 
 export async function fetchReleaseRegistry(timeoutMs = 8_000): Promise<ReleaseRegistry | null> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return null;
+  }
+
   const customUrl = (import.meta.env.VITE_RELEASE_REGISTRY_URL ?? "").trim();
   const urls = customUrl ? [customUrl, ...DEFAULT_REGISTRY_URLS] : [...DEFAULT_REGISTRY_URLS];
 
-  for (const url of urls) {
-    try {
-      const parsed = await fetchRegistryFromUrl(url, timeoutMs);
-      if (parsed) return parsed;
-    } catch {
-      // Fallback to the next mirror
-    }
+  // Race mirrors in parallel so a stalled primary CDN never doubles startup latency
+  try {
+    return await Promise.any(
+      urls.map(async (url) => {
+        const parsed = await fetchRegistryFromUrl(url, timeoutMs);
+        if (!parsed) throw new Error("empty-registry");
+        return parsed;
+      })
+    );
+  } catch {
+    return null;
   }
-
-  return null;
 }

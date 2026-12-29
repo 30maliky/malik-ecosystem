@@ -59,18 +59,20 @@ export function Sidebar({
 }: SidebarProps) {
   const shortcuts = useShortcuts();
 
+  const isMobileUi = runtime.kind === "mobile" || Boolean(onCloseMobile);
+
   const switcherSections = useMemo<DropdownMenuSection[]>(() => {
     const ecosystemItems: DropdownMenuSection["items"] = [
       {
         id: "hub",
         label: "Ekosistem Ana Ekranı",
-        shortcut: runtime.kind !== "mobile" ? formatShortcutLabel(shortcuts.goHub) : undefined,
+        shortcut: !isMobileUi ? formatShortcutLabel(shortcuts.goHub) : undefined,
         icon: <Home size={15} strokeWidth={1.75} aria-hidden="true" />,
         onSelect: onBackToHub
       }
     ];
 
-    if (runtime.kind !== "mobile") {
+    if (!isMobileUi) {
       ecosystemItems.push({
         id: "shortcuts",
         label: "Klavye Kısayolları",
@@ -102,7 +104,7 @@ export function Sidebar({
             label: item.name,
             icon: item.icon,
             active: item.id === app.id,
-            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            shortcut: idx >= 0 && idx < 9 && !isMobileUi ? `Alt+${idx + 1}` : undefined,
             onSelect: () => {
               if (item.id !== app.id) onSelectApp(item.id);
             }
@@ -121,7 +123,7 @@ export function Sidebar({
             id: item.id,
             label: item.name,
             icon: item.icon,
-            shortcut: idx >= 0 && idx < 9 && runtime.kind !== "mobile" ? `Alt+${idx + 1}` : undefined,
+            shortcut: idx >= 0 && idx < 9 && !isMobileUi ? `Alt+${idx + 1}` : undefined,
             onSelect: () => {
               onSelectApp(item.id);
             }
@@ -131,7 +133,7 @@ export function Sidebar({
     }
 
     return sectionsList;
-  }, [allApps, app.id, onSelectApp, onBackToHub, onOpenShortcuts, runtime.kind, shortcuts]);
+  }, [allApps, app.id, onSelectApp, onBackToHub, onOpenShortcuts, isMobileUi, runtime, shortcuts]);
 
   const sections = navSections ?? app.navSections;
 
@@ -223,7 +225,7 @@ export function Sidebar({
                 >
                   <X size={12} strokeWidth={1.9} aria-hidden="true" />
                 </button>
-              ) : runtime.kind !== "mobile" ? (
+              ) : !isMobileUi ? (
                 <kbd className="kbd-hint sidebar-search-kbd">
                   {formatShortcutLabel(shortcuts.focusSearch)}
                 </kbd>

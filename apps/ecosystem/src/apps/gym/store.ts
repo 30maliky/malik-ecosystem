@@ -395,19 +395,16 @@ export const gymActions = {
 
     try {
       const snap = await getDocs(collection(cloud.db, "users", cloud.uid, "gymPhotos"));
-      const merged = new Map<string, GymProgressPhoto>();
-      for (const item of localList) merged.set(item.id, item);
+      const cloudList: GymProgressPhoto[] = [];
       snap.forEach((d) => {
         const val = d.data() as GymProgressPhoto | undefined;
         if (val?.id && val?.dataUrl) {
-          merged.set(val.id, val);
+          cloudList.push(val);
         }
       });
-      const result = Array.from(merged.values()).sort((a, b) => b.date.localeCompare(a.date));
-      // Persist merged set back to local IndexedDB
-      if (result.length !== localList.length) {
-        await gymActions.savePhotosLocal(result);
-      }
+      // Cloud is the source of truth when online so photos deleted on another device do not resurrect
+      const result = cloudList.sort((a, b) => b.date.localeCompare(a.date));
+      await gymActions.savePhotosLocal(result);
       return result;
     } catch (err) {
       console.warn("[gym] cloud photo load failed:", err);
@@ -430,6 +427,9 @@ export const gymActions = {
   },
 
   async addPhoto(photo: GymProgressPhoto, currentList: GymProgressPhoto[]): Promise<GymProgressPhoto[]> {
+    if (photo.dataUrl.length > 900_000) {
+      throw new Error("Fotoğraf boyutu bulut sınırını (900 KB) aşıyor. Lütfen daha küçük bir görsel seç.");
+    }
     const next = [photo, ...currentList.filter((p) => p.id !== photo.id)].sort((a, b) =>
       b.date.localeCompare(a.date)
     );
@@ -444,9 +444,7 @@ export const gymActions = {
       if (photo.weightKg !== undefined) clean.weightKg = photo.weightKg;
       if (photo.label) clean.label = photo.label;
       if (photo.note) clean.note = photo.note;
-      void setDoc(doc(cloud.db, "users", cloud.uid, "gymPhotos", photo.id), clean).catch((err) =>
-        console.warn("[gym] cloud photo upload failed:", err)
-      );
+      await setDoc(doc(cloud.db, "users", cloud.uid, "gymPhotos", photo.id), clean);
     }
     return next;
   },

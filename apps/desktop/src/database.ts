@@ -74,7 +74,40 @@ function writeBufferAtomic(target: string, buf: Buffer): void {
   const suffix = crypto.randomBytes(4).toString("hex");
   const tempPath = `${target}.${process.pid}.${Date.now()}.${suffix}.tmp`;
   fs.writeFileSync(tempPath, buf);
-  fs.renameSync(tempPath, target);
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      fs.renameSync(tempPath, target);
+      return;
+    } catch (err) {
+      lastErr = err;
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code !== "EPERM" && code !== "EBUSY") break;
+    }
+  }
+  try {
+    fs.unlinkSync(tempPath);
+  } catch {
+    // ignore cleanup error
+  }
+  throw lastErr;
+}
+
+function openDatabaseSafely(runtime: SqlJsStatic, filePath: string): Database {
+  if (!fs.existsSync(filePath)) {
+    return new runtime.Database();
+  }
+  try {
+    return new runtime.Database(fs.readFileSync(filePath));
+  } catch (err) {
+    console.error(`[db] Corrupted database detected at ${filePath}; backing up and recreating:`, err);
+    try {
+      fs.renameSync(filePath, `${filePath}.corrupt.${Date.now()}.bak`);
+    } catch {
+      // ignore backup failure
+    }
+    return new runtime.Database();
+  }
 }
 
 function flushDatabase(targetDb: Database, targetPath: string): void {
@@ -110,12 +143,7 @@ function ensureHubDb(appId: string): Database | null {
   if (cached) return cached;
 
   const target = getHubDbPath(safeId);
-  let instance: Database;
-  if (fs.existsSync(target)) {
-    instance = new SQLRuntime.Database(fs.readFileSync(target));
-  } else {
-    instance = new SQLRuntime.Database();
-  }
+  const instance = openDatabaseSafely(SQLRuntime, target);
 
   instance.run(`
     CREATE TABLE IF NOT EXISTS hub_data (
@@ -170,11 +198,7 @@ export async function initDatabase(): Promise<void> {
   });
 
   const target = getDatabasePath();
-  if (fs.existsSync(target)) {
-    ecosystemDb = new SQLRuntime.Database(fs.readFileSync(target));
-  } else {
-    ecosystemDb = new SQLRuntime.Database();
-  }
+  ecosystemDb = openDatabaseSafely(SQLRuntime, target);
 
   ecosystemDb.run(`
     CREATE TABLE IF NOT EXISTS preferences (
@@ -255,11 +279,12 @@ export function getPreference<T = unknown>(key: string): T | null {
 export function setPreference(key: string, value: unknown): void {
   if (!ecosystemDb) return;
   const now = new Date().toISOString();
+  const serialized = JSON.stringify(value === undefined ? null : value);
   ecosystemDb.run(
     `INSERT INTO preferences (key, value_json, updated_at)
      VALUES (?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
-    [key, JSON.stringify(value), now]
+    [key, serialized, now]
   );
   scheduleEcosystemFlush();
 }
@@ -288,11 +313,12 @@ function writeAppData(appId: string, key: string, value: unknown): void {
   const hdb = ensureHubDb(appId);
   if (!hdb) return;
   const now = new Date().toISOString();
+  const serialized = JSON.stringify(value === undefined ? null : value);
   hdb.run(
     `INSERT INTO hub_data (key, value_json, updated_at)
      VALUES (?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
-    [key, JSON.stringify(value), now]
+    [key, serialized, now]
   );
   scheduleHubFlush(appId);
 }

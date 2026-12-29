@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Dumbbell, Search, Sparkles, X } from "lucide-react";
 import {
   Badge,
@@ -133,7 +133,21 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const [selected, setSelected] = useState<GymExerciseRaw | null>(null);
 
-  const allExercises = useMemo(() => getCachedCatalogue(), [catalogueReady]);
+  const deferredQuery = useDeferredValue(query);
+  const allExercises = useMemo(
+    () => [...data.customExercises, ...getCachedCatalogue()],
+    [catalogueReady, data.customExercises]
+  );
+
+  // Pre-normalize haystack once per catalogue update for <2ms keystroke search across 6,500+ exercises
+  const indexedExercises = useMemo(
+    () =>
+      allExercises.map((ex) => ({
+        ex,
+        haystack: `${ex.n} ${ex.en ?? ""} ${labelBodyPart(ex.bp)} ${labelTarget(ex.tg)} ${labelEquipment(ex.eq)}`.toLocaleLowerCase("tr-TR")
+      })),
+    [allExercises]
+  );
 
   const bodyPartOptions = useMemo(
     () => [
@@ -182,22 +196,23 @@ export function GymExercisesPage({ ctx }: { ctx: AppRuntimeContext }) {
   };
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("tr-TR");
+    const q = deferredQuery.trim().toLocaleLowerCase("tr-TR");
     const allowedTargets =
       selectedMuscles.length > 0
         ? new Set(selectedMuscles.flatMap((slug) => BODY_SLUG_TO_TARGETS[slug] ?? []))
         : null;
 
-    return allExercises.filter((ex) => {
-      if (allowedTargets && !allowedTargets.has(ex.tg)) return false;
-      if (bodyPart !== "all" && ex.bp !== bodyPart) return false;
-      if (equipment !== "all" && ex.eq !== equipment) return false;
-      if (category !== "all" && ex.cat !== category) return false;
-      if (!q) return true;
-      const haystack = `${ex.n} ${ex.en ?? ""} ${labelBodyPart(ex.bp)} ${labelTarget(ex.tg)} ${labelEquipment(ex.eq)}`.toLocaleLowerCase("tr-TR");
-      return haystack.includes(q);
-    });
-  }, [allExercises, query, bodyPart, equipment, category, selectedMuscles]);
+    const result: GymExerciseRaw[] = [];
+    for (const { ex, haystack } of indexedExercises) {
+      if (allowedTargets && !allowedTargets.has(ex.tg)) continue;
+      if (bodyPart !== "all" && ex.bp !== bodyPart) continue;
+      if (equipment !== "all" && ex.eq !== equipment) continue;
+      if (category !== "all" && ex.cat !== category) continue;
+      if (q && !haystack.includes(q)) continue;
+      result.push(ex);
+    }
+    return result;
+  }, [indexedExercises, deferredQuery, bodyPart, equipment, category, selectedMuscles]);
 
   const displayed = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
   const hasFilters = Boolean(

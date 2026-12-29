@@ -11,7 +11,17 @@ import { buildMobileWebAppHtml } from "./webApp";
 
 const MAX_PIN_ATTEMPTS = 5;
 const PIN_LOCKOUT_MS = 5 * 60 * 1000;
-const pinFailureMap = new Map<string, { count: number; lockedUntil: number }>();
+const MAX_PIN_FAILURE_ENTRIES = 500;
+const pinFailureMap = new Map<string, { count: number; lockedUntil: number; updatedAt: number }>();
+
+function prunePinFailureMap(now: number): void {
+  if (pinFailureMap.size < MAX_PIN_FAILURE_ENTRIES) return;
+  for (const [key, value] of pinFailureMap) {
+    if ((value.lockedUntil > 0 && value.lockedUntil <= now) || now - value.updatedAt > PIN_LOCKOUT_MS * 2) {
+      pinFailureMap.delete(key);
+    }
+  }
+}
 
 function getClientIp(req: http.IncomingMessage): string {
   return normalizeRemoteAddress(req.socket?.remoteAddress) || "unknown";
@@ -31,10 +41,13 @@ function checkRateLimit(ip: string): { blocked: boolean; retryAfterSec?: number 
 }
 
 function recordPinFailure(ip: string): void {
-  const entry = pinFailureMap.get(ip) ?? { count: 0, lockedUntil: 0 };
+  const now = Date.now();
+  prunePinFailureMap(now);
+  const entry = pinFailureMap.get(ip) ?? { count: 0, lockedUntil: 0, updatedAt: now };
   entry.count += 1;
+  entry.updatedAt = now;
   if (entry.count >= MAX_PIN_ATTEMPTS) {
-    entry.lockedUntil = Date.now() + PIN_LOCKOUT_MS;
+    entry.lockedUntil = now + PIN_LOCKOUT_MS;
   }
   pinFailureMap.set(ip, entry);
 }

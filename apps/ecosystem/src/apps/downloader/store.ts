@@ -12,7 +12,6 @@ import { normalizeDownloadUrl } from "./detectMedia";
 import {
   deleteRemoteDownloadJob,
   subscribeRemoteDownloader,
-  updateDesktopWorkerHeartbeat,
   upsertRemoteDownloadJob,
   type DesktopWorkerStatus,
   type RemoteDownloadJob
@@ -222,7 +221,6 @@ const listeners = new Set<() => void>();
 let bootstrapped = false;
 let cloudSyncCleanup: (() => void) | null = null;
 let cloudSyncUid: string | null = null;
-let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let currentRuntimeIsDesktop =
   typeof window !== "undefined" && Boolean(window.malikDesktop);
 
@@ -419,12 +417,16 @@ async function bootstrap() {
     outputDir: ""
   };
 
+  const savedHistory = await ecosystemServices.storage
+    .read<DownloadItem[]>("downloader", "history")
+    .catch(() => null);
+
   setState({
     ready: true,
     nativeMobileReady,
     tools,
     prefs: mergedPrefs,
-    history: []
+    history: Array.isArray(savedHistory) ? savedHistory.slice(0, 60) : []
   });
 }
 
@@ -440,10 +442,6 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
       cloudSyncCleanup();
       cloudSyncCleanup = null;
     }
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
     cloudSyncUid = null;
     return () => undefined;
   }
@@ -456,24 +454,9 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
     cloudSyncCleanup();
     cloudSyncCleanup = null;
   }
-  if (heartbeatTimer) {
-    clearInterval(heartbeatTimer);
-    heartbeatTimer = null;
-  }
 
   cloudSyncUid = uid;
   void bootstrap();
-
-  if (isDesktop) {
-    const pushHeartbeat = async () => {
-      await updateDesktopWorkerHeartbeat({
-        driveReady: true,
-        driveDir: "İndirilenler"
-      });
-    };
-    void pushHeartbeat();
-    heartbeatTimer = setInterval(() => void pushHeartbeat(), 30_000);
-  }
 
   const unsub = subscribeRemoteDownloader(uid, {
     onWorkerStatus(workerStatus) {
@@ -567,10 +550,6 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
 
   const cleanup = () => {
     unsub();
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
     if (cloudSyncUid === uid) {
       cloudSyncUid = null;
       cloudSyncCleanup = null;

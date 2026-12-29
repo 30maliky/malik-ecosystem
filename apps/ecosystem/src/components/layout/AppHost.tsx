@@ -16,6 +16,7 @@ import { ecosystemServices } from "../../core/services";
 import { matchesShortcut, useShortcuts } from "../../core/shortcuts";
 import type { AppRuntimeContext, EcosystemAppDefinition } from "../../core/types";
 import type { ClientRuntime } from "../../lib/runtime";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { AppShell } from "./AppShell";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -282,9 +283,11 @@ export function AppHost({
       }
     >
       {isRoutePending && <div className="app-route-progress" aria-hidden="true" />}
-      <Suspense fallback={<DelayedPageFallback />}>
-        {app.renderPage(activeRoute, ctx)}
-      </Suspense>
+      <ErrorBoundary resetKey={`${app.id}:${activeRoute}`}>
+        <Suspense fallback={<DelayedPageFallback />}>
+          {app.renderPage(activeRoute, ctx)}
+        </Suspense>
+      </ErrorBoundary>
 
       {app.renderSettingsPage && (
         <Modal

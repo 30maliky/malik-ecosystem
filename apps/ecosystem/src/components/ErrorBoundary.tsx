@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -20,6 +21,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       hasError: true,
       errorMessage: error?.message || "Beklenmeyen bir arayüz hatası oluştu."
     };
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, errorMessage: "" });
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -48,7 +55,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           placeItems: "center",
           padding: "24px",
           background: "var(--canvas, #141413)",
-          color: "var(--text-primary, #f5f5f4)",
+          color: "var(--text, #f5f5f4)",
           fontFamily: "var(--font-sans, Inter, system-ui, sans-serif)"
         }}
       >
@@ -64,7 +71,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             gap: "14px"
           }}
         >
-          <div style={{ fontSize: "1.05rem", fontWeight: 700, color: "#FF9000" }}>
+          <div style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--accent, #FF9000)" }}>
             Uygulama Kurtarma Ekranı
           </div>
           <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.5, opacity: 0.9 }}>
@@ -111,9 +118,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 height: "36px",
                 padding: "0 14px",
                 borderRadius: "8px",
-                border: "1px solid #FF9000",
-                background: "#FF9000",
-                color: "#141413",
+                border: "1px solid var(--accent, #FF9000)",
+                background: "var(--accent, #FF9000)",
+                color: "var(--canvas, #141413)",
                 cursor: "pointer",
                 fontWeight: 700
               }}

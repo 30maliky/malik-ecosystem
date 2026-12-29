@@ -239,7 +239,11 @@ export function matchesShortcut(event: KeyboardEvent, combo: string[]): boolean 
 
   if (Boolean(event.ctrlKey || event.metaKey) !== needCtrl) return false;
   if (Boolean(event.altKey) !== needAlt) return false;
-  if (Boolean(event.shiftKey) !== needShift) return false;
+  // On non-US keyboards (e.g. Turkish Q), punctuation like `/` requires Shift+7.
+  // Allow Shift implicitly when matching a non-alphanumeric symbol if Shift isn't explicitly required.
+  const isPunctuationSymbol = primary.length === 1 && !/^[a-zA-Z0-9]$/.test(primary);
+  if (!isPunctuationSymbol && Boolean(event.shiftKey) !== needShift) return false;
+  if (isPunctuationSymbol && needShift && !event.shiftKey) return false;
 
   return normalizeEventKey(event.key) === primary;
 }

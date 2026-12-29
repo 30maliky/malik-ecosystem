@@ -14,7 +14,19 @@ export function handleFileDownload(req: http.IncomingMessage, res: http.ServerRe
     return;
   }
 
-  const stat = fs.statSync(item.filePath);
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(item.filePath);
+    if (!stat.isFile()) {
+      res.writeHead(404);
+      res.end("Dosya bulunamadı");
+      return;
+    }
+  } catch {
+    res.writeHead(404);
+    res.end("Dosya bulunamadı");
+    return;
+  }
   const mime = item.mimeType || guessMime(item.filePath);
   const disposition = buildContentDisposition(item.name);
   const range = resolveByteRange(req.headers.range, stat.size);

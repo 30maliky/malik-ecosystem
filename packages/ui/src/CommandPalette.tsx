@@ -95,8 +95,14 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Tab") {
+        event.preventDefault();
+        inputRef.current?.focus();
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
@@ -131,7 +137,12 @@ export function CommandPalette({
     }
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (prevFocus && document.contains(prevFocus)) {
+        prevFocus.focus();
+      }
+    };
   }, [open, flatGroupedItems, activeIndex, onClose]);
 
   if (!open) return null;
@@ -154,6 +165,9 @@ export function CommandPalette({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-label={placeholder}
             className="ui-cmd-input"
             value={query}
             placeholder={placeholder}

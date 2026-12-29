@@ -33,6 +33,7 @@ import {
 } from "firebase/firestore";
 import { getAllApps } from "./registry";
 import {
+  idbDeleteAppData,
   idbGetPref,
   idbListAppData,
   idbReadAppData,
@@ -338,12 +339,28 @@ async function localReadAppData<T = unknown>(appId: string, key: string): Promis
   return idbReadAppData<T>(appId, key);
 }
 
-async function localWriteAppData(appId: string, key: string, data: unknown): Promise<void> {
+async function localWriteAppData(
+  appId: string,
+  key: string,
+  data: unknown,
+  updatedAtIso?: string
+): Promise<void> {
   if (window.malikDesktop?.storage) {
     await window.malikDesktop.storage.write(appId, key, data);
     return;
   }
-  await idbWriteAppData(appId, key, data);
+  await idbWriteAppData(appId, key, data, updatedAtIso);
+}
+
+async function localDeleteAppData(appId: string, key: string): Promise<void> {
+  const desktopStorage = window.malikDesktop?.storage as
+    | { delete?: (a: string, k: string) => Promise<unknown> }
+    | undefined;
+  if (typeof desktopStorage?.delete === "function") {
+    await desktopStorage.delete(appId, key);
+    return;
+  }
+  await idbDeleteAppData(appId, key);
 }
 
 async function localListAppData(appId: string) {
@@ -537,7 +554,8 @@ async function performFullTwoWaySync(user: User): Promise<void> {
             deleteTombstones.delete(cacheKey);
             persistDeleteTombstones();
           }
-          await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, remoteVal));
+          const remoteIso = remoteTs > 0 ? new Date(remoteTs).toISOString() : undefined;
+          await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, remoteVal, remoteIso));
           window.dispatchEvent(
             new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
           );
@@ -588,7 +606,7 @@ async function performFullTwoWaySync(user: User): Promise<void> {
       const rTs = typeof remotePrefTs[prefKey] === "number" ? remotePrefTs[prefKey]! : 0;
       const lTs = localPrefTimestamps[prefKey] ?? 0;
 
-      if (hasRemote && (lTs === 0 || rTs >= lTs)) {
+      if (hasRemote && (lTs === 0 || rTs > lTs)) {
         const val = remotePrefs[prefKey];
         await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
         localPrefTimestamps[prefKey] = rTs || Date.now();
@@ -596,7 +614,7 @@ async function performFullTwoWaySync(user: User): Promise<void> {
         window.dispatchEvent(
           new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
         );
-      } else {
+      } else if (!hasRemote || lTs > rTs) {
         const localVal = await localGetPref(prefKey);
         if (localVal !== null) {
           const ts = lTs || Date.now();
@@ -683,10 +701,27 @@ function attachRealtimeListeners(uid: string) {
             const tombstoneTs = deleteTombstones.get(cacheKey) ?? 0;
             if (tombstoneTs > 0 && tombstoneTs >= remoteTs) continue;
             if (remoteTs > 0 && localTs > remoteTs) continue;
-            await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, val));
+            const remoteIso = remoteTs > 0 ? new Date(remoteTs).toISOString() : undefined;
+            await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, val, remoteIso));
             window.dispatchEvent(
               new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
             );
+          }
+          // Apply remote deletions (deleteField) locally so deleted keys are not resurrected
+          if (docUpdatedAt > 0) {
+            for (const [localKey, localTs] of localTsMap.entries()) {
+              if (Object.prototype.hasOwnProperty.call(entries, localKey)) continue;
+              const cacheKey = `${appId}:${localKey}`;
+              if (pendingHubWrites.has(cacheKey)) continue;
+              if (docUpdatedAt >= localTs) {
+                deleteTombstones.set(cacheKey, docUpdatedAt);
+                persistDeleteTombstones();
+                await withRemoteApply(cacheKey, () => localDeleteAppData(appId, localKey));
+                window.dispatchEvent(
+                  new CustomEvent("malik:cloud-data-updated", { detail: { appId, key: localKey } })
+                );
+              }
+            }
           }
           setState({
             status: "synced",
@@ -713,16 +748,23 @@ function attachRealtimeListeners(uid: string) {
       const timestamps = d.timestamps ?? {};
 
       enqueueRemoteApply(async () => {
+        const localPrefTs = await readPrefTimestamps();
+        let tsUpdated = false;
         for (const [prefKey, val] of Object.entries(preferences)) {
           if (!SYNCABLE_PREFS.has(prefKey)) continue;
+          const rTs = typeof timestamps[prefKey] === "number" ? timestamps[prefKey]! : 0;
+          const lTs = localPrefTs[prefKey] ?? 0;
+          if (rTs > 0 && lTs > rTs) continue;
+          if (rTs > 0 && rTs === lTs) continue;
           await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
-          await recordPrefTimestamp(
-            prefKey,
-            typeof timestamps[prefKey] === "number" ? timestamps[prefKey]! : Date.now()
-          );
+          localPrefTs[prefKey] = rTs || Date.now();
+          tsUpdated = true;
           window.dispatchEvent(
             new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
           );
+        }
+        if (tsUpdated) {
+          await localSetPref(PREF_TIMESTAMPS, localPrefTs);
         }
       });
     },
@@ -732,8 +774,13 @@ function attachRealtimeListeners(uid: string) {
   );
 }
 
+let flushInFlight: Promise<void> | null = null;
+
 async function flushPendingWrites(): Promise<void> {
-  await hydrateOfflineState();
+  if (flushInFlight) return flushInFlight;
+  const run = async (): Promise<void> => {
+    try {
+      await hydrateOfflineState();
   if (!currentUser || !firestoreDb) return;
   const uid = currentUser.uid;
   const db = firestoreDb;
@@ -814,6 +861,12 @@ async function flushPendingWrites(): Promise<void> {
       // keep queued for next reconnect
     }
   }
+    } finally {
+      flushInFlight = null;
+    }
+  };
+  flushInFlight = run();
+  return flushInFlight;
 }
 
 function bindLifecycleSyncListeners(): void {
@@ -836,7 +889,10 @@ function bindLifecycleSyncListeners(): void {
     lastResumeSyncAt = now;
     const user = currentUser;
     void flushPendingWrites().then(() => {
-      if (currentUser?.uid === user.uid) void performFullTwoWaySync(user);
+      // If realtime onSnapshot listeners are active, avoid redundant full collection reads
+      if (currentUser?.uid === user.uid && !hubsUnsub) {
+        void performFullTwoWaySync(user);
+      }
     });
   });
 }
@@ -1275,4 +1331,21 @@ export function getCloudFirestoreContext(): { db: Firestore; uid: string } | nul
 
 export function useCloudSyncState(): CloudSyncState {
   return useSyncExternalStore(cloudSync.subscribe, cloudSync.getState, cloudSync.getState);
+}
+
+/**
+ * Lightweight selector for root App.tsx gating.
+ * Only triggers a re-render when `authReady` or `userUid` changes — ignores background
+ * `syncing` / `synced` / `lastSyncedAt` ticks so active pages never re-render needlessly.
+ */
+function getCloudGateKey(): string {
+  const s = cloudSync.getState();
+  return `${s.authReady ? "1" : "0"}:${s.userUid ?? ""}`;
+}
+
+export function useCloudSyncGate(): { authReady: boolean; userUid: string | null } {
+  const key = useSyncExternalStore(cloudSync.subscribe, getCloudGateKey, getCloudGateKey);
+  const authReady = key.startsWith("1:");
+  const uid = key.slice(2) || null;
+  return { authReady, userUid: uid };
 }

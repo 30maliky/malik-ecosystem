@@ -669,45 +669,48 @@ public class NativeDownloaderPlugin extends Plugin {
         if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
             throw new Exception("Yalnızca HTTP/HTTPS bağlantıları desteklenir.");
         }
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(30000);
-        conn.setInstanceFollowRedirects(true);
-        int code = conn.getResponseCode();
-        if (code < 200 || code >= 300) {
-            throw new Exception("Sunucu yanıtı: HTTP " + code);
-        }
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setInstanceFollowRedirects(true);
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                throw new Exception("Sunucu yanıtı: HTTP " + code);
+            }
 
-        String pathPart = new URL(urlStr).getPath();
-        String fileName = "dosya.bin";
-        if (pathPart != null && pathPart.contains("/")) {
-            String candidate = pathPart.substring(pathPart.lastIndexOf('/') + 1);
-            if (!candidate.isEmpty()) fileName = candidate.replaceAll("[^a-zA-Z0-9._-]", "_");
-        }
-        File outFile = new File(tempDir, fileName);
-        long total = conn.getContentLengthLong();
+            String pathPart = new URL(urlStr).getPath();
+            String fileName = "dosya.bin";
+            if (pathPart != null && pathPart.contains("/")) {
+                String candidate = pathPart.substring(pathPart.lastIndexOf('/') + 1);
+                if (!candidate.isEmpty()) fileName = candidate.replaceAll("[^a-zA-Z0-9._-]", "_");
+            }
+            File outFile = new File(tempDir, fileName);
+            long total = conn.getContentLengthLong();
 
-        try (InputStream in = new BufferedInputStream(conn.getInputStream());
-             OutputStream out = new FileOutputStream(outFile)) {
-            byte[] buf = new byte[65536];
-            long written = 0;
-            long lastEmit = 0;
-            int read;
-            while ((read = in.read(buf)) != -1) {
-                if (canceledJobs.contains(id)) throw new Exception("İptal edildi.");
-                out.write(buf, 0, read);
-                written += read;
-                long now = System.currentTimeMillis();
-                if (now - lastEmit > 500) {
-                    lastEmit = now;
-                    int pct = total > 0 ? (int) Math.min(74, Math.max(5, (written * 74) / total)) : 35;
-                    emitProgress(id, "downloading", pct, "Dosya indiriliyor...", "");
+            try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                 OutputStream out = new FileOutputStream(outFile)) {
+                byte[] buf = new byte[65536];
+                long written = 0;
+                long lastEmit = 0;
+                int read;
+                while ((read = in.read(buf)) != -1) {
+                    if (canceledJobs.contains(id)) throw new Exception("İptal edildi.");
+                    out.write(buf, 0, read);
+                    written += read;
+                    long now = System.currentTimeMillis();
+                    if (now - lastEmit > 500) {
+                        lastEmit = now;
+                        int pct = total > 0 ? (int) Math.min(74, Math.max(5, (written * 74) / total)) : 35;
+                        emitProgress(id, "downloading", pct, "Dosya indiriliyor...", "");
+                    }
                 }
             }
+            return outFile;
         } finally {
-            conn.disconnect();
+            if (conn != null) conn.disconnect();
         }
-        return outFile;
     }
 
     private File downloadWithYtDlp(

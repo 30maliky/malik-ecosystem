@@ -8,16 +8,28 @@ export type RangeResult =
   | { kind: "unsatisfiable" };
 
 /**
- * `Range` başlığını çözer. Başlık yoksa `none`; geçerli aralıkta `partial`; dosya dışına taşan
- * aralıkta `unsatisfiable` (416) döner. Biçimi tanınmayan başlıklar tüm dosya olarak ele alınır
- * (özgün davranış korunur).
+ * `Range` başlığını RFC 7233 uyumlu çözer. Başlık yoksa veya biçimi tanınmıyorsa `none`;
+ * geçerli aralıkta (suffix `bytes=-N` dahil) `partial`; dosya dışına taşan aralıkta
+ * `unsatisfiable` (416) döner.
  */
 export function resolveByteRange(header: string | undefined, size: number): RangeResult {
   if (!header) return { kind: "none" };
-  const m = /^bytes=(\d*)-(\d*)$/.exec(header);
-  const start = m && m[1] ? Number(m[1]) : 0;
-  const end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-  if (start >= size || start > end) return { kind: "unsatisfiable" };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m || (!m[1] && !m[2])) return { kind: "none" };
+  if (size <= 0) return { kind: "unsatisfiable" };
+
+  if (!m[1] && m[2]) {
+    const suffixLength = Number(m[2]);
+    if (!Number.isFinite(suffixLength) || suffixLength <= 0) return { kind: "unsatisfiable" };
+    const start = Math.max(0, size - suffixLength);
+    return { kind: "partial", start, end: size - 1 };
+  }
+
+  const start = Number(m[1]);
+  const end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= size || start > end) {
+    return { kind: "unsatisfiable" };
+  }
   return { kind: "partial", start, end };
 }
 

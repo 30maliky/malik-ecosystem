@@ -12,6 +12,7 @@ import {
 import type { EcosystemAppDefinition } from "../../core/types";
 import { FarscaLogo } from "./logo";
 import { FarscaSettingsPage } from "./pages/FarscaSettingsPage";
+import "@fontsource-variable/vazirmatn";
 import "./farsca.css";
 
 const loadDashboardPage = () => import("./pages/DashboardPage");

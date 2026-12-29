@@ -18,7 +18,9 @@ public class MainActivity extends BridgeActivity {
             wv.setHorizontalScrollBarEnabled(false);
             wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         }
-        dispatchShareIntent(getIntent());
+        if (savedInstanceState == null) {
+            dispatchShareIntent(getIntent());
+        }
     }
 
     @Override
@@ -34,6 +36,9 @@ public class MainActivity extends BridgeActivity {
             String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (sharedText != null && !sharedText.isEmpty()) {
                 NativeDownloaderPlugin.handleIncomingShareText(sharedText);
+                // Consume intent action so configuration changes / restores do not re-trigger it
+                intent.setAction(Intent.ACTION_MAIN);
+                intent.removeExtra(Intent.EXTRA_TEXT);
             }
         }
     }

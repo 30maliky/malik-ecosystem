@@ -13,8 +13,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: mobile-ota-${{ github.ref }}
-  cancel-in-progress: true
+  group: ota-data-publish
+  cancel-in-progress: false
 
 permissions:
   contents: write

@@ -5,7 +5,9 @@ import {
   deleteDoc,
   doc,
   getFirestore,
+  limit,
   onSnapshot,
+  query,
   setDoc,
   type Firestore,
   type Unsubscribe
@@ -124,7 +126,7 @@ export function subscribeRemoteDownloader(
 
   try {
     const queueUnsub = onSnapshot(
-      collection(db, "users", uid, "downloadQueue"),
+      query(collection(db, "users", uid, "downloadQueue"), limit(50)),
       (snap) => {
         const list: RemoteDownloadJob[] = [];
         snap.forEach((docSnap) => {

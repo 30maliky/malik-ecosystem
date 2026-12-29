@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Cpu, RefreshCw, WifiOff } from "lucide-react";
-import { formatDisplayVersion, type EngineHealth } from "@malik/shared";
+import type { EngineHealth } from "@malik/shared";
 import { Badge, Tooltip } from "@malik/ui";
 import { useCloudSyncState } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
 import type { EcosystemAppDefinition } from "../../core/types";
-import { getActiveAppVersion } from "../../lib/mobileOta";
+import { useMobileOtaState } from "../../lib/mobileOta";
 import type { ClientRuntime } from "../../lib/runtime";
-import { APP_VERSION } from "../../lib/updater";
 import { HubSystemModals, type HubSystemModalKind } from "./HubSystemModals";
 
 interface HubTopStatusProps {
@@ -26,17 +25,17 @@ function getInitial(name: string | null, email: string | null): string {
 }
 
 /**
- * Top-left Ecosystem Status Cluster (replaces the old bottom bar):
- * - Account pill: [Google PP] Malik [Senkron] -> Account & Cloud modal
- * - System pill:  [Cpu] v1.0.x [Dev]          -> System & Updates modal
+ * Top-left Ecosystem Status Cluster:
+ * - Account pill: [Google PP] Malik [Senkron]  -> Account & Cloud modal
+ * - System pill:  [Cpu] Sistem [Güncel / Güncelleme] -> System & Updates modal
  * - Transient warning pill only when offline or Python engine is missing
  */
 export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
   const cloud = useCloudSyncState();
+  const ota = useMobileOtaState();
   const [activeModal, setActiveModal] = useState<HubSystemModalKind>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [engineHealth, setEngineHealth] = useState<EngineHealth | null>(null);
-  const [activeVersion, setActiveVersion] = useState<string>(() => formatDisplayVersion(APP_VERSION));
   const [isDesktopDev, setIsDesktopDev] = useState(false);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
@@ -55,9 +54,6 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
           .then((s) => setIsDesktopDev(!s.packaged))
           .catch(() => undefined);
       }
-    }
-    if (runtime.kind === "desktop" || runtime.kind === "mobile") {
-      void getActiveAppVersion().then((v) => setActiveVersion(formatDisplayVersion(v)));
     }
   }, [runtime.kind]);
 
@@ -89,6 +85,9 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
         : cloud.status === "error"
           ? "Hata"
           : "Kapalı";
+
+  const hasUpdate = ota.phase === "available";
+  const updateChecking = ota.phase === "checking" || ota.phase === "downloading" || ota.phase === "applying";
 
   const pythonMissing =
     runtime.kind === "desktop" && engineHealth !== null && !engineHealth.pythonAvailable;
@@ -124,15 +123,27 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
           </button>
         </Tooltip>
 
-        <Tooltip content="Sistem, motorlar, güncellemeler ve sürüm geçmişi" placement="bottom">
+        <Tooltip content="Sistem, motorlar ve güncelleme durumu" placement="bottom">
           <button
             type="button"
             className="hub-top-pill hub-top-pill-system"
             onClick={() => setActiveModal("system")}
           >
-            <Cpu size={14} strokeWidth={1.75} className="hub-dock-icon" aria-hidden="true" />
-            <span className="hub-status-ver-text">{formatDisplayVersion(activeVersion)}</span>
-            {isDesktopDev && <Badge variant="accent">Dev</Badge>}
+            <span className="hub-status-sys-ico" aria-hidden="true">
+              <Cpu size={13} strokeWidth={1.85} />
+            </span>
+            <span className="hub-status-key">Sistem</span>
+            {isDesktopDev ? (
+              <Badge variant="accent">Dev</Badge>
+            ) : hasUpdate ? (
+              <Badge variant="accent" dot>
+                Güncelleme
+              </Badge>
+            ) : (
+              <Badge variant={updateChecking ? "neutral" : "success"} dot>
+                {updateChecking ? "Kontrol" : "Güncel"}
+              </Badge>
+            )}
             {pythonMissing && (
               <AlertTriangle size={13} strokeWidth={1.9} className="hub-top-warn-ico" aria-hidden="true" />
             )}
@@ -151,7 +162,7 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
         activeModal={activeModal}
         onClose={() => setActiveModal(null)}
         runtime={runtime}
-        activeVersion={activeVersion}
+        hasUpdate={hasUpdate}
         isDesktopDev={isDesktopDev}
         appCount={apps.filter((app) => !app.hiddenFromHub).length}
         engineHealth={engineHealth}

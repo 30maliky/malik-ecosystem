@@ -461,7 +461,7 @@ async function checkDesktopManifestUpdate(
 
   try {
     const registry = await fetchReleaseRegistry(timeoutMs);
-    if (!registry?.ota?.version || !registry.ota.url) {
+    if (!registry?.ota?.version || !registry.ota.url || !registry.ota.sha256?.trim()) {
       return { status: "up-to-date", version: displayActive };
     }
 

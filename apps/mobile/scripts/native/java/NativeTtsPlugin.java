@@ -117,11 +117,22 @@ public class NativeTtsPlugin extends Plugin {
                 throw new IOException("TTS HTTP yanıt kodu: " + status);
             }
 
+            String contentType = conn.getContentType();
+            if (contentType != null && !contentType.toLowerCase(Locale.US).contains("audio/")) {
+                throw new IOException("TTS beklenmeyen içerik türü döndürdü: " + contentType);
+            }
+
+            final int MAX_TTS_BYTES = 2 * 1024 * 1024; // 2 MB safety ceiling
             try (InputStream is = conn.getInputStream();
                  ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
                 byte[] buf = new byte[8192];
+                int total = 0;
                 int n;
                 while ((n = is.read(buf)) != -1) {
+                    total += n;
+                    if (total > MAX_TTS_BYTES) {
+                        throw new IOException("TTS yanıtı 2 MB sınırını aştı.");
+                    }
                     bos.write(buf, 0, n);
                 }
                 return bos.toByteArray();

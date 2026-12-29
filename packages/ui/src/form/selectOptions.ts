@@ -10,15 +10,15 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-/** Case-insensitive filter over label, badge and description. Empty query returns the same array. */
+/** Turkish-aware case-insensitive filter over label, badge and description. Empty query returns the same array. */
 export function filterSelectOptions(options: SelectOption[], query: string): SelectOption[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLocaleLowerCase("tr-TR");
   if (!q) return options;
   return options.filter(
     (opt) =>
-      opt.label.toLowerCase().includes(q) ||
-      (opt.badge && opt.badge.toLowerCase().includes(q)) ||
-      (opt.description && opt.description.toLowerCase().includes(q))
+      opt.label.toLocaleLowerCase("tr-TR").includes(q) ||
+      (opt.badge && opt.badge.toLocaleLowerCase("tr-TR").includes(q)) ||
+      (opt.description && opt.description.toLocaleLowerCase("tr-TR").includes(q))
   );
 }
 

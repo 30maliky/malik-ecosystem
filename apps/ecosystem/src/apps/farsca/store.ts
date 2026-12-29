@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { computeNextSm2, defineVersionedSchema, sanitizeSm2State } from "@malik/shared";
-import { idbWriteAppData } from "../../core/idbStorage";
+import { computeNextSm2, defineVersionedSchema, formatSm2Interval, sanitizeSm2State } from "@malik/shared";
+import { idbWriteCache } from "../../core/idbStorage";
 import { ecosystemServices } from "../../core/services";
 import { speakPersian } from "./audio";
 import {
@@ -110,20 +110,15 @@ export function applySm2(existing: SrsCardRecord | undefined, quality: 1 | 2 | 3
 
 export function previewIntervalLabel(existing: SrsCardRecord | undefined, quality: 1 | 2 | 3 | 4): string {
   if (quality === 1) return "10 dk";
-  const reps = existing?.reps || 0;
-  const interval = existing?.intervalDays || 0;
-  const ease = existing?.ease || 2.5;
-  if (reps === 0) return quality === 2 ? "12 saat" : quality === 3 ? "1 gün" : "3 gün";
-  if (reps === 1) return quality === 2 ? "2 gün" : quality === 3 ? "4 gün" : "6 gün";
-  const mult = quality === 2 ? 1.2 : quality === 3 ? ease : ease * 1.3;
-  return `${Math.max(1, Math.round(interval * mult))} gün`;
+  const next = computeNextSm2(existing, quality);
+  return formatSm2Interval(next.intervalDays);
 }
 
 export function getCardStage(progress: ProgressData, cardId: string): CardStage {
   const rec = progress.cards[cardId];
   if (!rec || rec.reps === 0) return "new";
   if (rec.reps === 1) return "learning";
-  if (rec.intervalDays < 3) return "consolidating";
+  if (rec.reps < 3 || rec.intervalDays < 14) return "consolidating";
   return "mastered";
 }
 
@@ -312,7 +307,7 @@ export async function initFarscaStore(): Promise<void> {
       const detail = (event as CustomEvent<{ hub?: string; curriculum?: unknown }>).detail;
       if (detail?.hub === "farsca") {
         if (isValidCurriculum(detail.curriculum)) {
-          void idbWriteAppData(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, detail.curriculum).catch(
+          void idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, detail.curriculum).catch(
             () => undefined
           );
           applyCurriculum(detail.curriculum, "cloud/farsca/curriculum");

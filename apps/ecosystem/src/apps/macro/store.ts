@@ -170,10 +170,11 @@ async function bootstrap() {
   ]);
 
   const mergedConfig = migrateSavedConfig(savedCfg);
+  const activeConfig = liveStatus?.running && liveStatus.config ? liveStatus.config : mergedConfig;
 
   setState({
     ready: true,
-    config: mergedConfig,
+    config: activeConfig,
     running: liveStatus?.running ?? false,
     leftActive: liveStatus?.leftActive ?? false,
     rightActive: liveStatus?.rightActive ?? false,

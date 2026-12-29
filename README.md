@@ -1,104 +1,89 @@
-# Malik Ecosystem — Kişisel Çoklu-Platform Ekosistem & Tasarım Sistemi
+# Malik Ecosystem
 
-Tek bir TypeScript + React çekirdeğini (`apps/ecosystem`) ve ortak `@malik/ui` bileşen kütüphanesini paylaşan, **Firebase Firestore** ile masaüstü (Windows/Electron) ve mobil (Android/Capacitor) arasında anlık senkronize çalışan, sıfır gölgeli (`box-shadow: none`), katı 1px çerçeveli kişisel ekosistem.
+Günlük kullandığım araçları tek bir çatı altında toplamak için yazdığım, Windows (Electron) ve Android (Capacitor) üzerinde çalışan kişisel uygulama paketi. İki platform da aynı React/TypeScript çekirdeğini ve ortak `@malik/ui` bileşen setini paylaşıyor; veriler Google hesabı üzerinden Firebase Firestore ile anlık eşitleniyor.
+
+Tasarım tarafında tek bir kural var: gölge yok (`box-shadow: none`), kalabalık yok. Derinliği yalnızca koyu yüzey katmanları, 1px kenarlıklar ve `#FF9000` vurgu rengi veriyor.
+
+![Malik Ecosystem Ana Ekran](docs/assets/hub-overview.jpg)
 
 ---
 
-## Proje Yapısı
+## İçinde Neler Var?
+
+Uygulama iki tür modülden oluşuyor: tam ekran çalışan stüdyolar ve ana ekrandan ayrılmadan açılan hızlı araçlar. Yeni bir modül eklemek için `apps/ecosystem/src/apps/<id>/manifest.tsx` oluşturmak yeterli, sistem otomatik olarak tanıyor.
+
+### Farsça Stüdyosu
+
+![Farsça Stüdyosu](docs/assets/farsca-studio.jpg)
+
+Farsçayı hem kitap dili hem de Tahranca günlük konuşma diliyle birlikte çalışmak için yaptığım modül.
+
+- 32 harflik alfabe ve dokunmatik/fare destekli yazım tahtası.
+- SM-2 tabanlı aralıklı tekrar sistemi (geri alma desteğiyle).
+- Harfleri dizerken kelimenin birleşmiş halini anlık gösteren kelime kurucu.
+- Bilgisayarda Edge Neural TTS, telefonda yerel TTS eklentisiyle çevrimdışı önbellekli seslendirme.
+- 16 kHz WAV kayıt alıp Farsça telaffuzu metinle karşılaştıran konuşma pratiği.
+
+### Spor Stüdyosu
+
+![Spor Stüdyosu](docs/assets/gym-studio.jpg)
+
+Antrenman kayıtları, rutinler ve vücut ölçümlerini takip ettiğim modül.
+
+- 6.554 egzersizlik çevrimdışı önbellekli katalog ve anlık arama.
+- Odak modlu antrenman ekranı, set bazında RIR (yedek tekrar) girişi ve bir sonraki set için ağırlık artırma ipucu.
+- Bar ağırlığına göre her iki tarafa takılacak plakaları hesaplayan Plaka Hesaplayıcı.
+- Antrenman sırasında ekranın kapanmasını engelleyen Wake Lock ve timestamp tabanlı dinlenme sayacı.
+- Anatomik kas haritası, 52 haftalık aktivite ısı haritası, 36 saat yarı ömürlü yorgunluk takibi ve gelişim fotoğrafları.
+
+### Hızlı Araçlar
+
+- **Hızlı İndirici:** Tek bağlantıdan video, ses, görsel veya dosya türünü kendisi algılayıp doğrudan cihazın `İndirilenler` klasörüne (Android'de MediaStore / Galeri) kaydeder.
+- **Yerel Aktarım:** Aynı Wi-Fi üzerindeki bilgisayar ve telefon arasında internetsiz dosya ve metin aktarımı. IP yazmak, PIN girmek ya da QR okutmak yok; tek tıkla **Aktarımı Başlat** deyince iki cihaz kendi kendine eşleşir.
+- **Fare Makrosu *(yalnızca Windows)*:** Sol ve sağ tık için ayrı ayrı `toggle`/`hold` modları, özelleştirilebilir CPS aralığı ve her an devreye giren global `F12` acil durdurma tuşu.
+
+---
+
+## Depo Yapısı
 
 ```text
 Malik/
 ├── packages/
-│   ├── shared/          # Ekosistem IPC/veri kontratları, açık/koyu tema paletleri ve SM-2 motoru
-│   └── ui/              # Ortak UI bileşen kütüphanesi (30+ bileşen, CommandPalette, DataTable, Modal, useZodForm vb.)
+│   ├── shared/      # Ortak tipler, tema paletleri, SM-2 motoru ve medya çözümleyici
+│   └── ui/          # Ortak arayüz bileşenleri (Modal, DataTable, CommandPalette, Form...)
 ├── apps/
-│   ├── ecosystem/       # Ana arayüz (Hub + AppHost + otomatik keşfedilen Sayfa & Araç Hub'ları)
-│   ├── desktop/         # Electron kabuğu (yerel SQLite önbellek, Edge TTS, native STT, yt-dlp/ffmpeg, LAN Drop, makro)
-│   └── mobile/          # Capacitor Android Super Shell v5 (modüler native betik, NativeTtsPlugin, yt-dlp/ffmpeg, OTA + APK güncelleyici)
-└── assets/brand/        # Marka logoları, manifest, sw.js ve version.json
+│   ├── ecosystem/   # Ana React + Vite arayüzü ve tüm modüller
+│   ├── desktop/     # Electron ana süreç (SQLite önbellek, TTS, STT, yt-dlp/ffmpeg, LAN Drop, Makro)
+│   └── mobile/      # Capacitor Android kabuğu ve native Java eklentileri
+├── assets/brand/    # Logolar, manifest ve Service Worker
+└── firestore.rules  # Firestore erişim ve veri doğrulama kuralları
 ```
+
+Ana `main` dalında büyük JSON dosyaları veya ses/video tutmuyorum. Egzersiz kataloğu `data` dalından çekilip IndexedDB'de önbellekleniyor, egzersiz videoları Hugging Face üzerinden akıyor, Farsça sesleri ise cihazda üretilip diskte saklanıyor.
 
 ---
 
-## Bulut Senkronizasyonu & Veri Mimarisi
+## Kurulum ve Geliştirme
 
-Tüm veriler yalnızca Google oturumu ile **Firebase Firestore** altında yapılandırılmış koleksiyonlarda tutulur (`localStorage` / `sessionStorage` kullanılmaz):
-
-```text
-Firestore: users/{uid}/
-├── hubs/                # Her hub'ın ilerleme ve çalışma kayıtları (farsca, gym, downloader, drop, macro)
-├── settings/            # Ekosistem tercihleri (tema, kısayollar, kenar çubuğu, Farsça stüdyo, worker durumu)
-├── content/             # Müfredat ve çalışma içerik paketleri
-└── downloadQueue/       # Hızlı İndirici canlı iş kuyruğu
-```
-
-İndirilen tüm medya/dosyalar hem masaüstünde hem telefonda doğrudan cihazına (`İndirilenler` / Galeri) kaydedilir.
-
-### Sıfır Statik Veri & CDN Mimarisi
-
-Ana `main` dalında büyük veri `.json` dosyaları veya ses klipleri tutulmaz:
-- **Gym Kataloğu (6.554 egzersiz):** `30maliky/malik-ecosystem` (`data` dalı) CDN'inden (`jsDelivr` + `raw.githubusercontent`) çekilir ve **IndexedDB**'de (`cdnCache`, `stale-while-revalidate`) çevrimdışı önbelleklenir. Egzersiz videoları `30maliky/malik-gym-media` Hugging Face CDN'inden akıtılır.
-- **Farsça Müfredatı & Sesler:** Müfredat **Firebase Firestore** (`users/{uid}/content/farsca`) + **IndexedDB** ile tüm cihazlarda çift yönlü senkronize edilir (sıfır kurulumda CDN'den otomatik seed). Telaffuz sesleri masaüstünde Edge Neural TTS, mobilde `NativeTtsPlugin` ile canlı üretilip cihaz önbelleğinde saklanır.
-
----
-
-## Hızlı Başlangıç
+Gereksinim: **Node.js 22+**
 
 ```powershell
-# Kurulum
+# Bağımlılıkları kur
 npm.cmd install
 
-# Masaüstü Ekosistemi (Vite + Electron birlikte açılır)
+# Bilgisayarda geliştirme modunda başlat (Vite + Electron)
 npm.cmd run dev
 
-# Yalnızca tarayıcıda geliştirme (http://localhost:5173)
-npm.cmd run dev:web
-
-# Doğrulama ve üretim derlemesi
+# Derleme, tip kontrolü ve testler
+npm.cmd run build
 npm.cmd run typecheck
 npm.cmd test
-npm.cmd run build
 ```
 
----
+## Güncellemeler
 
-## Hub Mimarisi (Otomatik Keşif)
+Arayüzde sürüm numarası veya eski sürüm listesi tutmuyorum; üst çubukta yalnızca uygulamanın **Güncel** olup olmadığı görünür. `main` dalına yapılan güncellemeler GitHub Actions üzerinden tek bir SHA-256 doğrulamalı paket olarak `ota-data` dalına çıkar; hem Windows hem Android istemcisi yeniden kurulum gerekmeden güncellenir.
 
-`apps/ecosystem/src/apps/<hub-id>/manifest.tsx` dosyası `EcosystemAppDefinition` default export ettiğinde sistem Hub'ı otomatik keşfeder:
+## Lisans
 
-- **Sayfa Tabanlı Hub (`kind: "page"`, varsayılan):** `AppHost` içinde `Sidebar + Topbar + Sayfalar` olarak açılır ve `preloadPages()` ile sayfalarını ön-yükler (Farsça Stüdyosu, Gym, UI Kit, Ayarlar).
-- **Araç / Modal Hub (`kind: "tool"`):** Mevcut ekrandan ayrılmadan yüzer kontrol modalı (`renderModal`) açar ve Hub kartı üzerinde `useToolStatus()` ile canlı durum gösterir (Hızlı İndirici, Yerel Aktarım / Drop, Fare Makrosu).
-
----
-
-## Birleşik OTA Güncelleme (PC & Mobil)
-
-`main` dalına push yapıldığında `.github/workflows/mobile-ota.yml` otomatik olarak yeni arayüz paketini derler ve `ota-data` dalına SHA-256 doğrulamalı `ota/malik-ota-<semver>.zip` paketi ile merkezi `registry.json` kaydını yayınlar (`[skip-ota]` etiketiyle atlanabilir). Hem Windows masaüstü hem de Android telefon istemcisi yeni kurulum gerektirmeden açılışta güncellenir.
-
----
-
-## Varsayılan Klavye Kısayolları
-
-Tüm ekosistem, gezinme ve çalışma kısayolları **Ayarlar → Klavye Kısayolları** üzerinden özelleştirilebilir:
-
-| Tuş | İşlev |
-| --- | --- |
-| `Ctrl + K` | Hızlı Komut Paleti |
-| `Alt + H` | Ekosistem Ana Ekranına (Hub) dön |
-| `Alt + 1..9` | Hub sırasına göre hızlı uygulama/araç aç |
-| `Ctrl + ,` | Ekosistem Ayarları |
-| `Ctrl + /` | Klavye Kısayolları penceresi |
-| `Alt + U` | UI Kit (Tasarım Sistemi) |
-| `K` | Açık / Koyu tema geçişi |
-| `→` / `←` | Kenar çubuğunu aç / kapat |
-| `/` | Aktif uygulamanın menüsünde hızlı arama |
-| `↑` / `↓` | Aktif uygulamanın sayfaları arasında gezin |
-| `Esc` | Aramayı temizle / açık pencereyi kapat / çalışma oturumunu bitir |
-
----
-
-## Katkı, Güvenlik & Lisans
-
-- Geliştirme ve katkı kuralları için [CONTRIBUTING.md](CONTRIBUTING.md)
-- Güvenlik mimarisi ve bildirim süreci için [SECURITY.md](SECURITY.md)
-- Lisans: [MIT License](LICENSE)
+[MIT](LICENSE) — güvenlik detayları için [SECURITY.md](SECURITY.md), geliştirme notları için [CONTRIBUTING.md](CONTRIBUTING.md).

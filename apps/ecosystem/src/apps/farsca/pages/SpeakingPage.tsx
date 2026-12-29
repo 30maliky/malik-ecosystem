@@ -207,6 +207,7 @@ export function SpeakingPage() {
 
   const recordedUrlRef = useRef<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const speechReqIdRef = useRef(0);
 
   useEffect(() => {
     recordedUrlRef.current = recordedUrl;
@@ -266,6 +267,7 @@ export function SpeakingPage() {
   if (!current) return null;
 
   const selectItem = (id: string) => {
+    speechReqIdRef.current += 1;
     cleanupActiveMedia();
     setIsRecording(false);
     setIsLooping(false);
@@ -310,6 +312,9 @@ export function SpeakingPage() {
         if (e.data.size > 0) testChunks.push(e.data);
       };
 
+      const mySpeechReqId = ++speechReqIdRef.current;
+      const targetFaSnapshot = current.fa;
+
       recorder.onstop = async () => {
         if (testTimerRef.current) {
           clearTimeout(testTimerRef.current);
@@ -318,11 +323,13 @@ export function SpeakingPage() {
         stream.getTracks().forEach((t) => t.stop());
         if (testStreamRef.current === stream) testStreamRef.current = null;
         testRecorderRef.current = null;
+        if (speechReqIdRef.current !== mySpeechReqId) return;
 
         setSpeechTest({ status: "analyzing", text: "Farsça telaffuzun analiz ediliyor..." });
         try {
           const blob = new Blob(testChunks, { type: recorder.mimeType || "audio/webm" });
           const wavBase64 = await encodeBlobToWav16kBase64(blob);
+          if (speechReqIdRef.current !== mySpeechReqId) return;
           const res = await ecosystemServices.engine.call<{
             transcript?: string;
             alternatives?: string[];
@@ -332,6 +339,7 @@ export function SpeakingPage() {
             payload: { wavBase64, lang: "fa-IR" },
             timeoutMs: 15000
           });
+          if (speechReqIdRef.current !== mySpeechReqId) return;
 
           if (!res.ok || !res.data?.transcript) {
             setSpeechTest({
@@ -342,7 +350,7 @@ export function SpeakingPage() {
           }
 
           const alts = res.data.alternatives?.length ? res.data.alternatives : [res.data.transcript];
-          const targetNorm = normalizePersianForMatch(current.fa);
+          const targetNorm = normalizePersianForMatch(targetFaSnapshot);
           let bestScore = 0;
           let bestText = res.data.transcript;
           for (const alt of alts) {
@@ -530,7 +538,8 @@ export function SpeakingPage() {
   };
 
   const handleCompare = async () => {
-    await farscaActions.speak(current.fa);
+    const spoke = await farscaActions.speak(current.fa);
+    if (!spoke) return;
     if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
     compareTimerRef.current = setTimeout(() => {
       compareTimerRef.current = null;

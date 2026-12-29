@@ -68,6 +68,7 @@ export function computeSessionStats(
 
   for (const ex of session.exercises) {
     for (const s of ex.sets) {
+      if (s.kind === "warmup") continue;
       totalSets += 1;
       if (s.done) {
         completedSets += 1;

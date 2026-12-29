@@ -67,7 +67,7 @@ export function PracticePage() {
     () => allCards.filter((c) => isCardDue(progress, c.cardId)).length,
     [allCards, progress]
   );
-  const weakItems = useMemo(() => getWeakItems(progress, register), [progress, register]);
+  const weakItems = useMemo(() => getWeakItems(progress, register), [progress, register, curriculumVersion]);
   const masteredCount = useMemo(
     () => allCards.filter((c) => getCardStage(progress, c.cardId) === "mastered").length,
     [allCards, progress]

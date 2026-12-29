@@ -83,11 +83,48 @@ export function DateInput({
       setOpen(false);
     }
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        rootRef.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+        return;
+      }
+      if (
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown"
+      ) {
+        const popEl = popRef.current;
+        if (!popEl) return;
+        const days = Array.from(
+          popEl.querySelectorAll<HTMLButtonElement>(".ui-date-cell:not(:disabled)")
+        );
+        if (days.length === 0) return;
+        event.preventDefault();
+        const idx = days.indexOf(document.activeElement as HTMLButtonElement);
+        const step =
+          event.key === "ArrowRight"
+            ? 1
+            : event.key === "ArrowLeft"
+              ? -1
+              : event.key === "ArrowDown"
+                ? 7
+                : -7;
+        const nextIdx =
+          idx < 0 ? 0 : Math.max(0, Math.min(days.length - 1, idx + step));
+        days[nextIdx]?.focus();
+      }
+    }
+
     document.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("resize", updatePos);
     window.addEventListener("scroll", updatePos, true);
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", updatePos);
       window.removeEventListener("scroll", updatePos, true);
     };

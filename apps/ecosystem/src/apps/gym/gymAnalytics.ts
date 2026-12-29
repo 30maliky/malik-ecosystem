@@ -162,7 +162,7 @@ export function computeMuscleFatigue(
     if (!Number.isFinite(ms)) continue;
     const hoursAgo = (nowMs - ms) / HOUR_MS;
     if (hoursAgo < 0 || hoursAgo > 96) continue;
-    const decay = Math.exp(-hoursAgo / 36); // ~36h half-life
+    const decay = Math.exp((-hoursAgo * Math.LN2) / 36); // true 36h half-life
 
     for (const wex of w.exercises) {
       const workingSets = wex.sets.filter((s) => s.done && s.kind !== "warmup").length;
@@ -175,9 +175,11 @@ export function computeMuscleFatigue(
         lastWorkedMs[primary] = Math.max(lastWorkedMs[primary] ?? 0, ms);
       }
       if (ex.sm) {
+        const seenSecondary = new Set<BodyMuscleSlug>();
         for (const sec of ex.sm) {
           const sSlug = TARGET_TO_BODY_SLUG[sec];
-          if (sSlug && sSlug !== primary) {
+          if (sSlug && sSlug !== primary && !seenSecondary.has(sSlug)) {
+            seenSecondary.add(sSlug);
             fatigueScore[sSlug] = (fatigueScore[sSlug] ?? 0) + workingSets * 5 * decay;
             lastWorkedMs[sSlug] = Math.max(lastWorkedMs[sSlug] ?? 0, ms);
           }
@@ -285,6 +287,40 @@ export interface YearHeatmapData {
 
 const SHORT_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
+export interface PlateBreakdown {
+  perSide: number[];
+  barWeight: number;
+  achievableWeight: number;
+  remainder: number;
+}
+
+/**
+ * Calculates symmetric barbell plates per side for a target load given a bar weight.
+ */
+export function computePlateBreakdown(
+  targetWeight: number,
+  barWeight = 20,
+  unit: "kg" | "lb" = "kg"
+): PlateBreakdown {
+  const safeBar = Number.isFinite(barWeight) && barWeight > 0 ? barWeight : unit === "lb" ? 45 : 20;
+  if (!Number.isFinite(targetWeight) || targetWeight <= safeBar) {
+    return { perSide: [], barWeight: safeBar, achievableWeight: safeBar, remainder: 0 };
+  }
+  const plates = unit === "lb" ? [45, 35, 25, 10, 5, 2.5] : [20, 15, 10, 5, 2.5, 1.25];
+  let remPerSide = (targetWeight - safeBar) / 2;
+  const perSide: number[] = [];
+  for (const p of plates) {
+    while (remPerSide + 1e-6 >= p) {
+      perSide.push(p);
+      remPerSide -= p;
+    }
+  }
+  const loadedPerSide = perSide.reduce((s, p) => s + p, 0);
+  const achievableWeight = Math.round((safeBar + loadedPerSide * 2) * 100) / 100;
+  const remainder = Math.max(0, Math.round((targetWeight - achievableWeight) * 100) / 100);
+  return { perSide, barWeight: safeBar, achievableWeight, remainder };
+}
+
 /** Builds a 52-week GitHub-style activity heatmap by duration or volume. */
 export function buildYearHeatmap(
   workouts: GymWorkoutLog[],
@@ -304,10 +340,13 @@ export function buildYearHeatmap(
   for (const w of workouts) {
     const ms = Date.parse(w.finishedAt);
     if (!Number.isFinite(ms)) continue;
-    totalWorkouts += 1;
     const durMin = Math.max(1, Math.round((w.durationSec || 0) / 60));
-    totalDurationMin += durMin;
-    totalVolume += w.totalVolume || 0;
+
+    if (ms >= firstMondayMs) {
+      totalWorkouts += 1;
+      totalDurationMin += durMin;
+      totalVolume += w.totalVolume || 0;
+    }
 
     const iso = toIsoDay(ms);
     const cur = byDay.get(iso) ?? { durationMin: 0, volume: 0, workouts: 0 };

@@ -146,7 +146,14 @@ function startLocalStaticServer(distDir: string): Promise<string> {
           res.end("Forbidden host");
           return;
         }
-        const parsedCb = new URL(req.url ?? "/", `http://${hostHeader}`);
+        let parsedCb: URL;
+        try {
+          parsedCb = new URL(req.url ?? "/", `http://${hostHeader}`);
+        } catch {
+          res.statusCode = 400;
+          res.end("Bad OAuth callback URL");
+          return;
+        }
         const code = parsedCb.searchParams.get("code") || "";
         const state = parsedCb.searchParams.get("state") || "";
         const oauthErr = parsedCb.searchParams.get("error") || "";
@@ -267,7 +274,8 @@ function startLocalStaticServer(distDir: string): Promise<string> {
       }
 
       if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-        if (path.extname(rel)) {
+        const reqExt = path.extname(rel).toLowerCase();
+        if (reqExt && Object.prototype.hasOwnProperty.call(STATIC_MIME, reqExt)) {
           res.statusCode = 404;
           res.end("Not Found");
           return;
@@ -894,9 +902,15 @@ function createMainWindow(): BrowserWindow {
 
   // Boot heartbeat: if an OTA bundle serves HTTP 200 index.html but fails to boot React (white screen),
   // automatically roll back to the previous known-good bundle or builtin UI.
+  let bootHeartbeatTimer: NodeJS.Timeout | null = null;
   window.webContents.on("did-finish-load", () => {
+    if (bootHeartbeatTimer) {
+      clearTimeout(bootHeartbeatTimer);
+      bootHeartbeatTimer = null;
+    }
     if (!app.isPackaged || activeUiSource !== "ota" || otaRollbackAttempted) return;
-    setTimeout(() => {
+    bootHeartbeatTimer = setTimeout(() => {
+      bootHeartbeatTimer = null;
       if (window.isDestroyed() || activeUiSource !== "ota" || otaRollbackAttempted) return;
       void window.webContents
         .executeJavaScript("Boolean(window.__MALIK_APP_BOOTED__)", true)
@@ -911,14 +925,29 @@ function createMainWindow(): BrowserWindow {
     }, 8_000);
   });
 
+  window.on("closed", () => {
+    if (bootHeartbeatTimer) {
+      clearTimeout(bootHeartbeatTimer);
+      bootHeartbeatTimer = null;
+    }
+  });
+
   const isAllowedAppNavigation = (targetUrl: string): boolean => {
     try {
       const parsed = new URL(targetUrl);
-      if (parsed.protocol === "file:") return true;
-      return (
-        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-        (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
-      );
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+      if (DEV_SERVER_URL) {
+        const devParsed = new URL(DEV_SERVER_URL);
+        if (parsed.origin === devParsed.origin) return true;
+      }
+      if (localUiPort > 0) {
+        const expectedPort = String(localUiPort);
+        const actualPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+        if ((parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") && actualPort === expectedPort) {
+          return true;
+        }
+      }
+      return false;
     } catch {
       return false;
     }
@@ -1056,24 +1085,26 @@ if (!gotSingleInstanceLock) {
       }
     }
 
-    // Pencere açılmadan önce daha yeni OTA varsa sessizce indirip doğrudan güncel sürümden başlat
-    if (app.isPackaged) {
-      try {
-        const otaRoot = getDesktopOtaRootDir();
-        const current = resolveActiveWebDistDir(otaRoot, getBuiltinWebDistDir(), app.getVersion());
-        const manifest = await fetchDesktopOtaManifest(undefined, 3500);
-        if (manifest && isNewerOtaVersion(manifest.version, current.version || app.getVersion())) {
-          await downloadAndStageDesktopOta(otaRoot, manifest);
-        }
-      } catch {
-        // Çevrimdışıysa mevcut paketle anında devam et
-      }
-    }
-
     setupAutoUpdater();
     setupEcosystemIpc();
     ensureTray();
     createMainWindow();
+
+    // Non-blocking background OTA prefetch: opens the window immediately without stalling startup
+    if (app.isPackaged) {
+      void (async () => {
+        try {
+          const otaRoot = getDesktopOtaRootDir();
+          const current = resolveActiveWebDistDir(otaRoot, getBuiltinWebDistDir(), app.getVersion());
+          const manifest = await fetchDesktopOtaManifest(undefined, 5_000);
+          if (manifest && isNewerOtaVersion(manifest.version, current.version || app.getVersion())) {
+            await downloadAndStageDesktopOta(otaRoot, manifest);
+          }
+        } catch {
+          // Offline or unreachable — will retry on next launch or manual check
+        }
+      })();
+    }
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

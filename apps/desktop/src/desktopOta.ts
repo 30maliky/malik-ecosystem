@@ -427,10 +427,28 @@ const ALLOWED_OTA_HOSTS = new Set([
   "raw.githubusercontent.com",
   "github.com",
   "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
   "cdn.jsdelivr.net"
 ]);
+const ALLOWED_OTA_REPO_PATHS: Record<string, RegExp> = {
+  "raw.githubusercontent.com": /^\/30maliky\/malik-ecosystem\//i,
+  "github.com": /^\/30maliky\/malik-ecosystem\//i,
+  "cdn.jsdelivr.net": /^\/gh\/30maliky\/malik-ecosystem(@[^/]+)?\//i
+};
 const MAX_OTA_BYTES = 100 * 1024 * 1024; // 100 MiB safety cap
 const OTA_DOWNLOAD_TIMEOUT_MS = 120_000;
+const TAR_MAX_BUFFER_BYTES = 16 * 1024 * 1024;
+
+function isAllowedOtaSourceUrl(parsed: URL): boolean {
+  if (parsed.protocol !== "https:") return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!ALLOWED_OTA_HOSTS.has(host)) return false;
+  const pathRule = ALLOWED_OTA_REPO_PATHS[host];
+  if (pathRule && !pathRule.test(parsed.pathname)) {
+    return false;
+  }
+  return true;
+}
 
 function isSafeArchiveEntryPath(rawEntry: string): boolean {
   const entry = rawEntry.replace(/\r$/, "").trim();
@@ -463,8 +481,8 @@ async function extractZipArchive(zipPath: string, destinationDir: string): Promi
   // Pre-validate archive entries against Zip Slip before extracting
   const listRes =
     process.platform === "win32"
-      ? await execFileAsync("tar.exe", ["-tf", zipPath], { windowsHide: true })
-      : await execFileAsync("unzip", ["-Z1", zipPath]);
+      ? await execFileAsync("tar.exe", ["-tf", zipPath], { windowsHide: true, maxBuffer: TAR_MAX_BUFFER_BYTES })
+      : await execFileAsync("unzip", ["-Z1", zipPath], { maxBuffer: TAR_MAX_BUFFER_BYTES });
   const entries = (listRes.stdout || "").split("\n");
   for (const entry of entries) {
     if (!isSafeArchiveEntryPath(entry)) {
@@ -500,6 +518,18 @@ async function downloadFileStreaming(
   if (!response.ok || !response.body) {
     clearTimeout(timeout);
     throw new Error(`OTA indirilemedi (HTTP ${response.status}).`);
+  }
+  if (response.url) {
+    try {
+      const finalUrl = new URL(response.url);
+      if (finalUrl.protocol !== "https:" || !ALLOWED_OTA_HOSTS.has(finalUrl.hostname.toLowerCase())) {
+        clearTimeout(timeout);
+        throw new Error(`Güvenilmeyen OTA yönlendirmesi reddedildi: ${finalUrl.hostname}`);
+      }
+    } catch (err) {
+      clearTimeout(timeout);
+      throw err instanceof Error ? err : new Error("Geçersiz OTA yönlendirme adresi.");
+    }
   }
 
   const contentLengthHeader = response.headers.get("content-length");
@@ -587,6 +617,10 @@ export async function downloadAndStageDesktopOta(
 
   if (!ALLOWED_OTA_HOSTS.has(parsedUrl.hostname.toLowerCase())) {
     return { ok: false, error: `Güvenilmeyen OTA sunucusu reddedildi: ${parsedUrl.hostname}` };
+  }
+
+  if (!isAllowedOtaSourceUrl(parsedUrl)) {
+    return { ok: false, error: `Güvenilmeyen OTA deposu/yolu reddedildi: ${parsedUrl.pathname}` };
   }
 
   const normalizedChecksum = typeof manifest.checksum === "string" ? manifest.checksum.trim() : "";

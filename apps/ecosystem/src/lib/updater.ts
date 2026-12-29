@@ -14,6 +14,8 @@ export function compareVersions(remote: string, current: string): number {
 
 let waitingWorker: ServiceWorker | null = null;
 
+let pwaSwRegistered = false;
+
 /**
  * Registers the pure-standard offline PWA Service Worker in production Web builds.
  * Never activates inside Electron or Capacitor native shells.
@@ -23,8 +25,10 @@ export function registerPwaServiceWorker(onUpdateReady: () => void): void {
   if (!import.meta.env.PROD) return;
   if (!("serviceWorker" in navigator)) return;
   if (window.malikDesktop || window.Capacitor?.isNativePlatform?.()) return;
+  if (pwaSwRegistered) return;
+  pwaSwRegistered = true;
 
-  window.addEventListener("load", () => {
+  const registerNow = () => {
     void navigator.serviceWorker
       .register("./sw.js")
       .then((registration) => {
@@ -51,7 +55,13 @@ export function registerPwaServiceWorker(onUpdateReady: () => void): void {
         });
       })
       .catch(() => undefined);
-  });
+  };
+
+  if (document.readyState === "complete") {
+    registerNow();
+  } else {
+    window.addEventListener("load", registerNow, { once: true });
+  }
 
   let refreshing = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {

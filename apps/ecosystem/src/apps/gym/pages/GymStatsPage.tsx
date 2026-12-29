@@ -24,7 +24,7 @@ function formatHoursMin(totalMin: number): string {
 }
 
 export function GymStatsPage() {
-  const { data } = useGymStore();
+  const { data, catalogueReady } = useGymStore();
   const unit = data.settings.weightUnit;
   const silhouette = data.settings.bodySilhouette ?? "male";
 
@@ -40,7 +40,7 @@ export function GymStatsPage() {
 
   const balancePairs = useMemo(
     () => computeStructuralBalance(data.workouts, data.customExercises, 28),
-    [data.workouts, data.customExercises]
+    [data.workouts, data.customExercises, catalogueReady]
   );
 
   const selectedWeekStartMs = useMemo(() => {
@@ -50,17 +50,17 @@ export function GymStatsPage() {
 
   const weeklyMuscles = useMemo(
     () => computeWeeklyMuscleSets(data.workouts, data.customExercises, selectedWeekStartMs),
-    [data.workouts, data.customExercises, selectedWeekStartMs]
+    [data.workouts, data.customExercises, selectedWeekStartMs, catalogueReady]
   );
 
   const fatigueMuscles = useMemo(
     () => computeMuscleFatigue(data.workouts, data.customExercises),
-    [data.workouts, data.customExercises]
+    [data.workouts, data.customExercises, catalogueReady]
   );
 
   const strengthMuscles = useMemo(
     () => computeMuscleStrength(data.workouts, data.customExercises),
-    [data.workouts, data.customExercises]
+    [data.workouts, data.customExercises, catalogueReady]
   );
 
   const activeMuscleLevels =

@@ -4,28 +4,39 @@
   gap: 12px;
 }
 
-/* Idle Radar Hero (Desktop) */
+/* Unified Idle Radar Hero (Desktop & Mobile/Web — zero nested box) */
 .drop-idle-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 14px;
-  padding: 24px 18px 20px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface-elevated);
+  gap: 16px;
+  padding: 20px 10px 10px;
 }
 
 .drop-idle-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
   border: 1px solid var(--border-strong);
-  background: var(--surface);
+  background: var(--surface-elevated);
   color: var(--accent-text);
   display: grid;
   place-items: center;
+}
+
+.drop-idle-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drop-manual-inline {
+  width: 100%;
+  text-align: left;
+  margin-top: 4px;
 }
 
 .drop-idle-copy {
@@ -64,7 +75,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-elevated);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -300,8 +311,14 @@
 /* Mobile Client Styles */
 .drop-manual-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1fr) 96px;
   gap: 8px;
+}
+
+.drop-manual-grid .ui-input {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .drop-manual-box {

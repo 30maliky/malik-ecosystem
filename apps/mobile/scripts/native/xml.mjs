@@ -46,6 +46,8 @@ const NETWORK_SECURITY_CONFIG_XML = `<?xml version="1.0" encoding="utf-8"?>
         <domain includeSubdomains="true">cloudfunctions.net</domain>
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">jsdelivr.net</domain>
+        <domain includeSubdomains="true">huggingface.co</domain>
     </domain-config>
 </network-security-config>
 `;

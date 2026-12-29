@@ -28,11 +28,11 @@ export interface MouseMacroStatus {
 
 const DEFAULT_LEFT: MacroChannelConfig = {
   enabled: true,
-  mode: "hold",
-  toggleKey: "Sol Tık",
-  vKey: 0x01,
-  minCps: 10,
-  maxCps: 14
+  mode: "toggle",
+  toggleKey: "R",
+  vKey: 0x52,
+  minCps: 14,
+  maxCps: 18
 };
 
 const DEFAULT_RIGHT: MacroChannelConfig = {
@@ -40,8 +40,8 @@ const DEFAULT_RIGHT: MacroChannelConfig = {
   mode: "toggle",
   toggleKey: "F",
   vKey: 0x46,
-  minCps: 10,
-  maxCps: 14
+  minCps: 14,
+  maxCps: 18
 };
 
 const DEFAULT_CONFIG: MouseMacroConfig = {
@@ -70,10 +70,10 @@ function sanitizeChannel(
   fallback: MacroChannelConfig,
   selfVKey: number
 ): MacroChannelConfig {
-  const minCps = Math.max(2, Math.min(30, Math.round(Number(raw?.minCps) || fallback.minCps)));
+  const minCps = Math.max(1, Math.min(50, Math.round(Number(raw?.minCps) || fallback.minCps)));
   const maxCps = Math.max(
-    minCps + 1,
-    Math.min(35, Math.round(Number(raw?.maxCps) || Math.max(minCps + 4, fallback.maxCps)))
+    minCps,
+    Math.min(50, Math.round(Number(raw?.maxCps) || Math.max(minCps, fallback.maxCps)))
   );
   const vKey = Math.max(1, Math.min(254, Math.round(Number(raw?.vKey) || fallback.vKey)));
   const toggleKey = String(raw?.toggleKey || fallback.toggleKey).trim().slice(0, 16) || fallback.toggleKey;
@@ -346,6 +346,12 @@ namespace U {
     `      }`,
     `    }`,
     `  }`,
+    `  if ([U.M]::IsKeyDown(0x7B)) {`,
+    `    if ($lAct -or $lDown) { $lAct = $false; if ($lDown) { [U.M]::ClickEvent(4); $lDown = $false }; [Console]::Out.WriteLine("LEFT:OFF"); [Console]::Out.Flush() }`,
+    `    if ($rAct -or $rDown) { $rAct = $false; if ($rDown) { [U.M]::ClickEvent(16); $rDown = $false }; [Console]::Out.WriteLine("RIGHT:OFF"); [Console]::Out.Flush() }`,
+    `    Start-Sleep -Milliseconds 120`,
+    `    continue`,
+    `  }`,
     `  if ($lAct -or $rAct) { Start-Sleep -Milliseconds 4 } else { Start-Sleep -Milliseconds 10 }`,
     `}`
   ]
@@ -409,9 +415,12 @@ export function startMacroEngine(rawConfig?: Partial<MouseMacroConfig>): MouseMa
 
   worker = child;
 
+  let stdoutBuffer = "";
   child.stdout?.on("data", (chunk: Buffer) => {
     if (worker !== child) return;
-    const lines = chunk.toString("utf8").split(/\r?\n/);
+    stdoutBuffer += chunk.toString("utf8");
+    const lines = stdoutBuffer.split(/\r?\n/);
+    stdoutBuffer = lines.pop() ?? "";
     for (const rawLine of lines) {
       const line = rawLine.trim();
       if (line === "LEFT:ON") {
@@ -429,6 +438,16 @@ export function startMacroEngine(rawConfig?: Partial<MouseMacroConfig>): MouseMa
       } else if (line === "READY") {
         emitStatus();
       }
+    }
+  });
+
+  child.on("error", (err) => {
+    if (worker === child) {
+      worker = null;
+      leftActive = false;
+      rightActive = false;
+      lastError = err.message || "Makro motoru başlatılamadı.";
+      emitStatus();
     }
   });
 

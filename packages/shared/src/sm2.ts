@@ -51,6 +51,8 @@ export function computeNextSm2(
   quality: Sm2Quality,
   now: number = Date.now()
 ): Sm2State {
+  const safeQuality: Sm2Quality =
+    quality === 1 || quality === 2 || quality === 3 || quality === 4 ? quality : 3;
   const safeNow = Number.isFinite(now) ? now : Date.now();
   const base = createInitialSm2State(safeNow);
   let reps =
@@ -72,7 +74,7 @@ export function computeNextSm2(
       ? Math.floor(existing.lapses)
       : base.lapses;
 
-  if (quality === 1) {
+  if (safeQuality === 1) {
     ease = Math.max(1.3, ease - 0.2);
     return {
       reps: 0,
@@ -85,17 +87,17 @@ export function computeNextSm2(
   }
 
   if (reps === 0) {
-    intervalDays = quality === 2 ? 0.5 : quality === 3 ? 1 : 3;
+    intervalDays = safeQuality === 2 ? 0.5 : safeQuality === 3 ? 1 : 3;
   } else if (reps === 1) {
-    intervalDays = quality === 2 ? 2 : quality === 3 ? 4 : 6;
+    intervalDays = safeQuality === 2 ? 2 : safeQuality === 3 ? 4 : 6;
   } else {
-    const mult = quality === 2 ? 1.2 : quality === 3 ? ease : ease * 1.3;
+    const mult = safeQuality === 2 ? 1.2 : safeQuality === 3 ? ease : ease * 1.3;
     intervalDays = Math.min(MAX_INTERVAL_DAYS, Math.max(1, Math.round(intervalDays * mult)));
   }
 
   reps += 1;
-  if (quality === 2) ease = Math.max(1.3, ease - 0.15);
-  if (quality === 4) ease = Math.min(3.0, ease + 0.15);
+  if (safeQuality === 2) ease = Math.max(1.3, ease - 0.15);
+  if (safeQuality === 4) ease = Math.min(3.0, ease + 0.15);
 
   return {
     reps,
@@ -108,14 +110,19 @@ export function computeNextSm2(
 }
 
 export function isSm2Due(record: Pick<Sm2State, "dueAt"> | undefined, now: number = Date.now()): boolean {
-  if (!record) return true;
-  return record.dueAt <= now;
+  if (!record || !Number.isFinite(record.dueAt)) return true;
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  return record.dueAt <= safeNow;
 }
 
 export function formatSm2Interval(intervalDays: number): string {
-  if (intervalDays <= 0) return "10 dk";
-  if (intervalDays < 1) return `${Math.round(intervalDays * 24)} saat`;
-  if (intervalDays < 30) return `${Math.round(intervalDays)} gün`;
+  if (!Number.isFinite(intervalDays) || intervalDays <= 0) return "10 dk";
+  if (intervalDays < 1) {
+    const hours = Math.max(1, Math.round(intervalDays * 24));
+    return hours >= 24 ? "1 gün" : `${hours} saat`;
+  }
+  const days = Math.round(intervalDays);
+  if (days < 30) return `${days} gün`;
   const months = intervalDays / 30;
   return `${months.toFixed(1).replace(/\.0$/, "")} ay`;
 }

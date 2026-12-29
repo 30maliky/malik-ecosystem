@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
 import { Cloud, Cpu, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
-import { formatDisplayVersion, type EngineHealth } from "@malik/shared";
-import { Badge, Button, Modal, Scroll, SettingsList, SettingsRow, Switch, useConfirm, useToast } from "@malik/ui";
+import type { EngineHealth } from "@malik/shared";
+import { Badge, Button, Modal, SettingsList, SettingsRow, Switch, useConfirm, useToast } from "@malik/ui";
 import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
 import { ecosystemServices } from "../../core/services";
 import type { ClientRuntime } from "../../lib/runtime";
 import { checkForAppUpdate } from "../../lib/updater";
-import {
-  fetchReleaseRegistry,
-  type ReleaseRegistryHistoryItem
-} from "../../lib/releaseRegistry";
 
 export type HubSystemModalKind = "account" | "system" | null;
 
@@ -17,30 +13,11 @@ interface HubSystemModalsProps {
   activeModal: HubSystemModalKind;
   onClose: () => void;
   runtime: ClientRuntime;
-  activeVersion: string;
+  hasUpdate: boolean;
   isDesktopDev: boolean;
   appCount: number;
   engineHealth: EngineHealth | null;
   onEngineHealthUpdate: (next: EngineHealth | null) => void;
-}
-
-function cleanReleaseNote(note: string): string {
-  return note
-    .replace(/\s*\[(?:skip-ota|skip ci|ci skip)\]\s*/gi, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-function formatReleaseDate(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?$/.test(trimmed)
-    ? `${trimmed.replace(/\s+/, "T")}Z`
-    : trimmed;
-  const parsed = new Date(normalized);
-  if (Number.isNaN(parsed.getTime())) return trimmed;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(parsed.getDate())}.${pad(parsed.getMonth() + 1)}.${parsed.getFullYear()} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
 }
 
 function getInitials(name: string | null, email: string | null): string {
@@ -56,7 +33,7 @@ export function HubSystemModals({
   activeModal,
   onClose,
   runtime,
-  activeVersion,
+  hasUpdate,
   isDesktopDev,
   appCount,
   engineHealth,
@@ -72,8 +49,6 @@ export function HubSystemModals({
   const [pinging, setPinging] = useState(false);
   const [pingInfo, setPingInfo] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [history, setHistory] = useState<ReleaseRegistryHistoryItem[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
   const [autoLaunch, setAutoLaunch] = useState(false);
   const [autoLaunchSupported, setAutoLaunchSupported] = useState(false);
   const [closeToTray, setCloseToTray] = useState(false);
@@ -87,7 +62,6 @@ export function HubSystemModals({
     if (activeModal !== "system") return;
     let cancelled = false;
     setPingInfo(null);
-    setHistoryLoading(true);
 
     if (runtime.kind === "desktop") {
       void ecosystemServices.engine.health().then(onEngineHealthUpdate).catch(() => null);
@@ -115,13 +89,6 @@ export function HubSystemModals({
         });
     }
 
-    void fetchReleaseRegistry()
-      .then((reg) => {
-        if (!cancelled) setHistory(reg?.history ?? []);
-      })
-      .finally(() => {
-        if (!cancelled) setHistoryLoading(false);
-      });
     return () => {
       cancelled = true;
     };
@@ -249,28 +216,26 @@ export function HubSystemModals({
     if (res.status === "up-to-date") {
       toast({
         title: "Uygulama güncel",
-        description: `Sürüm ${formatDisplayVersion(res.currentVersion)}`,
+        description: "En son halini kullanıyorsun.",
         variant: "success"
       });
     } else if (res.status === "dev-mode") {
       toast({
         title: "Geliştirici modu aktif",
-        description: res.latestPublished
-          ? `Yerel kaynak kod çalışıyor (yayındaki son OTA: ${formatDisplayVersion(res.latestPublished)}).`
-          : "Yerel kaynak kod çalışıyor; OTA paketleri yalnızca kurulu (.exe) sürümde uygulanır.",
+        description: "Yerel kaynak kod çalışıyor.",
         variant: "info"
       });
     } else if (res.status === "update-available") {
       onClose();
       toast({
-        title: "Yeni sürüm bulundu",
-        description: formatDisplayVersion(res.version),
+        title: "Yeni güncelleme mevcut",
+        description: "Yüklemek için güncelleme ekranı açılıyor.",
         variant: "info"
       });
     } else if (res.status === "desktop-checking") {
       toast({
         title: "Güncellemeler kontrol ediliyor",
-        description: "Yeni sürüm varsa arka planda indirilecek.",
+        description: "Yeni güncelleme varsa arka planda hazırlanacak.",
         variant: "info"
       });
     } else if (res.status === "error") {
@@ -376,7 +341,7 @@ export function HubSystemModals({
         onClose={onClose}
         title="Sistem & Güncellemeler"
         icon={<Cpu size={16} strokeWidth={1.8} />}
-        maxWidth={runtime.kind === "desktop" ? 820 : 500}
+        maxWidth={500}
         footer={
           <div className="hub-sys-modal-footer">
             <Button
@@ -391,117 +356,78 @@ export function HubSystemModals({
           </div>
         }
       >
-        <div
-          className={
-            runtime.kind === "desktop" ? "hub-sys-two-col" : "hub-sys-modal-stack"
-          }
-        >
-          <div className="hub-sys-col">
-            <div className="hub-sys-summary-grid">
-              <div className="hub-sys-summary-cell">
-                <span className="hub-sys-summary-k">Sürüm</span>
-                <span className="hub-sys-summary-v">{formatDisplayVersion(activeVersion)}</span>
-              </div>
-              <div className="hub-sys-summary-cell">
-                <span className="hub-sys-summary-k">İstemci</span>
-                <span className="hub-sys-summary-v">
-                  {isDesktopDev ? `${runtime.label} · Dev` : runtime.label}
-                </span>
-              </div>
-              <div className="hub-sys-summary-cell">
-                <span className="hub-sys-summary-k">Uygulamalar</span>
-                <span className="hub-sys-summary-v">{appCount} uygulama</span>
-              </div>
-            </div>
-
-            {runtime.kind === "desktop" && (
-              <SettingsList>
-                <SettingsRow
-                  label="Python Motoru"
-                  description="Ses, medya ve yerel arka plan araçları."
-                  control={
-                    <div className="hub-sys-engine-actions">
-                      {pingInfo ? (
-                        <span className="hub-sys-kv-v is-mono is-ok">{pingInfo}</span>
-                      ) : (
-                        <Badge variant={engineHealth?.pythonAvailable ? "success" : "warning"} dot>
-                          {engineHealth
-                            ? engineHealth.pythonAvailable
-                              ? "Hazır"
-                              : "Bulunamadı"
-                            : "Kontrol..."}
-                        </Badge>
-                      )}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={pinging}
-                        disabled={!engineHealth?.pythonAvailable}
-                        onClick={() => void handlePingPython()}
-                      >
-                        Ping
-                      </Button>
-                    </div>
-                  }
-                />
-                {autoLaunchSupported && (
-                  <Switch
-                    checked={autoLaunch}
-                    onChange={(v) => void handleAutoLaunchChange(v)}
-                    label="Windows Açılışında Başlat"
-                    description="Bilgisayar açıldığında otomatik başlar."
-                  />
+        <div className="hub-sys-modal-stack">
+          <div className="hub-sys-summary-grid">
+            <div className="hub-sys-summary-cell">
+              <span className="hub-sys-summary-k">Durum</span>
+              <span className="hub-sys-summary-v">
+                {isDesktopDev ? (
+                  <Badge variant="accent">Geliştirici</Badge>
+                ) : hasUpdate ? (
+                  <Badge variant="accent" dot>Güncelleme Var</Badge>
+                ) : (
+                  <Badge variant="success" dot>Güncel</Badge>
                 )}
-                {closeToTraySupported && (
-                  <Switch
-                    checked={closeToTray}
-                    onChange={(v) => void handleCloseToTrayChange(v)}
-                    label="Kapatınca Arka Planda Çalış"
-                    description="Pencere kapatıldığında (×) tepside açık kalır."
-                  />
-                )}
-              </SettingsList>
-            )}
-          </div>
-
-          <div className="hub-sys-history-box">
-            <div className="hub-sys-history-head">
-              <span>Sürüm Geçmişi</span>
-              <span className="hub-sys-history-count">
-                {historyLoading ? "Yükleniyor..." : `${history.length} kayıt`}
               </span>
             </div>
-            {historyLoading ? (
-              <div className="hub-sys-history-empty">Sürüm geçmişi yükleniyor...</div>
-            ) : history.length === 0 ? (
-              <div className="hub-sys-history-empty">Sürüm geçmişi şu an alınamadı.</div>
-            ) : (
-              <Scroll className="hub-sys-history-list" fadeEdges>
-                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                  {history.slice(0, 12).map((item, idx) => {
-                    const notes = item.notes ? cleanReleaseNote(item.notes) : "";
-                    const displayVer = formatDisplayVersion(item.version);
-                    const isCurrent = displayVer === formatDisplayVersion(activeVersion);
-                    return (
-                      <li key={`${item.version}-${item.date}-${idx}`} className="hub-sys-history-row">
-                        <div className="hub-sys-history-meta">
-                          <Badge variant={isCurrent ? "accent" : "neutral"} dot={isCurrent}>
-                            {displayVer}
-                          </Badge>
-                          {item.date && (
-                            <span className="hub-sys-history-date">
-                              {formatReleaseDate(item.date)}
-                            </span>
-                          )}
-                        </div>
-                        {notes && <p className="hub-sys-history-notes">{notes}</p>}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Scroll>
-            )}
+            <div className="hub-sys-summary-cell">
+              <span className="hub-sys-summary-k">İstemci</span>
+              <span className="hub-sys-summary-v">{runtime.label}</span>
+            </div>
+            <div className="hub-sys-summary-cell">
+              <span className="hub-sys-summary-k">Uygulamalar</span>
+              <span className="hub-sys-summary-v">{appCount} uygulama</span>
+            </div>
           </div>
+
+          {runtime.kind === "desktop" && (
+            <SettingsList>
+              <SettingsRow
+                label="Python Motoru"
+                description="Ses, medya ve yerel arka plan araçları."
+                control={
+                  <div className="hub-sys-engine-actions">
+                    {pingInfo ? (
+                      <span className="hub-sys-kv-v is-mono is-ok">{pingInfo}</span>
+                    ) : (
+                      <Badge variant={engineHealth?.pythonAvailable ? "success" : "warning"} dot>
+                        {engineHealth
+                          ? engineHealth.pythonAvailable
+                            ? "Hazır"
+                            : "Bulunamadı"
+                          : "Kontrol..."}
+                      </Badge>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={pinging}
+                      disabled={!engineHealth?.pythonAvailable}
+                      onClick={() => void handlePingPython()}
+                    >
+                      Ping
+                    </Button>
+                  </div>
+                }
+              />
+              {autoLaunchSupported && (
+                <Switch
+                  checked={autoLaunch}
+                  onChange={(v) => void handleAutoLaunchChange(v)}
+                  label="Windows Açılışında Başlat"
+                  description="Bilgisayar açıldığında otomatik başlar."
+                />
+              )}
+              {closeToTraySupported && (
+                <Switch
+                  checked={closeToTray}
+                  onChange={(v) => void handleCloseToTrayChange(v)}
+                  label="Kapatınca Arka Planda Çalış"
+                  description="Pencere kapatıldığında (×) tepside açık kalır."
+                />
+              )}
+            </SettingsList>
+          )}
         </div>
       </Modal>
     </>

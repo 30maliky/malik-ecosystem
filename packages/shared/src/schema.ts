@@ -40,14 +40,20 @@ export function asSafeArray<T>(value: unknown, guard?: (item: unknown) => item i
 export function sanitizeSm2State(raw: unknown, now: number = Date.now()): Sm2State {
   const base = createInitialSm2State(now);
   if (!isPlainObject(raw)) return base;
+  const rawDueAt =
+    typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt) && raw.dueAt > 0
+      ? raw.dueAt
+      : base.dueAt;
   return {
     reps: asSafeNumber(raw.reps, base.reps, { min: 0, integer: true }),
     intervalDays: asSafeNumber(raw.intervalDays, base.intervalDays, { min: 0, max: 3650 }),
     ease: asSafeNumber(raw.ease, base.ease, { min: 1.3, max: 3.0 }),
     lapses: asSafeNumber(raw.lapses, base.lapses, { min: 0, integer: true }),
-    dueAt: asSafeNumber(raw.dueAt, base.dueAt, { min: 0 }),
+    dueAt: rawDueAt,
     lastReviewedAt:
-      typeof raw.lastReviewedAt === "number" && Number.isFinite(raw.lastReviewedAt)
+      typeof raw.lastReviewedAt === "number" &&
+      Number.isFinite(raw.lastReviewedAt) &&
+      raw.lastReviewedAt >= 0
         ? raw.lastReviewedAt
         : null
   };

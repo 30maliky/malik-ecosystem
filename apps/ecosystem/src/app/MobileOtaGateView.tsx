@@ -29,18 +29,13 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
   const isApplying = ota.phase === "applying";
   const isError = ota.phase === "error";
   const noteItems = formatReleaseNotes(ota.notes);
-  const displayVersion = ota.version
-    ? ota.version.startsWith("v")
-      ? ota.version
-      : `v${ota.version}`
-    : null;
 
   return (
     <div className="auth-gate-shell">
       <div className="auth-gate-grid-bg" aria-hidden="true" />
       <main className="auth-gate-main">
         <section className="panel auth-gate-card" aria-live="polite">
-          {/* ÜST BANT: Animasyonlu logo + marka + sürüm rozeti */}
+          {/* ÜST BANT: Animasyonlu logo + marka + durum rozeti */}
           <header className="auth-gate-head">
             <div className="auth-gate-head-brand">
               <span className="auth-gate-logo">
@@ -51,11 +46,17 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                 <span className="auth-gate-brand-sub">Güncelleme Merkezi</span>
               </div>
             </div>
-            {displayVersion && (
-              <Badge variant={isError ? "danger" : "neutral"}>
-                {displayVersion}
-              </Badge>
-            )}
+            <Badge variant={isError ? "danger" : isAvailable ? "accent" : "neutral"} dot>
+              {isError
+                ? "Hata"
+                : isAvailable
+                  ? "Hazır"
+                  : isApplying
+                    ? "Uygulanıyor"
+                    : isDownloading
+                      ? "İndiriliyor"
+                      : "Kontrol"}
+            </Badge>
           </header>
 
           {/* ORTA BANT: Durum başlığı, yenilikler veya ilerleme çubuğu */}
@@ -65,7 +66,7 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                 {isError
                   ? "GÜNCELLEME HATASI"
                   : isAvailable
-                    ? "YENİ SÜRÜM HAZIR"
+                    ? "GÜNCELLEME HAZIR"
                     : isApplying
                       ? "UYGULANIYOR"
                       : isDownloading
@@ -78,9 +79,7 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                   : isAvailable
                     ? "Yeni güncelleme mevcut"
                     : isApplying
-                      ? ota.kind === "desktop"
-                        ? "Yeniden başlatılıyor..."
-                        : "Yeni sürüm başlatılıyor..."
+                      ? "Uygulama yenileniyor..."
                       : isDownloading
                         ? "Güncelleme indiriliyor"
                         : "Güncellemeler kontrol ediliyor"}
@@ -93,8 +92,8 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
                     : isDownloading
                       ? "Paket doğrulanıp tamamlandığında uygulama kendiliğinden açılacak."
                       : isApplying
-                        ? "Yeni sürüm devreye alınıyor, lütfen bekle."
-                        : "En güncel ekosistem sürümü doğrulanıyor..."}
+                        ? "Güncelleme devreye alınıyor, lütfen bekle."
+                        : "Güncel durum doğrulanıyor..."}
               </p>
 
               {isError && ota.error && (
@@ -106,7 +105,7 @@ export function MobileOtaGateView({ ota }: { ota: MobileOtaState }) {
 
               {noteItems.length > 0 && (isAvailable || isDownloading || isApplying) && (
                 <div className="ota-notes">
-                  <span className="ota-notes-label">BU SÜRÜMDEKİ YENİLİKLER</span>
+                  <span className="ota-notes-label">YENİLİKLER</span>
                   <ul className="ota-notes-list">
                     {noteItems.map((item, idx) => (
                       <li key={idx} className="ota-notes-item">

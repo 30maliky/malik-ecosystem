@@ -39,7 +39,7 @@ test("auth: generatePin produces valid 6-digit PINs and supports injected RNG", 
     receivedBounds = [min, max];
     return 654321;
   });
-  assert.deepEqual(receivedBounds, [100000, 999999]);
+  assert.deepEqual(receivedBounds, [100000, 1000000]);
   assert.equal(deterministic, "654321");
 });
 
@@ -195,8 +195,10 @@ test("httpUtils: resolveByteRange handles missing, valid, clamped, and unsatisfi
   assert.deepEqual(httpUtils.resolveByteRange("bytes=1000-", 1000), { kind: "unsatisfiable" });
   assert.deepEqual(httpUtils.resolveByteRange("bytes=500-100", 1000), { kind: "unsatisfiable" });
   assert.deepEqual(httpUtils.resolveByteRange("bytes=0-0", 0), { kind: "unsatisfiable" });
-  // Unrecognized header falls back to full range (0..size-1)
-  assert.deepEqual(httpUtils.resolveByteRange("items=0-5", 100), { kind: "partial", start: 0, end: 99 });
+  // Suffix range (last N bytes) and unrecognized headers follow RFC 7233
+  assert.deepEqual(httpUtils.resolveByteRange("bytes=-250", 1000), { kind: "partial", start: 750, end: 999 });
+  assert.deepEqual(httpUtils.resolveByteRange("bytes=-5000", 1000), { kind: "partial", start: 0, end: 999 });
+  assert.deepEqual(httpUtils.resolveByteRange("items=0-5", 100), { kind: "none" });
 });
 
 test("httpUtils: parseFileId decodes valid IDs and safely returns null on bad prefix or encoding", () => {

@@ -149,7 +149,10 @@ export function HubView({
     });
   };
 
-  const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
+  const hubApps = useMemo(
+    () => apps.filter((app) => !app.hiddenFromHub && !isAppDisabledOnRuntime(app, runtime)),
+    [apps, runtime]
+  );
   const pageHubs = useMemo(() => hubApps.filter((app) => app.kind !== "tool"), [hubApps]);
   const toolHubs = useMemo(() => hubApps.filter((app) => app.kind === "tool"), [hubApps]);
 

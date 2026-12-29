@@ -33,6 +33,14 @@ test("downloadAndStageDesktopOta rejects untrusted hosts and missing SHA-256 che
     assert.equal(badHost.ok, false);
     assert.match(badHost.error || "", /Güvenilmeyen OTA sunucusu/);
 
+    const badRepo = await downloadAndStageDesktopOta(tmpDir, {
+      version: "1.2.3",
+      url: "https://raw.githubusercontent.com/attacker/evil-repo/main/ota.zip",
+      checksum: "a".repeat(64)
+    });
+    assert.equal(badRepo.ok, false);
+    assert.match(badRepo.error || "", /Güvenilmeyen OTA deposu/);
+
     const missingSha = await downloadAndStageDesktopOta(tmpDir, {
       version: "1.2.3",
       url: "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/ota/malik-ota-1.2.3.zip"

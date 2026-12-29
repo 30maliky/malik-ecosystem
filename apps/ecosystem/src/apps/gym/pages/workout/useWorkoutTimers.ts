@@ -15,6 +15,45 @@ export interface UseWorkoutTimersOptions {
 export function useWorkoutTimers({ session, restSound, restVibrate }: UseWorkoutTimersOptions) {
   const { toast } = useToast();
 
+  // Keep screen awake during active workouts when supported by browser/WebView
+  useEffect(() => {
+    if (!session || typeof navigator === "undefined") return;
+    const wl = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+    if (!wl?.request) return;
+
+    let released = false;
+    let sentinel: { release: () => Promise<void> } | null = null;
+
+    const acquire = () => {
+      if (released || document.visibilityState !== "visible") return;
+      void wl
+        .request("screen")
+        .then((s) => {
+          if (released) {
+            void s.release().catch(() => undefined);
+          } else {
+            sentinel = s;
+          }
+        })
+        .catch(() => undefined);
+    };
+
+    acquire();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") acquire();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      released = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (sentinel) {
+        void sentinel.release().catch(() => undefined);
+        sentinel = null;
+      }
+    };
+  }, [session?.id]);
+
   // Live elapsed clock
   const [elapsedSec, setElapsedSec] = useState(0);
   useEffect(() => {

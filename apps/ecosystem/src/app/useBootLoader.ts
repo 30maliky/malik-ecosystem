@@ -59,6 +59,16 @@ export function useBootLoader({
   }, [initialBootDone, needsInteractiveGate, loaderPhase, authReady, isOtaChecking]);
 
   useEffect(() => {
+    if (initialBootDone) return undefined;
+    // Fail-safe ceiling: never trap the user indefinitely on the cold boot splash
+    const safetyTimer = window.setTimeout(() => {
+      setInitialBootDone(true);
+      setLoaderPhase((prev) => (prev === "hidden" ? prev : "fading"));
+    }, 8_000);
+    return () => window.clearTimeout(safetyTimer);
+  }, [initialBootDone]);
+
+  useEffect(() => {
     if (loaderPhase !== "playing") return undefined;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const reducedTimer = window.setTimeout(() => handleLoaderCycleComplete(), 500);

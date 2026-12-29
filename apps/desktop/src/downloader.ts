@@ -11,6 +11,7 @@ import {
   type ResolverHttpFetch
 } from "@malik/shared";
 import { getHubDir } from "./database";
+import { isPrivateOrLoopbackHost, isUncPath } from "./security";
 
 const YTDLP_RELEASE_URL =
   "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
@@ -204,6 +205,7 @@ function validateHttpUrl(raw: string): URL | null {
   try {
     const parsed = new URL(raw.trim());
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (isPrivateOrLoopbackHost(parsed.hostname)) return null;
     return parsed;
   } catch {
     return null;
@@ -599,17 +601,22 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
   const ytResult = await new Promise<MediaInspectResult>((resolve) => {
     const child = spawn(
       ytBin,
-      ["--dump-single-json", "--no-playlist", "--no-warnings", "--skip-download", parsed.toString()],
+      ["--dump-single-json", "--no-playlist", "--no-warnings", "--skip-download", "--", parsed.toString()],
       { windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: UTF8_ENV }
     );
 
+    const MAX_INSPECT_BUFFER = 8 * 1024 * 1024;
     let out = "";
     let errOut = "";
     child.stdout?.on("data", (c: Buffer) => {
-      out += c.toString("utf8");
+      if (out.length < MAX_INSPECT_BUFFER) out += c.toString("utf8");
     });
     child.stderr?.on("data", (c: Buffer) => {
-      errOut += c.toString("utf8");
+      if (errOut.length < 64 * 1024) errOut += c.toString("utf8");
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      resolve({ ok: false, url: parsed.toString(), platform, error: err.message || "yt-dlp başlatılamadı." });
     });
 
     const timer = setTimeout(() => {
@@ -742,7 +749,7 @@ function buildYtDlpArgs(
     }
   }
 
-  args.push(...extra, req.url);
+  args.push(...extra, "--", req.url);
   return args;
 }
 
@@ -798,6 +805,9 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
   }
 
   const outDir = req.outputDir?.trim() || app.getPath("downloads");
+  if (isUncPath(outDir)) {
+    return { ok: false, error: "Ağ (UNC) klasörlerine doğrudan indirme engellendi." };
+  }
   try {
     fs.mkdirSync(outDir, { recursive: true });
   } catch (err) {
@@ -828,7 +838,7 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
     if (inferredExt && !hasRealExtension(rawName)) {
       rawName = `${rawName}${inferredExt}`;
     }
-    const destPath = path.join(outDir, sanitizeFileName(rawName));
+    const destPath = uniqueDestPath(outDir, sanitizeFileName(rawName));
 
     void downloadFileStream(
       parsed.toString(),
@@ -1095,7 +1105,7 @@ export function registerDownloaderIpc(getMainWindow: () => BrowserWindow | null)
   ipcMain.handle("downloader:start", (_event, req: DownloadJobRequest) => startDownload(req));
   ipcMain.handle("downloader:cancel", (_event, id: string) => cancelDownload(id));
   ipcMain.handle("downloader:showInFolder", async (_event, filePath: string) => {
-    if (!filePath || typeof filePath !== "string") return false;
+    if (!filePath || typeof filePath !== "string" || isUncPath(filePath)) return false;
     if (fs.existsSync(filePath)) {
       shell.showItemInFolder(filePath);
       return true;

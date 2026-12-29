@@ -118,22 +118,28 @@ function extractExt(url: URL): string {
   return "";
 }
 
+function hostMatches(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
 function detectPlatformName(host: string): string {
   const h = host.replace(/^www\./, "").toLowerCase();
-  if (h.includes("music.youtube.")) return "YouTube Music";
-  if (h.includes("youtube.") || h === "youtu.be") return "YouTube";
-  if (h === "x.com" || h.includes("twitter.com") || h === "pbs.twimg.com") return "X";
-  if (h.includes("instagram.com")) return "Instagram";
-  if (h.includes("tiktok.com")) return "TikTok";
-  if (h.includes("soundcloud.com")) return "SoundCloud";
-  if (h.includes("reddit.com") || h === "i.redd.it" || h === "v.redd.it") return "Reddit";
-  if (h.includes("twitch.tv")) return "Twitch";
-  if (h.includes("vimeo.com")) return "Vimeo";
-  if (h.includes("facebook.com") || h === "fb.watch") return "Facebook";
-  if (h.includes("pinterest.") || h === "i.pinimg.com") return "Pinterest";
-  if (h.includes("imgur.com")) return "Imgur";
-  if (h.includes("unsplash.com")) return "Unsplash";
-  return h.split(".").slice(-2, -1)[0]?.replace(/^./, (c) => c.toUpperCase()) || "Web";
+  if (h === "music.youtube.com") return "YouTube Music";
+  if (hostMatches(h, "youtube.com") || h === "youtu.be") return "YouTube";
+  if (h === "x.com" || hostMatches(h, "twitter.com") || h === "pbs.twimg.com") return "X";
+  if (hostMatches(h, "instagram.com")) return "Instagram";
+  if (hostMatches(h, "tiktok.com")) return "TikTok";
+  if (hostMatches(h, "soundcloud.com")) return "SoundCloud";
+  if (hostMatches(h, "reddit.com") || h === "i.redd.it" || h === "v.redd.it" || h === "redd.it") return "Reddit";
+  if (hostMatches(h, "twitch.tv")) return "Twitch";
+  if (hostMatches(h, "vimeo.com")) return "Vimeo";
+  if (hostMatches(h, "facebook.com") || h === "fb.watch") return "Facebook";
+  if (hostMatches(h, "pinterest.com") || h === "i.pinimg.com") return "Pinterest";
+  if (hostMatches(h, "imgur.com")) return "Imgur";
+  if (hostMatches(h, "unsplash.com")) return "Unsplash";
+  const parts = h.split(".");
+  const label = parts.length >= 3 && parts[parts.length - 2]!.length <= 3 ? parts[parts.length - 3] : parts[parts.length - 2];
+  return label?.replace(/^./, (c) => c.toUpperCase()) || "Web";
 }
 
 function buildDirectFileName(url: URL, fallbackExt: string): string {

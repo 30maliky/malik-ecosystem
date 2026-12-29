@@ -6,7 +6,7 @@ import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
-import { initCloudSync, useCloudSyncState } from "./core/cloudSync";
+import { initCloudSync, useCloudSyncGate } from "./core/cloudSync";
 import { subscribeCloudHubContent } from "./core/contentSync";
 import { downloaderActions, startDownloaderCloudSync } from "./apps/downloader/store";
 import {
@@ -37,7 +37,7 @@ function EcosystemAppInner() {
   const apps = useMemo(() => getAllApps(), []);
   const hubApps = useMemo(() => apps.filter((app) => !app.hiddenFromHub), [apps]);
   const runtime = useMemo(() => getClientRuntime(), []);
-  const cloud = useCloudSyncState();
+  const cloud = useCloudSyncGate();
   const ota = useMobileOtaState();
   const isAuthenticated = Boolean(cloud.userUid);
   const isOtaChecking =
@@ -249,7 +249,7 @@ function EcosystemAppInner() {
     registerPwaServiceWorker(() => {
       setUpdateBanner({
         kind: "pwa",
-        label: "Yeni sürüm arka planda hazırlandı",
+        label: "Yeni güncelleme hazır",
         actionLabel: "Yenile"
       });
     });

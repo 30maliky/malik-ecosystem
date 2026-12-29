@@ -66,7 +66,8 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
-          if (response.ok) {
+          const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
+          if (response.ok && response.type === "basic" && !cacheControl.includes("no-store")) {
             const copy = response.clone();
             caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
           }

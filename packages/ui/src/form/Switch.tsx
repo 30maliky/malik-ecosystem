@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 /* ===== Switch (Toggle) ===== */
 export interface SwitchProps {
@@ -20,6 +20,7 @@ export function Switch({
   badge,
   disabled = false
 }: SwitchProps) {
+  const labelId = useId();
   return (
     <div className={`ui-switch-row ${disabled ? "is-disabled" : ""}`}>
       <div className="ui-switch-left">
@@ -30,7 +31,7 @@ export function Switch({
         )}
         <div className="ui-check-text">
           <span className="ui-check-label-row">
-            <span className="ui-check-label">{label}</span>
+            <span id={labelId} className="ui-check-label">{label}</span>
             {badge && <span className="ui-option-badge">{badge}</span>}
           </span>
           {description && <span className="ui-check-desc">{description}</span>}
@@ -40,6 +41,7 @@ export function Switch({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-labelledby={labelId}
         disabled={disabled}
         className={`ui-switch ${checked ? "is-checked" : ""}`}
         onClick={() => onChange(!checked)}

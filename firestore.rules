@@ -11,15 +11,78 @@ rules_version = '2';
 // Collection: users/{userId}
 // Document ID: Firebase Auth UID of the verified owner
 // Fields:
-//   - email: string | null (optional, valid email format, max 254 chars)
+//   - email: string | null (optional, must match request.auth.token.email if non-null, max 254 chars)
 //   - displayName: string | null (optional, max 200 chars)
-//   - photoURL: string | null (optional, max 2048 chars)
-//   - lastActiveAt: timestamp | ISO-8601 string (optional, max 64 chars if string)
+//   - photoURL: string | null (optional, must start with https:// if non-null, max 2048 chars)
+//   - lastActiveAt: timestamp | strict ISO-8601 string (optional, max 40 chars if string)
 //   - schemaVersion: int (optional, 1..100)
 //
-// Subcollections: users/{userId}/{document=**}
-//   Private owner-only subcollections (hubs, settings, downloadQueue,
-//   content, gymPhotos, etc.). Strictly accessible only by the verified owner.
+// Subcollection: users/{userId}/hubs/{hubId}
+// Document ID: Ecosystem app/hub ID (1..64 chars)
+// Fields:
+//   - hub: string (required, must match hubId, 1..64 chars)
+//   - entries: map (optional, hub data entries)
+//   - entryTimestamps: map (optional, per-entry epoch ms timestamps)
+//   - updatedAt: number (optional, epoch ms >= 0)
+//   - updatedAtIso: strict ISO-8601 string (optional, max 40 chars)
+//   - deviceId: string (optional, 1..128 chars)
+//
+// Subcollection: users/{userId}/settings/{settingId}
+// Document ID: 'ecosystem' | 'downloaderWorker'
+//   Document 'ecosystem':
+//     - preferences: map (optional)
+//     - timestamps: map (optional)
+//     - updatedAt: number (optional, epoch ms >= 0)
+//     - updatedAtIso: strict ISO-8601 string (optional, max 40 chars)
+//     - deviceId: string (optional, 1..128 chars)
+//   Document 'downloaderWorker':
+//     - desktopOnlineAt: number (required, epoch ms >= 0)
+//     - driveReady: bool (required)
+//     - driveDir: string (required, max 1024 chars)
+//
+// Subcollection: users/{userId}/downloadQueue/{jobId}
+// Document ID: Remote download job ID (1..128 chars)
+// Fields:
+//   - id: string (required, immutable, must match jobId, 1..128 chars)
+//   - url: string (required, http:// or https://, max 4096 chars)
+//   - title: string (required, max 500 chars)
+//   - platform: string (required, max 64 chars)
+//   - thumbnail: string (optional, max 4096 chars)
+//   - format: string (required, 'mp4' | 'mp3' | 'm4a' | 'direct')
+//   - quality: string (required, 'best' | '1080' | '720' | '480' | '320' | '192' | '128')
+//   - outputDir: string (required, max 1024 chars)
+//   - isDriveTarget: bool (required)
+//   - subtitles: bool (optional)
+//   - status: string (required, 'queued' | 'downloading' | 'processing' | 'completed' | 'error' | 'canceled')
+//   - percent: number (required, 0..100)
+//   - speed: string (optional, max 64 chars)
+//   - eta: string (optional, max 64 chars)
+//   - filePath: string (optional, max 1024 chars)
+//   - fileSizeBytes: number (optional, >= 0)
+//   - driveWebViewLink: string (optional, max 4096 chars)
+//   - error: string (optional, max 2000 chars)
+//   - requestedBy: string (required, 'desktop' | 'mobile')
+//   - handledBy: string (optional, 'desktop' | 'mobile')
+//   - createdAt: strict ISO-8601 string (required, immutable, max 40 chars)
+//   - updatedAt: strict ISO-8601 string (required, max 40 chars)
+//   - completedAt: strict ISO-8601 string (optional, max 40 chars)
+//
+// Subcollection: users/{userId}/content/{contentId}
+// Document ID: Content hub key (e.g. 'farsca', 1..64 chars)
+// Fields:
+//   - curriculum: map (required)
+//   - hash: string (required, 1..128 chars)
+//   - updatedAt: strict ISO-8601 string (required, max 40 chars)
+//
+// Subcollection: users/{userId}/gymPhotos/{photoId}
+// Document ID: Photo ID (1..128 chars)
+// Fields:
+//   - id: string (required, immutable, must match photoId, 1..128 chars)
+//   - date: string (required, YYYY-MM-DD or strict ISO-8601, max 40 chars)
+//   - dataUrl: string (required, starts with 'data:image/', max 900000 chars)
+//   - weightKg: number (optional, 0..500)
+//   - label: string (optional, max 120 chars)
+//   - note: string (optional, max 1000 chars)
 //
 // ===============================================================
 
@@ -41,8 +104,16 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
     function hasOnlyAllowedFields(fields) {
       return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
     function isValidEmail(email) {
@@ -51,10 +122,35 @@ service cloud.firestore {
         && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
+    function isValidHttpsUrl(url, maxLen) {
+      return url is string
+        && url.size() <= maxLen
+        && url.matches("^https://.*");
+    }
+
+    function isValidHttpUrl(url, maxLen) {
+      return url is string
+        && url.size() <= maxLen
+        && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
     function isValidDateString(dateStr) {
       return dateStr is string
-        && dateStr.size() <= 64
-        && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+        && dateStr.size() <= 40
+        && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$");
+    }
+
+    function isValidCalendarDateString(dateStr) {
+      return dateStr is string
+        && dateStr.size() == 10
+        && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data)
+        || (request.resource.data[field] is string
+            && request.resource.data[field].size() >= minLen
+            && request.resource.data[field].size() <= maxLen);
     }
 
     function isValidOptionalNullableString(field, maxLen) {
@@ -71,14 +167,115 @@ service cloud.firestore {
     function isValidUserProfile() {
       let data = request.resource.data;
       return hasOnlyAllowedFields(['email', 'displayName', 'photoURL', 'lastActiveAt', 'schemaVersion'])
-        && (!('email' in data) || data.email == null || isValidEmail(data.email))
+        && (!('email' in data)
+            || data.email == null
+            || (isValidEmail(data.email) && data.email == request.auth.token.email))
         && isValidOptionalNullableString('displayName', 200)
-        && isValidOptionalNullableString('photoURL', 2048)
+        && (!('photoURL' in data)
+            || data.photoURL == null
+            || isValidHttpsUrl(data.photoURL, 2048))
         && (!('lastActiveAt' in data)
             || data.lastActiveAt is timestamp
             || isValidDateString(data.lastActiveAt))
         && (!('schemaVersion' in data)
             || (data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100));
+    }
+
+    function isValidHubDoc(hubId) {
+      let data = request.resource.data;
+      return hubId.size() >= 1 && hubId.size() <= 64
+        && hasOnlyAllowedFields(['hub', 'entries', 'entryTimestamps', 'updatedAt', 'updatedAtIso', 'deviceId'])
+        && hasRequiredFields(['hub'])
+        && data.hub is string && data.hub == hubId
+        && (!('entries' in data) || data.entries is map)
+        && (!('entryTimestamps' in data) || data.entryTimestamps is map)
+        && (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0))
+        && (!('updatedAtIso' in data) || isValidDateString(data.updatedAtIso))
+        && isValidOptionalString('deviceId', 1, 128);
+    }
+
+    function isValidSettingsDoc(settingId) {
+      let data = request.resource.data;
+      return (
+        settingId == 'ecosystem'
+        && hasOnlyAllowedFields(['preferences', 'timestamps', 'updatedAt', 'updatedAtIso', 'deviceId'])
+        && (!('preferences' in data) || data.preferences is map)
+        && (!('timestamps' in data) || data.timestamps is map)
+        && (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0))
+        && (!('updatedAtIso' in data) || isValidDateString(data.updatedAtIso))
+        && isValidOptionalString('deviceId', 1, 128)
+      ) || (
+        settingId == 'downloaderWorker'
+        && hasOnlyAllowedFields(['desktopOnlineAt', 'driveReady', 'driveDir'])
+        && hasRequiredFields(['desktopOnlineAt', 'driveReady', 'driveDir'])
+        && data.desktopOnlineAt is number && data.desktopOnlineAt >= 0
+        && data.driveReady is bool
+        && data.driveDir is string && data.driveDir.size() <= 1024
+      );
+    }
+
+    function isValidDownloadJob(jobId) {
+      let data = request.resource.data;
+      return jobId.size() >= 1 && jobId.size() <= 128
+        && hasOnlyAllowedFields([
+          'id', 'url', 'title', 'platform', 'thumbnail', 'format', 'quality',
+          'outputDir', 'isDriveTarget', 'subtitles', 'status', 'percent',
+          'speed', 'eta', 'filePath', 'fileSizeBytes', 'driveWebViewLink',
+          'error', 'requestedBy', 'handledBy', 'createdAt', 'updatedAt', 'completedAt'
+        ])
+        && hasRequiredFields([
+          'id', 'url', 'title', 'platform', 'format', 'quality',
+          'outputDir', 'isDriveTarget', 'status', 'percent',
+          'requestedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == jobId
+        && isValidHttpUrl(data.url, 4096)
+        && data.title is string && data.title.size() <= 500
+        && data.platform is string && data.platform.size() <= 64
+        && isValidOptionalString('thumbnail', 0, 4096)
+        && data.format in ['mp4', 'mp3', 'm4a', 'direct']
+        && data.quality in ['best', '1080', '720', '480', '320', '192', '128']
+        && data.outputDir is string && data.outputDir.size() <= 1024
+        && data.isDriveTarget is bool
+        && (!('subtitles' in data) || data.subtitles is bool)
+        && data.status in ['queued', 'downloading', 'processing', 'completed', 'error', 'canceled']
+        && data.percent is number && data.percent >= 0 && data.percent <= 100
+        && isValidOptionalString('speed', 0, 64)
+        && isValidOptionalString('eta', 0, 64)
+        && isValidOptionalString('filePath', 0, 1024)
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0))
+        && isValidOptionalString('driveWebViewLink', 0, 4096)
+        && isValidOptionalString('error', 0, 2000)
+        && data.requestedBy in ['desktop', 'mobile']
+        && (!('handledBy' in data) || data.handledBy in ['desktop', 'mobile'])
+        && isValidDateString(data.createdAt)
+        && isValidDateString(data.updatedAt)
+        && (!('completedAt' in data) || isValidDateString(data.completedAt));
+    }
+
+    function isValidContentDoc(contentId) {
+      let data = request.resource.data;
+      return contentId.size() >= 1 && contentId.size() <= 64
+        && hasOnlyAllowedFields(['curriculum', 'hash', 'updatedAt'])
+        && hasRequiredFields(['curriculum', 'hash', 'updatedAt'])
+        && data.curriculum is map
+        && data.hash is string && data.hash.size() >= 1 && data.hash.size() <= 128
+        && isValidDateString(data.updatedAt);
+    }
+
+    function isValidGymPhoto(photoId) {
+      let data = request.resource.data;
+      return photoId.size() >= 1 && photoId.size() <= 128
+        && hasOnlyAllowedFields(['id', 'date', 'dataUrl', 'weightKg', 'label', 'note'])
+        && hasRequiredFields(['id', 'date', 'dataUrl'])
+        && data.id is string && data.id == photoId
+        && (isValidCalendarDateString(data.date) || isValidDateString(data.date))
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 11 && data.dataUrl.size() <= 900000
+        && data.dataUrl[0:11] == "data:image/"
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 500))
+        && isValidOptionalString('label', 0, 120)
+        && isValidOptionalString('note', 0, 1000);
     }
 
     // ===============================================================
@@ -91,9 +288,45 @@ service cloud.firestore {
       allow create, update: if isOwner(userId) && isValidUserProfile();
       allow delete: if isOwner(userId);
 
-      // Owner's private subcollections (hubs, settings, downloadQueue, content, gymPhotos, etc.)
-      match /{document=**} {
-        allow read, write: if isOwner(userId);
+      // Synced hub state documents (users/{userId}/hubs/{hubId})
+      match /hubs/{hubId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidHubDoc(hubId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Synced ecosystem preferences and desktop worker status (users/{userId}/settings/{settingId})
+      match /settings/{settingId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidSettingsDoc(settingId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Remote downloader job queue (users/{userId}/downloadQueue/{jobId})
+      match /downloadQueue/{jobId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidDownloadJob(jobId);
+        allow update: if isOwner(userId)
+          && isValidDownloadJob(jobId)
+          && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      // Cloud-synced hub content (users/{userId}/content/{contentId})
+      match /content/{contentId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidContentDoc(contentId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Gym progress photos (users/{userId}/gymPhotos/{photoId})
+      match /gymPhotos/{photoId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidGymPhoto(photoId);
+        allow update: if isOwner(userId)
+          && isValidGymPhoto(photoId)
+          && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(userId);
       }
     }
 

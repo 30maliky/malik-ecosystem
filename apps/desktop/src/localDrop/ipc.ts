@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { clipboard, dialog, ipcMain, shell, type BrowserWindow } from "electron";
+import { isUncPath } from "../security.js";
 import { ensureConfig, setReceiveDir } from "./config";
 import { buildFileItem, buildTextItem, prependItem } from "./items";
 import { guessMime } from "./mime";
@@ -34,6 +35,7 @@ export function registerLocalDropIpc(getWindow: () => BrowserWindow | null): voi
     }
 
     for (const fp of chosen) {
+      if (isUncPath(fp)) continue;
       try {
         const stat = fs.statSync(fp);
         if (!stat.isFile()) continue;
@@ -100,15 +102,24 @@ export function registerLocalDropIpc(getWindow: () => BrowserWindow | null): voi
   });
 
   ipcMain.handle("drop:openReceiveDir", async () => {
-    ensureConfig();
-    fs.mkdirSync(state.receiveDir, { recursive: true });
-    await shell.openPath(state.receiveDir);
-    return true;
+    try {
+      ensureConfig();
+      fs.mkdirSync(state.receiveDir, { recursive: true });
+      await shell.openPath(state.receiveDir);
+      return true;
+    } catch {
+      return false;
+    }
   });
 
   ipcMain.handle("drop:showInFolder", (_event, filePath: string) => {
-    if (filePath && fs.existsSync(filePath)) {
-      shell.showItemInFolder(filePath);
+    if (!filePath || typeof filePath !== "string" || isUncPath(filePath)) return false;
+    const resolved = path.resolve(filePath);
+    const isKnownItem = state.items.some((i) => i.filePath && path.resolve(i.filePath) === resolved);
+    const receiveRoot = state.receiveDir ? path.resolve(state.receiveDir) : "";
+    const inReceiveDir = receiveRoot && resolved.startsWith(receiveRoot + path.sep);
+    if ((isKnownItem || inReceiveDir) && fs.existsSync(resolved)) {
+      shell.showItemInFolder(resolved);
       return true;
     }
     return false;

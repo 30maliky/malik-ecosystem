@@ -11,7 +11,7 @@ export function isWellFormedPin(value: unknown): value is string {
 
 /** 6 haneli rastgele PIN üretir (kriptografik RNG). `randomInt` testler için enjekte edilebilir. */
 export function generatePin(randomInt: (min: number, max: number) => number = crypto.randomInt): string {
-  return String(randomInt(100000, 999999));
+  return String(randomInt(100000, 1000000));
 }
 
 /** `X-Malik-Pin` başlığı (string ise) önceliklidir; aksi halde `?pin=` sorgu parametresi kullanılır. */

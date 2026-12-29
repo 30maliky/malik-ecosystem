@@ -204,16 +204,21 @@ export function generateQrMatrix(text: string): boolean[][] | null {
     upward = !upward;
   }
 
-  // 4. Write format info bits
+  // 4. Write 15-bit format info (MSB-first, ISO/IEC 18004 Fig. 25)
+  // Bit index i=0 is MSB (bit 14), i=14 is LSB (bit 0).
   const fmt = computeFormatBits(mask);
-  for (let i = 0; i <= 5; i++) setMod(8, i, ((fmt >> i) & 1) === 1);
-  setMod(8, 7, ((fmt >> 6) & 1) === 1);
-  setMod(8, 8, ((fmt >> 7) & 1) === 1);
-  setMod(7, 8, ((fmt >> 8) & 1) === 1);
-  for (let i = 9; i < 15; i++) setMod(14 - i, 8, ((fmt >> i) & 1) === 1);
+  const fmtBit = (i: number) => ((fmt >> (14 - i)) & 1) === 1;
 
-  for (let i = 0; i < 8; i++) setMod(n - 1 - i, 8, ((fmt >> i) & 1) === 1);
-  for (let i = 8; i < 15; i++) setMod(8, n - 15 + i, ((fmt >> i) & 1) === 1);
+  // Primary copy around top-left finder
+  for (let i = 0; i <= 5; i++) setMod(8, i, fmtBit(i));
+  setMod(8, 7, fmtBit(6));
+  setMod(8, 8, fmtBit(7));
+  setMod(7, 8, fmtBit(8));
+  for (let i = 9; i < 15; i++) setMod(14 - i, 8, fmtBit(i));
+
+  // Secondary copy: 7 vertical bits (preserving dark module at (n-8, 8)) + 8 horizontal bits
+  for (let i = 0; i < 7; i++) setMod(n - 1 - i, 8, fmtBit(i));
+  for (let i = 7; i < 15; i++) setMod(8, n - 15 + i, fmtBit(i));
 
   return grid;
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { sanitizeHubId, resolveSafeChildPath } = require("../dist/security.js");
+const { sanitizeHubId, resolveSafeChildPath, isUncPath, isPrivateOrLoopbackHost } = require("../dist/security.js");
 
 test("sanitizeHubId normalizes valid identifiers and strips traversal characters", () => {
   assert.equal(sanitizeHubId("  Farsca_Studio-Lab "), "farsca_studio-lab");
@@ -61,4 +61,22 @@ test("resolveSafeChildPath blocks empty, non-string, null-byte, slash-only, and 
 
   assert.equal(resolveSafeChildPath(baseDir, ".."), null);
   assert.equal(resolveSafeChildPath(baseDir, "."), null);
+  assert.equal(resolveSafeChildPath(baseDir, "CON"), null);
+  assert.equal(resolveSafeChildPath(baseDir, "nul.txt"), null);
+});
+
+test("isUncPath and isPrivateOrLoopbackHost block UNC shares and SSRF targets", () => {
+  assert.equal(isUncPath("\\\\192.168.1.10\\share"), true);
+  assert.equal(isUncPath("//attacker/share"), true);
+  assert.equal(isUncPath("C:\\Users\\Malik\\Downloads"), false);
+
+  assert.equal(isPrivateOrLoopbackHost("localhost"), true);
+  assert.equal(isPrivateOrLoopbackHost("127.0.0.1"), true);
+  assert.equal(isPrivateOrLoopbackHost("169.254.169.254"), true);
+  assert.equal(isPrivateOrLoopbackHost("192.168.1.5"), true);
+  assert.equal(isPrivateOrLoopbackHost("10.0.0.1"), true);
+  assert.equal(isPrivateOrLoopbackHost("172.16.0.1"), true);
+  assert.equal(isPrivateOrLoopbackHost("::1"), true);
+  assert.equal(isPrivateOrLoopbackHost("youtube.com"), false);
+  assert.equal(isPrivateOrLoopbackHost("8.8.8.8"), false);
 });

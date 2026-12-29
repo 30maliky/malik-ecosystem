@@ -151,7 +151,7 @@ export function ReaderPage() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => farscaActions.speak(speakText, 0.72)}
+                      onClick={() => farscaActions.speak(speakText, 0.75)}
                     >
                       0.75x
                     </Button>
@@ -160,13 +160,14 @@ export function ReaderPage() {
                   <div className="fa-reader-body">
                     <div className="fa-text fa-sz-lg" lang="fa">
                       {line.wordRefs.map((ref, rIdx) => (
-                        <span
+                        <button
                           key={`${ref.wordId}-${rIdx}`}
+                          type="button"
                           className={`fa-reader-token${inspectedWordId === ref.wordId ? " is-selected" : ""}`}
                           onClick={() => inspectWord(ref.wordId)}
                         >
                           {ref.surface}
-                        </span>
+                        </button>
                       ))}
                     </div>
                     {register === "spoken" && line.spokenFa && line.spokenFa !== line.fa && (

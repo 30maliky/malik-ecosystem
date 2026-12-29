@@ -133,8 +133,17 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
   );
 }
 
+function resolveBtnVariantClass(variant?: "primary" | "secondary" | "danger" | "ghost"): string {
+  const v = variant ?? "primary";
+  return v === "primary" ? "ui-btn-accent" : `ui-btn-${v}`;
+}
+
 function escapeCsvCell(value: unknown): string {
-  const str = value === null || value === undefined ? "" : String(value);
+  let str = value === null || value === undefined ? "" : String(value);
+  // Prevent CSV formula injection in Excel/Sheets
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -241,7 +250,7 @@ export function DataTable<T extends Record<string, unknown>>({
       if (f) list = list.filter(f.predicate);
     }
 
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLocaleLowerCase("tr-TR");
     if (!q) return list;
 
     if (searchFilter) {
@@ -251,7 +260,7 @@ export function DataTable<T extends Record<string, unknown>>({
     return list.filter((row) =>
       columns.some((col) => {
         const val = col.sortValue ? col.sortValue(row) : row[col.key];
-        return val !== null && val !== undefined && String(val).toLowerCase().includes(q);
+        return val !== null && val !== undefined && String(val).toLocaleLowerCase("tr-TR").includes(q);
       })
     );
   }, [data, filters, activeFilterId, query, searchFilter, columns]);
@@ -377,7 +386,7 @@ export function DataTable<T extends Record<string, unknown>>({
     a.href = url;
     a.download = exportFilename.endsWith(".csv") ? exportFilename : `${exportFilename}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   const clearSelection = () => setSelectedKeys(new Set());
@@ -458,7 +467,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 {bulkAction ? (
                   <button
                     type="button"
-                    className={`ui-btn ui-btn-${bulkAction.variant ?? "primary"} ui-btn-sm`}
+                    className={`ui-btn ${resolveBtnVariantClass(bulkAction.variant)} ui-btn-sm`}
                     disabled={
                       typeof bulkAction.disabled === "function"
                         ? bulkAction.disabled(selectedRows)
@@ -647,7 +656,7 @@ export function DataTable<T extends Record<string, unknown>>({
                       <button
                         key={act.id}
                         type="button"
-                        className={`ui-btn ui-btn-${act.variant ?? "primary"} ui-btn-sm`}
+                        className={`ui-btn ${resolveBtnVariantClass(act.variant)} ui-btn-sm`}
                         disabled={isDisabled}
                         onClick={() => act.onClick(sortedData)}
                       >

@@ -19,25 +19,38 @@ export interface CurriculumIntegrityInput {
  */
 export function validateCurriculumIntegrity(cur: CurriculumIntegrityInput): CurriculumValidationResult {
   const errors: string[] = [];
+  const lessons = Array.isArray(cur?.lessons) ? cur.lessons : [];
+  const letters = Array.isArray(cur?.letters) ? cur.letters : [];
+  const words = Array.isArray(cur?.words) ? cur.words : [];
+  const dialogues = Array.isArray(cur?.dialogues) ? cur.dialogues : [];
+
   const wordIds = new Set<string>();
   const letterIds = new Set<string>();
-  const lessonIds = new Set(cur.lessons.map((l) => l.id));
+  const lessonIds = new Set<string>();
+  const dialogueIds = new Set<string>();
 
-  for (const w of cur.words) {
+  for (const lesson of lessons) {
+    if (lessonIds.has(lesson.id)) {
+      errors.push(`Duplicate lesson ID: ${lesson.id}`);
+    }
+    lessonIds.add(lesson.id);
+  }
+
+  for (const w of words) {
     if (wordIds.has(w.id)) {
       errors.push(`Duplicate word ID: ${w.id}`);
     }
     wordIds.add(w.id);
   }
 
-  for (const l of cur.letters) {
+  for (const l of letters) {
     if (letterIds.has(l.id)) {
       errors.push(`Duplicate letter ID: ${l.id}`);
     }
     letterIds.add(l.id);
   }
 
-  for (const lesson of cur.lessons) {
+  for (const lesson of lessons) {
     for (const wid of lesson.wordIds ?? []) {
       if (!wordIds.has(wid)) {
         errors.push(`Lesson ${lesson.id} references missing wordId: ${wid}`);
@@ -50,7 +63,7 @@ export function validateCurriculumIntegrity(cur: CurriculumIntegrityInput): Curr
     }
   }
 
-  for (const word of cur.words) {
+  for (const word of words) {
     if (!lessonIds.has(word.lessonId)) {
       errors.push(`Word ${word.id} references invalid lessonId: ${word.lessonId}`);
     }
@@ -59,7 +72,11 @@ export function validateCurriculumIntegrity(cur: CurriculumIntegrityInput): Curr
     }
   }
 
-  for (const dlg of cur.dialogues ?? []) {
+  for (const dlg of dialogues) {
+    if (dialogueIds.has(dlg.id)) {
+      errors.push(`Duplicate dialogue ID: ${dlg.id}`);
+    }
+    dialogueIds.add(dlg.id);
     for (const line of dlg.lines ?? []) {
       for (const ref of line.wordRefs ?? []) {
         if (!wordIds.has(ref.wordId)) {

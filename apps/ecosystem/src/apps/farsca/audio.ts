@@ -8,9 +8,7 @@ let ttsIpcMissing = false;
 
 export function sanitizeForTts(text: string): string {
   const firstPart = String(text || "").split("/")[0] ?? "";
-  let clean = firstPart.replace(/ـ/g, "").trim();
-  if (clean === "ه") clean = "است";
-  return clean;
+  return firstPart.replace(/ـ/g, "").trim();
 }
 
 function releaseActiveAudio(result: boolean): void {
@@ -97,14 +95,22 @@ export async function speakPersian(
   // 2. Fallback: Browser Web Speech API (fa-IR)
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     return await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (activeAudioResolve === done) activeAudioResolve = null;
+        resolve(ok);
+      };
+      activeAudioResolve = done;
       const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = "fa-IR";
       utter.rate = rate;
       const voices = window.speechSynthesis.getVoices();
       const faVoice = voices.find((v) => v.lang.toLowerCase().startsWith("fa"));
       if (faVoice) utter.voice = faVoice;
-      utter.onend = () => resolve(true);
-      utter.onerror = () => resolve(false);
+      utter.onend = () => done(true);
+      utter.onerror = () => done(false);
       window.speechSynthesis.speak(utter);
     });
   }

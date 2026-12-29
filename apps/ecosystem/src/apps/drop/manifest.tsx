@@ -31,11 +31,11 @@ const dropToolApp: EcosystemAppDefinition = {
         label:
           status.connectedClients > 0
             ? `Aktif · ${status.connectedClients} cihaz`
-            : `Aktif · ${status.ip ?? "LAN"}`
+            : "Aktif"
       };
     }
-    if (savedEndpoint) {
-      return { active: false, label: savedEndpoint.ip };
+    if (savedEndpoint?.active) {
+      return { active: true, label: "Aktif" };
     }
     return { active: false };
   }

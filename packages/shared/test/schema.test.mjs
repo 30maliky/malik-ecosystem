@@ -51,7 +51,7 @@ describe("@malik/shared schema engine", () => {
     assert.equal(clean.intervalDays, 0);
     assert.equal(clean.ease, 3.0);
     assert.equal(clean.lapses, 0);
-    assert.equal(clean.dueAt, 0);
+    assert.equal(clean.dueAt, now);
     assert.equal(clean.lastReviewedAt, null);
   });
 });

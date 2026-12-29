@@ -62,9 +62,6 @@ function DefaultModalIcon({ variant }: { variant: ModalVariant }) {
  */
 const modalStack: symbol[] = [];
 
-const handleBlockedDismissRefSymbol = Symbol;
-void handleBlockedDismissRefSymbol;
-
 export function Modal({
   open,
   title,

@@ -7,10 +7,11 @@ import type { StorageEntryMeta } from "@malik/shared";
  */
 
 const DB_NAME = "malik-ecosystem-local";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_PREFS = "prefs";
 const STORE_APP_DATA = "appData";
 const STORE_CACHE = "cdnCache";
+const IDX_APP_ID = "by_appId";
 
 interface AppDataRecord {
   id: string;
@@ -39,7 +40,13 @@ function openDb(): Promise<IDBDatabase | null> {
           db.createObjectStore(STORE_PREFS);
         }
         if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
-          db.createObjectStore(STORE_APP_DATA, { keyPath: "id" });
+          const store = db.createObjectStore(STORE_APP_DATA, { keyPath: "id" });
+          store.createIndex(IDX_APP_ID, "appId", { unique: false });
+        } else if (req.transaction) {
+          const store = req.transaction.objectStore(STORE_APP_DATA);
+          if (!store.indexNames.contains(IDX_APP_ID)) {
+            store.createIndex(IDX_APP_ID, "appId", { unique: false });
+          }
         }
         if (!db.objectStoreNames.contains(STORE_CACHE)) {
           db.createObjectStore(STORE_CACHE, { keyPath: "id" });
@@ -116,13 +123,18 @@ export async function idbReadAppData<T = unknown>(appId: string, key: string): P
   });
 }
 
-export async function idbWriteAppData(appId: string, key: string, value: unknown): Promise<boolean> {
+export async function idbWriteAppData(
+  appId: string,
+  key: string,
+  value: unknown,
+  updatedAt?: string
+): Promise<boolean> {
   const record: AppDataRecord = {
     id: makeId(appId, key),
     appId,
     key,
     value,
-    updatedAt: new Date().toISOString()
+    updatedAt: updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : new Date().toISOString()
   };
   memAppData.set(record.id, record);
   const db = await openDb();
@@ -159,7 +171,10 @@ export async function idbListAppData(appId: string): Promise<StorageEntryMeta[]>
   return new Promise<StorageEntryMeta[]>((resolve) => {
     try {
       const tx = db.transaction(STORE_APP_DATA, "readonly");
-      const req = tx.objectStore(STORE_APP_DATA).getAll();
+      const store = tx.objectStore(STORE_APP_DATA);
+      const req = store.indexNames.contains(IDX_APP_ID)
+        ? store.index(IDX_APP_ID).getAll(IDBKeyRange.only(appId))
+        : store.getAll();
       req.onsuccess = () => {
         const all = (req.result as AppDataRecord[] | undefined) ?? [];
         resolve(
