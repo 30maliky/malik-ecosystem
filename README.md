@@ -4,7 +4,7 @@ Günlük kullandığım araçları tek bir çatı altında toplamak için yazdı
 
 Tasarım tarafında tek bir kural var: gölge yok (`box-shadow: none`), kalabalık yok. Derinliği yalnızca koyu yüzey katmanları, 1px kenarlıklar ve `#FF9000` vurgu rengi veriyor.
 
-![Malik Ecosystem Ana Ekran](docs/assets/hub-overview.jpg)
+![Malik Ecosystem Ana Ekran](docs/assets/hub-overview.png)
 
 ---
 
@@ -14,7 +14,7 @@ Uygulama iki tür modülden oluşuyor: tam ekran çalışan stüdyolar ve ana ek
 
 ### Farsça Stüdyosu
 
-![Farsça Stüdyosu](docs/assets/farsca-studio.jpg)
+![Farsça Stüdyosu](docs/assets/farsca-studio.png)
 
 Farsçayı hem kitap dili hem de Tahranca günlük konuşma diliyle birlikte çalışmak için yaptığım modül.
 
@@ -26,7 +26,7 @@ Farsçayı hem kitap dili hem de Tahranca günlük konuşma diliyle birlikte ça
 
 ### Spor Stüdyosu
 
-![Spor Stüdyosu](docs/assets/gym-studio.jpg)
+![Spor Stüdyosu](docs/assets/gym-studio.png)
 
 Antrenman kayıtları, rutinler ve vücut ölçümlerini takip ettiğim modül.
 
