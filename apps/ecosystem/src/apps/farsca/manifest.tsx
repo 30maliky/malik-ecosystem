@@ -1,6 +1,5 @@
 import { lazy } from "react";
 import {
-  BookOpen,
   Cog,
   Home,
   Layers,
@@ -16,7 +15,6 @@ import "@fontsource-variable/vazirmatn";
 import "./farsca.css";
 
 const loadDashboardPage = () => import("./pages/DashboardPage");
-const loadLessonsPage = () => import("./pages/LessonsPage");
 const loadAlphabetPage = () => import("./pages/AlphabetPage");
 const loadVocabPage = () => import("./pages/VocabPage");
 const loadPracticePage = () => import("./pages/PracticePage");
@@ -25,7 +23,6 @@ const loadVerbsPage = () => import("./pages/VerbsPage");
 const loadSpeakingPage = () => import("./pages/SpeakingPage");
 
 const DashboardPage = lazy(async () => ({ default: (await loadDashboardPage()).DashboardPage }));
-const LessonsPage = lazy(async () => ({ default: (await loadLessonsPage()).LessonsPage }));
 const AlphabetPage = lazy(async () => ({ default: (await loadAlphabetPage()).AlphabetPage }));
 const VocabPage = lazy(async () => ({ default: (await loadVocabPage()).VocabPage }));
 const PracticePage = lazy(async () => ({ default: (await loadPracticePage()).PracticePage }));
@@ -36,8 +33,8 @@ const SpeakingPage = lazy(async () => ({ default: (await loadSpeakingPage()).Spe
 const farscaApp: EcosystemAppDefinition = {
   id: "farsca",
   name: "Farsça Stüdyosu",
-  subtitle: "Dil Öğrenme",
-  description: "32 harf, SM-2 aralıklı tekrar, etkileşimli diyaloglar, fiil makinesi ve İran Farsçası ses stüdyosu",
+  subtitle: "Kelime & Pratik",
+  description: "Yapay zeka destekli kişisel sözlük, SM-2 aralıklı tekrar, 32 harf yazım tahtası, diyaloglar ve İran Farsçası ses stüdyosu",
   order: 1,
   searchPlaceholder: "Sayfa ara...",
   icon: <FarscaLogo size={18} />,
@@ -50,32 +47,26 @@ const farscaApp: EcosystemAppDefinition = {
         {
           id: "dashboard",
           label: "Genel Bakış",
-          description: "İlerlemen, tekrar bekleyen kartların ve zayıf noktaların",
+          description: "Tekrar bekleyen kartların, günün kelimesi ve zayıf noktaların",
           icon: <Home size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     },
     {
       id: "learn",
-      label: "ÖĞRENME",
+      label: "TEMEL",
       items: [
         {
-          id: "lessons",
-          label: "Ders Defteri",
-          description: "Birbiriyle bağlantılı dersler, dilbilgisi kuralları ve kelimeler",
-          icon: <BookOpen size={16} strokeWidth={1.7} className="nav-icon" />
+          id: "vocab",
+          label: "Sözlük",
+          description: "Yapay zeka ile eklediğin kişisel Farsça kelimeler, seviye, tür ve SM-2 durumu",
+          icon: <List size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "alphabet",
           label: "Harf & Yazım",
           description: "32 harflik Fars alfabesi, 4 yazılış formu ve çizim tahtası",
           icon: <PenTool size={16} strokeWidth={1.7} className="nav-icon" />
-        },
-        {
-          id: "vocab",
-          label: "Sözlük",
-          description: "Öğrendiğin tüm Farsça kelimeler, kategoriler ve SM-2 durumu",
-          icon: <List size={16} strokeWidth={1.7} className="nav-icon" />
         }
       ]
     },
@@ -86,13 +77,13 @@ const farscaApp: EcosystemAppDefinition = {
         {
           id: "srs",
           label: "Alıştırmalar",
-          description: "SM-2 akıllı tekrar kartları ve 6 etkileşimli test modu",
+          description: "SM-2 akıllı tekrar kartları ve etkileşimli test modları",
           icon: <Layers size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
           id: "reader",
           label: "Okuma & Diyalog",
-          description: "Tıklanabilir kelimeler ve sesli mini Farsça diyaloglar",
+          description: "Kendi kelimelerinden AI ile üretilen sesli Farsça diyaloglar",
           icon: <MessageSquare size={16} strokeWidth={1.7} className="nav-icon" />
         },
         {
@@ -113,7 +104,6 @@ const farscaApp: EcosystemAppDefinition = {
   preloadPages() {
     void Promise.allSettled([
       loadDashboardPage(),
-      loadLessonsPage(),
       loadAlphabetPage(),
       loadVocabPage(),
       loadPracticePage(),
@@ -127,8 +117,6 @@ const farscaApp: EcosystemAppDefinition = {
   },
   renderPage(routeId, ctx) {
     switch (routeId) {
-      case "lessons":
-        return <LessonsPage ctx={ctx} />;
       case "alphabet":
         return <AlphabetPage />;
       case "vocab":
@@ -141,7 +129,6 @@ const farscaApp: EcosystemAppDefinition = {
         return <VerbsPage />;
       case "speaking":
         return <SpeakingPage />;
-      case "dashboard":
       default:
         return <DashboardPage ctx={ctx} />;
     }

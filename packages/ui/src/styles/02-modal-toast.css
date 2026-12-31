@@ -1,0 +1,490 @@
+/* ===== Shared UI Kit: Modal (Top / Middle / Optional Bottom) ===== */
+.ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(20, 20, 19, 0.46);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.ui-modal-backdrop.is-entering {
+  animation: ui-fade-in 0.18s ease-out forwards;
+}
+
+.ui-modal-backdrop.is-closing {
+  animation: ui-fade-out 0.18s ease-in forwards;
+  pointer-events: none;
+}
+
+.ui-modal-box {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ui-modal-box.is-entering {
+  animation: ui-modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ui-modal-box.is-closing {
+  animation: ui-modal-out 0.18s ease-in forwards;
+}
+
+.ui-modal-box.is-shaking {
+  animation: ui-modal-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Modal Top */
+.ui-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-modal-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ui-modal-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ui-modal-icon-default,
+.ui-modal-icon-info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ui-modal-icon-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ui-modal-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-modal-close {
+  flex-shrink: 0;
+}
+
+/* Modal Middle (powered by custom overlay ScrollArea) */
+.ui-modal-scroll {
+  max-height: 65vh;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ui-modal-middle {
+  padding: 18px 18px 20px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.modal-copy {
+  margin: 0;
+}
+
+/* Modal Bottom (optional) */
+.ui-modal-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* ===== Shared UI Kit: Toast Notifications (Directional) ===== */
+.ui-toast-stack {
+  position: fixed;
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.ui-toast-top-left {
+  top: 16px;
+  left: 16px;
+}
+
+.ui-toast-top-center {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ui-toast-top-right {
+  top: 16px;
+  right: 16px;
+}
+
+.ui-toast-bottom-left {
+  bottom: 16px;
+  left: 16px;
+}
+
+.ui-toast-bottom-center {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ui-toast-bottom-right {
+  bottom: 16px;
+  right: 16px;
+}
+
+.ui-toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Position-aware directional enter/exit animations */
+.ui-toast-top-left .ui-toast.is-open,
+.ui-toast-bottom-left .ui-toast.is-open {
+  animation: ui-toast-in-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ui-toast-top-left .ui-toast.is-closing,
+.ui-toast-bottom-left .ui-toast.is-closing {
+  animation: ui-toast-out-left 0.22s ease-in forwards;
+}
+
+.ui-toast-top-right .ui-toast.is-open,
+.ui-toast-bottom-right .ui-toast.is-open {
+  animation: ui-toast-in-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ui-toast-top-right .ui-toast.is-closing,
+.ui-toast-bottom-right .ui-toast.is-closing {
+  animation: ui-toast-out-right 0.22s ease-in forwards;
+}
+
+.ui-toast-top-center .ui-toast.is-open {
+  animation: ui-toast-in-top 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ui-toast-top-center .ui-toast.is-closing {
+  animation: ui-toast-out-top 0.22s ease-in forwards;
+}
+
+.ui-toast-bottom-center .ui-toast.is-open {
+  animation: ui-toast-in-bottom 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ui-toast-bottom-center .ui-toast.is-closing {
+  animation: ui-toast-out-bottom 0.22s ease-in forwards;
+}
+
+.ui-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ui-toast-success .ui-toast-icon {
+  color: var(--success);
+}
+
+.ui-toast-warning .ui-toast-icon {
+  color: var(--warning);
+}
+
+.ui-toast-danger .ui-toast-icon {
+  color: var(--danger);
+}
+
+.ui-toast-info .ui-toast-icon {
+  color: var(--accent);
+}
+
+.ui-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-toast-title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ui-toast-description {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ui-toast-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.ui-toast-close svg {
+  display: block;
+}
+
+.ui-toast-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ui-toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  animation-name: ui-toast-shrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.ui-toast-success .ui-toast-progress {
+  background: var(--success);
+}
+
+.ui-toast-warning .ui-toast-progress {
+  background: var(--warning);
+}
+
+.ui-toast-danger .ui-toast-progress {
+  background: var(--danger);
+}
+
+.ui-toast-info .ui-toast-progress {
+  background: var(--accent);
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes ui-modal-shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  18% {
+    transform: translateX(-9px);
+  }
+
+  36% {
+    transform: translateX(8px);
+  }
+
+  54% {
+    transform: translateX(-6px);
+  }
+
+  72% {
+    transform: translateX(4px);
+  }
+
+  88% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes ui-toast-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ui-toast-out-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes ui-toast-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ui-toast-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes ui-toast-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-toast-out-top {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+
+@keyframes ui-toast-in-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-toast-out-bottom {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes ui-toast-shrink {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+

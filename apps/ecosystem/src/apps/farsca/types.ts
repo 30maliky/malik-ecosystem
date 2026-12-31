@@ -85,6 +85,8 @@ export interface Word {
   tags?: string[];
   example?: WordExample | null;
   note: string;
+  addedAt?: number;
+  source?: "ai" | "manual";
 }
 
 export interface Sentence {
@@ -119,6 +121,8 @@ export interface Dialogue {
   level: string;
   description?: string;
   lines: DialogueLine[];
+  addedAt?: number;
+  source?: "ai" | "cloud";
 }
 
 export interface VerbForm {
@@ -150,6 +154,7 @@ export interface Verb {
     present: VerbTense;
     past: VerbTense;
   };
+  source?: "ai" | "cloud";
 }
 
 export interface CurriculumData {
@@ -210,4 +215,13 @@ export interface StudyCard {
   note: string;
   letters?: string[];
   category: string;
+  addedAt?: number;
+}
+
+export interface PersonalLexiconData {
+  version: number;
+  words: Word[];
+  dialogues: Dialogue[];
+  verbs?: Verb[];
+  updatedAt: number;
 }

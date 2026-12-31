@@ -5,7 +5,11 @@ const idbMock = vi.hoisted(() => ({
   idbReadCache: vi.fn(),
   idbWriteCache: vi.fn(),
   idbReadAppData: vi.fn(),
-  idbDeleteAppData: vi.fn()
+  idbWriteAppData: vi.fn().mockResolvedValue(true),
+  idbDeleteAppData: vi.fn().mockResolvedValue(true),
+  idbListAppData: vi.fn().mockResolvedValue([]),
+  idbGetPref: vi.fn().mockResolvedValue(null),
+  idbSetPref: vi.fn().mockResolvedValue(undefined)
 }));
 
 const contentSyncMock = vi.hoisted(() => ({
@@ -17,7 +21,11 @@ vi.mock("../src/core/idbStorage", () => ({
   idbReadCache: idbMock.idbReadCache,
   idbWriteCache: idbMock.idbWriteCache,
   idbReadAppData: idbMock.idbReadAppData,
-  idbDeleteAppData: idbMock.idbDeleteAppData
+  idbWriteAppData: idbMock.idbWriteAppData,
+  idbDeleteAppData: idbMock.idbDeleteAppData,
+  idbListAppData: idbMock.idbListAppData,
+  idbGetPref: idbMock.idbGetPref,
+  idbSetPref: idbMock.idbSetPref
 }));
 
 vi.mock("../src/core/contentSync", () => ({
@@ -200,37 +208,63 @@ describe("Farsça curriculumLoader & store actions", () => {
     expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
   });
 
-  it("farscaActions.addWord adds unique word, persists to cloud, and updates curriculum", async () => {
-    const base = makeSampleCurriculum(2, 2);
-    await farscaActions.importCurriculum(base);
-    vi.clearAllMocks();
+  it("farscaActions personal lexicon manages AI words, updates, deletions, and dialogues", async () => {
+    const { added, skipped } = await farscaActions.addWords([
+      {
+        fa: "درخت",
+        translit: "deraxt",
+        tr: "ağaç",
+        category: "Doğa",
+        pos: "İsim",
+        example: {
+          fa: "این درخت بزرگ است.",
+          translit: "in deraxt bozorg ast.",
+          tr: "Bu ağaç büyük."
+        }
+      },
+      // Same Persian word should be skipped as duplicate
+      {
+        fa: "درخت",
+        translit: "deraxt",
+        tr: "ağaç kopya"
+      }
+    ]);
 
-    const added = await farscaActions.addWord({
-      fa: "درخت",
-      translit: "deraxt",
-      tr: "ağaç",
-      lessonId: 2,
-      pos: "İsim"
-    });
-
-    expect(added.id).toBe("deraxt");
-    expect(added.lessonId).toBe("ders-2");
-    expect(added.category).toBe("İsim");
+    expect(added).toHaveLength(1);
+    expect(skipped).toBe(1);
+    expect(added[0]!.id).toBe("deraxt");
+    expect(added[0]!.category).toBe("Doğa");
     expect(curriculum.words.some((w) => w.id === "deraxt")).toBe(true);
-    expect(curriculum.lessons.find((l) => l.id === "ders-2")?.wordIds).toContain("deraxt");
-    expect(idbMock.idbWriteCache).toHaveBeenCalledTimes(1);
-    expect(contentSyncMock.publishFarscaCurriculumToCloud).toHaveBeenCalledTimes(1);
+    expect(curriculum.sentences.some((s) => s.fa === "این درخت بزرگ است.")).toBe(true);
 
-    // Duplicate transliteration receives unique suffix
-    const duplicate = await farscaActions.addWord({
-      fa: "درخت",
-      translit: "deraxt",
-      tr: "ağaç 2",
-      lessonId: 2
+    const updated = await farscaActions.updateWord("deraxt", {
+      tr: "ağaç (güncel)",
+      note: "Yeni not"
     });
-    expect(duplicate.id).toBe("deraxt-2");
+    expect(updated?.tr).toBe("ağaç (güncel)");
+    expect(updated?.note).toBe("Yeni not");
 
-    const exported = JSON.parse(farscaActions.exportCurriculumJson()) as CurriculumData;
-    expect(exported.words.some((w) => w.id === "deraxt-2")).toBe(true);
+    const dlg = await farscaActions.addDialogue({
+      title: "Parkta Sohbet",
+      level: "A1",
+      lines: [
+        {
+          speaker: "Ali",
+          fa: "این درخت زیباست.",
+          spokenFa: "این درخت قشنگه.",
+          translit: "in deraxt zibâst.",
+          tr: "Bu ağaç güzel.",
+          wordRefs: [{ surface: "درخت", wordId: "deraxt" }]
+        }
+      ]
+    });
+    expect(curriculum.dialogues.some((d) => d.id === dlg.id)).toBe(true);
+
+    const deleted = await farscaActions.deleteWord("deraxt");
+    expect(deleted).toBe(true);
+    expect(curriculum.words.some((w) => w.id === "deraxt")).toBe(false);
+
+    const deletedDlg = await farscaActions.deleteDialogue(dlg.id);
+    expect(deletedDlg).toBe(true);
   });
 });

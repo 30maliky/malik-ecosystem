@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cog } from "lucide-react";
 import {
-  Card,
   Badge,
   Button,
   EmptyState,
@@ -9,6 +8,7 @@ import {
   Select,
   Tooltip
 } from "@malik/ui";
+import { generateVerbWithAiOnce, isVerbWord } from "../ai";
 import { FarscaPanel } from "../FarscaPanel";
 import { curriculum, farscaActions, useFarscaStore } from "../store";
 import { RefreshIcon, SpeakerIcon } from "../icons";
@@ -70,11 +70,45 @@ function createVerbMiniQuestion(
 }
 
 export function VerbsPage() {
-  const { progress, register } = useFarscaStore();
+  const { progress, register, curriculumVersion } = useFarscaStore();
+
+  void curriculumVersion;
   const verbs = curriculum.verbs;
   const [selectedVerbId, setSelectedVerbId] = useState(verbs[0]?.id || "budan");
   const [selectedTense, setSelectedTense] = useState<"present" | "past">("present");
   const [selectedRowIdx, setSelectedRowIdx] = useState(0);
+  const [autoSyncingVerb, setAutoSyncingVerb] = useState(false);
+  const attemptedAutoVerbsRef = useRef<Set<string>>(new Set());
+
+  // Automatically backfill verbs that already exist in Vocab but haven't been conjugated yet
+  useEffect(() => {
+    const missing = curriculum.words.filter(
+      (w) =>
+        isVerbWord(w) &&
+        !attemptedAutoVerbsRef.current.has(w.fa.trim()) &&
+        !curriculum.verbs.some((v) => v.infinitiveFa.trim() === w.fa.trim())
+    );
+    if (missing.length === 0) return;
+    let cancelled = false;
+    setAutoSyncingVerb(true);
+    void (async () => {
+      for (const w of missing) {
+        if (cancelled) break;
+        attemptedAutoVerbsRef.current.add(w.fa.trim());
+        try {
+          const generated = await generateVerbWithAiOnce(w.fa, `${w.fa} (${w.tr})`);
+          const saved = await farscaActions.addVerb(generated);
+          if (!cancelled) setSelectedVerbId(saved.id);
+        } catch {
+          // ignore individual failure
+        }
+      }
+      if (!cancelled) setAutoSyncingVerb(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [curriculumVersion]);
 
   const verb = verbs.find((v) => v.id === selectedVerbId) ?? verbs[0];
   const tense = verb ? verb.tenses[selectedTense] ?? verb.tenses.present : null;
@@ -96,16 +130,14 @@ export function VerbsPage() {
   if (!verb || !tense || !activeRow) {
     return (
       <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-        <Card
-          variant="header"
-          kicker="FİİL MAKİNESİ"
-          title="Farsça Fiil Çekimleri"
-          description="Kitap dili ve günlük İran konuşma dili (Tahranca) karşılaştırmalı fiil çekimleri."
-        />
         <EmptyState
           icon={<Cog size={22} />}
-          title="Henüz fiil eklenmedi"
-          description="Ders 1 (32 harf) sonrası fiil çekimleri bulut veritabanına eklendikçe burada aktifleşecek."
+          title={autoSyncingVerb ? "Sözlüğündeki fiiller hazırlanıyor..." : "Henüz fiil eklenmedi"}
+          description={
+            autoSyncingVerb
+              ? "Sözlüğündeki fiillerin kitap dili ve Tahranca konuşma çekimleri yapay zeka ile oluşturuluyor."
+              : "Sözlük sayfasından bir fiil (örn. gitmek, yürümek, istemek) eklediğinde tüm çekimleri otomatik olarak burada görünür."
+          }
         />
       </div>
     );
@@ -116,33 +148,28 @@ export function VerbsPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card
-        variant="header"
-        kicker="FİİL MAKİNESİ"
-        title={`${verb.infinitiveFa} · ${verb.infinitiveTranslit}`}
-        description={verb.meaning}
-        actions={
-          verbs.length > 1 ? (
-            <div className="fa-header-select">
-              <Select
-                value={verb.id}
-                backdrop
-                searchable
-                searchPlaceholder="Fiil ara..."
-                onChange={(id) => {
-                  setSelectedVerbId(id);
-                  setSelectedRowIdx(0);
-                }}
-                options={verbs.map((v) => ({
-                  value: v.id,
-                  label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`,
-                  description: v.meaning
-                }))}
-              />
-            </div>
-          ) : undefined
-        }
-      />
+      <div className="fa-page-toolbar">
+        <div className="fa-page-toolbar-left">
+          <div className="fa-header-select">
+            <Select
+              value={verb.id}
+              backdrop
+              searchable
+              searchPlaceholder="Fiil ara..."
+              onChange={(id) => {
+                setSelectedVerbId(id);
+                setSelectedRowIdx(0);
+              }}
+              options={verbs.map((v) => ({
+                value: v.id,
+                label: `${v.infinitiveFa} · ${v.infinitiveTranslit}`,
+                description: v.meaning
+              }))}
+            />
+          </div>
+          <Badge variant="neutral">{verb.meaning}</Badge>
+        </div>
+      </div>
 
       <div className="fa-grid-12">
         <FarscaPanel
@@ -213,24 +240,17 @@ export function VerbsPage() {
                       </td>
                       <td className="fa-td-right" onClick={(e) => e.stopPropagation()}>
                         <div className="fa-actions">
-                          <Tooltip content="Örneği dinle" placement="top">
+                          <Tooltip content="Dinle · Tekrar tıkla: yavaş (0.75x)" placement="top">
                             <Button
                               variant="secondary"
                               size="sm"
                               iconOnly
-                              onClick={() => farscaActions.speak(f.exampleFa)}
+                              onClick={() => farscaActions.speakToggle(f.exampleFa)}
                               aria-label="Dinle"
                             >
                               <SpeakerIcon size={15} />
                             </Button>
                           </Tooltip>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => farscaActions.speak(f.exampleFa, 0.72)}
-                          >
-                            0.75x
-                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -278,24 +298,17 @@ export function VerbsPage() {
                   <span>{activeEnding.tr}</span>
                 </div>
                 <div className="fa-actions" style={{ marginTop: 4 }}>
-                  <Tooltip content="Örnek cümleyi dinle" placement="top">
+                  <Tooltip content="Dinle · Tekrar tıkla: yavaş (0.75x)" placement="top">
                     <Button
                       variant="secondary"
                       size="sm"
                       iconOnly
-                      onClick={() => farscaActions.speak(activeRow.exampleFa)}
+                      onClick={() => farscaActions.speakToggle(activeRow.exampleFa)}
                       aria-label="Dinle"
                     >
                       <SpeakerIcon size={15} />
                     </Button>
                   </Tooltip>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => farscaActions.speak(activeRow.exampleFa, 0.72)}
-                  >
-                    0.75x
-                  </Button>
                 </div>
               </div>
 

@@ -14,7 +14,7 @@ export function buildStatus(error?: string): LocalDropStatus {
   ensureConfig();
   const ips = detectLanIps();
   const primaryIp = ips[0] ?? null;
-  const running = Boolean(state.server && state.server.listening);
+  const running = Boolean(state.server?.listening);
   const url = running && primaryIp ? `http://${primaryIp}:${state.port}/?pin=${state.pin}` : null;
   return {
     running,

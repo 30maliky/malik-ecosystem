@@ -382,8 +382,8 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number.parseInt(dec, 10)));
 }
 
 function extractMetaContent(html: string, attrName: string, attrValue: string): string | null {
@@ -925,8 +925,8 @@ async function startDownload(req: DownloadJobRequest): Promise<{ ok: boolean; er
       const progMatch = line.match(
         /^\[download\]\s+([\d.]+)%(?:\s+of\s+~?\s*[\d.]+\S+)?(?:\s+at\s+(\S+))?(?:\s+ETA\s+(\S+))?/
       );
-      if (progMatch && progMatch[1]) {
-        const pct = Math.max(0, Math.min(99, Math.round(parseFloat(progMatch[1]))));
+      if (progMatch?.[1]) {
+        const pct = Math.max(0, Math.min(99, Math.round(Number.parseFloat(progMatch[1]))));
         emitProgress({
           id: req.id,
           status: "downloading",

@@ -55,7 +55,7 @@ export function getAllApps(): EcosystemAppDefinition[] {
 export function getAppById(appId: string | null): EcosystemAppDefinition | null {
   if (!appId) return null;
   const app = registeredApps.find((item) => item.id === appId) ?? null;
-  if (app && app.desktopOnly && getClientRuntime().kind === "mobile") {
+  if (app?.desktopOnly && getClientRuntime().kind === "mobile") {
     return null;
   }
   return app;

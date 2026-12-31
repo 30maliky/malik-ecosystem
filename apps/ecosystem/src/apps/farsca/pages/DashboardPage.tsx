@@ -1,13 +1,8 @@
 import { useMemo, useState } from "react";
-import {
-  Button,
-  Card,
-  Progress,
-  Scroll,
-  Tooltip
-} from "@malik/ui";
-import { FarscaPanel } from "../FarscaPanel";
+import { Button, Card, Progress, Tooltip } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
+import { FarscaPanel } from "../FarscaPanel";
+import { ArrowRightIcon, RefreshIcon, SpeakerIcon } from "../icons";
 import {
   curriculum,
   farscaActions,
@@ -18,7 +13,6 @@ import {
   isCardDue,
   useFarscaStore
 } from "../store";
-import { ArrowRightIcon, RefreshIcon, SpeakerIcon } from "../icons";
 
 function todayKey(): string {
   const d = new Date();
@@ -65,33 +59,27 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
 
   const wotdDisp = wotd ? getWordDisplay(wotd, register) : null;
 
-  const lessonStats = useMemo(
-    () =>
-      curriculum.lessons.map((l) => {
-        const lCards = allCards.filter((c) => c.lessonId === l.id);
-        const studied = lCards.filter((c) => getCardStage(progress, c.cardId) !== "new").length;
-        const mastered = lCards.filter((c) => getCardStage(progress, c.cardId) === "mastered").length;
-        const pct = lCards.length
-          ? Math.round(((studied * 0.5 + mastered * 0.5) / lCards.length) * 100)
-          : 0;
-        return { ...l, cardCount: lCards.length, studied, pct };
-      }),
-    [allCards, progress]
-  );
-
-  const openLesson = (lessonId: string) => {
-    farscaActions.setSelectedLesson(lessonId);
-    ctx.navigate("lessons");
-  };
+  const coreGroups = useMemo(() => {
+    const calc = (type: "word" | "letter", label: string, deckKey: string) => {
+      const list = allCards.filter((c) => c.type === type);
+      const studied = list.filter((c) => getCardStage(progress, c.cardId) !== "new").length;
+      const mastered = list.filter((c) => getCardStage(progress, c.cardId) === "mastered").length;
+      const pct = list.length ? Math.round(((studied * 0.5 + mastered * 0.5) / list.length) * 100) : 0;
+      return { label, deckKey, total: list.length, pct };
+    };
+    return [
+      calc("word", "Sözlük Kelimeleri", "words"),
+      calc("letter", "Alfabe (32 Harf)", "letters")
+    ];
+  }, [allCards, progress]);
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      {/* Band 1: Unified Card Summary Variant (Clickable + Hover Tooltip) */}
       <Card
         variant="summary"
         progress={overallPct}
         title={dueCount > 0 ? `${dueCount} kart tekrar bekliyor` : "Bugünün tekrarları tamamlandı"}
-        description={`${curriculum.lessons.length} ders · ${curriculum.letters.length}/32 harf · ${curriculum.words.length} kelime`}
+        description={`${curriculum.words.length} kelime · ${curriculum.letters.length}/32 harf · ${curriculum.dialogues.length} diyalog`}
         metrics={[
           { label: "Kalıcı", value: stages.mastered, tone: "accent" },
           { label: "Doğruluk", value: `%${accuracy}`, tone: "success" },
@@ -105,9 +93,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
         }
       />
 
-      {/* Band 2: Clean Asymmetric 2-Column Workspace */}
       <div className="fa-dash-workspace">
-        {/* Left Column: Compact Word of the Day + Editorial Weak Focus List */}
         <div className="fa-dash-left-col">
           {wotd && wotdDisp && (
             <FarscaPanel
@@ -126,24 +112,15 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                       <RefreshIcon size={13} />
                     </Button>
                   </Tooltip>
-                  <Tooltip content="Dinle" placement="top">
+                  <Tooltip content="Dinle · Tekrar tıkla: yavaş (0.75x)" placement="top">
                     <Button
                       variant="secondary"
                       size="sm"
                       iconOnly
                       aria-label="Dinle"
-                      onClick={() => farscaActions.speak(wotdDisp.fa)}
+                      onClick={() => farscaActions.speakToggle(wotdDisp.fa)}
                     >
                       <SpeakerIcon size={13} />
-                    </Button>
-                  </Tooltip>
-                  <Tooltip content="Yavaş dinle (0.75x)" placement="top">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => farscaActions.speak(wotdDisp.fa, 0.75)}
-                    >
-                      0.75x
                     </Button>
                   </Tooltip>
                 </div>
@@ -169,23 +146,18 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                       </span>
                     ))}
                   </div>
-                  {wotd.lessonId ? (
-                    <button
-                      type="button"
-                      className="fa-link-btn"
-                      onClick={() => openLesson(wotd.lessonId!)}
-                    >
-                      Ders {wotd.lessonId.replace("ders-", "")} <ArrowRightIcon size={12} />
-                    </button>
-                  ) : (
-                    <span className="fa-note">{wotd.category}</span>
-                  )}
+                  <button
+                    type="button"
+                    className="fa-link-btn"
+                    onClick={() => ctx.navigate("vocab")}
+                  >
+                    Sözlük <ArrowRightIcon size={12} />
+                  </button>
                 </div>
               </div>
             </FarscaPanel>
           )}
 
-          {/* Editorial Weak Points Card (replaces cramped bottom strip) */}
           <FarscaPanel
             title="Zayıf Noktalar"
             description={
@@ -224,7 +196,7 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
                     key={item.cardId}
                     type="button"
                     className="fa-weak-row"
-                    onClick={() => farscaActions.speak(item.speakText || item.front)}
+                    onClick={() => farscaActions.speakToggle(item.speakText || item.front)}
                   >
                     <span className="fa-text fa-weak-row-fa" lang="fa">
                       {item.front}
@@ -238,17 +210,16 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
               </div>
             ) : (
               <div className="fa-weak-empty">
-                Şu an zorlandığın bir kart görünmüyor. Yeni derslere geçebilir veya günlük tekrarlarını sürdürebilirsin.
+                Şu an zorlandığın bir kart görünmüyor. Yeni kelimeler ekleyebilir veya günlük tekrarlarını sürdürebilirsin.
               </div>
             )}
           </FarscaPanel>
         </div>
 
-        {/* Right Column: Lesson Progress with Clear 4-Stage Color System */}
         <FarscaPanel
           className="fa-dash-right-col"
-          title="Ders İlerlemesi"
-          description={`${allCards.length} toplam kart · Ders bazlı hakimiyet`}
+          title="Hafıza Dağılımı"
+          description={`${allCards.length} toplam kart · SM-2 hakimiyet durumu`}
           noPadding
         >
           <div className="fa-mem-header-wrap">
@@ -299,31 +270,30 @@ export function DashboardPage({ ctx }: { ctx: AppRuntimeContext }) {
             </div>
           </div>
 
-          <Scroll className="fa-dash-lessons-scroll" fadeEdges>
-            <div className="fa-dash-lesson-list">
-              {lessonStats
-                .slice()
-                .reverse()
-                .map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="fa-dash-lesson-row"
-                    onClick={() => openLesson(l.id)}
-                  >
-                    <span className="fa-lesson-badge">D{l.number}</span>
-                    <span className="fa-dash-lesson-title">{l.title}</span>
-                    <Progress
-                      value={l.pct}
-                      size="sm"
-                      showValue={false}
-                      variant={l.pct >= 80 ? "success" : "accent"}
-                    />
-                    <span className="fa-dash-lesson-pct">%{l.pct}</span>
-                  </button>
-                ))}
-            </div>
-          </Scroll>
+          <div className="fa-dash-lesson-list">
+            {coreGroups.map((g) => (
+              <button
+                key={g.deckKey}
+                type="button"
+                className="fa-dash-lesson-row"
+                disabled={g.total === 0}
+                onClick={() => {
+                  farscaActions.queueSrsDeck(g.deckKey);
+                  ctx.navigate("srs");
+                }}
+              >
+                <span className="fa-lesson-badge">{g.total}</span>
+                <span className="fa-dash-lesson-title">{g.label}</span>
+                <Progress
+                  value={g.pct}
+                  size="sm"
+                  showValue={false}
+                  variant={g.pct >= 80 ? "success" : "accent"}
+                />
+                <span className="fa-dash-lesson-pct">%{g.pct}</span>
+              </button>
+            ))}
+          </div>
         </FarscaPanel>
       </div>
     </div>

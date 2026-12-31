@@ -16,7 +16,6 @@ import {
   advanceQuiz,
   applyBuilderCheck,
   applyChoicePick,
-  buildLessonDecks,
   buildQueuedCards,
   buildScopeOptions,
   clearPickedTiles,
@@ -24,6 +23,7 @@ import {
   filterDeckCards,
   getDeckTitle,
   isBuilderAnswerCorrect,
+  pickRecentItems,
   pickScopedItems,
   popPickedTile,
   quizProgressPct,
@@ -78,10 +78,7 @@ export function PracticePage() {
     () => pickScopedItems(curriculum.words, quizScope, 2),
     [quizScope, curriculumVersion]
   );
-  const scopedSentences = useMemo(
-    () => pickScopedItems(curriculum.sentences, quizScope, 1),
-    [quizScope, curriculumVersion]
-  );
+  const scopedSentences = useMemo(() => curriculum.sentences, [curriculumVersion]);
 
   const launchDeck = useCallback(
     (filter: string) => {
@@ -308,19 +305,13 @@ export function PracticePage() {
     onNextQuestion: () => void handleNextQuestion()
   });
 
-  const deckTitle = useMemo(() => getDeckTitle(srsFilter, curriculum.lessons), [srsFilter, curriculumVersion]);
-  const lessonDecks = useMemo(
-    () =>
-      buildLessonDecks(
-        curriculum.lessons,
-        allCards,
-        (cardId) => isCardDue(progress, cardId),
-        (cardId) => getCardStage(progress, cardId) !== "new"
-      ),
-    [allCards, progress, curriculumVersion]
+  const deckTitle = useMemo(() => getDeckTitle(srsFilter), [srsFilter]);
+  const recentCount = useMemo(
+    () => pickRecentItems(curriculum.words).length,
+    [curriculumVersion]
   );
   const scopeOptions = useMemo(
-    () => buildScopeOptions(curriculum.lessons, curriculum.words.length),
+    () => buildScopeOptions(curriculum.words),
     [curriculumVersion]
   );
 
@@ -418,6 +409,7 @@ export function PracticePage() {
         quizLength={quizLength}
         onQuizLengthChange={setQuizLength}
         dueCount={dueCount}
+        recentCount={recentCount}
         masteredCount={masteredCount}
         accuracy={accuracy}
         weakCount={weakItems.length}
@@ -425,7 +417,6 @@ export function PracticePage() {
         letterCount={curriculum.letters.length}
         allCardsCount={allCards.length}
         scopedWordsCount={scopedWords.length}
-        lessonDecks={lessonDecks}
         onLaunchDeck={launchDeck}
         onStartQuiz={startQuiz}
       />

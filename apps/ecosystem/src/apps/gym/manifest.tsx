@@ -170,7 +170,6 @@ const gymApp: EcosystemAppDefinition = {
         return <GymExercisesPage ctx={ctx} />;
       case "guide":
         return <GymGuidePage />;
-      case "dashboard":
       default:
         return <GymDashboardPage ctx={ctx} />;
     }

@@ -17,8 +17,8 @@ export function filterSelectOptions(options: SelectOption[], query: string): Sel
   return options.filter(
     (opt) =>
       opt.label.toLocaleLowerCase("tr-TR").includes(q) ||
-      (opt.badge && opt.badge.toLocaleLowerCase("tr-TR").includes(q)) ||
-      (opt.description && opt.description.toLocaleLowerCase("tr-TR").includes(q))
+      (opt.badge?.toLocaleLowerCase("tr-TR").includes(q)) ||
+      (opt.description?.toLocaleLowerCase("tr-TR").includes(q))
   );
 }
 

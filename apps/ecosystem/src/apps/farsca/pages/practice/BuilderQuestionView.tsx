@@ -54,24 +54,17 @@ export function BuilderQuestionView({
         }
         action={
           <div className="fa-actions">
-            <Tooltip content="Dinle (R)" placement="top">
+            <Tooltip content="Dinle (R) · Tekrar tıkla: yavaş (0.75x)" placement="top">
               <Button
                 variant="secondary"
                 size="sm"
                 iconOnly
-                onClick={() => farscaActions.speak(q.speakText)}
+                onClick={() => farscaActions.speakToggle(q.speakText)}
                 aria-label="Dinle"
               >
                 <SpeakerIcon size={15} />
               </Button>
             </Tooltip>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => farscaActions.speak(q.speakText, 0.72)}
-            >
-              0.75x
-            </Button>
           </div>
         }
       >

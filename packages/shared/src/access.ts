@@ -15,7 +15,7 @@ export function getAuthorizedEmails(extraCsv?: string | null): string[] {
   if (typeof extraCsv === "string" && extraCsv.trim()) {
     for (const part of extraCsv.split(",")) {
       const cleaned = normalizeEmail(part);
-      if (cleaned && cleaned.includes("@")) {
+      if (cleaned?.includes("@")) {
         set.add(cleaned);
       }
     }

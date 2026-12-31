@@ -16,8 +16,8 @@ export interface NumberInputProps {
 export function NumberInput({
   id,
   value,
-  min = -Infinity,
-  max = Infinity,
+  min = Number.NEGATIVE_INFINITY,
+  max = Number.POSITIVE_INFINITY,
   step = 1,
   suffix,
   hasError = false,

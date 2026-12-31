@@ -17,9 +17,17 @@
     "sync:mobile": "npm run build --workspace=@malik/ecosystem && npm run sync --workspace=@malik/mobile",
     "build": "npm run build --workspace=@malik/shared && npm run build --workspace=@malik/ui && npm run build --workspace=@malik/ecosystem && npm run build --workspace=@malik/desktop",
     "typecheck": "npm run typecheck --workspace=@malik/shared && npm run typecheck --workspace=@malik/ui && npm run typecheck --workspace=@malik/ecosystem && npm run typecheck --workspace=@malik/desktop && npm run typecheck --workspace=@malik/mobile",
+    "lint": "biome check packages apps",
     "test": "npm run test --workspace=@malik/shared && npm run test --workspace=@malik/desktop && npm run test --workspace=@malik/ui && npm run test --workspace=@malik/ecosystem && npm run test --workspace=@malik/mobile"
   },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "tar": "^8.2.3"
+  },
   "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
     "typescript": "^5.8.2"
   }
 }

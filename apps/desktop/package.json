@@ -18,7 +18,7 @@
     "appId": "com.malik.ecosystem",
     "productName": "Malik Ecosystem",
     "executableName": "Malik Ecosystem",
-    "electronVersion": "35.7.5",
+    "electronVersion": "45.8.3",
     "publish": [
       {
         "provider": "github",
@@ -79,7 +79,7 @@
   "devDependencies": {
     "@types/node": "^22.13.10",
     "@types/sql.js": "^1.16.1",
-    "electron": "35.7.5"
+    "electron": "45.8.3"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",

@@ -402,7 +402,7 @@ async function fetchManifestFromUrl(
 
 export async function fetchDesktopOtaManifest(
   manifestUrl?: string,
-  timeoutMs: number = 15_000
+  timeoutMs = 15_000
 ): Promise<DesktopOtaManifest | null> {
   if (manifestUrl) {
     return fetchManifestFromUrl(manifestUrl, timeoutMs);

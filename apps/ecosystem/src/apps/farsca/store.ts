@@ -9,27 +9,41 @@ import {
   FARSCA_CACHE_KEY,
   isValidCurriculum,
   loadFarscaCurriculumAuto,
-  refreshFarscaCurriculumFromCdn,
-  saveFarscaCurriculum
+  refreshFarscaCurriculumFromCdn
 } from "./curriculumLoader";
 import type {
   CardStage,
+  CefrLevel,
   CurriculumData,
+  Dialogue,
   FarscaSettings,
   PersianVoice,
+  PersonalLexiconData,
   ProgressData,
   RegisterMode,
   Sentence,
   SrsCardRecord,
   SrsDirection,
   StudyCard,
-  Word
+  Verb,
+  Word,
+  WordExample
 } from "./types";
 
 export let curriculum: CurriculumData = EMPTY_CURRICULUM;
 
 const STORAGE_APP_ID = "farsca";
 const STORAGE_PROGRESS_KEY = "progress";
+const STORAGE_LEXICON_KEY = "lexicon";
+
+let baseCurriculum: CurriculumData = EMPTY_CURRICULUM;
+let personalLexicon: PersonalLexiconData = {
+  version: 1,
+  words: [],
+  dialogues: [],
+  verbs: [],
+  updatedAt: 0
+};
 
 export function defaultSettings(): FarscaSettings {
   return {
@@ -55,6 +69,16 @@ export function defaultProgress(): ProgressData {
       quizzesCompleted: 0,
       speakingSessions: 0
     }
+  };
+}
+
+export function defaultLexicon(): PersonalLexiconData {
+  return {
+    version: 1,
+    words: [],
+    dialogues: [],
+    verbs: [],
+    updatedAt: 0
   };
 }
 
@@ -104,6 +128,99 @@ function normalizeProgress(raw: Partial<ProgressData> | null | undefined): Progr
   return farscaProgressSchema.decode(raw);
 }
 
+function normalizeLexicon(raw: Partial<PersonalLexiconData> | null | undefined): PersonalLexiconData {
+  if (!raw || typeof raw !== "object") return defaultLexicon();
+  const words = Array.isArray(raw.words)
+    ? raw.words.filter((w): w is Word => Boolean(w && typeof w.id === "string" && typeof w.fa === "string"))
+    : [];
+  const dialogues = Array.isArray(raw.dialogues)
+    ? raw.dialogues.filter((d): d is Dialogue =>
+        Boolean(d && typeof d.id === "string" && typeof d.title === "string" && Array.isArray(d.lines))
+      )
+    : [];
+  const verbs = Array.isArray(raw.verbs)
+    ? raw.verbs.filter((v): v is Verb =>
+        Boolean(v && typeof v.id === "string" && typeof v.infinitiveFa === "string" && v.tenses?.present)
+      )
+    : [];
+  return {
+    version: 1,
+    words,
+    dialogues,
+    verbs,
+    updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0
+  };
+}
+
+/**
+ * Extracts Persian letter sequence from a Persian word, stripping whitespace, ZWNJ, and diacritics.
+ */
+export function extractPersianLetters(fa: string): string[] {
+  const cleaned = fa
+    .replace(/[\s\u200c\u200d\u064b-\u065f\u0670.,!?؟،؛:«»()"'-]/g, "")
+    .trim();
+  const chars = Array.from(cleaned);
+  return chars.length > 0 ? chars : [fa.trim()].filter(Boolean);
+}
+
+function buildDerivedSentences(words: Word[]): Sentence[] {
+  const out: Sentence[] = [];
+  const seen = new Set<string>();
+
+  for (const w of words) {
+    const ex = w.example;
+    if (!ex || !ex.fa?.trim() || !ex.tr?.trim()) continue;
+    const key = ex.fa.trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id: `ex-${w.id}`,
+      fa: ex.fa.trim(),
+      spokenFa: ex.spokenFa?.trim() || null,
+      translit: ex.translit?.trim() || "",
+      spokenTranslit: null,
+      tr: ex.tr.trim(),
+      tokens: ex.fa.trim().split(/\s+/).filter(Boolean)
+    });
+  }
+
+  return out;
+}
+
+function rebuildActiveCurriculum(): CurriculumData {
+  // Words come strictly from the user's personal lexicon (zero pre-seeded static words).
+  // Dialogues combine personal AI-generated dialogues (newest first) + cloud-added dialogues.
+  const personalDialogueIds = new Set(personalLexicon.dialogues.map((d) => d.id));
+  const cloudDialogues = baseCurriculum.dialogues
+    .filter((d) => !personalDialogueIds.has(d.id))
+    .map((d) => ({ ...d, source: d.source ?? ("cloud" as const) }));
+
+  const mergedDialogues: Dialogue[] = [
+    ...personalLexicon.dialogues.map((d) => ({ ...d, source: d.source ?? ("ai" as const) })),
+    ...cloudDialogues
+  ];
+
+  // Verb Machine & Speaking Studio are strictly bound to the user's current Vocab words.
+  const vocabFaSet = new Set(personalLexicon.words.map((w) => w.fa.trim()));
+  const boundVerbs: Verb[] = (personalLexicon.verbs ?? [])
+    .filter((v) => vocabFaSet.has(v.infinitiveFa.trim()))
+    .map((v) => ({ ...v, source: v.source ?? ("ai" as const) }));
+
+  const mergedWords = [...personalLexicon.words];
+  const derivedSentences = buildDerivedSentences(mergedWords);
+
+  return {
+    meta: baseCurriculum.meta,
+    lessons: [],
+    letters: baseCurriculum.letters,
+    upcomingLetters: baseCurriculum.upcomingLetters,
+    words: mergedWords,
+    sentences: derivedSentences,
+    dialogues: mergedDialogues,
+    verbs: boundVerbs
+  };
+}
+
 export function applySm2(existing: SrsCardRecord | undefined, quality: 1 | 2 | 3 | 4): SrsCardRecord {
   return computeNextSm2(existing, quality);
 }
@@ -149,7 +266,6 @@ export function getAllStudyCards(register: RegisterMode): StudyCard[] {
       cardId: `word:${w.id}`,
       rawId: w.id,
       type: "word",
-      lessonId: w.lessonId,
       front: disp.fa,
       speakText: disp.fa,
       translit: disp.translit,
@@ -161,7 +277,8 @@ export function getAllStudyCards(register: RegisterMode): StudyCard[] {
       meaning: w.tr,
       note: w.note,
       letters: w.letters,
-      category: w.category
+      category: w.category,
+      addedAt: w.addedAt
     };
   });
 
@@ -175,7 +292,6 @@ export function getAllStudyCards(register: RegisterMode): StudyCard[] {
       cardId: `letter:${l.id}`,
       rawId: l.id,
       type: "letter",
-      lessonId: l.lessonId,
       front: l.altChar ? `${l.altChar} / ${l.char}` : l.char,
       speakText: l.examples?.[0] || l.char,
       translit: `${l.name} — [${l.sound}]${ipaPart}`,
@@ -208,7 +324,6 @@ export interface FarscaStoreState {
   curriculumPath: string;
   progress: ProgressData;
   register: RegisterMode;
-  selectedLessonId: string;
   selectedLetterId: string;
   selectedDialogueId: string;
   srsDirection: SrsDirection;
@@ -224,9 +339,8 @@ let storeState: FarscaStoreState = {
   curriculumPath: "cloud/farsca/curriculum",
   progress: initialProgress,
   register: initialProgress.settings.defaultRegister,
-  selectedLessonId: "ders-1",
   selectedLetterId: "elif",
-  selectedDialogueId: "dlg-1",
+  selectedDialogueId: "",
   srsDirection: "fa-tr",
   pendingSrsDeck: null,
   pendingQuizMode: null
@@ -250,22 +364,22 @@ async function persistProgress(next: ProgressData) {
   await ecosystemServices.storage.write(STORAGE_APP_ID, STORAGE_PROGRESS_KEY, next);
 }
 
-function applyCurriculum(next: CurriculumData, sourcePath = "cloud/farsca/curriculum"): void {
-  curriculum = next;
-  const latestLessonId = next.lessons[next.lessons.length - 1]?.id || "ders-1";
-  const firstLetterId = next.letters[0]?.id || "elif";
-  const firstDialogueId = next.dialogues[0]?.id || "dlg-1";
+async function persistLexicon(next: PersonalLexiconData) {
+  await ecosystemServices.storage.write(STORAGE_APP_ID, STORAGE_LEXICON_KEY, next);
+}
+
+function syncActiveCurriculum(sourcePath?: string): void {
+  curriculum = rebuildActiveCurriculum();
+  const firstLetterId = curriculum.letters[0]?.id || "elif";
+  const firstDialogueId = curriculum.dialogues[0]?.id || "";
 
   setState({
     curriculumVersion: storeState.curriculumVersion + 1,
-    curriculumPath: sourcePath,
-    selectedLessonId: next.lessons.some((l) => l.id === storeState.selectedLessonId)
-      ? storeState.selectedLessonId
-      : latestLessonId,
-    selectedLetterId: next.letters.some((l) => l.id === storeState.selectedLetterId)
+    ...(sourcePath ? { curriculumPath: sourcePath } : {}),
+    selectedLetterId: curriculum.letters.some((l) => l.id === storeState.selectedLetterId)
       ? storeState.selectedLetterId
       : firstLetterId,
-    selectedDialogueId: next.dialogues.some((d) => d.id === storeState.selectedDialogueId)
+    selectedDialogueId: curriculum.dialogues.some((d) => d.id === storeState.selectedDialogueId)
       ? storeState.selectedDialogueId
       : firstDialogueId
   });
@@ -288,13 +402,40 @@ function buildUniqueWordId(translit: string, existing: Word[]): string {
   return `${root}-${suffix}`;
 }
 
-async function hydrateExternalCurriculum(): Promise<{ path: string; lessonCount: number }> {
+function buildUniqueDialogueId(title: string, existing: Dialogue[]): string {
+  const base = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 36);
+  const root = base ? `ai-${base}` : `ai-dlg-${Date.now()}`;
+  const used = new Set(existing.map((d) => d.id));
+  if (!used.has(root)) return root;
+  let suffix = 2;
+  while (used.has(`${root}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${root}-${suffix}`;
+}
+
+async function hydrateExternalCurriculum(): Promise<{ path: string; letterCount: number; verbCount: number }> {
   try {
     const loaded = await loadFarscaCurriculumAuto();
-    applyCurriculum(loaded, "cloud/farsca/curriculum");
-    return { path: "cloud/farsca/curriculum", lessonCount: loaded.lessons.length };
+    baseCurriculum = loaded;
+    syncActiveCurriculum("cloud/farsca/curriculum");
+    return {
+      path: "cloud/farsca/curriculum",
+      letterCount: loaded.letters.length,
+      verbCount: loaded.verbs.length
+    };
   } catch {
-    return { path: storeState.curriculumPath, lessonCount: curriculum.lessons.length };
+    return {
+      path: storeState.curriculumPath,
+      letterCount: curriculum.letters.length,
+      verbCount: curriculum.verbs.length
+    };
   }
 }
 
@@ -310,7 +451,8 @@ export async function initFarscaStore(): Promise<void> {
           void idbWriteCache(FARSCA_CACHE_APP_ID, FARSCA_CACHE_KEY, detail.curriculum).catch(
             () => undefined
           );
-          applyCurriculum(detail.curriculum, "cloud/farsca/curriculum");
+          baseCurriculum = detail.curriculum;
+          syncActiveCurriculum("cloud/farsca/curriculum");
         } else {
           void hydrateExternalCurriculum();
         }
@@ -318,47 +460,65 @@ export async function initFarscaStore(): Promise<void> {
     });
     window.addEventListener("malik:cloud-data-updated", (event) => {
       const detail = (event as CustomEvent<{ appId?: string; key?: string }>).detail;
-      if (detail?.appId !== STORAGE_APP_ID || detail?.key !== STORAGE_PROGRESS_KEY) return;
-      void ecosystemServices.storage
-        .read<ProgressData>(STORAGE_APP_ID, STORAGE_PROGRESS_KEY)
-        .then((saved) => {
-          if (!saved) return;
-          const normalized = normalizeProgress(saved);
-          setState({
-            progress: normalized,
-            register: normalized.settings.defaultRegister
+      if (detail?.appId !== STORAGE_APP_ID) return;
+      if (detail.key === STORAGE_PROGRESS_KEY) {
+        void ecosystemServices.storage
+          .read<ProgressData>(STORAGE_APP_ID, STORAGE_PROGRESS_KEY)
+          .then((saved) => {
+            if (!saved) return;
+            const normalized = normalizeProgress(saved);
+            setState({
+              progress: normalized,
+              register: normalized.settings.defaultRegister
+            });
           });
-        });
+      } else if (detail.key === STORAGE_LEXICON_KEY) {
+        void ecosystemServices.storage
+          .read<PersonalLexiconData>(STORAGE_APP_ID, STORAGE_LEXICON_KEY)
+          .then((saved) => {
+            if (!saved) return;
+            personalLexicon = normalizeLexicon(saved);
+            syncActiveCurriculum();
+          });
+      }
     });
   }
   if (initStarted) return;
   initStarted = true;
   try {
-    const [saved, savedContext] = await Promise.all([
+    const [savedProgress, savedLexicon, savedContext] = await Promise.all([
       ecosystemServices.storage.read<ProgressData>(STORAGE_APP_ID, STORAGE_PROGRESS_KEY),
+      ecosystemServices.storage.read<PersonalLexiconData>(STORAGE_APP_ID, STORAGE_LEXICON_KEY),
       ecosystemServices.db
         .getPref<{
-          selectedLessonId?: string;
           selectedLetterId?: string;
           selectedDialogueId?: string;
         }>("farsca-last-context")
         .catch(() => null),
       hydrateExternalCurriculum()
     ]);
+
+    personalLexicon = normalizeLexicon(savedLexicon);
+    curriculum = rebuildActiveCurriculum();
+
     const ctxPatch: Partial<FarscaStoreState> = {};
-    if (savedContext?.selectedLessonId && curriculum.lessons.some((l) => l.id === savedContext.selectedLessonId)) {
-      ctxPatch.selectedLessonId = savedContext.selectedLessonId;
-    }
     if (savedContext?.selectedLetterId && curriculum.letters.some((l) => l.id === savedContext.selectedLetterId)) {
       ctxPatch.selectedLetterId = savedContext.selectedLetterId;
     }
-    if (savedContext?.selectedDialogueId && curriculum.dialogues.some((d) => d.id === savedContext.selectedDialogueId)) {
+    if (
+      savedContext?.selectedDialogueId &&
+      curriculum.dialogues.some((d) => d.id === savedContext.selectedDialogueId)
+    ) {
       ctxPatch.selectedDialogueId = savedContext.selectedDialogueId;
+    } else if (curriculum.dialogues[0]?.id) {
+      ctxPatch.selectedDialogueId = curriculum.dialogues[0].id;
     }
-    if (saved) {
-      const normalized = normalizeProgress(saved);
+
+    if (savedProgress) {
+      const normalized = normalizeProgress(savedProgress);
       setState({
         ready: true,
+        curriculumVersion: storeState.curriculumVersion + 1,
         progress: normalized,
         register: normalized.settings.defaultRegister,
         ...ctxPatch
@@ -368,6 +528,7 @@ export async function initFarscaStore(): Promise<void> {
       await persistProgress(fresh);
       setState({
         ready: true,
+        curriculumVersion: storeState.curriculumVersion + 1,
         progress: fresh,
         register: fresh.settings.defaultRegister,
         ...ctxPatch
@@ -396,6 +557,25 @@ export function useFarscaStore(): FarscaStoreState {
   return useSyncExternalStore(subscribeFarsca, getFarscaSnapshot, getFarscaSnapshot);
 }
 
+export interface NewWordInput {
+  fa: string;
+  translit: string;
+  tr: string;
+  spokenFa?: string | null;
+  spokenTranslit?: string | null;
+  category?: string;
+  pos?: string;
+  level?: CefrLevel;
+  tags?: string[];
+  example?: WordExample | null;
+  note?: string;
+  letters?: string[];
+  source?: "ai" | "manual";
+}
+
+let lastToggleSpeakText = "";
+let lastToggleWasSlow = false;
+
 export const farscaActions = {
   setRegister(register: RegisterMode) {
     setState({ register });
@@ -408,19 +588,9 @@ export const farscaActions = {
     void farscaActions.updateSettings({ defaultRegister: next });
   },
 
-  setSelectedLesson(lessonId: string) {
-    setState({ selectedLessonId: lessonId });
-    void ecosystemServices.db.setPref("farsca-last-context", {
-      selectedLessonId: lessonId,
-      selectedLetterId: storeState.selectedLetterId,
-      selectedDialogueId: storeState.selectedDialogueId
-    });
-  },
-
   setSelectedLetter(letterId: string) {
     setState({ selectedLetterId: letterId });
     void ecosystemServices.db.setPref("farsca-last-context", {
-      selectedLessonId: storeState.selectedLessonId,
       selectedLetterId: letterId,
       selectedDialogueId: storeState.selectedDialogueId
     });
@@ -429,7 +599,6 @@ export const farscaActions = {
   setSelectedDialogue(dialogueId: string) {
     setState({ selectedDialogueId: dialogueId });
     void ecosystemServices.db.setPref("farsca-last-context", {
-      selectedLessonId: storeState.selectedLessonId,
       selectedLetterId: storeState.selectedLetterId,
       selectedDialogueId: dialogueId
     });
@@ -452,6 +621,29 @@ export const farscaActions = {
     return speakPersian(text, {
       rate: rateOverride ?? s.speechRate ?? 1.0,
       voice: voiceOverride ?? s.voice ?? "fa-IR-FaridNeural"
+    });
+  },
+
+  /**
+   * Alternates normal speed and slow (0.75x) playback for consecutive clicks on the same text.
+   * Clicking a new text always starts at normal speed.
+   */
+  speakToggle(
+    text: string,
+    voiceOverride?: PersianVoice,
+    onProgress?: (ratio: number) => void
+  ) {
+    const normalized = text.trim();
+    const useSlow = normalized === lastToggleSpeakText && !lastToggleWasSlow;
+    lastToggleSpeakText = normalized;
+    lastToggleWasSlow = useSlow;
+    const s = storeState.progress.settings;
+    const normalRate = s.speechRate ?? 1.0;
+    const rate = useSlow ? Math.min(0.75, normalRate * 0.75) : normalRate;
+    return speakPersian(text, {
+      rate,
+      voice: voiceOverride ?? s.voice ?? "fa-IR-FaridNeural",
+      onProgress
     });
   },
 
@@ -588,88 +780,233 @@ export const farscaActions = {
     await persistProgress(normalized);
   },
 
+  async addWords(inputs: NewWordInput[]): Promise<{ added: Word[]; skipped: number }> {
+    const now = Date.now();
+    const existingList = [...personalLexicon.words];
+    const existingFaSet = new Set(existingList.map((w) => w.fa.trim()));
+    const added: Word[] = [];
+    let skipped = 0;
+
+    for (const input of inputs) {
+      const fa = input.fa.trim();
+      const translit = input.translit.trim();
+      const tr = input.tr.trim();
+      if (!fa || !translit || !tr) {
+        skipped += 1;
+        continue;
+      }
+      if (existingFaSet.has(fa)) {
+        skipped += 1;
+        continue;
+      }
+      const id = buildUniqueWordId(translit, existingList);
+      const letters =
+        Array.isArray(input.letters) && input.letters.length > 0
+          ? input.letters
+          : extractPersianLetters(fa);
+      const word: Word = {
+        id,
+        fa,
+        translit,
+        spokenFa: input.spokenFa?.trim() || null,
+        spokenTranslit: input.spokenTranslit?.trim() || null,
+        tr,
+        letters,
+        category: input.category?.trim() || "Genel",
+        pos: input.pos?.trim() || undefined,
+        level: input.level,
+        tags: Array.isArray(input.tags) ? input.tags.filter(Boolean) : undefined,
+        example: input.example ?? null,
+        note: input.note?.trim() || "",
+        addedAt: now + added.length,
+        source: input.source ?? "ai"
+      };
+      existingList.push(word);
+      existingFaSet.add(fa);
+      added.push(word);
+    }
+
+    if (added.length > 0) {
+      personalLexicon = {
+        ...personalLexicon,
+        words: existingList,
+        updatedAt: Date.now()
+      };
+      syncActiveCurriculum();
+      await persistLexicon(personalLexicon);
+    }
+
+    return { added, skipped };
+  },
+
+  async updateWord(wordId: string, patch: Partial<NewWordInput>): Promise<Word | null> {
+    const idx = personalLexicon.words.findIndex((w) => w.id === wordId);
+    if (idx === -1) return null;
+    const prev = personalLexicon.words[idx]!;
+    const nextFa = patch.fa?.trim() || prev.fa;
+    const updated: Word = {
+      ...prev,
+      fa: nextFa,
+      translit: patch.translit?.trim() || prev.translit,
+      tr: patch.tr?.trim() || prev.tr,
+      spokenFa: patch.spokenFa !== undefined ? patch.spokenFa?.trim() || null : prev.spokenFa,
+      spokenTranslit:
+        patch.spokenTranslit !== undefined ? patch.spokenTranslit?.trim() || null : prev.spokenTranslit,
+      category: patch.category?.trim() || prev.category,
+      pos: patch.pos !== undefined ? patch.pos?.trim() || undefined : prev.pos,
+      level: patch.level !== undefined ? patch.level : prev.level,
+      tags: patch.tags !== undefined ? patch.tags : prev.tags,
+      example: patch.example !== undefined ? patch.example : prev.example,
+      note: patch.note !== undefined ? patch.note.trim() : prev.note,
+      letters:
+        patch.letters && patch.letters.length > 0
+          ? patch.letters
+          : patch.fa
+            ? extractPersianLetters(nextFa)
+            : prev.letters
+    };
+
+    const nextWords = [...personalLexicon.words];
+    nextWords[idx] = updated;
+    personalLexicon = {
+      ...personalLexicon,
+      words: nextWords,
+      updatedAt: Date.now()
+    };
+    await persistLexicon(personalLexicon);
+    syncActiveCurriculum();
+    return updated;
+  },
+
+  async deleteWord(wordId: string): Promise<boolean> {
+    const targetWord = personalLexicon.words.find((w) => w.id === wordId);
+    if (!targetWord) return false;
+    const nextWords = personalLexicon.words.filter((w) => w.id !== wordId);
+    const targetFa = targetWord.fa.trim();
+    const nextVerbs = (personalLexicon.verbs ?? []).filter(
+      (v) => v.infinitiveFa.trim() !== targetFa
+    );
+    personalLexicon = {
+      ...personalLexicon,
+      words: nextWords,
+      verbs: nextVerbs,
+      updatedAt: Date.now()
+    };
+    syncActiveCurriculum();
+    await persistLexicon(personalLexicon);
+
+    const cardKey = `word:${wordId}`;
+    if (cardKey in storeState.progress.cards || cardKey in storeState.progress.mistakes) {
+      const nextCards = { ...storeState.progress.cards };
+      const nextMistakes = { ...storeState.progress.mistakes };
+      delete nextCards[cardKey];
+      delete nextMistakes[cardKey];
+      const nextProgress: ProgressData = {
+        ...storeState.progress,
+        cards: nextCards,
+        mistakes: nextMistakes
+      };
+      setState({ progress: nextProgress });
+      await persistProgress(nextProgress);
+    }
+
+    syncActiveCurriculum();
+    return true;
+  },
+
+  async addDialogue(input: Omit<Dialogue, "id"> & { id?: string }): Promise<Dialogue> {
+    const id = input.id?.trim() || buildUniqueDialogueId(input.title, curriculum.dialogues);
+    const dialogue: Dialogue = {
+      ...input,
+      id,
+      addedAt: Date.now(),
+      source: input.source ?? "ai"
+    };
+    personalLexicon = {
+      ...personalLexicon,
+      dialogues: [dialogue, ...personalLexicon.dialogues.filter((d) => d.id !== id)],
+      updatedAt: Date.now()
+    };
+    await persistLexicon(personalLexicon);
+    syncActiveCurriculum();
+    farscaActions.setSelectedDialogue(dialogue.id);
+    return dialogue;
+  },
+
+  async deleteDialogue(dialogueId: string): Promise<boolean> {
+    const nextDialogues = personalLexicon.dialogues.filter((d) => d.id !== dialogueId);
+    if (nextDialogues.length === personalLexicon.dialogues.length) return false;
+    personalLexicon = {
+      ...personalLexicon,
+      dialogues: nextDialogues,
+      updatedAt: Date.now()
+    };
+    await persistLexicon(personalLexicon);
+    syncActiveCurriculum();
+    return true;
+  },
+
+  async addVerb(input: Omit<Verb, "id"> & { id?: string }): Promise<Verb> {
+    const cleanInf = input.infinitiveFa.trim();
+    const existingSame = curriculum.verbs.find((v) => v.infinitiveFa.trim() === cleanInf);
+    if (existingSame) {
+      return existingSame;
+    }
+    const base = input.infinitiveTranslit
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const existingIds = new Set(curriculum.verbs.map((v) => v.id));
+    let id = input.id?.trim() || (base ? `ai-${base}` : `ai-verb-${Date.now()}`);
+    if (existingIds.has(id)) {
+      let n = 2;
+      while (existingIds.has(`${id}-${n}`)) n += 1;
+      id = `${id}-${n}`;
+    }
+    const verb: Verb = { ...input, id, source: input.source ?? "ai" };
+    const currentVerbs = personalLexicon.verbs ?? [];
+    personalLexicon = {
+      ...personalLexicon,
+      verbs: [verb, ...currentVerbs.filter((v) => v.id !== id && v.infinitiveFa.trim() !== cleanInf)],
+      updatedAt: Date.now()
+    };
+    syncActiveCurriculum();
+    await persistLexicon(personalLexicon);
+    return verb;
+  },
+
+  async deleteVerb(verbId: string): Promise<boolean> {
+    const currentVerbs = personalLexicon.verbs ?? [];
+    const nextVerbs = currentVerbs.filter((v) => v.id !== verbId);
+    if (nextVerbs.length === currentVerbs.length) return false;
+    personalLexicon = {
+      ...personalLexicon,
+      verbs: nextVerbs,
+      updatedAt: Date.now()
+    };
+    await persistLexicon(personalLexicon);
+    syncActiveCurriculum();
+    return true;
+  },
+
   async reloadCurriculum() {
     return hydrateExternalCurriculum();
   },
 
-  async addWord(input: {
-    fa: string;
-    translit: string;
-    tr: string;
-    lessonId: number;
-    spokenFa?: string;
-    spokenTranslit?: string;
-    pos?: string;
-  }): Promise<Word> {
-    const fa = input.fa.trim();
-    const translit = input.translit.trim();
-    const tr = input.tr.trim();
-    if (!fa || !translit || !tr) {
-      throw new Error("Farsça, okunuş ve Türkçe anlam alanları zorunludur.");
-    }
-
-    const lessonNumber = Number.isFinite(input.lessonId) && input.lessonId > 0 ? Math.floor(input.lessonId) : 1;
-    const lessonKey = `ders-${lessonNumber}`;
-    const id = buildUniqueWordId(translit, curriculum.words);
-    const letters = Array.from(fa.replace(/\s+/g, ""));
-
-    const newWord: Word = {
-      id,
-      lessonId: lessonKey,
-      fa,
-      translit,
-      spokenFa: input.spokenFa?.trim() || null,
-      spokenTranslit: input.spokenTranslit?.trim() || null,
-      tr,
-      letters: letters.length > 0 ? letters : [fa],
-      category: input.pos?.trim() || "Özel",
-      note: ""
-    };
-
-    const nextLessons = curriculum.lessons.map((lesson) =>
-      lesson.id === lessonKey && !lesson.wordIds.includes(id)
-        ? { ...lesson, wordIds: [...lesson.wordIds, id] }
-        : lesson
-    );
-
-    const nextCurriculum: CurriculumData = {
-      ...curriculum,
-      meta: {
-        ...curriculum.meta,
-        lastUpdated: new Date().toISOString().slice(0, 10)
-      },
-      lessons: nextLessons,
-      words: [...curriculum.words, newWord]
-    };
-
-    const saved = await saveFarscaCurriculum(nextCurriculum);
-    applyCurriculum(saved, "cloud/farsca/curriculum");
-    return newWord;
-  },
-
-  async refreshCurriculum(): Promise<{ lessonCount: number; letterCount: number; wordCount: number }> {
+  async refreshCurriculum(): Promise<{ letterCount: number; verbCount: number; wordCount: number }> {
     const refreshed = await refreshFarscaCurriculumFromCdn();
-    applyCurriculum(refreshed, "cdn/farsca/curriculum");
+    baseCurriculum = refreshed;
+    syncActiveCurriculum("cdn/farsca/curriculum");
     return {
-      lessonCount: refreshed.lessons.length,
       letterCount: refreshed.letters.length,
-      wordCount: refreshed.words.length
+      verbCount: refreshed.verbs.length,
+      wordCount: personalLexicon.words.length
     };
   },
 
-  async importCurriculum(data: unknown): Promise<{ lessonCount: number; wordCount: number }> {
-    if (!isValidCurriculum(data)) {
-      throw new Error("Geçersiz Farsça müfredat verisi.");
-    }
-    const saved = await saveFarscaCurriculum(data);
-    applyCurriculum(saved, "import/farsca/curriculum");
-    return {
-      lessonCount: saved.lessons.length,
-      wordCount: saved.words.length
-    };
-  },
-
-  exportCurriculumJson(): string {
-    return JSON.stringify(curriculum, null, 2);
+  exportLexiconJson(): string {
+    return JSON.stringify(personalLexicon, null, 2);
   }
 };

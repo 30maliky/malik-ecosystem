@@ -9,11 +9,10 @@ import {
   Search,
   Sparkles
 } from "lucide-react";
-import { Badge, Button, Card, Progress, SegmentedControl, Select, Tabs } from "@malik/ui";
+import { Badge, Button, Card, SegmentedControl, Select, Tabs } from "@malik/ui";
 import { FarscaPanel } from "../../FarscaPanel";
 import { ArrowRightIcon } from "../../icons";
 import type { SrsDirection } from "../../types";
-import type { LessonDeck } from "./logic";
 import type { QuizMode } from "./types";
 
 export interface PracticeLobbyProps {
@@ -27,6 +26,7 @@ export interface PracticeLobbyProps {
   quizLength: number;
   onQuizLengthChange: (len: number) => void;
   dueCount: number;
+  recentCount: number;
   masteredCount: number;
   accuracy: number;
   weakCount: number;
@@ -34,7 +34,6 @@ export interface PracticeLobbyProps {
   letterCount: number;
   allCardsCount: number;
   scopedWordsCount: number;
-  lessonDecks: LessonDeck[];
   onLaunchDeck: (filter: string) => void;
   onStartQuiz: (mode: QuizMode) => void;
 }
@@ -49,11 +48,6 @@ interface QuizCardDef {
   danger?: boolean;
 }
 
-/**
- * Sade, odaklı ve profesyonel Alıştırmalar merkezi:
- * - Tek birincil aksiyon (Tekrara Başla) + 3 sakin metrik
- * - Yalnızca aktif ve anlamlı desteler & testler (ölü/pasif kart kalabalığı yok)
- */
 export function PracticeLobby({
   tab,
   onTabChange,
@@ -65,6 +59,7 @@ export function PracticeLobby({
   quizLength,
   onQuizLengthChange,
   dueCount,
+  recentCount,
   masteredCount,
   accuracy,
   weakCount,
@@ -72,12 +67,11 @@ export function PracticeLobby({
   letterCount,
   allCardsCount,
   scopedWordsCount,
-  lessonDecks,
   onLaunchDeck,
   onStartQuiz
 }: PracticeLobbyProps) {
   const hasWords = wordCount > 0;
-  const showScopeSelect = hasWords && scopeOptions.length > 2;
+  const showScopeSelect = hasWords && scopeOptions.length > 1;
 
   const activeQuizzes: QuizCardDef[] = [
     {
@@ -173,22 +167,33 @@ export function PracticeLobby({
       count: dueCount,
       tone: dueCount > 0 ? "accent" : undefined
     },
+    ...(recentCount > 0
+      ? [
+          {
+            id: "recent",
+            title: "Son Eklediklerim",
+            desc: "Son 7 günde sözlüğüne eklediğin taze kelimeler",
+            count: recentCount,
+            tone: "accent" as const
+          }
+        ]
+      : []),
+    ...(hasWords
+      ? [
+          {
+            id: "words",
+            title: "Tüm Sözlüğüm",
+            desc: "Kişisel kelime hazinendeki tüm kelimeler",
+            count: wordCount
+          }
+        ]
+      : []),
     {
       id: "letters",
       title: "32 Harf Destesi",
       desc: "Fars alfabesi ses, 4 form ve birleşme kuralları",
       count: letterCount
     },
-    ...(hasWords
-      ? [
-          {
-            id: "words",
-            title: "Bağımsız Sözlük",
-            desc: "Kişisel kelime hazinendeki tüm kelimeler",
-            count: wordCount
-          }
-        ]
-      : []),
     ...(weakCount > 0
       ? [
           {
@@ -204,7 +209,6 @@ export function PracticeLobby({
 
   return (
     <div className="fa-pr-shell">
-      {/* 1. Sade & Odaklı Üst Kart (yalnızca durum rozetleri — çift yığın yok) */}
       <Card
         variant="header"
         kicker="ALIŞTIRMALAR · SM-2"
@@ -225,7 +229,6 @@ export function PracticeLobby({
         }
       />
 
-      {/* 2. Tek Satır Sade Mod & Ayar Çubuğu */}
       <div className="fa-pr-bar">
         <Tabs
           value={tab}
@@ -268,7 +271,6 @@ export function PracticeLobby({
         )}
       </div>
 
-      {/* 3. İçerik Alanı */}
       {tab === "cards" ? (
         <div className="fa-stack">
           <FarscaPanel
@@ -307,38 +309,6 @@ export function PracticeLobby({
               ))}
             </div>
           </FarscaPanel>
-
-          {lessonDecks.length > 0 && (
-            <FarscaPanel
-              title="Ders İlerlemesi"
-              description="Ders bazlı kart tekrar durumu"
-              noPadding
-            >
-              <div className="fa-dash-lesson-list">
-                {lessonDecks
-                  .slice()
-                  .reverse()
-                  .map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      className="fa-dash-lesson-row"
-                      onClick={() => onLaunchDeck(`lesson:${d.id}`)}
-                    >
-                      <Badge variant="neutral">D{d.number}</Badge>
-                      <div className="fa-lesson-item-copy">
-                        <span className="fa-dash-lesson-title">{d.title}</span>
-                        <span className="fa-note">
-                          {d.total} kart · {d.due > 0 ? `${d.due} bekliyor` : "Tamamlandı"}
-                        </span>
-                      </div>
-                      <Progress value={d.pct} size="sm" showValue={false} />
-                      <span className="fa-dash-lesson-pct">%{d.pct}</span>
-                    </button>
-                  ))}
-              </div>
-            </FarscaPanel>
-          )}
         </div>
       ) : (
         <div className="fa-stack">
@@ -370,7 +340,7 @@ export function PracticeLobby({
 
           {!hasWords && (
             <div className="fa-pr-footnote">
-              Sözlüğe kelime eklendikçe <strong>Kelime &amp; Cümle İnşa</strong>,{" "}
+              Sözlüğüne AI ile kelime ekledikçe <strong>Kelime &amp; Cümle İnşa</strong>,{" "}
               <strong>Harf Dedektifi</strong> ve <strong>Sesli Dikte</strong> modları burada
               otomatik olarak açılır.
             </div>

@@ -1,0 +1,407 @@
+/* @malik/ui — Zero-Shadow Reusable Component Stylesheet */
+
+/* Prevent stuck focus rings after mouse clicks, modal close, or window alt-tab */
+:root[data-input-modality="pointer"] :focus-visible {
+  outline: none !important;
+}
+
+/* Remove native mobile tap highlight flash across all touch targets */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* Never let vector icons collapse inside tight flex buttons or menu rows */
+svg.lucide {
+  flex-shrink: 0;
+}
+
+/* ===== Reusable ScrollArea (Overlay Scrollbar for containers) ===== */
+.ui-scroll-area {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-scroll-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ui-scroll-viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.ui-scroll-track {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  bottom: 6px;
+  width: 10px;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: auto;
+}
+
+.ui-scroll-track.is-visible {
+  opacity: 1;
+}
+
+.ui-scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--text);
+  opacity: 0.25;
+  cursor: grab;
+  transition: width 0.14s ease, opacity 0.14s ease;
+}
+
+.ui-scroll-track:hover .ui-scroll-thumb {
+  width: 6px;
+  opacity: 0.42;
+}
+
+.ui-scroll-track.is-dragging .ui-scroll-thumb {
+  width: 6px;
+  opacity: 0.58;
+  cursor: grabbing;
+}
+
+/* ===== Shared UI Kit: Buttons (Zero-Shadow Architectural System) ===== */
+.ui-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 580;
+  letter-spacing: -0.014em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease,
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-btn-body {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  transition: opacity 130ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-btn-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.ui-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-btn svg,
+.ui-btn-icon svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.ui-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.ui-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, transparent);
+  outline-offset: 2px;
+}
+
+/* Disabled vs Loading: disabled fades cleanly; loading stays alive with zero layout shift */
+.ui-btn:disabled:not(.is-loading) {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ui-btn.is-loading {
+  cursor: progress;
+  opacity: 0.92;
+}
+
+.ui-btn.is-loading .ui-btn-body {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.ui-btn-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.ui-btn-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.75px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.65s linear infinite;
+}
+
+/* Sizes & Optical Padding */
+.ui-btn-sm {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
+.ui-btn-sm .ui-btn-body {
+  gap: 5px;
+}
+
+.ui-btn-sm.has-left-icon {
+  padding-left: 9px;
+}
+
+.ui-btn-sm.has-right-icon {
+  padding-right: 9px;
+}
+
+.ui-btn-sm .ui-btn-spinner {
+  width: 12px;
+  height: 12px;
+}
+
+.ui-btn-md {
+  height: 36px;
+  padding: 0 15px;
+  font-size: 0.83rem;
+  border-radius: 10px;
+}
+
+.ui-btn-md .ui-btn-body {
+  gap: 6px;
+}
+
+.ui-btn-md.has-left-icon {
+  padding-left: 12px;
+}
+
+.ui-btn-md.has-right-icon {
+  padding-right: 11px;
+}
+
+.ui-btn-lg {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 0.88rem;
+  border-radius: 11px;
+}
+
+.ui-btn-lg .ui-btn-body {
+  gap: 7px;
+}
+
+.ui-btn-lg.has-left-icon {
+  padding-left: 16px;
+}
+
+.ui-btn-lg.has-right-icon {
+  padding-right: 14px;
+}
+
+.ui-btn-lg .ui-btn-spinner {
+  width: 16px;
+  height: 16px;
+}
+
+/* Layout Modifiers */
+.ui-btn.is-full-width {
+  width: 100%;
+}
+
+.ui-btn.is-pill {
+  border-radius: 999px;
+}
+
+.ui-btn.is-pill.ui-btn-sm:not(.is-icon-only) {
+  padding-left: 13px;
+  padding-right: 13px;
+}
+
+.ui-btn.is-pill.ui-btn-md:not(.is-icon-only) {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.ui-btn.is-pill.ui-btn-lg:not(.is-icon-only) {
+  padding-left: 22px;
+  padding-right: 22px;
+}
+
+.ui-btn.is-icon-only {
+  padding: 0;
+}
+
+.ui-btn.is-icon-only .ui-btn-body {
+  gap: 0;
+}
+
+.ui-btn.ui-btn-sm.is-icon-only {
+  width: 30px;
+  height: 30px;
+}
+
+.ui-btn.ui-btn-md.is-icon-only {
+  width: 36px;
+  height: 36px;
+}
+
+.ui-btn.ui-btn-lg.is-icon-only {
+  width: 42px;
+  height: 42px;
+}
+
+/* Embedded Shortcut Keycap */
+.ui-btn-kbd {
+  margin-left: 3px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+}
+
+/* 1. Primary (Focal Brand Action) */
+.ui-btn-accent {
+  background: var(--accent);
+  border-color: color-mix(in srgb, #ffffff 16%, var(--accent));
+  color: #121211;
+  font-weight: 650;
+}
+
+.ui-btn-accent:hover:not(:disabled) {
+  background: color-mix(in srgb, #ffffff 11%, var(--accent));
+  border-color: color-mix(in srgb, #ffffff 24%, var(--accent));
+}
+
+.ui-btn-accent:active:not(:disabled) {
+  background: color-mix(in srgb, #000000 10%, var(--accent));
+  border-color: color-mix(in srgb, #000000 10%, var(--accent));
+}
+
+.ui-btn-accent .ui-btn-kbd {
+  background: rgba(18, 18, 17, 0.13);
+  border-color: rgba(18, 18, 17, 0.22);
+  color: #121211;
+  opacity: 0.9;
+}
+
+/* 2. Secondary (Lifted Architectural Neutral — stands out even inside cards/modals) */
+.ui-btn-secondary {
+  background: color-mix(in srgb, var(--text) 4.5%, var(--surface-elevated));
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.ui-btn-secondary .ui-btn-icon {
+  opacity: 0.78;
+}
+
+.ui-btn-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8.5%, var(--surface-elevated));
+  border-color: color-mix(in srgb, var(--text) 28%, var(--border));
+  color: var(--text);
+}
+
+.ui-btn-secondary:hover:not(:disabled) .ui-btn-icon {
+  opacity: 1;
+}
+
+.ui-btn-secondary:active:not(:disabled) {
+  background: var(--surface-active);
+  border-color: color-mix(in srgb, var(--text) 34%, var(--border));
+}
+
+/* 3. Soft (Branded Accent Without Shouting) */
+.ui-btn-soft {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  color: var(--accent-text);
+}
+
+.ui-btn-soft:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--border));
+  color: var(--accent);
+}
+
+.ui-btn-soft:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 4. Danger (Restrained at Rest, Decisive Solid Commit on Hover) */
+.ui-btn-danger {
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 36%, var(--border));
+  color: var(--danger);
+}
+
+.ui-btn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.ui-btn-danger:active:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: #ffffff;
+}
+

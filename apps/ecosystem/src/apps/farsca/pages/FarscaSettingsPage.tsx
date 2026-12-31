@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { RotateCw } from "lucide-react";
+import { Check, ExternalLink, RotateCw, Sparkles } from "lucide-react";
 import {
   Button,
+  Input,
   SegmentedControl,
   SettingsList,
   SettingsRow,
@@ -11,13 +12,14 @@ import {
   useToast
 } from "@malik/ui";
 import type { AppRuntimeContext } from "../../../core/types";
+import { getGeminiApiKey, setGeminiApiKey, testGeminiApiKey } from "../ai";
+import { SpeakerIcon } from "../icons";
 import {
   curriculum,
   farscaActions,
   initFarscaStore,
   useFarscaStore
 } from "../store";
-import { SpeakerIcon } from "../icons";
 import type { PersianFontScale, PersianVoice, RegisterMode } from "../types";
 
 const PREVIEW_SAMPLE: Record<RegisterMode, { fa: string; translit: string; tr: string }> = {
@@ -44,6 +46,10 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
   const confirm = useConfirm();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  const [geminiKey, setGeminiKey] = useState("");
+  const [keyLoaded, setKeyLoaded] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const [testingKey, setTestingKey] = useState(false);
 
   const s = progress.settings;
   const preview = PREVIEW_SAMPLE[s.defaultRegister] ?? PREVIEW_SAMPLE.formal;
@@ -51,7 +57,55 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
 
   useEffect(() => {
     void initFarscaStore();
+    void getGeminiApiKey().then((k) => {
+      setGeminiKey(k);
+      setKeyLoaded(true);
+    });
   }, []);
+
+  const handleSaveGeminiKey = async () => {
+    setSavingKey(true);
+    try {
+      await setGeminiApiKey(geminiKey);
+      toast({
+        variant: "success",
+        title: geminiKey.trim() ? "Gemini API anahtarı kaydedildi" : "Gemini API anahtarı temizlendi",
+        description: geminiKey.trim()
+          ? "Tüm cihazlarınla (PC & Android) otomatik eşitlenir."
+          : undefined
+      });
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const handleTestGeminiKey = async () => {
+    const trimmed = geminiKey.trim();
+    if (!trimmed) {
+      toast({ variant: "warning", title: "Önce bir Gemini API anahtarı gir" });
+      return;
+    }
+    setTestingKey(true);
+    try {
+      const res = await testGeminiApiKey(trimmed);
+      if (res.ok) {
+        await setGeminiApiKey(trimmed);
+        toast({
+          variant: "success",
+          title: "Bağlantı başarılı",
+          description: "Gemini Flash hazır ve anahtar kaydedildi."
+        });
+      } else {
+        toast({
+          variant: "danger",
+          title: "Anahtar doğrulanamadı",
+          description: res.error
+        });
+      }
+    } finally {
+      setTestingKey(false);
+    }
+  };
 
   const handleRefreshCurriculum = async () => {
     setRefreshing(true);
@@ -59,13 +113,13 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
       const res = await farscaActions.refreshCurriculum();
       toast({
         variant: "success",
-        title: "Müfredat güncellendi",
-        description: `${res.lessonCount} ders · ${res.letterCount}/32 harf · ${res.wordCount} kelime`
+        title: "Dil çekirdeği güncellendi",
+        description: `${res.letterCount}/32 harf · ${res.verbCount} fiil · ${res.wordCount} kişisel kelime`
       });
     } catch (err) {
       toast({
         variant: "danger",
-        title: "Müfredat yenilenemedi",
+        title: "Dil çekirdeği yenilenemedi",
         description: err instanceof Error ? err.message : "İnternet bağlantını kontrol et."
       });
     } finally {
@@ -77,7 +131,7 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
     const ok = await confirm({
       title: "Farsça ilerlemesi sıfırlansın mı?",
       description:
-        "Tüm kart tekrar geçmişi ve tamamlanan ders kayıtları buluttan silinir; müfredat korunur.",
+        "Tüm kart tekrar geçmişin ve hata kayıtların silinir; kişisel sözlüğün ve diyalogların korunur.",
       confirmLabel: "Sıfırla",
       cancelLabel: "Vazgeç",
       danger: true
@@ -88,7 +142,7 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
   };
 
   void curriculumVersion;
-  const summary = `${curriculum.lessons.length} ders · ${curriculum.letters.length}/32 harf · ${curriculum.words.length} kelime`;
+  const summary = `${curriculum.letters.length}/32 harf · ${curriculum.words.length} kelime · ${curriculum.dialogues.length} diyalog · ${curriculum.verbs.length} fiil`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-fa-scale={s.persianFontScale}>
@@ -119,6 +173,65 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
           </Tooltip>
         </div>
       </div>
+
+      <SettingsList>
+        <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <Sparkles size={15} strokeWidth={1.8} style={{ color: "var(--accent)" }} />
+              <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Yapay Zeka (Gemini Flash)</span>
+            </div>
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: "0.78rem",
+                color: "var(--accent-text)",
+                textDecoration: "none"
+              }}
+            >
+              Ücretsiz anahtar al
+              <ExternalLink size={12} strokeWidth={1.8} />
+            </a>
+          </div>
+          <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--text-secondary)", lineHeight: 1.45 }}>
+            Kelime ekleme, prompt ile düzenleme ve diyalog üretimi için Google AI Studio ücretsiz API
+            anahtarını gir. Yalnızca senin private bulut hesabında saklanır.
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <Input
+                type="password"
+                placeholder={keyLoaded ? "AQ... veya AIzaSy..." : "Yükleniyor..."}
+                value={geminiKey}
+                onChange={(e) => setGeminiKey(e.target.value)}
+                aria-label="Gemini API Anahtarı"
+              />
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={testingKey}
+              onClick={() => void handleTestGeminiKey()}
+            >
+              Test Et
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={savingKey}
+              leftIcon={<Check size={14} strokeWidth={2} />}
+              onClick={() => void handleSaveGeminiKey()}
+            >
+              Kaydet
+            </Button>
+          </div>
+        </div>
+      </SettingsList>
 
       <SettingsList>
         <SettingsRow
@@ -199,7 +312,7 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
 
       <SettingsList>
         <SettingsRow
-          label="Bulut Müfredat"
+          label="Dil Çekirdeği"
           description={summary}
           control={
             <Button
@@ -215,7 +328,7 @@ export function FarscaSettingsPage({ ctx: _ctx }: { ctx: AppRuntimeContext }) {
         />
         <SettingsRow
           label="İlerlemeyi Sıfırla"
-          description="Tüm kart geçmişini temizler."
+          description="Sadece kart tekrar geçmişini temizler; sözlüğün korunur."
           control={
             <Button variant="danger" size="sm" onClick={() => void handleResetProgress()}>
               Sıfırla

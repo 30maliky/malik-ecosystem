@@ -33,7 +33,11 @@ export function stopPersianAudio(): void {
   }
 }
 
-function playAudioSrc(src: string, rate: number): Promise<boolean> {
+function playAudioSrc(
+  src: string,
+  rate: number,
+  onProgress?: (ratio: number) => void
+): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     releaseActiveAudio(false);
     const audio = new Audio(src);
@@ -41,16 +45,48 @@ function playAudioSrc(src: string, rate: number): Promise<boolean> {
     audio.playbackRate = rate;
     activeAudio = audio;
     activeAudioResolve = resolve;
+    let rafId = 0;
+
+    const stopRaf = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = () => {
+      if (activeAudio !== audio || audio.paused || audio.ended) {
+        stopRaf();
+        return;
+      }
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        onProgress?.(Math.max(0, Math.min(1, audio.currentTime / audio.duration)));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
     const finish = (ok: boolean) => {
+      stopRaf();
       if (activeAudio === audio) {
         activeAudio = null;
         activeAudioResolve = null;
       }
       resolve(ok);
     };
-    audio.onended = () => finish(true);
+    audio.onended = () => {
+      onProgress?.(1);
+      finish(true);
+    };
     audio.onerror = () => finish(false);
-    audio.play().catch(() => finish(false));
+    audio
+      .play()
+      .then(() => {
+        if (onProgress && activeAudio === audio) {
+          onProgress(0);
+          rafId = requestAnimationFrame(tick);
+        }
+      })
+      .catch(() => finish(false));
   });
 }
 
@@ -59,6 +95,7 @@ export async function speakPersian(
   options?: {
     rate?: number;
     voice?: PersianVoice;
+    onProgress?: (ratio: number) => void;
   }
 ): Promise<boolean> {
   const cleanText = sanitizeForTts(text);
@@ -79,7 +116,7 @@ export async function speakPersian(
       const res = await ecosystemServices.tts.synthesize(cleanText, voice);
       if (myId !== audioRequestId) return false;
       if (res.ok && res.dataUrl) {
-        const played = await playAudioSrc(res.dataUrl, rate);
+        const played = await playAudioSrc(res.dataUrl, rate, options?.onProgress);
         if (played) return true;
       }
     } catch (err) {

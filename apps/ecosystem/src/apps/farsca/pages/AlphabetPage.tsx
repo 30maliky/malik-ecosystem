@@ -274,7 +274,7 @@ export function AlphabetPage() {
         <div className="fa-col-5 fa-sticky fa-stack">
           <FarscaPanel
             title={selected.name}
-            description={selected.groupLabel || `Ders ${selected.lessonId.replace("ders-", "")}`}
+            description={selected.groupLabel || "Fars Alfabesi"}
             action={
               <Badge variant={selected.nonConnecting ? "danger" : "accent"} dot>
                 {selected.nonConnecting ? "Birleşmez (2 Form)" : "İki Yandan Birleşir"}

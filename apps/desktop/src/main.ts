@@ -1,6 +1,3 @@
-import crypto from "node:crypto";
-import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } from "electron";
 import { autoUpdater } from "electron-updater";
@@ -18,322 +15,17 @@ import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
 import { registerEngineIpc, stopAllEngineProcesses } from "./engineRunner";
 import { registerLocalDropIpc, stopLocalDropServer } from "./localDrop";
 import { registerMacroIpc, stopMacroEngine } from "./macro";
+import { handleOAuthCallbackRequest, startExternalGoogleOAuth } from "./main/oauthLoopback";
+import {
+  getLocalUiPort,
+  setLocalStaticRoot,
+  startLocalStaticServer,
+  stopLocalStaticServer
+} from "./main/staticServer";
+import { registerSystemAndWindowIpc } from "./main/systemIpc";
+import { setupWindowZoom } from "./main/zoomController";
 import { registerTtsIpc } from "./tts";
 import { loadWindowState, trackWindowState } from "./windowState";
-
-const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
-const LOCAL_UI_PORT = 41731;
-let localUiServer: http.Server | null = null;
-let localUiPort: number = LOCAL_UI_PORT;
-let localUiUrlPromise: Promise<string> | null = null;
-let localStaticRoot = "";
-let activeOtaVersion: string | null = null;
-let activeUiSource: "ota" | "builtin" = "builtin";
-let otaRollbackAttempted = false;
-let pendingDesktopAuth: {
-  state: string;
-  codeVerifier?: string;
-  redirectUri?: string;
-  clientId?: string;
-  clientSecret?: string;
-  resolve: (res: { ok: boolean; idToken?: string; accessToken?: string; error?: string }) => void;
-  timer: NodeJS.Timeout;
-} | null = null;
-
-function readOAuthFromEnvFile(filePath: string): { clientId: string; clientSecret: string } | null {
-  try {
-    if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, "utf8");
-    let clientId = "";
-    let clientSecret = "";
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eq = trimmed.indexOf("=");
-      if (eq === -1) continue;
-      const k = trimmed.slice(0, eq).trim();
-      const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-      if (k === "GOOGLE_DESKTOP_CLIENT_ID") clientId = v;
-      else if (k === "GOOGLE_DESKTOP_CLIENT_SECRET") clientSecret = v;
-    }
-    if (clientId && clientSecret) return { clientId, clientSecret };
-  } catch {
-    // ignore unreadable env file
-  }
-  return null;
-}
-
-function loadDesktopOAuthConfig(): { clientId: string; clientSecret: string } | null {
-  const envId = (process.env.GOOGLE_DESKTOP_CLIENT_ID || "").trim();
-  const envSecret = (process.env.GOOGLE_DESKTOP_CLIENT_SECRET || "").trim();
-  if (envId && envSecret) return { clientId: envId, clientSecret: envSecret };
-  try {
-    const cfgPath = path.join(__dirname, "oauth-config.json");
-    if (fs.existsSync(cfgPath)) {
-      const parsed = JSON.parse(fs.readFileSync(cfgPath, "utf8")) as {
-        clientId?: string;
-        clientSecret?: string;
-      };
-      if (parsed.clientId?.trim() && parsed.clientSecret?.trim()) {
-        return { clientId: parsed.clientId.trim(), clientSecret: parsed.clientSecret.trim() };
-      }
-    }
-  } catch {
-    // ignore malformed config
-  }
-  if (!app.isPackaged) {
-    const localCandidates = [
-      path.resolve(__dirname, "..", ".env.local"),
-      path.resolve(__dirname, "..", "..", "..", ".env.local")
-    ];
-    for (const candidate of localCandidates) {
-      const found = readOAuthFromEnvFile(candidate);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-function buildOAuthResultHtml(ok: boolean, message: string): string {
-  const safeMsg = message.replace(/[<>&"]/g, "");
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"/><title>Malik Ecosystem</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141413;color:#f3f3f0;font-family:Inter,-apple-system,Segoe UI,sans-serif;text-align:center}p{font-size:14px;color:#9b9b96}</style></head><body><div><h3 style="margin:0 0 8px;color:${ok ? "#ff9000" : "#ef4444"}">${ok ? "Giriş tamamlandı" : "Giriş başarısız"}</h3><p>${safeMsg}</p></div>${ok ? "<script>setTimeout(function(){try{window.close();}catch(e){}},350);</script>" : ""}</body></html>`;
-}
-
-const STATIC_MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".mjs": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf"
-};
-
-function getDesktopOtaRootDir(): string {
-  return path.join(app.getPath("userData"), "ota");
-}
-
-function getBuiltinWebDistDir(): string {
-  return path.join(__dirname, "..", "web-dist");
-}
-
-function setLocalStaticRoot(nextDir: string): void {
-  localStaticRoot = path.resolve(nextDir);
-}
-
-function startLocalStaticServer(distDir: string): Promise<string> {
-  if (!localStaticRoot) {
-    setLocalStaticRoot(distDir);
-  }
-  if (localUiUrlPromise) return localUiUrlPromise;
-
-  localUiUrlPromise = new Promise<string>((resolve) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = (req.url ?? "/").split("?")[0] ?? "/";
-
-      if (reqUrl === "/__google_oauth_cb") {
-        const hostHeader = String(req.headers.host || "");
-        if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(hostHeader)) {
-          res.statusCode = 403;
-          res.end("Forbidden host");
-          return;
-        }
-        let parsedCb: URL;
-        try {
-          parsedCb = new URL(req.url ?? "/", `http://${hostHeader}`);
-        } catch {
-          res.statusCode = 400;
-          res.end("Bad OAuth callback URL");
-          return;
-        }
-        const code = parsedCb.searchParams.get("code") || "";
-        const state = parsedCb.searchParams.get("state") || "";
-        const oauthErr = parsedCb.searchParams.get("error") || "";
-
-        if (!pendingDesktopAuth || !state || state !== pendingDesktopAuth.state) {
-          res.statusCode = 400;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(buildOAuthResultHtml(false, "Geçersiz veya süresi dolmuş oturum isteği."));
-          return;
-        }
-
-        const pending = pendingDesktopAuth;
-        pendingDesktopAuth = null;
-        clearTimeout(pending.timer);
-
-        if (oauthErr || !code) {
-          pending.resolve({
-            ok: false,
-            error: oauthErr === "access_denied" ? "Google girişi iptal edildi." : `Google giriş hatası: ${oauthErr || "kod alınamadı"}`
-          });
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(buildOAuthResultHtml(false, "Bu sekmeyi kapatıp uygulamaya dönebilirsin."));
-          showMainWindow();
-          return;
-        }
-
-        void (async () => {
-          try {
-            const tokenParams = new URLSearchParams({
-              code,
-              client_id: pending.clientId || "",
-              client_secret: pending.clientSecret || "",
-              redirect_uri: pending.redirectUri || "",
-              grant_type: "authorization_code",
-              code_verifier: pending.codeVerifier || ""
-            });
-            const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
-              method: "POST",
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-              body: tokenParams.toString()
-            });
-            const tokenJson = (await tokenResp.json()) as {
-              id_token?: string;
-              access_token?: string;
-              error_description?: string;
-              error?: string;
-            };
-            if (!tokenResp.ok || (!tokenJson.id_token && !tokenJson.access_token)) {
-              pending.resolve({
-                ok: false,
-                error: tokenJson.error_description || tokenJson.error || "Google kimlik belirteci alınamadı."
-              });
-              res.statusCode = 200;
-              res.setHeader("Content-Type", "text/html; charset=utf-8");
-              res.end(buildOAuthResultHtml(false, "Token doğrulanamadı. Bu sekmeyi kapatabilirsin."));
-              showMainWindow();
-              return;
-            }
-            pending.resolve({
-              ok: true,
-              idToken: tokenJson.id_token,
-              accessToken: tokenJson.access_token
-            });
-            res.statusCode = 200;
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.end(buildOAuthResultHtml(true, "Malik Ecosystem'e yönlendiriliyorsun, bu sekmeyi kapatabilirsin."));
-            showMainWindow();
-          } catch (err) {
-            pending.resolve({
-              ok: false,
-              error: err instanceof Error ? err.message : "Google token değişimi başarısız oldu."
-            });
-            res.statusCode = 200;
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.end(buildOAuthResultHtml(false, "Bağlantı hatası. Bu sekmeyi kapatabilirsin."));
-            showMainWindow();
-          }
-        })();
-        return;
-      }
-
-      let rawPath = "/";
-      try {
-        rawPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
-      } catch {
-        res.statusCode = 400;
-        res.end("Bad Request");
-        return;
-      }
-
-      if (rawPath.includes("\0")) {
-        res.statusCode = 400;
-        res.end("Bad Request");
-        return;
-      }
-
-      const currentRoot = localStaticRoot;
-      const rel = rawPath === "/" ? "index.html" : rawPath.replace(/^\/+/, "");
-      const candidate = path.resolve(currentRoot, rel);
-      const isInsideRoot =
-        candidate === currentRoot || candidate.startsWith(currentRoot + path.sep);
-
-      let target = isInsideRoot ? candidate : path.join(currentRoot, "index.html");
-      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-        // Fallback for relative asset paths requested from nested SPA routes (e.g. /ui-kit/assets/index.js)
-        const assetsMatch = rel.match(/(?:^|\/)(assets\/.+)$/);
-        if (assetsMatch?.[1]) {
-          const rootAsset = path.resolve(currentRoot, assetsMatch[1]);
-          if (
-            rootAsset.startsWith(currentRoot + path.sep) &&
-            fs.existsSync(rootAsset) &&
-            !fs.statSync(rootAsset).isDirectory()
-          ) {
-            target = rootAsset;
-          }
-        }
-      }
-
-      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-        const reqExt = path.extname(rel).toLowerCase();
-        if (reqExt && Object.prototype.hasOwnProperty.call(STATIC_MIME, reqExt)) {
-          res.statusCode = 404;
-          res.end("Not Found");
-          return;
-        }
-        target = path.join(currentRoot, "index.html");
-      }
-
-      const ext = path.extname(target).toLowerCase();
-      res.setHeader("Content-Type", STATIC_MIME[ext] ?? "application/octet-stream");
-      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-      if (ext === ".html") {
-        res.setHeader(
-          "Content-Security-Policy",
-          [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*",
-            "media-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*",
-            "font-src 'self' data:",
-            "connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:* http://172.*:* wss:",
-            "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.web.app",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "frame-ancestors 'none'"
-          ].join("; ")
-        );
-        // Ensure relative ./assets/ links always resolve from root even when reloading nested routes (/ui-kit/all)
-        const html = fs.readFileSync(target, "utf8");
-        const patched = html.includes("<base ")
-          ? html
-          : html.replace("<head>", '<head>\n    <base href="/" />');
-        res.end(patched);
-        return;
-      }
-      fs.createReadStream(target).pipe(res);
-    });
-
-    server.once("error", () => {
-      // Fallback to an ephemeral localhost port if LOCAL_UI_PORT is busy
-      server.listen(0, "127.0.0.1", () => {
-        const addr = server.address();
-        const port = typeof addr === "object" && addr ? addr.port : LOCAL_UI_PORT;
-        localUiPort = port;
-        localUiServer = server;
-        resolve(`http://localhost:${port}`);
-      });
-    });
-
-    server.listen(LOCAL_UI_PORT, "127.0.0.1", () => {
-      localUiPort = LOCAL_UI_PORT;
-      localUiServer = server;
-      resolve(`http://localhost:${LOCAL_UI_PORT}`);
-    });
-  });
-
-  return localUiUrlPromise;
-}
 
 export interface DesktopUpdateStatus {
   state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
@@ -342,11 +34,24 @@ export interface DesktopUpdateStatus {
   message?: string;
 }
 
+const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
+
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 let updaterWired = false;
 let ecosystemIpcWired = false;
+let activeOtaVersion: string | null = null;
+let activeUiSource: "ota" | "builtin" = "builtin";
+let otaRollbackAttempted = false;
+
+function getDesktopOtaRootDir(): string {
+  return path.join(app.getPath("userData"), "ota");
+}
+
+function getBuiltinWebDistDir(): string {
+  return path.join(__dirname, "..", "web-dist");
+}
 
 function getBrandIconPath(): string {
   return app.isPackaged
@@ -367,6 +72,12 @@ function showMainWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+}
+
+function ensureLocalUiServer(distDir: string): Promise<string> {
+  return startLocalStaticServer(distDir, (req, res) => {
+    handleOAuthCallbackRequest(req, res, showMainWindow);
+  });
 }
 
 function destroyTray(): void {
@@ -518,7 +229,7 @@ function setupAutoUpdater() {
 
     const targetDir = res.dir;
     setTimeout(() => {
-      void startLocalStaticServer(targetDir).then((url) => {
+      void ensureLocalUiServer(targetDir).then((url) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           void mainWindow.loadURL(url);
         }
@@ -541,280 +252,27 @@ function setupEcosystemIpc() {
   registerMacroIpc(getWindow);
   registerDownloaderIpc(getWindow);
   registerLocalDropIpc(getWindow);
+  registerSystemAndWindowIpc({
+    getWindow,
+    getCloseToTrayEnabled,
+    ensureTray,
+    distDir: __dirname
+  });
 
   ipcMain.handle("auth:googleExternal", async () => {
     const distDir = app.isPackaged
       ? path.join(__dirname, "..", "web-dist")
       : path.resolve(__dirname, "..", "..", "ecosystem", "dist");
-    await startLocalStaticServer(distDir);
-
-    if (pendingDesktopAuth) {
-      clearTimeout(pendingDesktopAuth.timer);
-      pendingDesktopAuth.resolve({ ok: false, error: "Yeni giriş isteği başlatıldı." });
-      pendingDesktopAuth = null;
-    }
-
-    const nonce = crypto.randomBytes(24).toString("hex");
-    const oauthCfg = loadDesktopOAuthConfig();
-
-    if (oauthCfg) {
-      // RFC 8252 Direct Loopback PKCE: Chrome opens accounts.google.com directly with zero intermediate pages
-      const codeVerifier = crypto.randomBytes(32).toString("base64url");
-      const codeChallenge = crypto.createHash("sha256").update(codeVerifier).digest("base64url");
-      const redirectUri = `http://127.0.0.1:${localUiPort}/__google_oauth_cb`;
-      const googleAuthUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-      googleAuthUrl.searchParams.set("client_id", oauthCfg.clientId);
-      googleAuthUrl.searchParams.set("redirect_uri", redirectUri);
-      googleAuthUrl.searchParams.set("response_type", "code");
-      googleAuthUrl.searchParams.set("scope", "openid email profile");
-      googleAuthUrl.searchParams.set("state", nonce);
-      googleAuthUrl.searchParams.set("code_challenge", codeChallenge);
-      googleAuthUrl.searchParams.set("code_challenge_method", "S256");
-      googleAuthUrl.searchParams.set("prompt", "select_account");
-
-      return new Promise<{ ok: boolean; idToken?: string; accessToken?: string; error?: string }>((resolve) => {
-        const timer = setTimeout(() => {
-          if (pendingDesktopAuth?.state === nonce) {
-            pendingDesktopAuth = null;
-            resolve({ ok: false, error: "Tarayıcı girişi zaman aşımına uğradı." });
-          }
-        }, 180_000);
-
-        pendingDesktopAuth = {
-          state: nonce,
-          codeVerifier,
-          redirectUri,
-          clientId: oauthCfg.clientId,
-          clientSecret: oauthCfg.clientSecret,
-          resolve,
-          timer
-        };
-        void shell.openExternal(googleAuthUrl.toString());
-      });
-    }
-
-    // Yerel geliştirme ortamında GOOGLE_DESKTOP_CLIENT_ID/SECRET yoksa kaldırılan
-    // ?desktop_auth_state köprüsüne yönlendirmek yerine Electron içi Google popup'ına düş.
-    return { ok: false, fallbackPopup: true };
-  });
-
-  ipcMain.handle("window:setThemeOverlay", (_event, theme: "light" | "dark") => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    const isDark = theme === "dark";
-    mainWindow.setBackgroundColor(isDark ? "#141413" : "#e9e9e6");
-  });
-
-  ipcMain.handle("window:minimize", () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
-  });
-
-  ipcMain.handle("window:toggleMaximize", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return false;
-    if (mainWindow.isMaximized()) {
-      mainWindow.unmaximize();
-      return false;
-    }
-    mainWindow.maximize();
-    return true;
-  });
-
-  ipcMain.handle("window:close", () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
-  });
-
-  ipcMain.handle("window:isMaximized", () => {
-    return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized());
-  });
-
-  ipcMain.handle("system:getAutoLaunch", () => {
-    try {
-      if (!app.isPackaged && process.platform === "win32") {
-        const startupLnk = path.join(
-          app.getPath("appData"),
-          "Microsoft",
-          "Windows",
-          "Start Menu",
-          "Programs",
-          "Startup",
-          "Malik Ecosystem.lnk"
-        );
-        return { enabled: fs.existsSync(startupLnk), packaged: false };
-      }
-      const login = app.getLoginItemSettings();
-      return { enabled: Boolean(login.openAtLogin), packaged: app.isPackaged };
-    } catch {
-      return { enabled: Boolean(getPreference<boolean>("open-at-login")), packaged: app.isPackaged };
-    }
-  });
-
-  ipcMain.handle("system:setAutoLaunch", (_event, enabled: boolean) => {
-    const next = Boolean(enabled);
-    setPreference("open-at-login", next);
-    try {
-      if (!app.isPackaged && process.platform === "win32") {
-        // Clear any legacy unpacked electron.exe registry entry
-        try {
-          app.setLoginItemSettings({ openAtLogin: false });
-        } catch {
-          // ignore
-        }
-        const startupLnk = path.join(
-          app.getPath("appData"),
-          "Microsoft",
-          "Windows",
-          "Start Menu",
-          "Programs",
-          "Startup",
-          "Malik Ecosystem.lnk"
-        );
-        if (next) {
-          const desktopRoot = path.resolve(__dirname, "..");
-          const launcherExe = path.join(desktopRoot, "bin", "Malik Ecosystem.exe");
-          const icoPath = path.resolve(__dirname, "..", "..", "..", "assets", "brand", "malik-ecosystem.ico");
-          const useLauncher = fs.existsSync(launcherExe);
-          fs.mkdirSync(path.dirname(startupLnk), { recursive: true });
-          if (fs.existsSync(startupLnk)) {
-            fs.unlinkSync(startupLnk);
-          }
-          const ok = shell.writeShortcutLink(startupLnk, "create", {
-            target: useLauncher ? launcherExe : process.execPath,
-            args: useLauncher ? "" : `"${desktopRoot}"`,
-            cwd: desktopRoot,
-            icon: icoPath,
-            iconIndex: 0,
-            description: "Malik Ecosystem"
-          });
-          if (!ok) {
-            return { ok: false, enabled: false, error: "Başlangıç kısayolu oluşturulamadı." };
-          }
-        } else if (fs.existsSync(startupLnk)) {
-          fs.unlinkSync(startupLnk);
-        }
-        return { ok: true, enabled: next };
-      }
-
-      app.setLoginItemSettings({ openAtLogin: next });
-      return { ok: true, enabled: next };
-    } catch (err) {
-      return {
-        ok: false,
-        enabled: next,
-        error: err instanceof Error ? err.message : "Başlangıç ayarı güncellenemedi."
-      };
-    }
-  });
-
-  ipcMain.handle("system:getCloseToTray", () => {
-    return { enabled: getCloseToTrayEnabled() };
-  });
-
-  ipcMain.handle("system:setCloseToTray", (_event, enabled: boolean) => {
-    const next = Boolean(enabled);
-    setPreference("close-to-tray", next);
-    ensureTray();
-    return { ok: true, enabled: next };
-  });
-}
-
-const ZOOM_MIN = -3;
-const ZOOM_MAX = 4;
-const ZOOM_STEP = 0.5;
-
-/**
- * Browser-like zoom for the frameless window: Ctrl + mouse wheel, Ctrl + / Ctrl - / Ctrl 0.
- * Guards against ghost zoom-changed events when switching apps (Alt+Tab / unfocused wheel)
- * and restores the persisted zoom level cleanly on load/show/focus.
- */
-function setupZoom(window: BrowserWindow) {
-  let saveTimer: ReturnType<typeof setTimeout> | null = null;
-  let lastFocusedAt = Date.now();
-
-  const clamp = (level: number) =>
-    Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(level / ZOOM_STEP) * ZOOM_STEP));
-
-  const savedInit = getPreference<number>("zoom-level");
-  let currentZoom = typeof savedInit === "number" ? clamp(savedInit) : 0;
-
-  const applyZoom = (level: number, persist: boolean) => {
-    if (window.isDestroyed()) return;
-    const next = clamp(level);
-    currentZoom = next;
-    window.webContents.setZoomLevel(next);
-    if (!persist) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => setPreference("zoom-level", next), 400);
-  };
-
-  const changeZoom = (delta: number) => {
-    applyZoom(currentZoom + delta, true);
-  };
-
-  const canAcceptZoomInput = () =>
-    !window.isDestroyed() &&
-    window.isVisible() &&
-    window.isFocused() &&
-    Date.now() - lastFocusedAt >= 250;
-
-  window.on("focus", () => {
-    lastFocusedAt = Date.now();
-    if (!window.isDestroyed() && Math.abs(window.webContents.getZoomLevel() - currentZoom) > 0.01) {
-      window.webContents.setZoomLevel(currentZoom);
-    }
-  });
-
-  window.on("show", () => {
-    lastFocusedAt = Date.now();
-    if (!window.isDestroyed()) {
-      window.webContents.setZoomLevel(currentZoom);
-    }
-  });
-
-  window.webContents.on("did-finish-load", () => {
-    void window.webContents.setVisualZoomLevelLimits(1, 1);
-    applyZoom(currentZoom, false);
-  });
-
-  window.webContents.on("zoom-changed", (_event, direction) => {
-    if (!canAcceptZoomInput()) {
-      if (!window.isDestroyed()) window.webContents.setZoomLevel(currentZoom);
-      return;
-    }
-    changeZoom(direction === "in" ? ZOOM_STEP : -ZOOM_STEP);
-  });
-
-  window.webContents.on("before-input-event", (event, input) => {
-    if (input.type !== "keyDown" || input.alt) return;
-    if (input.key === "F5" || ((input.control || input.meta) && input.key.toLowerCase() === "r")) {
-      event.preventDefault();
-      void session.defaultSession
-        .clearCache()
-        .catch(() => undefined)
-        .finally(() => {
-          if (!window.isDestroyed()) {
-            window.webContents.reloadIgnoringCache();
-          }
-        });
-      return;
-    }
-    if (!input.control && !input.meta) return;
-    if (!canAcceptZoomInput()) return;
-
-    if (input.key === "+" || input.key === "=") {
-      event.preventDefault();
-      changeZoom(ZOOM_STEP);
-    } else if (input.key === "-" || input.key === "_") {
-      event.preventDefault();
-      changeZoom(-ZOOM_STEP);
-    } else if (input.key === "0") {
-      event.preventDefault();
-      applyZoom(0, true);
-    }
+    await ensureLocalUiServer(distDir);
+    return startExternalGoogleOAuth({
+      distDir: __dirname,
+      localUiPort: getLocalUiPort()
+    });
   });
 }
 
 function createMainWindow(): BrowserWindow {
   const iconPath = getBrandIconPath();
-
   const savedBounds = loadWindowState();
   const savedTheme = getPreference<string>("theme") === "light" ? "light" : "dark";
   const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
@@ -846,7 +304,7 @@ function createMainWindow(): BrowserWindow {
 
   mainWindow = window;
   trackWindowState(window);
-  setupZoom(window);
+  setupWindowZoom(window);
 
   window.once("ready-to-show", () => {
     if (savedBounds.isMaximized) {
@@ -884,7 +342,7 @@ function createMainWindow(): BrowserWindow {
     activeOtaVersion = rb.activeVersion;
     activeUiSource = rb.activeVersion ? "ota" : "builtin";
     setLocalStaticRoot(rb.activeDir);
-    void startLocalStaticServer(rb.activeDir).then((url) => {
+    void ensureLocalUiServer(rb.activeDir).then((url) => {
       if (!window.isDestroyed()) {
         void window.loadURL(url);
       }
@@ -900,8 +358,6 @@ function createMainWindow(): BrowserWindow {
     window.show();
   });
 
-  // Boot heartbeat: if an OTA bundle serves HTTP 200 index.html but fails to boot React (white screen),
-  // automatically roll back to the previous known-good bundle or builtin UI.
   let bootHeartbeatTimer: NodeJS.Timeout | null = null;
   window.webContents.on("did-finish-load", () => {
     if (bootHeartbeatTimer) {
@@ -940,6 +396,7 @@ function createMainWindow(): BrowserWindow {
         const devParsed = new URL(DEV_SERVER_URL);
         if (parsed.origin === devParsed.origin) return true;
       }
+      const localUiPort = getLocalUiPort();
       if (localUiPort > 0) {
         const expectedPort = String(localUiPort);
         const actualPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
@@ -966,8 +423,6 @@ function createMainWindow(): BrowserWindow {
     event.preventDefault();
   });
 
-  // Allow Firebase / Google OAuth popups inside a clean sandboxed Electron window,
-  // and open all other external HTTP(S) links in the OS default browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     try {
       if (url === "about:blank") {
@@ -1025,7 +480,7 @@ function createMainWindow(): BrowserWindow {
     activeUiSource = resolved.source;
     otaRollbackAttempted = false;
     setLocalStaticRoot(resolved.dir);
-    void startLocalStaticServer(resolved.dir).then((url) => window.loadURL(url));
+    void ensureLocalUiServer(resolved.dir).then((url) => window.loadURL(url));
     setTimeout(() => {
       void autoUpdater.checkForUpdates().catch(() => undefined);
     }, 3000);
@@ -1033,7 +488,7 @@ function createMainWindow(): BrowserWindow {
     void window.loadURL(DEV_SERVER_URL);
   } else {
     const distDir = path.resolve(__dirname, "..", "..", "ecosystem", "dist");
-    void startLocalStaticServer(distDir).then((url) => window.loadURL(url));
+    void ensureLocalUiServer(distDir).then((url) => window.loadURL(url));
   }
 
   return window;
@@ -1055,7 +510,6 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
-    // Strip Electron token from User-Agent for Google OAuth so accounts.google.com allows Sign-In popups
     const cleanChromeUa = session.defaultSession
       .getUserAgent()
       .replace(/\s*Electron\/[\d.]+/gi, "");
@@ -1069,7 +523,6 @@ if (!gotSingleInstanceLock) {
 
     await initDatabase();
 
-    // İlk kurulum varsayılanları: karanlık mod, PC açılınca başlat ve sistem tepsisi açık
     if (getPreference<string>("theme") === null) {
       setPreference("theme", "dark");
     }
@@ -1090,7 +543,6 @@ if (!gotSingleInstanceLock) {
     ensureTray();
     createMainWindow();
 
-    // Non-blocking background OTA prefetch: opens the window immediately without stalling startup
     if (app.isPackaged) {
       void (async () => {
         try {
@@ -1118,14 +570,7 @@ if (!gotSingleInstanceLock) {
   app.on("before-quit", () => {
     isQuitting = true;
     destroyTray();
-    if (localUiServer) {
-      try {
-        localUiServer.close();
-      } catch {
-        // ignore close errors
-      }
-      localUiServer = null;
-    }
+    stopLocalStaticServer();
     stopAllDownloads();
     stopAllEngineProcesses();
     stopMacroEngine();

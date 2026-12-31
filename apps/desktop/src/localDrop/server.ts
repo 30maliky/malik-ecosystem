@@ -28,7 +28,7 @@ function listenOnAvailablePort(srv: http.Server, startPort: number): Promise<num
 
 export async function startLocalDropServer(): Promise<LocalDropStatus> {
   ensureConfig();
-  if (state.server && state.server.listening) {
+  if (state.server?.listening) {
     return buildStatus();
   }
 

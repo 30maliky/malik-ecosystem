@@ -646,8 +646,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   </button>
                 )}
 
-                {toolbarActions &&
-                  toolbarActions.map((act) => {
+                {toolbarActions?.map((act) => {
                     const isDisabled =
                       typeof act.disabled === "function" ? act.disabled(sortedData) : act.disabled;
                     const text =

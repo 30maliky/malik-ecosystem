@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Cpu, RefreshCw, WifiOff } from "lucide-react";
+import { AlertTriangle, Cpu, WifiOff } from "lucide-react";
 import type { EngineHealth } from "@malik/shared";
 import { Badge, Tooltip } from "@malik/ui";
 import { useCloudSyncState } from "../../core/cloudSync";
@@ -15,8 +15,8 @@ interface HubTopStatusProps {
 }
 
 function getFirstName(name: string | null, email: string | null): string {
-  if (name && name.trim()) return name.trim().split(/\s+/)[0]!;
-  if (email && email.includes("@")) return email.split("@")[0]!;
+  if (name?.trim()) return name.trim().split(/\s+/)[0]!;
+  if (email?.includes("@")) return email.split("@")[0]!;
   return "Hesap";
 }
 
@@ -68,26 +68,42 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
     };
   }, []);
 
-  const syncBadgeVariant =
+  const syncDotClass =
     cloud.status === "synced"
-      ? "success"
+      ? "is-success"
       : cloud.status === "syncing" || cloud.status === "connecting"
-        ? "accent"
+        ? "is-accent is-pulse"
         : cloud.status === "error"
-          ? "danger"
-          : "neutral";
+          ? "is-danger"
+          : "is-neutral";
 
-  const syncShortLabel =
+  const syncTooltip =
     cloud.status === "synced"
-      ? "Senkron"
+      ? "Bulut senkron · Google hesabı"
       : cloud.status === "syncing" || cloud.status === "connecting"
-        ? "Eşitleniyor"
+        ? "Bulut eşitleniyor..."
         : cloud.status === "error"
-          ? "Hata"
-          : "Kapalı";
+          ? "Bulut eşitleme hatası"
+          : "Bulut eşitleme kapalı";
 
   const hasUpdate = ota.phase === "available";
   const updateChecking = ota.phase === "checking" || ota.phase === "downloading" || ota.phase === "applying";
+
+  const systemDotClass = isDesktopDev
+    ? "is-accent"
+    : hasUpdate
+      ? "is-accent is-pulse"
+      : updateChecking
+        ? "is-neutral is-pulse"
+        : "is-success";
+
+  const systemTooltip = isDesktopDev
+    ? "Geliştirici modu · Sistem ve motorlar"
+    : hasUpdate
+      ? "Yeni güncelleme hazır · Tıkla ve güncelle"
+      : updateChecking
+        ? "Güncelleme kontrol ediliyor..."
+        : "Sistem güncel · Motorlar ve güncellemeler";
 
   const pythonMissing =
     runtime.kind === "desktop" && engineHealth !== null && !engineHealth.pythonAvailable;
@@ -95,10 +111,11 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
   return (
     <>
       <div className="hub-top-status-cluster" aria-label="Hesap ve sistem durumu">
-        <Tooltip content="Google hesabı ve bulut eşitleme" placement="bottom">
+        <Tooltip content={syncTooltip} placement="bottom">
           <button
             type="button"
             className="hub-top-pill hub-top-pill-account"
+            aria-label={syncTooltip}
             onClick={() => setActiveModal("account")}
           >
             <span className="hub-status-avatar" aria-hidden="true">
@@ -114,36 +131,22 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
               )}
             </span>
             <span className="hub-status-key">{getFirstName(cloud.userName, cloud.userEmail)}</span>
-            {cloud.status === "syncing" || cloud.status === "connecting" ? (
-              <RefreshCw size={12} strokeWidth={1.8} className="hub-spin" aria-hidden="true" />
-            ) : null}
-            <Badge variant={syncBadgeVariant} dot>
-              {syncShortLabel}
-            </Badge>
+            <span className={`hub-status-dot ${syncDotClass}`} aria-hidden="true" />
           </button>
         </Tooltip>
 
-        <Tooltip content="Sistem, motorlar ve güncelleme durumu" placement="bottom">
+        <Tooltip content={systemTooltip} placement="bottom">
           <button
             type="button"
             className="hub-top-pill hub-top-pill-system"
+            aria-label={systemTooltip}
             onClick={() => setActiveModal("system")}
           >
             <span className="hub-status-sys-ico" aria-hidden="true">
               <Cpu size={13} strokeWidth={1.85} />
             </span>
             <span className="hub-status-key">Sistem</span>
-            {isDesktopDev ? (
-              <Badge variant="accent">Dev</Badge>
-            ) : hasUpdate ? (
-              <Badge variant="accent" dot>
-                Güncelleme
-              </Badge>
-            ) : (
-              <Badge variant={updateChecking ? "neutral" : "success"} dot>
-                {updateChecking ? "Kontrol" : "Güncel"}
-              </Badge>
-            )}
+            <span className={`hub-status-dot ${systemDotClass}`} aria-hidden="true" />
             {pythonMissing && (
               <AlertTriangle size={13} strokeWidth={1.9} className="hub-top-warn-ico" aria-hidden="true" />
             )}

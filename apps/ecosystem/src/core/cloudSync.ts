@@ -33,69 +33,46 @@ import {
 } from "firebase/firestore";
 import { getAllApps } from "./registry";
 import {
-  idbDeleteAppData,
-  idbGetPref,
-  idbListAppData,
-  idbReadAppData,
-  idbSetPref,
-  idbWriteAppData
-} from "./idbStorage";
+  getEnvFirebaseConfig,
+  parseFirebaseConfigInput,
+  sanitizeForFirestore
+} from "./cloudSync/config";
+import {
+  ensureDeviceId,
+  getCachedDeviceId,
+  localDeleteAppData,
+  localGetPref,
+  localListAppData,
+  localReadAppData,
+  localSetPref,
+  localWriteAppData,
+  readPrefTimestamps,
+  recordPrefTimestamp
+} from "./cloudSync/localBridge";
+import {
+  deleteTombstones,
+  hydrateOfflineState,
+  pendingHubWrites,
+  pendingPrefWrites,
+  persistDeleteTombstones,
+  persistPendingHubWrites,
+  persistPendingPrefWrites
+} from "./cloudSync/offlineQueue";
+import {
+  type CloudSyncState,
+  type CloudSyncStatus,
+  FIREBASE_APP_NAME,
+  type FirebaseWebConfig,
+  type HubCloudDoc,
+  isLocalOnlyCacheKey,
+  PREF_FIREBASE_CONFIG,
+  PREF_TIMESTAMPS,
+  type SettingsCloudDoc,
+  SYNCABLE_PREFS
+} from "./cloudSync/types";
 
-export interface FirebaseWebConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket?: string;
-  messagingSenderId?: string;
-  appId: string;
-}
-
-export type CloudSyncStatus =
-  | "unconfigured"
-  | "signed_out"
-  | "connecting"
-  | "syncing"
-  | "synced"
-  | "error";
-
-export interface CloudSyncState {
-  authReady: boolean;
-  configured: boolean;
-  configSource: "env" | "local" | "none";
-  projectId: string | null;
-  status: CloudSyncStatus;
-  userEmail: string | null;
-  userName: string | null;
-  userPhotoUrl: string | null;
-  userUid: string | null;
-  lastSyncedAt: string | null;
-  syncedCount: number;
-  error: string | null;
-}
-
-const FIREBASE_APP_NAME = "malik-ecosystem";
-
-const SYNCABLE_PREFS = new Set([
-  "theme",
-  "custom-shortcuts"
-]);
-
-const PREF_FIREBASE_CONFIG = "firebase-config";
-const PREF_DEVICE_ID = "cloud-sync-device-id";
-const PREF_TIMESTAMPS = "cloud-pref-timestamps";
-const PREF_PENDING_HUB_WRITES = "cloud-pending-hub-writes";
-const PREF_PENDING_PREF_WRITES = "cloud-pending-pref-writes";
-const PREF_DELETE_TOMBSTONES = "cloud-delete-tombstones";
-
-const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-function isLocalOnlyCacheKey(key: string): boolean {
-  return (
-    key.includes("_cache_v") ||
-    key.startsWith("catalogue_cache") ||
-    key.startsWith("curriculum_cache")
-  );
-}
+export { parseFirebaseConfigInput };
+export type { CloudSyncState, CloudSyncStatus, FirebaseWebConfig };
 
 let state: CloudSyncState = {
   authReady: false,
@@ -122,23 +99,12 @@ let authUnsub: AuthUnsubscribe | null = null;
 let hubsUnsub: FirestoreUnsubscribe | null = null;
 let settingsUnsub: FirestoreUnsubscribe | null = null;
 let currentUser: User | null = null;
-let localDeviceId = "";
 const applyingRemoteKeys = new Set<string>();
 let lastResumeSyncAt = 0;
-let offlineStateHydrated = false;
 let remoteApplyChain: Promise<void> = Promise.resolve();
-
-interface PendingHubWrite {
-  appId: string;
-  key: string;
-  data?: unknown;
-  deleted?: boolean;
-  updatedAt: number;
-}
-
-const pendingHubWrites = new Map<string, PendingHubWrite>();
-const pendingPrefWrites = new Map<string, { value: unknown; updatedAt: number }>();
-const deleteTombstones = new Map<string, number>();
+let syncInFlight: Promise<void> | null = null;
+let profileEnsuredUid: string | null = null;
+let flushInFlight: Promise<void> | null = null;
 
 function emit() {
   for (const listener of listeners) {
@@ -161,240 +127,12 @@ async function withRemoteApply<T>(scopeKey: string, fn: () => Promise<T>): Promi
 }
 
 function enqueueRemoteApply(task: () => Promise<void>): void {
-  remoteApplyChain = remoteApplyChain
-    .then(task)
-    .catch((err) => {
-      setState({
-        status: "error",
-        error: err instanceof Error ? err.message : "Gerçek zamanlı senkronizasyon hatası."
-      });
+  remoteApplyChain = remoteApplyChain.then(task).catch((err) => {
+    setState({
+      status: "error",
+      error: err instanceof Error ? err.message : "Gerçek zamanlı senkronizasyon hatası."
     });
-}
-
-function persistPendingHubWrites(): void {
-  const payload = Object.fromEntries(pendingHubWrites.entries());
-  void localSetPref(PREF_PENDING_HUB_WRITES, payload).catch(() => undefined);
-}
-
-function persistPendingPrefWrites(): void {
-  const payload = Object.fromEntries(pendingPrefWrites.entries());
-  void localSetPref(PREF_PENDING_PREF_WRITES, payload).catch(() => undefined);
-}
-
-function persistDeleteTombstones(): void {
-  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
-  for (const [k, ts] of deleteTombstones.entries()) {
-    if (ts < cutoff) deleteTombstones.delete(k);
-  }
-  const payload = Object.fromEntries(deleteTombstones.entries());
-  void localSetPref(PREF_DELETE_TOMBSTONES, payload).catch(() => undefined);
-}
-
-async function hydrateOfflineState(): Promise<void> {
-  if (offlineStateHydrated) return;
-  offlineStateHydrated = true;
-
-  try {
-    const savedHubWrites = await localGetPref<Record<string, PendingHubWrite>>(PREF_PENDING_HUB_WRITES);
-    if (savedHubWrites && typeof savedHubWrites === "object") {
-      for (const [k, entry] of Object.entries(savedHubWrites)) {
-        if (!entry || typeof entry !== "object" || typeof entry.appId !== "string" || typeof entry.key !== "string") {
-          continue;
-        }
-        if (isLocalOnlyCacheKey(entry.key)) continue;
-        const existing = pendingHubWrites.get(k);
-        if (!existing || entry.updatedAt > existing.updatedAt) {
-          pendingHubWrites.set(k, entry);
-        }
-      }
-    }
-
-    const savedPrefWrites = await localGetPref<Record<string, { value: unknown; updatedAt: number }>>(
-      PREF_PENDING_PREF_WRITES
-    );
-    if (savedPrefWrites && typeof savedPrefWrites === "object") {
-      for (const [k, entry] of Object.entries(savedPrefWrites)) {
-        if (!entry || typeof entry !== "object" || !SYNCABLE_PREFS.has(k)) continue;
-        const existing = pendingPrefWrites.get(k);
-        if (!existing || entry.updatedAt > existing.updatedAt) {
-          pendingPrefWrites.set(k, entry);
-        }
-      }
-    }
-
-    const savedTombstones = await localGetPref<Record<string, number>>(PREF_DELETE_TOMBSTONES);
-    if (savedTombstones && typeof savedTombstones === "object") {
-      const cutoff = Date.now() - TOMBSTONE_TTL_MS;
-      for (const [k, ts] of Object.entries(savedTombstones)) {
-        if (typeof ts !== "number" || ts < cutoff) continue;
-        const existing = deleteTombstones.get(k) ?? 0;
-        if (ts > existing) {
-          deleteTombstones.set(k, ts);
-        }
-      }
-    }
-  } catch {
-    // ignore hydration errors
-  }
-}
-
-/**
- * Recursively strips `undefined` values so Firestore accepts any structured JS object natively.
- */
-function sanitizeForFirestore(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) {
-    return value.map((item) => sanitizeForFirestore(item));
-  }
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (v === undefined) continue;
-    out[k] = sanitizeForFirestore(v);
-  }
-  return out;
-}
-
-function getEnvFirebaseConfig(): FirebaseWebConfig | null {
-  const apiKey = (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined)?.trim();
-  const authDomain = (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined)?.trim();
-  const projectId = (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined)?.trim();
-  const appId = (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined)?.trim();
-  if (!apiKey || !authDomain || !projectId || !appId) return null;
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined)?.trim() || undefined,
-    messagingSenderId:
-      (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined)?.trim() || undefined,
-    appId
-  };
-}
-
-export function parseFirebaseConfigInput(input: string): FirebaseWebConfig | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-
-  const braceStart = trimmed.indexOf("{");
-  const braceEnd = trimmed.lastIndexOf("}");
-  if (braceStart === -1 || braceEnd === -1 || braceEnd <= braceStart) {
-    return null;
-  }
-
-  let candidate = trimmed.slice(braceStart, braceEnd + 1);
-  candidate = candidate
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/,\s*}/g, "}")
-    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-    .replace(/'([^']*)'/g, '"$1"');
-
-  try {
-    const parsed = JSON.parse(candidate) as Partial<FirebaseWebConfig>;
-    if (
-      typeof parsed.apiKey === "string" &&
-      typeof parsed.authDomain === "string" &&
-      typeof parsed.projectId === "string" &&
-      typeof parsed.appId === "string" &&
-      parsed.apiKey.trim() &&
-      parsed.projectId.trim()
-    ) {
-      return {
-        apiKey: parsed.apiKey.trim(),
-        authDomain: parsed.authDomain.trim(),
-        projectId: parsed.projectId.trim(),
-        storageBucket: typeof parsed.storageBucket === "string" ? parsed.storageBucket.trim() : undefined,
-        messagingSenderId:
-          typeof parsed.messagingSenderId === "string" ? parsed.messagingSenderId.trim() : undefined,
-        appId: parsed.appId.trim()
-      };
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-// Low-level local cache helpers (bypassing cloudSync push to avoid echo loops)
-async function localGetPref<T = unknown>(key: string): Promise<T | null> {
-  if (window.malikDesktop?.db) {
-    return window.malikDesktop.db.getPref<T>(key);
-  }
-  return idbGetPref<T>(key);
-}
-
-async function localSetPref(key: string, value: unknown): Promise<void> {
-  if (window.malikDesktop?.db) {
-    await window.malikDesktop.db.setPref(key, value);
-    return;
-  }
-  await idbSetPref(key, value);
-}
-
-async function localReadAppData<T = unknown>(appId: string, key: string): Promise<T | null> {
-  if (window.malikDesktop?.storage) {
-    return window.malikDesktop.storage.read<T>(appId, key);
-  }
-  return idbReadAppData<T>(appId, key);
-}
-
-async function localWriteAppData(
-  appId: string,
-  key: string,
-  data: unknown,
-  updatedAtIso?: string
-): Promise<void> {
-  if (window.malikDesktop?.storage) {
-    await window.malikDesktop.storage.write(appId, key, data);
-    return;
-  }
-  await idbWriteAppData(appId, key, data, updatedAtIso);
-}
-
-async function localDeleteAppData(appId: string, key: string): Promise<void> {
-  const desktopStorage = window.malikDesktop?.storage as
-    | { delete?: (a: string, k: string) => Promise<unknown> }
-    | undefined;
-  if (typeof desktopStorage?.delete === "function") {
-    await desktopStorage.delete(appId, key);
-    return;
-  }
-  await idbDeleteAppData(appId, key);
-}
-
-async function localListAppData(appId: string) {
-  if (window.malikDesktop?.storage) {
-    return window.malikDesktop.storage.list(appId);
-  }
-  return idbListAppData(appId);
-}
-
-async function readPrefTimestamps(): Promise<Record<string, number>> {
-  const saved = await localGetPref<Record<string, number>>(PREF_TIMESTAMPS);
-  return saved && typeof saved === "object" ? { ...saved } : {};
-}
-
-async function recordPrefTimestamp(key: string, ts: number): Promise<void> {
-  const map = await readPrefTimestamps();
-  map[key] = ts;
-  await localSetPref(PREF_TIMESTAMPS, map);
-}
-
-async function ensureDeviceId(): Promise<string> {
-  if (localDeviceId) return localDeviceId;
-  const saved = await localGetPref<string>(PREF_DEVICE_ID);
-  if (saved && typeof saved === "string") {
-    localDeviceId = saved;
-    return saved;
-  }
-  const generated =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  localDeviceId = generated;
-  await localSetPref(PREF_DEVICE_ID, generated);
-  return generated;
+  });
 }
 
 function detachRealtimeListeners() {
@@ -428,26 +166,6 @@ async function teardownFirebase() {
   }
 }
 
-interface HubCloudDoc {
-  hub?: string;
-  entries?: Record<string, unknown>;
-  entryTimestamps?: Record<string, number>;
-  updatedAt?: number;
-  updatedAtIso?: string;
-  deviceId?: string;
-}
-
-interface SettingsCloudDoc {
-  preferences?: Record<string, unknown>;
-  timestamps?: Record<string, number>;
-  updatedAt?: number;
-  updatedAtIso?: string;
-  deviceId?: string;
-}
-
-/**
- * Ensures the root `users/{uid}` document exists (not italic/ghost in Firestore Console).
- */
 async function ensureProfile(db: Firestore, user: User): Promise<void> {
   const uid = user.uid;
   const nowIso = new Date().toISOString();
@@ -464,9 +182,6 @@ async function ensureProfile(db: Firestore, user: User): Promise<void> {
     { merge: true }
   );
 }
-
-let syncInFlight: Promise<void> | null = null;
-let profileEnsuredUid: string | null = null;
 
 async function performFullTwoWaySync(user: User): Promise<void> {
   if (!firestoreDb) return;
@@ -487,98 +202,156 @@ async function performFullTwoWaySync(user: User): Promise<void> {
         profileEnsuredUid = uid;
       }
 
-    // 1. Read structured remote Hubs (`users/{uid}/hubs/*`)
-    const hubsSnap = await getDocs(collection(db, "users", uid, "hubs"));
-    const remoteHubMap = new Map<
-      string,
-      { entries: Record<string, unknown>; entryTimestamps: Record<string, number>; updatedAt: number }
-    >();
+      // 1. Read structured remote Hubs (`users/{uid}/hubs/*`)
+      const hubsSnap = await getDocs(collection(db, "users", uid, "hubs"));
+      const remoteHubMap = new Map<
+        string,
+        { entries: Record<string, unknown>; entryTimestamps: Record<string, number>; updatedAt: number }
+      >();
 
-    hubsSnap.forEach((docSnap) => {
-      const d = docSnap.data() as HubCloudDoc;
-      const appId = d.hub || docSnap.id;
-      remoteHubMap.set(appId, {
-        entries: d.entries && typeof d.entries === "object" ? d.entries : {},
-        entryTimestamps: d.entryTimestamps && typeof d.entryTimestamps === "object" ? d.entryTimestamps : {},
-        updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0
+      hubsSnap.forEach((docSnap) => {
+        const d = docSnap.data() as HubCloudDoc;
+        const appId = d.hub || docSnap.id;
+        remoteHubMap.set(appId, {
+          entries: d.entries && typeof d.entries === "object" ? d.entries : {},
+          entryTimestamps: d.entryTimestamps && typeof d.entryTimestamps === "object" ? d.entryTimestamps : {},
+          updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : 0
+        });
       });
-    });
 
-    // 2. Read local Hub cache keys
-    const allAppIds = new Set<string>(getAllApps().map((a) => a.id));
-    for (const remoteAppId of remoteHubMap.keys()) allAppIds.add(remoteAppId);
+      // 2. Read local Hub cache keys
+      const allAppIds = new Set<string>(getAllApps().map((a) => a.id));
+      for (const remoteAppId of remoteHubMap.keys()) allAppIds.add(remoteAppId);
 
-    let syncedCount = 0;
+      let syncedCount = 0;
 
-    for (const appId of allAppIds) {
-      const remoteHub = remoteHubMap.get(appId);
-      const localEntries = await localListAppData(appId).catch(() => []);
-      const localTsMap = new Map<string, number>();
-      for (const entry of localEntries) {
-        if (isLocalOnlyCacheKey(entry.key)) continue;
-        const ts = Date.parse(entry.updatedAt);
-        localTsMap.set(entry.key, Number.isFinite(ts) ? ts : 0);
-      }
-
-      const allKeys = new Set<string>([
-        ...localTsMap.keys(),
-        ...Object.keys(remoteHub?.entries ?? {}).filter((k) => !isLocalOnlyCacheKey(k))
-      ]);
-
-      const pushEntries: Record<string, unknown> = {};
-      const pushTimestamps: Record<string, number | ReturnType<typeof deleteField>> = {};
-      let needsRemotePush = false;
-
-      for (const key of allKeys) {
-        const cacheKey = `${appId}:${key}`;
-        const hasRemote = Boolean(remoteHub && key in remoteHub.entries);
-        const remoteTs = remoteHub?.entryTimestamps[key] ?? remoteHub?.updatedAt ?? 0;
-        const localTs = localTsMap.get(key) ?? 0;
-        const hasLocal = localTsMap.has(key);
-        const tombstoneTs = deleteTombstones.get(cacheKey) ?? 0;
-
-        // Respect local delete tombstones so offline-deleted keys are not resurrected from cloud
-        if (!hasLocal && tombstoneTs > 0 && tombstoneTs >= remoteTs) {
-          if (hasRemote) {
-            pushEntries[key] = deleteField();
-            pushTimestamps[key] = deleteField();
-            needsRemotePush = true;
-            syncedCount++;
-          }
-          continue;
+      for (const appId of allAppIds) {
+        const remoteHub = remoteHubMap.get(appId);
+        const localEntries = await localListAppData(appId).catch(() => []);
+        const localTsMap = new Map<string, number>();
+        for (const entry of localEntries) {
+          if (isLocalOnlyCacheKey(entry.key)) continue;
+          const ts = Date.parse(entry.updatedAt);
+          localTsMap.set(entry.key, Number.isFinite(ts) ? ts : 0);
         }
 
-        if (hasRemote && (!hasLocal || remoteTs > localTs)) {
-          const remoteVal = remoteHub!.entries[key];
-          if (tombstoneTs > 0 && remoteTs > tombstoneTs) {
-            deleteTombstones.delete(cacheKey);
-            persistDeleteTombstones();
+        const allKeys = new Set<string>([
+          ...localTsMap.keys(),
+          ...Object.keys(remoteHub?.entries ?? {}).filter((k) => !isLocalOnlyCacheKey(k))
+        ]);
+
+        const pushEntries: Record<string, unknown> = {};
+        const pushTimestamps: Record<string, number | ReturnType<typeof deleteField>> = {};
+        let needsRemotePush = false;
+
+        for (const key of allKeys) {
+          const cacheKey = `${appId}:${key}`;
+          const hasRemote = Boolean(remoteHub && key in remoteHub.entries);
+          const remoteTs = remoteHub?.entryTimestamps[key] ?? remoteHub?.updatedAt ?? 0;
+          const localTs = localTsMap.get(key) ?? 0;
+          const hasLocal = localTsMap.has(key);
+          const tombstoneTs = deleteTombstones.get(cacheKey) ?? 0;
+
+          if (!hasLocal && tombstoneTs > 0 && tombstoneTs >= remoteTs) {
+            if (hasRemote) {
+              pushEntries[key] = deleteField();
+              pushTimestamps[key] = deleteField();
+              needsRemotePush = true;
+              syncedCount++;
+            }
+            continue;
           }
-          const remoteIso = remoteTs > 0 ? new Date(remoteTs).toISOString() : undefined;
-          await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, remoteVal, remoteIso));
-          window.dispatchEvent(
-            new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
+
+          if (hasRemote && (!hasLocal || remoteTs > localTs)) {
+            const remoteVal = remoteHub!.entries[key];
+            if (tombstoneTs > 0 && remoteTs > tombstoneTs) {
+              deleteTombstones.delete(cacheKey);
+              persistDeleteTombstones();
+            }
+            const remoteIso = remoteTs > 0 ? new Date(remoteTs).toISOString() : undefined;
+            await withRemoteApply(cacheKey, () => localWriteAppData(appId, key, remoteVal, remoteIso));
+            window.dispatchEvent(
+              new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
+            );
+            syncedCount++;
+          } else if (hasLocal && (!hasRemote || localTs > remoteTs)) {
+            const localVal = await localReadAppData(appId, key);
+            if (localVal !== null) {
+              pushEntries[key] = sanitizeForFirestore(localVal);
+              pushTimestamps[key] = localTs || Date.now();
+              needsRemotePush = true;
+              syncedCount++;
+            }
+          }
+        }
+
+        if (needsRemotePush) {
+          const now = Date.now();
+          await setDoc(
+            doc(db, "users", uid, "hubs", appId),
+            {
+              hub: appId,
+              entries: pushEntries,
+              entryTimestamps: pushTimestamps,
+              updatedAt: now,
+              updatedAtIso: new Date(now).toISOString(),
+              deviceId
+            },
+            { merge: true }
           );
-          syncedCount++;
-        } else if (hasLocal && (!hasRemote || localTs > remoteTs)) {
-          const localVal = await localReadAppData(appId, key);
+        }
+      }
+
+      // 3. Sync Ecosystem Settings (`users/{uid}/settings/ecosystem`)
+      const settingsRef = doc(db, "users", uid, "settings", "ecosystem");
+      const remoteSettingsSnap = await getDoc(settingsRef);
+      const remoteSettings = (remoteSettingsSnap.exists() ? remoteSettingsSnap.data() : {}) as SettingsCloudDoc;
+      const remotePrefs = remoteSettings.preferences ?? {};
+      const remotePrefTs = remoteSettings.timestamps ?? {};
+
+      const localPrefTimestamps = await readPrefTimestamps();
+      const prefsToPush: Record<string, unknown> = {};
+      const tsToPush: Record<string, number> = {};
+      let localTsChanged = false;
+      let needsSettingsPush = false;
+
+      for (const prefKey of SYNCABLE_PREFS) {
+        const hasRemote = prefKey in remotePrefs;
+        const rTs = typeof remotePrefTs[prefKey] === "number" ? remotePrefTs[prefKey]! : 0;
+        const lTs = localPrefTimestamps[prefKey] ?? 0;
+
+        if (hasRemote && (lTs === 0 || rTs > lTs)) {
+          const val = remotePrefs[prefKey];
+          await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
+          localPrefTimestamps[prefKey] = rTs || Date.now();
+          localTsChanged = true;
+          window.dispatchEvent(
+            new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
+          );
+        } else if (!hasRemote || lTs > rTs) {
+          const localVal = await localGetPref(prefKey);
           if (localVal !== null) {
-            pushEntries[key] = sanitizeForFirestore(localVal);
-            pushTimestamps[key] = localTs || Date.now();
-            needsRemotePush = true;
-            syncedCount++;
+            const ts = lTs || Date.now();
+            prefsToPush[prefKey] = sanitizeForFirestore(localVal);
+            tsToPush[prefKey] = ts;
+            localPrefTimestamps[prefKey] = ts;
+            localTsChanged = true;
+            needsSettingsPush = true;
           }
         }
       }
 
-      if (needsRemotePush) {
+      if (localTsChanged) {
+        await localSetPref(PREF_TIMESTAMPS, localPrefTimestamps);
+      }
+
+      if (needsSettingsPush) {
         const now = Date.now();
         await setDoc(
-          doc(db, "users", uid, "hubs", appId),
+          settingsRef,
           {
-            hub: appId,
-            entries: pushEntries,
-            entryTimestamps: pushTimestamps,
+            preferences: prefsToPush,
+            timestamps: tsToPush,
             updatedAt: now,
             updatedAtIso: new Date(now).toISOString(),
             deviceId
@@ -586,72 +359,13 @@ async function performFullTwoWaySync(user: User): Promise<void> {
           { merge: true }
         );
       }
-    }
 
-    // 3. Sync Ecosystem Settings (`users/{uid}/settings/ecosystem`)
-    const settingsRef = doc(db, "users", uid, "settings", "ecosystem");
-    const remoteSettingsSnap = await getDoc(settingsRef);
-    const remoteSettings = (remoteSettingsSnap.exists() ? remoteSettingsSnap.data() : {}) as SettingsCloudDoc;
-    const remotePrefs = remoteSettings.preferences ?? {};
-    const remotePrefTs = remoteSettings.timestamps ?? {};
-
-    const localPrefTimestamps = await readPrefTimestamps();
-    const prefsToPush: Record<string, unknown> = {};
-    const tsToPush: Record<string, number> = {};
-    let localTsChanged = false;
-    let needsSettingsPush = false;
-
-    for (const prefKey of SYNCABLE_PREFS) {
-      const hasRemote = prefKey in remotePrefs;
-      const rTs = typeof remotePrefTs[prefKey] === "number" ? remotePrefTs[prefKey]! : 0;
-      const lTs = localPrefTimestamps[prefKey] ?? 0;
-
-      if (hasRemote && (lTs === 0 || rTs > lTs)) {
-        const val = remotePrefs[prefKey];
-        await withRemoteApply(`pref:${prefKey}`, () => localSetPref(prefKey, val));
-        localPrefTimestamps[prefKey] = rTs || Date.now();
-        localTsChanged = true;
-        window.dispatchEvent(
-          new CustomEvent("malik:cloud-pref-updated", { detail: { key: prefKey, value: val } })
-        );
-      } else if (!hasRemote || lTs > rTs) {
-        const localVal = await localGetPref(prefKey);
-        if (localVal !== null) {
-          const ts = lTs || Date.now();
-          prefsToPush[prefKey] = sanitizeForFirestore(localVal);
-          tsToPush[prefKey] = ts;
-          localPrefTimestamps[prefKey] = ts;
-          localTsChanged = true;
-          needsSettingsPush = true;
-        }
-      }
-    }
-
-    if (localTsChanged) {
-      await localSetPref(PREF_TIMESTAMPS, localPrefTimestamps);
-    }
-
-    if (needsSettingsPush) {
-      const now = Date.now();
-      await setDoc(
-        settingsRef,
-        {
-          preferences: prefsToPush,
-          timestamps: tsToPush,
-          updatedAt: now,
-          updatedAtIso: new Date(now).toISOString(),
-          deviceId
-        },
-        { merge: true }
-      );
-    }
-
-    setState({
-      status: "synced",
-      lastSyncedAt: new Date().toISOString(),
-      syncedCount: Math.max(hubsSnap.size, syncedCount),
-      error: null
-    });
+      setState({
+        status: "synced",
+        lastSyncedAt: new Date().toISOString(),
+        syncedCount: Math.max(hubsSnap.size, syncedCount),
+        error: null
+      });
     } catch (err) {
       setState({
         status: "error",
@@ -677,7 +391,7 @@ function attachRealtimeListeners(uid: string) {
       for (const change of snapshot.docChanges()) {
         if (change.type === "removed") continue;
         const d = change.doc.data() as HubCloudDoc;
-        if (d.deviceId && d.deviceId === localDeviceId) continue;
+        if (d.deviceId && d.deviceId === getCachedDeviceId()) continue;
 
         const appId = d.hub || change.doc.id;
         const entries = d.entries && typeof d.entries === "object" ? d.entries : {};
@@ -707,7 +421,6 @@ function attachRealtimeListeners(uid: string) {
               new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
             );
           }
-          // Apply remote deletions (deleteField) locally so deleted keys are not resurrected
           if (docUpdatedAt > 0) {
             for (const [localKey, localTs] of localTsMap.entries()) {
               if (Object.prototype.hasOwnProperty.call(entries, localKey)) continue;
@@ -742,7 +455,7 @@ function attachRealtimeListeners(uid: string) {
     (docSnap) => {
       if (!docSnap.exists()) return;
       const d = docSnap.data() as SettingsCloudDoc;
-      if (d.deviceId && d.deviceId === localDeviceId) return;
+      if (d.deviceId && d.deviceId === getCachedDeviceId()) return;
 
       const preferences = d.preferences ?? {};
       const timestamps = d.timestamps ?? {};
@@ -774,93 +487,91 @@ function attachRealtimeListeners(uid: string) {
   );
 }
 
-let flushInFlight: Promise<void> | null = null;
-
 async function flushPendingWrites(): Promise<void> {
   if (flushInFlight) return flushInFlight;
   const run = async (): Promise<void> => {
     try {
       await hydrateOfflineState();
-  if (!currentUser || !firestoreDb) return;
-  const uid = currentUser.uid;
-  const db = firestoreDb;
-  const deviceId = await ensureDeviceId();
+      if (!currentUser || !firestoreDb) return;
+      const uid = currentUser.uid;
+      const db = firestoreDb;
+      const deviceId = await ensureDeviceId();
 
-  let hubQueueChanged = false;
-  for (const [cacheKey, entry] of Array.from(pendingHubWrites.entries())) {
-    if (isLocalOnlyCacheKey(entry.key)) {
-      pendingHubWrites.delete(cacheKey);
-      hubQueueChanged = true;
-      continue;
-    }
-    try {
-      const hubRef = doc(db, "users", uid, "hubs", entry.appId);
-      if (entry.deleted) {
-        await setDoc(
-          hubRef,
-          {
-            hub: entry.appId,
-            entries: { [entry.key]: deleteField() },
-            entryTimestamps: { [entry.key]: deleteField() },
-            updatedAt: entry.updatedAt,
-            updatedAtIso: new Date(entry.updatedAt).toISOString(),
-            deviceId
-          },
-          { merge: true }
-        );
-      } else {
-        await setDoc(
-          hubRef,
-          {
-            hub: entry.appId,
-            entries: { [entry.key]: sanitizeForFirestore(entry.data) },
-            entryTimestamps: { [entry.key]: entry.updatedAt },
-            updatedAt: entry.updatedAt,
-            updatedAtIso: new Date(entry.updatedAt).toISOString(),
-            deviceId
-          },
-          { merge: true }
-        );
+      let hubQueueChanged = false;
+      for (const [cacheKey, entry] of Array.from(pendingHubWrites.entries())) {
+        if (isLocalOnlyCacheKey(entry.key)) {
+          pendingHubWrites.delete(cacheKey);
+          hubQueueChanged = true;
+          continue;
+        }
+        try {
+          const hubRef = doc(db, "users", uid, "hubs", entry.appId);
+          if (entry.deleted) {
+            await setDoc(
+              hubRef,
+              {
+                hub: entry.appId,
+                entries: { [entry.key]: deleteField() },
+                entryTimestamps: { [entry.key]: deleteField() },
+                updatedAt: entry.updatedAt,
+                updatedAtIso: new Date(entry.updatedAt).toISOString(),
+                deviceId
+              },
+              { merge: true }
+            );
+          } else {
+            await setDoc(
+              hubRef,
+              {
+                hub: entry.appId,
+                entries: { [entry.key]: sanitizeForFirestore(entry.data) },
+                entryTimestamps: { [entry.key]: entry.updatedAt },
+                updatedAt: entry.updatedAt,
+                updatedAtIso: new Date(entry.updatedAt).toISOString(),
+                deviceId
+              },
+              { merge: true }
+            );
+          }
+          pendingHubWrites.delete(cacheKey);
+          hubQueueChanged = true;
+        } catch {
+          // keep queued for next reconnect
+        }
       }
-      pendingHubWrites.delete(cacheKey);
-      hubQueueChanged = true;
-    } catch {
-      // keep queued for next reconnect
-    }
-  }
-  if (hubQueueChanged) {
-    persistPendingHubWrites();
-  }
+      if (hubQueueChanged) {
+        persistPendingHubWrites();
+      }
 
-  if (pendingPrefWrites.size > 0) {
-    const preferences: Record<string, unknown> = {};
-    const timestamps: Record<string, number> = {};
-    let maxTs = 0;
+      if (pendingPrefWrites.size > 0) {
+        const preferences: Record<string, unknown> = {};
+        const timestamps: Record<string, number> = {};
+        let maxTs = 0;
 
-    for (const [prefKey, entry] of pendingPrefWrites.entries()) {
-      preferences[prefKey] = sanitizeForFirestore(entry.value);
-      timestamps[prefKey] = entry.updatedAt;
-      maxTs = Math.max(maxTs, entry.updatedAt);
-    }
+        for (const [prefKey, entry] of pendingPrefWrites.entries()) {
+          preferences[prefKey] = sanitizeForFirestore(entry.value);
+          timestamps[prefKey] = entry.updatedAt;
+          maxTs = Math.max(maxTs, entry.updatedAt);
+        }
 
-    try {
-      await setDoc(
-        doc(db, "users", uid, "settings", "ecosystem"),
-        {
-          preferences,
-          timestamps,
-          updatedAt: maxTs || Date.now(),
-          updatedAtIso: new Date(maxTs || Date.now()).toISOString(),
-          deviceId
-        },
-        { merge: true }
-      );
-      pendingPrefWrites.clear();
-      persistPendingPrefWrites();
-    } catch {
-      // keep queued for next reconnect
-    }
-  }
+        try {
+          await setDoc(
+            doc(db, "users", uid, "settings", "ecosystem"),
+            {
+              preferences,
+              timestamps,
+              updatedAt: maxTs || Date.now(),
+              updatedAtIso: new Date(maxTs || Date.now()).toISOString(),
+              deviceId
+            },
+            { merge: true }
+          );
+          pendingPrefWrites.clear();
+          persistPendingPrefWrites();
+        } catch {
+          // keep queued for next reconnect
+        }
+      }
     } finally {
       flushInFlight = null;
     }
@@ -889,7 +600,6 @@ function bindLifecycleSyncListeners(): void {
     lastResumeSyncAt = now;
     const user = currentUser;
     void flushPendingWrites().then(() => {
-      // If realtime onSnapshot listeners are active, avoid redundant full collection reads
       if (currentUser?.uid === user.uid && !hubsUnsub) {
         void performFullTwoWaySync(user);
       }
@@ -1021,7 +731,7 @@ export async function initCloudSync(): Promise<void> {
   }
 
   const savedConfig = await localGetPref<FirebaseWebConfig>(PREF_FIREBASE_CONFIG);
-  if (savedConfig && savedConfig.apiKey && savedConfig.projectId) {
+  if (savedConfig?.apiKey && savedConfig.projectId) {
     await bootWithConfig(savedConfig, "local");
     return;
   }
@@ -1333,11 +1043,6 @@ export function useCloudSyncState(): CloudSyncState {
   return useSyncExternalStore(cloudSync.subscribe, cloudSync.getState, cloudSync.getState);
 }
 
-/**
- * Lightweight selector for root App.tsx gating.
- * Only triggers a re-render when `authReady` or `userUid` changes — ignores background
- * `syncing` / `synced` / `lastSyncedAt` ticks so active pages never re-render needlessly.
- */
 function getCloudGateKey(): string {
   const s = cloudSync.getState();
   return `${s.authReady ? "1" : "0"}:${s.userUid ?? ""}`;

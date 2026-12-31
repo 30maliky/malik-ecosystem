@@ -1,4 +1,4 @@
-import type { Lesson, ProgressData, SrsDirection, StudyCard } from "../../types";
+import type { ProgressData, SrsDirection, StudyCard, Word } from "../../types";
 import {
   shuffle,
   type ActiveQuiz,
@@ -23,83 +23,65 @@ export interface UndoEntry {
   prevQueue: QueuedCard[];
 }
 
+const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const RECENT_FALLBACK_COUNT = 15;
+
 // ---------------------------------------------------------------- Lobby
 
 export function computeAccuracy(stats: { totalReviews: number; correctReviews: number }): number {
   return stats.totalReviews > 0 ? Math.round((stats.correctReviews / stats.totalReviews) * 100) : 100;
 }
 
-export function lessonIdFromScope(scope: string): string | null {
-  return scope.startsWith("lesson:") ? scope.replace("lesson:", "") : null;
+export function pickRecentItems<T extends { addedAt?: number }>(items: T[], now = Date.now()): T[] {
+  const cutoff = now - RECENT_WINDOW_MS;
+  const recent = items.filter((item) => typeof item.addedAt === "number" && item.addedAt >= cutoff);
+  if (recent.length > 0) {
+    return [...recent].sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0));
+  }
+  return [...items]
+    .sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0))
+    .slice(0, RECENT_FALLBACK_COUNT);
 }
 
-/** Seçili ders yeterli öğe içeriyorsa onu, aksi halde tüm listeyi döndürür. */
-export function pickScopedItems<T extends { lessonId?: string | null }>(
+/** Seçili kapsam yeterli öğe içeriyorsa onu, aksi halde tüm listeyi döndürür. */
+export function pickScopedItems<T extends { addedAt?: number }>(
   items: T[],
   scope: string,
   minCount: number
 ): T[] {
-  const lid = lessonIdFromScope(scope);
-  if (lid !== null) {
-    const subset = items.filter((item) => item.lessonId === lid);
+  if (scope === "recent") {
+    const subset = pickRecentItems(items);
     if (subset.length >= minCount) return subset;
   }
   return items;
 }
 
-export function buildScopeOptions(
-  lessons: Lesson[],
-  wordCount: number
-): Array<{ value: string; label: string }> {
-  return [
+export function buildScopeOptions(words: Word[]): Array<{ value: string; label: string }> {
+  const recentCount = pickRecentItems(words).length;
+  const options: Array<{ value: string; label: string }> = [
     {
       value: "all",
-      label: wordCount > 0 ? `Tüm İçerik (${wordCount} kelime)` : "Tüm Alfabe (32 harf)"
-    },
-    ...lessons
-      .slice()
-      .reverse()
-      .map((l) => ({
-        value: `lesson:${l.id}`,
-        label: `Ders ${l.number}: ${l.title.slice(0, 26)} (${l.wordIds.length > 0 ? `${l.wordIds.length} kelime` : `${l.letterIds.length} harf`})`
-      }))
+      label: words.length > 0 ? `Tüm Sözlük (${words.length} kelime)` : "Tüm Alfabe (32 harf)"
+    }
   ];
-}
-
-export interface LessonDeck extends Lesson {
-  total: number;
-  due: number;
-  pct: number;
-}
-
-export function buildLessonDecks(
-  lessons: Lesson[],
-  cards: StudyCard[],
-  isDue: (cardId: string) => boolean,
-  isStudied: (cardId: string) => boolean
-): LessonDeck[] {
-  return lessons.map((l) => {
-    const lCards = cards.filter((c) => c.lessonId === l.id);
-    const due = lCards.filter((c) => isDue(c.cardId)).length;
-    const studied = lCards.filter((c) => isStudied(c.cardId)).length;
-    const pct = lCards.length ? Math.round((studied / lCards.length) * 100) : 0;
-    return { ...l, total: lCards.length, due, pct };
-  });
+  if (recentCount > 0 && recentCount < words.length) {
+    options.push({
+      value: "recent",
+      label: `Son Eklediklerim (${recentCount} kelime)`
+    });
+  }
+  return options;
 }
 
 // ---------------------------------------------------------------- SRS oturumu
 
-export function getDeckTitle(filter: string, lessons: Lesson[]): string {
+export function getDeckTitle(filter: string): string {
   if (filter === "due") return "Tekrar Zamanı Gelenler";
+  if (filter === "recent") return "Son Eklediklerim";
   if (filter === "weak") return "Zayıf Noktalarım";
   if (filter === "all") return "Tüm Kartlar";
-  if (filter === "words") return "Sadece Kelimeler";
-  if (filter === "letters") return "Sadece Harfler";
-  const lid = lessonIdFromScope(filter);
-  if (lid !== null) {
-    const l = lessons.find((x) => x.id === lid);
-    return l ? `Ders ${l.number}: ${l.title}` : "Ders";
-  }
+  if (filter === "words") return "Sözlük Kelimeleri";
+  if (filter === "letters") return "32 Harf Destesi";
   return "Deste";
 }
 
@@ -110,11 +92,10 @@ export function filterDeckCards(
   weakCardIds: ReadonlySet<string>
 ): StudyCard[] {
   if (filter === "due") return cards.filter((c) => isDue(c.cardId));
+  if (filter === "recent") return pickRecentItems(cards.filter((c) => c.type === "word"));
   if (filter === "weak") return cards.filter((c) => weakCardIds.has(c.cardId));
   if (filter === "words") return cards.filter((c) => c.type === "word");
   if (filter === "letters") return cards.filter((c) => c.type === "letter");
-  const lid = lessonIdFromScope(filter);
-  if (lid !== null) return cards.filter((c) => c.lessonId === lid);
   return cards;
 }
 
@@ -149,7 +130,6 @@ function replaceCurrentQuestion(
   return next;
 }
 
-/** Geçerli soru bir builder sorusuysa `update` ile günceller. */
 export function updateCurrentBuilder(
   quiz: ActiveQuiz,
   update: (question: BuilderQuestion) => BuilderQuestion

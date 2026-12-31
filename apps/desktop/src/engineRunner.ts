@@ -1,24 +1,52 @@
 import { ipcMain } from "electron";
 import type { EngineCallRequest, EngineCallResponse } from "@malik/shared";
 
-const GOOGLE_SPEECH_URL = "https://www.google.com/speech-api/v2/recognize";
+const GOOGLE_CLOUD_SPEECH_V1_URL = "https://speech.googleapis.com/v1/speech:recognize";
+const GOOGLE_SPEECH_LEGACY_URL = "https://www.google.com/speech-api/v2/recognize";
 const CHROMIUM_PUBLIC_SPEECH_TOKEN = Buffer.from(
   "QUl6YVN5Qk90aTRtTS02eDlXRG5aSWpJZXlFVTIxT3BCWHFXQmd3",
   "base64"
 ).toString("ascii");
 const MAX_WAV_BASE64_CHARS = 8 * 1024 * 1024;
 
-function resolveSpeechClientKey(): string {
-  const envKey = (
-    process.env.MALIK_GOOGLE_SPEECH_KEY ||
-    process.env.GOOGLE_SPEECH_CLIENT_KEY ||
-    ""
-  ).trim();
-  return envKey || CHROMIUM_PUBLIC_SPEECH_TOKEN;
+export interface SpeechProviderConfig {
+  mode: "cloud-v1" | "legacy-v2";
+  endpoint: string;
+  apiKey: string;
 }
 
-function parseWavPcm16(wavBytes: Buffer): { sampleRate: number; pcm: Buffer } | { error: string } {
-  if (wavBytes.length < 44 || wavBytes.toString("ascii", 0, 4) !== "RIFF" || wavBytes.toString("ascii", 8, 12) !== "WAVE") {
+/**
+ * Resolves the Speech-to-Text provider.
+ * Prefers official Google Cloud Speech-to-Text v1 when `GOOGLE_CLOUD_SPEECH_API_KEY` is configured,
+ * and falls back to the legacy Chromium v2 endpoint for zero-config personal setups.
+ */
+export function resolveSpeechProvider(env: NodeJS.ProcessEnv = process.env): SpeechProviderConfig {
+  const cloudKey = (env.GOOGLE_CLOUD_SPEECH_API_KEY || "").trim();
+  if (cloudKey) {
+    return {
+      mode: "cloud-v1",
+      endpoint: (env.MALIK_SPEECH_ENDPOINT || "").trim() || GOOGLE_CLOUD_SPEECH_V1_URL,
+      apiKey: cloudKey
+    };
+  }
+  const legacyKey = (
+    env.MALIK_GOOGLE_SPEECH_KEY ||
+    env.GOOGLE_SPEECH_CLIENT_KEY ||
+    ""
+  ).trim();
+  return {
+    mode: "legacy-v2",
+    endpoint: (env.MALIK_SPEECH_ENDPOINT || "").trim() || GOOGLE_SPEECH_LEGACY_URL,
+    apiKey: legacyKey || CHROMIUM_PUBLIC_SPEECH_TOKEN
+  };
+}
+
+export function parseWavPcm16(wavBytes: Buffer): { sampleRate: number; pcm: Buffer } | { error: string } {
+  if (
+    wavBytes.length < 44 ||
+    wavBytes.toString("ascii", 0, 4) !== "RIFF" ||
+    wavBytes.toString("ascii", 8, 12) !== "WAVE"
+  ) {
     return { error: "Geçersiz WAV ses verisi." };
   }
 
@@ -58,6 +86,98 @@ function parseWavPcm16(wavBytes: Buffer): { sampleRate: number; pcm: Buffer } | 
   };
 }
 
+async function recognizeViaCloudV1(
+  provider: SpeechProviderConfig,
+  parsedWav: { sampleRate: number; pcm: Buffer },
+  lang: string,
+  signal: AbortSignal
+): Promise<string[] | { error: string }> {
+  const url = new URL(provider.endpoint);
+  url.searchParams.set("key", provider.apiKey);
+
+  const resp = await fetch(url.toString(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      config: {
+        encoding: "LINEAR16",
+        sampleRateHertz: parsedWav.sampleRate,
+        languageCode: lang,
+        maxAlternatives: 5
+      },
+      audio: {
+        content: parsedWav.pcm.toString("base64")
+      }
+    }),
+    signal
+  });
+  if (!resp.ok) {
+    return { error: `Ses tanıma servisi yanıt vermedi (HTTP ${resp.status}).` };
+  }
+  const parsed = (await resp.json()) as {
+    results?: Array<{ alternatives?: Array<{ transcript?: string }> }>;
+  };
+  const alternatives: string[] = [];
+  for (const res of parsed.results ?? []) {
+    for (const alt of res.alternatives ?? []) {
+      const tr = String(alt?.transcript ?? "").trim();
+      if (tr && !alternatives.includes(tr)) {
+        alternatives.push(tr);
+      }
+    }
+  }
+  return alternatives;
+}
+
+async function recognizeViaLegacyV2(
+  provider: SpeechProviderConfig,
+  parsedWav: { sampleRate: number; pcm: Buffer },
+  lang: string,
+  signal: AbortSignal
+): Promise<string[] | { error: string }> {
+  const url = new URL(provider.endpoint);
+  url.searchParams.set("client", "chromium");
+  url.searchParams.set("lang", lang);
+  url.searchParams.set("key", provider.apiKey);
+
+  const resp = await fetch(url.toString(), {
+    method: "POST",
+    headers: { "Content-Type": `audio/l16; rate=${parsedWav.sampleRate}` },
+    body: new Uint8Array(parsedWav.pcm),
+    signal
+  });
+  if (!resp.ok) {
+    return { error: `Ses tanıma servisi yanıt vermedi (HTTP ${resp.status}).` };
+  }
+
+  const body = await resp.text();
+  const alternatives: string[] = [];
+
+  for (const rawLine of body.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    try {
+      const parsed = JSON.parse(line) as {
+        result?: Array<{ alternative?: Array<{ transcript?: string }> }>;
+      };
+      if (!Array.isArray(parsed.result)) continue;
+      for (const res of parsed.result) {
+        if (!Array.isArray(res?.alternative)) continue;
+        for (const alt of res.alternative) {
+          const tr = String(alt?.transcript ?? "").trim();
+          if (tr && !alternatives.includes(tr)) {
+            alternatives.push(tr);
+          }
+        }
+      }
+    } catch {
+      // ignore non-JSON chunk lines
+    }
+  }
+
+  return alternatives;
+}
+
 async function handleSpeechRecognize(
   payload: Record<string, unknown>,
   timeoutMs: number
@@ -77,59 +197,30 @@ async function handleSpeechRecognize(
     return { ok: false, error: parsedWav.error };
   }
 
-  const url = new URL(GOOGLE_SPEECH_URL);
-  url.searchParams.set("client", "chromium");
-  url.searchParams.set("lang", lang);
-  url.searchParams.set("key", resolveSpeechClientKey());
-
+  const provider = resolveSpeechProvider();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const resp = await fetch(url.toString(), {
-      method: "POST",
-      headers: { "Content-Type": `audio/l16; rate=${parsedWav.sampleRate}` },
-      body: new Uint8Array(parsedWav.pcm),
-      signal: controller.signal
-    });
-    if (!resp.ok) {
-      return { ok: false, error: `Ses tanıma servisi yanıt vermedi (HTTP ${resp.status}).` };
+    const result =
+      provider.mode === "cloud-v1"
+        ? await recognizeViaCloudV1(provider, parsedWav, lang, controller.signal)
+        : await recognizeViaLegacyV2(provider, parsedWav, lang, controller.signal);
+
+    if (!Array.isArray(result)) {
+      return { ok: false, error: result.error };
     }
 
-    const body = await resp.text();
-    const alternatives: string[] = [];
-
-    for (const rawLine of body.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      try {
-        const parsed = JSON.parse(line) as {
-          result?: Array<{ alternative?: Array<{ transcript?: string }> }>;
-        };
-        if (!Array.isArray(parsed.result)) continue;
-        for (const res of parsed.result) {
-          if (!Array.isArray(res?.alternative)) continue;
-          for (const alt of res.alternative) {
-            const tr = String(alt?.transcript ?? "").trim();
-            if (tr && !alternatives.includes(tr)) {
-              alternatives.push(tr);
-            }
-          }
-        }
-      } catch {
-        // ignore non-JSON chunk lines
-      }
-    }
-
-    if (alternatives.length === 0) {
+    if (result.length === 0) {
       return { ok: false, error: "Ses algılanamadı, daha net söyleyip tekrar dene." };
     }
 
     return {
       ok: true,
       data: {
-        transcript: alternatives[0],
-        alternatives: alternatives.slice(0, 5)
+        transcript: result[0],
+        alternatives: result.slice(0, 5),
+        provider: provider.mode
       }
     };
   } catch (err) {

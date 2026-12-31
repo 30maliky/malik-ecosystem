@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Mic } from "lucide-react";
 import {
-  Card,
   Badge,
   Button,
+  EmptyState,
   Scroll,
   SegmentedControl,
   Tooltip,
@@ -163,22 +164,28 @@ export function SpeakingPage() {
     });
     const words = curriculum.words.map((w) => {
       const d = getWordDisplay(w, register);
-      return { id: w.id, fa: d.fa, translit: d.translit, tr: w.tr, kind: w.category };
+      return { id: w.id, fa: d.fa, translit: d.translit, tr: w.tr, kind: w.pos || w.category };
     });
-    if (sents.length === 0 && words.length === 0) {
-      return curriculum.letters
-        .filter((l) => Boolean(l.examples?.[0]))
-        .map((l) => ({
-          id: `letter-${l.id}`,
-          fa: l.examples![0]!,
-          translit: `${l.name} (${l.sound.split(" ")[0]})`,
-          tr: `${l.char} harfi telaffuz örneği`,
-          kind: l.groupLabel || "Harf"
-        }));
-    }
     if (filter === "sentences") return sents;
     if (filter === "words") return words;
-    return [...sents, ...words];
+
+    // Pair each word immediately with its matching example sentence for a natural study rhythm
+    const sentById = new Map(sents.map((s) => [s.id, s]));
+    const paired: typeof words = [];
+    const usedSentIds = new Set<string>();
+    for (const w of words) {
+      paired.push(w);
+      const exId = `ex-${w.id}`;
+      const match = sentById.get(exId);
+      if (match) {
+        paired.push(match);
+        usedSentIds.add(exId);
+      }
+    }
+    for (const s of sents) {
+      if (!usedSentIds.has(s.id)) paired.push(s);
+    }
+    return paired;
   }, [filter, register, curriculumVersion]);
 
   const current = items.find((i) => i.id === selectedId) ?? items[0];
@@ -264,7 +271,17 @@ export function SpeakingPage() {
     };
   }, []);
 
-  if (!current) return null;
+  if (!current) {
+    return (
+      <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
+        <EmptyState
+          icon={<Mic size={22} />}
+          title="Henüz konuşma pratiği yok"
+          description="Sözlük sayfasından kelime eklediğinde kelimeler ve örnek cümleleri telaffuz pratiği için otomatik burada görünür."
+        />
+      </div>
+    );
+  }
 
   const selectItem = (id: string) => {
     speechReqIdRef.current += 1;
@@ -552,22 +569,6 @@ export function SpeakingPage() {
 
   return (
     <div className="fa-page" data-fa-scale={progress.settings.persianFontScale}>
-      <Card
-        variant="header"
-        kicker="KONUŞMA STÜDYOSU"
-        title="Telaffuz & Gölgeleme"
-        description="İran Farsçası sesini dinle, yavaş hızda veya 3x döngüde tekrarla ve kendi telaffuzunu kıyasla."
-        actions={
-          <Button
-            variant="primary"
-            leftIcon={<ShuffleIcon size={14} />}
-            onClick={pickRandom}
-          >
-            Rastgele Parça
-          </Button>
-        }
-      />
-
       <div className="fa-grid-12 fa-speaking-grid">
         {/* Full-Height Sticky Left Playlist Rail (zero bottom gap) */}
         <FarscaPanel
@@ -616,24 +617,65 @@ export function SpeakingPage() {
           </div>
 
           <Scroll className="fa-rail-scroll" fadeEdges>
-            <div className="fa-nav-list">
-              {items.map((it) => {
+            <div className="fa-speaking-list">
+              {items.map((it, idx) => {
                 const active = it.id === current.id;
+                const isSentence = it.kind === "Cümle" || it.fa.length > 16;
+                const num = String(idx + 1).padStart(2, "0");
                 return (
-                  <button
+                  <div
                     key={it.id}
-                    type="button"
-                    className={`fa-lesson-item${active ? " is-active" : ""}`}
+                    role="button"
+                    tabIndex={0}
+                    className={`fa-speaking-list-item${active ? " is-active" : ""}${isSentence ? " is-sentence" : ""}`}
                     onClick={() => selectItem(it.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        selectItem(it.id);
+                      }
+                    }}
                   >
-                    <div className="fa-lesson-item-copy">
-                      <div className="fa-lesson-item-title">{it.tr}</div>
-                      <div className="fa-lesson-item-meta">{it.translit}</div>
-                    </div>
-                    <span className="fa-text fa-sz-sm" lang="fa">
-                      {it.fa}
-                    </span>
-                  </button>
+                    <span className="fa-speaking-idx">{num}</span>
+
+                    {isSentence ? (
+                      <div className="fa-speaking-content is-stacked">
+                        <span className="fa-text fa-speaking-list-fa" lang="fa" dir="rtl">
+                          {it.fa}
+                        </span>
+                        <div className="fa-speaking-meta-row">
+                          <span className="fa-speaking-list-tr">{it.tr}</span>
+                          {it.translit && (
+                            <span className="fa-speaking-list-translit">{it.translit}</span>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="fa-speaking-content is-inline">
+                        <div className="fa-speaking-copy">
+                          <span className="fa-speaking-list-tr">{it.tr}</span>
+                          {it.translit && (
+                            <span className="fa-speaking-list-translit">{it.translit}</span>
+                          )}
+                        </div>
+                        <span className="fa-text fa-speaking-list-fa" lang="fa" dir="rtl">
+                          {it.fa}
+                        </span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="fa-speaking-quick-play"
+                      aria-label={`${it.tr} dinle`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void farscaActions.speakToggle(it.fa);
+                      }}
+                    >
+                      <SpeakerIcon size={13} />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -641,11 +683,25 @@ export function SpeakingPage() {
         </FarscaPanel>
 
         {/* Right Unified Pronunciation Studio */}
-        <div className="fa-col-8 fa-stack">
-          <FarscaPanel
-            title={current.kind}
-            description={register === "spoken" ? "Konuşma dili" : "Kitap dili"}
-            action={<Badge variant="neutral">{activeVoiceName}</Badge>}
+        <FarscaPanel
+          className="fa-col-8 fa-rail-full fa-studio-panel"
+          title={`${current.kind} · ${String(curIdx + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`}
+          description={register === "spoken" ? "Konuşma dili" : "Kitap dili"}
+          action={
+            <div className="fa-actions">
+              <Badge variant="neutral">{activeVoiceName}</Badge>
+              <Tooltip content="Rastgele parça seç" placement="bottom">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<ShuffleIcon size={13} />}
+                  onClick={pickRandom}
+                >
+                  Rastgele
+                </Button>
+              </Tooltip>
+            </div>
+          }
           >
             <div className="fa-stack">
               <div key={current.id} className="fa-studio-stage">
@@ -668,21 +724,16 @@ export function SpeakingPage() {
                     <SpeakerIcon size={15} />
                   </div>
                   <div className="fa-actions" style={{ justifyContent: "flex-start" }}>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      leftIcon={<PlayIcon size={13} />}
-                      onClick={() => void farscaActions.speak(current.fa)}
-                    >
-                      Normal
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void farscaActions.speak(current.fa, 0.72)}
-                    >
-                      0.75x
-                    </Button>
+                    <Tooltip content="1. tık normal · 2. tık yavaş (0.75x)" placement="top">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        leftIcon={<PlayIcon size={13} />}
+                        onClick={() => void farscaActions.speakToggle(current.fa)}
+                      >
+                        Dinle
+                      </Button>
+                    </Tooltip>
                     <Button
                       variant={isLooping ? "danger" : "secondary"}
                       size="sm"
@@ -863,7 +914,6 @@ export function SpeakingPage() {
               )}
             </div>
           </FarscaPanel>
-        </div>
       </div>
     </div>
   );
