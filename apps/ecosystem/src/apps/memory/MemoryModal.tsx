@@ -376,7 +376,10 @@ export function MemoryModal({
     if (!start) return;
     const elapsed = Math.max(1, Date.now() - start.ts);
     const velocity = sheetDragY / elapsed;
-    if (sheetDragY > 96 || (sheetDragY > 36 && velocity > 0.55)) {
+    const sheetHeight = paletteRef.current?.offsetHeight || 520;
+    const dismissThreshold = Math.max(110, sheetHeight * 0.32);
+    const flickThreshold = Math.max(72, sheetHeight * 0.2);
+    if (sheetDragY >= dismissThreshold || (sheetDragY >= flickThreshold && velocity > 0.9)) {
       // Slide cleanly from current finger position straight off-screen (zero snap-back!)
       setIsSwipingOut(true);
       dismissSheet();
@@ -796,6 +799,11 @@ export function MemoryModal({
   );
 
   const showMobileDetail = isMobileSheet && mobileView === "detail";
+  const isCurrentTabEmpty =
+    tab === "clips"
+      ? filteredClips.length === 0
+      : activeNotes.length === 0 && completedNotes.length === 0;
+  const isMobileCompact = isMobileSheet && !showMobileDetail && isCurrentTabEmpty;
 
   const sheetStyle = isMobileSheet
     ? isSwipingOut
@@ -825,7 +833,7 @@ export function MemoryModal({
     <div
       ref={paletteRef}
       style={sheetStyle}
-      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${isMobileCompact ? " is-compact" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Hafıza — Pano ve Aklımdakiler"
@@ -869,14 +877,7 @@ export function MemoryModal({
           <span className="mem-mobile-detail-title">
             {tab === "clips" ? "Pano Detayı" : "Not Düzenle"}
           </span>
-          <button
-            type="button"
-            className="mem-close"
-            onClick={dismissSheet}
-            aria-label="Hafıza penceresini kapat"
-          >
-            <X size={14} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <span aria-hidden="true" />
         </header>
       ) : (
       <header className="mem-head">
@@ -908,14 +909,6 @@ export function MemoryModal({
                 aria-label="Panodan al"
               >
                 <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="mem-close"
-                onClick={dismissSheet}
-                aria-label="Hafıza penceresini kapat"
-              >
-                <X size={15} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           </div>
