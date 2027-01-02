@@ -798,23 +798,19 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
 /* ===== Native Mobile Bottom Sheet & Master-Detail Flow (<= 680px) ===== */
 @keyframes mem-sheet-in {
   from {
-    opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(100%);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
 
 @keyframes mem-sheet-out {
   from {
-    opacity: 1;
     transform: translateY(0);
   }
   to {
-    opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(100%);
   }
 }
 
@@ -1049,11 +1045,29 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
   }
 
   .mem-palette.is-mobile-sheet.is-entering {
-    animation: mem-sheet-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: mem-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  .mem-palette.is-mobile-sheet.is-closing {
-    animation: mem-sheet-out 0.16s ease-in forwards;
+  .mem-palette.is-mobile-sheet.is-closing:not(.is-swiping-out) {
+    animation: mem-sheet-out 0.23s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  .mem-palette.is-mobile-sheet.is-swiping-out {
+    animation: none;
+  }
+
+  .mem-palette.is-mobile-sheet .mem-capture-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 999px;
+    justify-content: center;
+  }
+
+  .mem-palette.is-mobile-sheet .mem-watch-pill {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   .mem-palette.is-mobile-sheet .mem-head {
@@ -1067,13 +1081,6 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
 
   .mem-palette.is-mobile-sheet .mem-mobile-top-row {
     touch-action: none;
-  }
-
-  .mem-palette.is-mobile-sheet .mem-capture-btn {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 999px;
-    font-size: 12px;
   }
 
   .mem-palette.is-mobile-sheet .mem-close {

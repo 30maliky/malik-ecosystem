@@ -36,8 +36,8 @@ import "./memory.css";
 type SheetTab = "clips" | "notes";
 type SheetPhase = "closed" | "entering" | "idle" | "closing";
 
-const ENTER_MS = 190;
-const EXIT_MS = 160;
+const ENTER_MS = 280;
+const EXIT_MS = 230;
 
 function formatRelativeTime(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -92,7 +92,8 @@ export function MemoryModal({
 }: MemoryModalProps) {
   const runtime = getClientRuntime();
   const { toast } = useToast();
-  const { vault, watchingDesktop, shortcutLabel } = useMemoryStore();
+  const { vault, watchingDesktop, watchingMobile, shortcutLabel } = useMemoryStore();
+  const isWatching = runtime.kind === "desktop" ? watchingDesktop : watchingMobile;
 
   const [phase, setPhase] = useState<SheetPhase>(open ? "entering" : "closed");
   const [tab, setTab] = useState<SheetTab>("clips");
@@ -115,6 +116,7 @@ export function MemoryModal({
   const [mobileView, setMobileView] = useState<"list" | "detail">("list");
   const [sheetDragY, setSheetDragY] = useState(0);
   const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const [isSwipingOut, setIsSwipingOut] = useState(false);
   const dragStartRef = useRef<{ y: number; ts: number } | null>(null);
 
   useEffect(() => {
@@ -148,8 +150,14 @@ export function MemoryModal({
 
     if (open) {
       wasOpenRef.current = true;
+      setSheetDragY(0);
+      setIsDraggingSheet(false);
+      setIsSwipingOut(false);
       setPhase("entering");
       setSelectedIdx(0);
+      if (runtime.kind === "mobile" && watchingMobile) {
+        void memoryActions.captureFromSystemClipboard(true);
+      }
       timerRef.current = setTimeout(() => setPhase("idle"), ENTER_MS);
       return;
     }
@@ -163,9 +171,12 @@ export function MemoryModal({
     setPhase("closing");
     timerRef.current = setTimeout(() => {
       setPhase("closed");
+      setSheetDragY(0);
+      setIsDraggingSheet(false);
+      setIsSwipingOut(false);
       onExitCompleteRef.current?.();
     }, EXIT_MS);
-  }, [open]);
+  }, [open, runtime.kind, watchingMobile]);
 
   useEffect(() => {
     return () => {
@@ -313,6 +324,25 @@ export function MemoryModal({
     }
   }, []);
 
+  const handleToggleWatching = useCallback(() => {
+    const next = !isWatching;
+    if (runtime.kind === "desktop") {
+      void memoryActions.setWatchingDesktop(next);
+    } else {
+      void memoryActions.setWatchingMobile(next);
+    }
+    toast({
+      title: next ? "Pano takibi açıldı" : "Pano takibi kapatıldı",
+      description: next
+        ? runtime.kind === "desktop"
+          ? "Kopyaladığın metinler otomatik kaydedilecek."
+          : "Uygulamaya döndüğünde panondaki metin otomatik yakalanacak."
+        : "Otomatik pano kaydı durduruldu.",
+      variant: next ? "success" : "info",
+      durationMs: 1800
+    });
+  }, [isWatching, runtime.kind, toast]);
+
   const handleSheetTouchEnd = useCallback(() => {
     const start = dragStartRef.current;
     dragStartRef.current = null;
@@ -321,7 +351,8 @@ export function MemoryModal({
     const elapsed = Math.max(1, Date.now() - start.ts);
     const velocity = sheetDragY / elapsed;
     if (sheetDragY > 96 || (sheetDragY > 36 && velocity > 0.55)) {
-      setSheetDragY(0);
+      // Slide cleanly from current finger position straight off-screen (zero snap-back!)
+      setIsSwipingOut(true);
       dismissSheet();
       return;
     }
@@ -460,19 +491,30 @@ export function MemoryModal({
 
   const showMobileDetail = isMobileSheet && mobileView === "detail";
 
-  const sheetStyle =
-    isMobileSheet && (sheetDragY !== 0 || isDraggingSheet)
+  const sheetStyle = isMobileSheet
+    ? isSwipingOut
       ? {
-          transform: `translateY(${sheetDragY}px)`,
-          transition: isDraggingSheet ? "none" : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)"
+          transform: "translateY(100%)",
+          transition: "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)"
         }
+      : sheetDragY !== 0 || isDraggingSheet
+        ? {
+            transform: `translateY(${sheetDragY}px)`,
+            transition: isDraggingSheet ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+          }
+        : undefined
+    : undefined;
+
+  const backdropDragStyle =
+    isMobileSheet && isDraggingSheet && sheetDragY > 0
+      ? { opacity: Math.max(0.12, 1 - sheetDragY / 420), transition: "none" }
       : undefined;
 
   const sheetContent = (
     <div
       ref={paletteRef}
       style={sheetStyle}
-      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${animClass}`}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Hafıza — Pano ve Aklımdakiler"
@@ -542,11 +584,19 @@ export function MemoryModal({
             <div className="mem-head-right">
               <button
                 type="button"
+                className={`mem-watch-pill${isWatching ? " is-live" : ""}`}
+                onClick={handleToggleWatching}
+              >
+                <Power size={12} strokeWidth={2.1} aria-hidden="true" />
+                <span>{isWatching ? "İzleniyor" : "Kapalı"}</span>
+              </button>
+              <button
+                type="button"
                 className="mem-capture-btn"
                 onClick={() => void handleCaptureClipboard()}
+                aria-label="Panodan al"
               >
                 <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
-                <span>Panodan Al</span>
               </button>
               <button
                 type="button"
@@ -596,7 +646,7 @@ export function MemoryModal({
             {runtime.kind === "desktop" ? (
               <Tooltip
                 content={
-                  watchingDesktop
+                  isWatching
                     ? "Pano takibi açık · Kapatmak için tıkla"
                     : "Pano takibi kapalı · Açmak için tıkla"
                 }
@@ -604,22 +654,11 @@ export function MemoryModal({
               >
                 <button
                   type="button"
-                  className={`mem-watch-pill${watchingDesktop ? " is-live" : ""}`}
-                  onClick={() => {
-                    const next = !watchingDesktop;
-                    void memoryActions.setWatchingDesktop(next);
-                    toast({
-                      title: next ? "Pano takibi açıldı" : "Pano takibi kapatıldı",
-                      description: next
-                        ? "Kopyaladığın metinler otomatik kaydedilecek."
-                        : "Arka plan pano kaydı durduruldu.",
-                      variant: next ? "success" : "info",
-                      durationMs: 1800
-                    });
-                  }}
+                  className={`mem-watch-pill${isWatching ? " is-live" : ""}`}
+                  onClick={handleToggleWatching}
                 >
                   <Power size={12} strokeWidth={2.1} aria-hidden="true" />
-                  <span>{watchingDesktop ? "İzleniyor" : "Kapalı"}</span>
+                  <span>{isWatching ? "İzleniyor" : "Kapalı"}</span>
                 </button>
               </Tooltip>
             ) : (
@@ -690,16 +729,17 @@ export function MemoryModal({
           </div>
           )}
 
-          {!showMobileDetail && runtime.kind === "desktop" && !watchingDesktop && (
+          {!showMobileDetail && !isWatching && (
             <div className="mem-paused-bar">
-              <span>Pano takibi kapalı — yeni kopyalamalar otomatik kaydedilmiyor.</span>
+              <span>
+                {runtime.kind === "desktop"
+                  ? "Pano takibi kapalı — yeni kopyalamalar otomatik kaydedilmiyor."
+                  : "Otomatik pano yakalama kapalı."}
+              </span>
               <button
                 type="button"
                 className="mem-paused-enable"
-                onClick={() => {
-                  void memoryActions.setWatchingDesktop(true);
-                  toast({ title: "Pano takibi açıldı", variant: "success", durationMs: 1600 });
-                }}
+                onClick={handleToggleWatching}
               >
                 Aç
               </button>
@@ -1216,6 +1256,7 @@ export function MemoryModal({
 
   return createPortal(
     <div
+      style={backdropDragStyle}
       className={`mem-backdrop${animClass}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && phase !== "closing") {

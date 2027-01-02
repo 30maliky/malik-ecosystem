@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ecosystemServices } from "../../core/services";
+import { readNativeMobileClipboard, triggerNativeHaptic } from "../../lib/nativeBridge";
 import { getClientRuntime } from "../../lib/runtime";
 
 export type ClipKind = "link" | "code" | "text";
@@ -33,6 +34,7 @@ export interface MemoryState {
   vault: MemoryVault;
   hydrated: boolean;
   watchingDesktop: boolean;
+  watchingMobile: boolean;
   shortcutLabel: string | null;
 }
 
@@ -40,6 +42,7 @@ const HUB_ID = "memory";
 const CLIPS_KEY = "clips";
 const NOTES_KEY = "notes";
 const LEGACY_VAULT_KEY = "vault";
+const PREF_MOBILE_WATCH = "memory-mobile-watch";
 const MAX_UNPINNED_CLIPS = 60;
 const MAX_TEXT_LENGTH = 20_000;
 
@@ -123,6 +126,7 @@ let state: MemoryState = {
   vault: emptyVault(),
   hydrated: false,
   watchingDesktop: true,
+  watchingMobile: true,
   shortcutLabel: null
 };
 
@@ -293,8 +297,28 @@ export function bootMemoryRuntime(): () => void {
       } catch {
         // ignore bridge errors
       }
+    } else if (runtime.kind === "mobile") {
+      const savedMobileWatch = await ecosystemServices.db
+        .getPref<boolean>(PREF_MOBILE_WATCH)
+        .catch(() => null);
+      const mobileWatchEnabled = savedMobileWatch !== false;
+      setState({ watchingMobile: mobileWatchEnabled });
+      if (mobileWatchEnabled) {
+        void memoryActions.captureFromSystemClipboard(true);
+      }
     }
   });
+
+  // On Android/iOS, OS blocks background clipboard reads; auto-capture whenever user returns to Malik
+  if (runtime.kind === "mobile") {
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && state.watchingMobile) {
+        void memoryActions.captureFromSystemClipboard(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    cleanups.push(() => document.removeEventListener("visibilitychange", onVisibility));
+  }
 
   // Live Electron clipboard watcher listener (main window persists & syncs to Firestore; quick window reflects live)
   if (runtime.kind === "desktop" && window.malikDesktop?.clipboard?.onChanged) {
@@ -355,13 +379,20 @@ export const memoryActions = {
     return true;
   },
 
-  async captureFromSystemClipboard(): Promise<{ ok: boolean; added: boolean; empty?: boolean }> {
+  async captureFromSystemClipboard(
+    silent = false
+  ): Promise<{ ok: boolean; added: boolean; empty?: boolean }> {
     try {
       let text = "";
       if (window.malikDesktop?.clipboard?.readText) {
         text = await window.malikDesktop.clipboard.readText();
-      } else if (navigator.clipboard?.readText) {
-        text = await navigator.clipboard.readText();
+      } else {
+        const nativeText = await readNativeMobileClipboard();
+        if (nativeText !== null) {
+          text = nativeText;
+        } else if (!silent && navigator.clipboard?.readText) {
+          text = await navigator.clipboard.readText();
+        }
       }
       if (!text.trim()) return { ok: true, added: false, empty: true };
       const added = await memoryActions.addClip(text);
@@ -378,6 +409,7 @@ export const memoryActions = {
       }
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
+        triggerNativeHaptic();
         return true;
       }
       return false;
@@ -407,6 +439,14 @@ export const memoryActions = {
     setState({ watchingDesktop: enabled });
     if (window.malikDesktop?.clipboard?.setWatching) {
       await window.malikDesktop.clipboard.setWatching(enabled);
+    }
+  },
+
+  async setWatchingMobile(enabled: boolean): Promise<void> {
+    setState({ watchingMobile: enabled });
+    await ecosystemServices.db.setPref(PREF_MOBILE_WATCH, enabled).catch(() => undefined);
+    if (enabled) {
+      void memoryActions.captureFromSystemClipboard(true);
     }
   },
 

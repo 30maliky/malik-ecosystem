@@ -29,10 +29,13 @@ const memoryToolApp: EcosystemAppDefinition = {
     </Suspense>
   ),
   useToolStatus: () => {
-    const { watchingDesktop } = useMemoryStore();
-    const isDesktop = getClientRuntime().kind === "desktop";
+    const { watchingDesktop, watchingMobile } = useMemoryStore();
+    const kind = getClientRuntime().kind;
 
-    if (isDesktop && watchingDesktop) {
+    if (kind === "desktop" && watchingDesktop) {
+      return { active: true, label: "İzleniyor" };
+    }
+    if (kind === "mobile" && watchingMobile) {
       return { active: true, label: "İzleniyor" };
     }
     return { active: false };
