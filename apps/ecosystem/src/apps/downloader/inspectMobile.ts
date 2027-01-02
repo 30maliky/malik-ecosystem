@@ -1,4 +1,4 @@
-import { resolveSocialMedia, type DownloadFormat, type HttpFetchFn } from "@malik/shared";
+import { resolveSocialMedia, type DownloadFormat, type ResolverHttpFetch } from "@malik/shared";
 import { detectMediaFromUrl, normalizeDownloadUrl, type DetectedMediaKind } from "./detectMedia";
 import { nativeHttpFetch } from "./nativeBridge";
 
@@ -49,13 +49,13 @@ function hostMatchesAny(host: string, domains: string[]): boolean {
   return domains.some((d) => clean === d || clean.endsWith(`.${d}`));
 }
 
-const browserFallbackFetch: HttpFetchFn = async (url, opts) => {
+const browserFallbackFetch: ResolverHttpFetch = async ({ url, headers, timeoutMs }) => {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), opts?.timeoutMs ?? 10_000);
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs ?? 10_000);
   try {
     const res = await fetch(url, {
-      method: opts?.method ?? "GET",
-      headers: opts?.headers,
+      method: "GET",
+      headers,
       signal: controller.signal
     });
     const body = await res.text();
@@ -74,11 +74,12 @@ const browserFallbackFetch: HttpFetchFn = async (url, opts) => {
 };
 
 async function fetchJsonSafe(
-  httpFetch: HttpFetchFn,
+  httpFetch: ResolverHttpFetch,
   url: string
 ): Promise<Record<string, unknown> | null> {
   try {
-    const res = await httpFetch(url, {
+    const res = await httpFetch({
+      url,
       headers: { Accept: "application/json" },
       timeoutMs: 8_000
     });
@@ -163,7 +164,7 @@ export async function inspectMobileMedia(
     return { ok: false, error: "Sadece video, ses veya resim bağlantıları desteklenir." };
   }
 
-  const httpFetch: HttpFetchFn = useNativeHttp ? nativeHttpFetch : browserFallbackFetch;
+  const httpFetch: ResolverHttpFetch = useNativeHttp ? nativeHttpFetch : browserFallbackFetch;
   const canonicalUrl = normalizeDownloadUrl(trimmed);
 
   // 1. Direct Image / Audio / Video file URL
@@ -231,7 +232,8 @@ export async function inspectMobileMedia(
   // 5. OpenGraph fallback for known media platforms (e.g. Instagram Reels/Stories, Facebook, Twitch, Pinterest)
   if (useNativeHttp) {
     try {
-      const page = await httpFetch(canonicalUrl, {
+      const page = await httpFetch({
+        url: canonicalUrl,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
