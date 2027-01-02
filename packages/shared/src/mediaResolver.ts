@@ -69,7 +69,7 @@ function isHttpUrl(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\//i.test(value.trim());
 }
 
-function upgradeOriginalImageUrl(url: string): string {
+export function upgradeOriginalImageUrl(url: string): string {
   // 1. X / Twitter pbs.twimg.com: always request full uncropped original (`name=orig`)
   if (/^https?:\/\/pbs\.twimg\.com\/media\//i.test(url)) {
     try {
@@ -431,6 +431,36 @@ function rankInstagramImages(urls: Array<string | undefined | null>): string[] {
 // 2. Instagram 3-Tier Cascade: Official Embed -> OpenGraph -> Direct /media/
 // ---------------------------------------------------------------------------
 
+async function fetchInstagramEmbedHtml(
+  shortcode: string,
+  httpFetch: ResolverHttpFetch
+): Promise<string | null> {
+  // Desktop Chrome UA triggers Instagram's empty 480KB React SPA login shell.
+  // Mobile iOS Safari & curl UAs receive the full SSR embed HTML with uncropped original CDN URLs.
+  const userAgents = [
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    "curl/8.5.0"
+  ];
+  for (const ua of userAgents) {
+    try {
+      const res = await httpFetch({
+        url: `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
+        headers: {
+          "User-Agent": ua,
+          Accept: "text/html,application/xhtml+xml,*/*"
+        },
+        timeoutMs: 10_000
+      });
+      if (res.ok && res.body && (/EmbeddedMediaImage/i.test(res.body) || /display_url/i.test(res.body))) {
+        return res.body;
+      }
+    } catch {
+      // try next UA
+    }
+  }
+  return null;
+}
+
 async function resolveInstagram(
   shortcode: string,
   sourceUrl: string,
@@ -438,18 +468,10 @@ async function resolveInstagram(
 ): Promise<ResolvedSocialMedia | null> {
   const fallbackTitle = `instagram_${shortcode}`;
 
-  // Tier 1: Official Instagram captioned embed page (no login required, full uncropped display_url / srcset)
+  // Tier 1: Official Instagram captioned SSR embed page (no login required, full uncropped display_url / EmbeddedMediaImage)
   try {
-    const res = await httpFetch({
-      url: `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml"
-      },
-      timeoutMs: 10_000
-    });
-    if (res.ok && res.body) {
-      const html = res.body;
+    const html = await fetchInstagramEmbedHtml(shortcode, httpFetch);
+    if (html) {
       const videoUrl = extractEmbeddedInstagramFieldUrls(html, "video_url")[0];
 
       // 1a. Full-resolution uncropped display_url values from raw OR escaped embedded JSON (supports carousels too)
@@ -777,13 +799,31 @@ export async function resolveSocialMedia(
     }
   }
 
-  // 2. Instagram (3-tier cascade)
+  // 2. Instagram (3-tier cascade, including /share/p/... and /share/reel/... shortlinks)
   if (host === "instagram.com" || host === "m.instagram.com") {
-    const m = parsed.pathname
+    let targetParsed = parsed;
+    if (/^\/share\/(?:p|reel|reels|tv)?\/?/i.test(parsed.pathname)) {
+      try {
+        const redir = await httpFetch({
+          url: parsed.toString(),
+          headers: {
+            "User-Agent": "curl/8.5.0",
+            Accept: "text/html,*/*"
+          },
+          timeoutMs: 8_000
+        });
+        if (redir.finalUrl && /^https?:\/\//i.test(redir.finalUrl)) {
+          targetParsed = new URL(redir.finalUrl);
+        }
+      } catch {
+        // continue with original URL
+      }
+    }
+    const m = targetParsed.pathname
       .replace(/\/+$/, "")
       .match(/^\/(?:(?:[^/]+\/)?(?:p|reel|reels|tv))\/([A-Za-z0-9_-]+)$/i);
     if (m?.[1]) {
-      return resolveInstagram(m[1], parsed.toString(), httpFetch);
+      return resolveInstagram(m[1], targetParsed.toString(), httpFetch);
     }
   }
 

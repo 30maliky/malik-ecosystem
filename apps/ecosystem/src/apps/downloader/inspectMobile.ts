@@ -1,4 +1,4 @@
-import { resolveSocialMedia, type DownloadFormat, type ResolverHttpFetch } from "@malik/shared";
+import { resolveSocialMedia, upgradeOriginalImageUrl, type DownloadFormat, type ResolverHttpFetch } from "@malik/shared";
 import { detectMediaFromUrl, normalizeDownloadUrl, type DetectedMediaKind } from "./detectMedia";
 import { nativeHttpFetch } from "./nativeBridge";
 
@@ -177,13 +177,14 @@ export async function inspectMobileMedia(
 
   // 1. Direct Image / Audio / Video file URL
   if (base.format === "direct" && (base.kind === "image" || base.kind === "audio" || base.kind === "video")) {
+    const upgradedUrl = base.kind === "image" ? upgradeOriginalImageUrl(trimmed) : trimmed;
     return {
       ok: true,
       url: trimmed,
-      directUrl: trimmed,
+      directUrl: upgradedUrl,
       title: base.suggestedFileName || base.platform,
       platform: base.platform,
-      thumbnail: base.kind === "image" ? trimmed : undefined,
+      thumbnail: base.kind === "image" ? upgradedUrl : undefined,
       format: "direct",
       kind: base.kind,
       isDirectFile: true

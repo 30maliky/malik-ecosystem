@@ -71,12 +71,53 @@ const activeSelfHealIds = new Set<string>();
  * 4. If extractor/YouTube fails -> silently update on-device yt-dlp and retry
  * 5. If MP3 audio conversion still fails -> fallback to native M4A (zero FFmpeg transcoding!)
  */
+function inferDirectMimeType(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const fmt = (parsed.searchParams.get("format") || "").toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+    if (fmt === "png" || path.endsWith(".png")) return "image/png";
+    if (fmt === "webp" || path.endsWith(".webp")) return "image/webp";
+    if (fmt === "gif" || path.endsWith(".gif")) return "image/gif";
+    if (path.endsWith(".mp4")) return "video/mp4";
+    if (path.endsWith(".mp3")) return "audio/mpeg";
+    if (path.endsWith(".m4a")) return "audio/mp4";
+  } catch {
+    // ignore
+  }
+  return "image/jpeg";
+}
+
+function buildDirectDownloadHeaders(url: string): Record<string, string> {
+  return {
+    "User-Agent":
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    ...(url.includes("instagram") || url.includes("fbcdn.net")
+      ? { Referer: "https://www.instagram.com/" }
+      : url.includes("twimg.com")
+        ? { Referer: "https://x.com/" }
+        : {})
+  };
+}
+
 async function runNativeWithSelfHeal(
-  opts: Parameters<typeof runNativeMobileDownloadToDevice>[0]
+  opts: Parameters<typeof runNativeMobileDownloadToDevice>[0] & { title?: string }
 ): ReturnType<typeof runNativeMobileDownloadToDevice> {
   const cleanOpts = { ...opts, url: normalizeDownloadUrl(opts.url) };
   activeSelfHealIds.add(cleanOpts.id);
   try {
+    // Layer -1 (Direct image/media URL): save directly via native HTTP stream (never route raw CDN images through yt-dlp!)
+    if (cleanOpts.format === "direct") {
+      return await nativeSaveUrlToDevice({
+        id: cleanOpts.id,
+        url: cleanOpts.url,
+        fileName: cleanOpts.title || "medya",
+        mimeType: inferDirectMimeType(cleanOpts.url),
+        headers: buildDirectDownloadHeaders(cleanOpts.url)
+      });
+    }
+
     // Layer 0 (Fast-path): Instagram /p/, X /status/, Reddit /comments/ -> resolve before yt-dlp
     if (
       cleanOpts.format !== "mp3" &&
@@ -687,6 +728,7 @@ export const downloaderActions = {
       void runNativeWithSelfHeal({
         id,
         url: params.url,
+        title: params.title,
         format: params.format,
         quality: params.quality
       })

@@ -4,6 +4,7 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { app, ipcMain, shell, type BrowserWindow } from "electron";
 import {
   resolveSocialMedia,
+  upgradeOriginalImageUrl,
   type DownloaderToolStatus,
   type DownloadJobRequest,
   type DownloadProgressEvent,
@@ -261,7 +262,20 @@ async function downloadFileStream(
   onProgress?: (pct: number, speed?: string, eta?: string) => void,
   signal?: AbortSignal
 ): Promise<{ size: number; filePath: string }> {
-  const res = await fetch(url, { redirect: "follow", signal });
+  const res = await fetch(url, {
+    redirect: "follow",
+    signal,
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      ...(url.includes("instagram") || url.includes("fbcdn.net")
+        ? { Referer: "https://www.instagram.com/" }
+        : url.includes("twimg.com")
+          ? { Referer: "https://x.com/" }
+          : {})
+    }
+  });
   if (!res.ok || !res.body) {
     throw new Error(`HTTP ${res.status} (${res.statusText || "İndirme başarısız"})`);
   }
@@ -540,22 +554,30 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
 
   const platform = detectPlatform(parsed);
 
-  if (looksLikeDirectFile(parsed)) {
+  const hostLower = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  const isKnownImageCdn =
+    hostLower === "pbs.twimg.com" ||
+    hostLower === "i.pinimg.com" ||
+    hostLower === "i.redd.it" ||
+    hostLower === "i.imgur.com";
+
+  if (looksLikeDirectFile(parsed) || isKnownImageCdn) {
     const ext = path.extname(parsed.pathname).toLowerCase();
-    const isImg = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"].includes(ext);
+    const isImg = isKnownImageCdn || [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"].includes(ext);
+    const directUrl = isImg ? upgradeOriginalImageUrl(parsed.toString()) : parsed.toString();
     try {
-      const res = await fetch(parsed.toString(), { method: "HEAD", redirect: "follow" });
+      const res = await fetch(directUrl, { method: "HEAD", redirect: "follow" });
       const size = Number(res.headers.get("content-length") || 0) || undefined;
       const baseName = decodeURIComponent(path.basename(parsed.pathname)) || "dosya";
       return {
         ok: true,
         url: parsed.toString(),
         title: baseName,
-        thumbnail: isImg ? parsed.toString() : undefined,
+        thumbnail: isImg ? directUrl : undefined,
         platform,
         isDirectFile: true,
         mediaKind: isImg ? "image" : "file",
-        directUrl: parsed.toString(),
+        directUrl,
         fileSizeBytes: size
       };
     } catch {
@@ -563,22 +585,26 @@ async function inspectUrl(rawUrl: string): Promise<MediaInspectResult> {
         ok: true,
         url: parsed.toString(),
         title: decodeURIComponent(path.basename(parsed.pathname)) || "dosya",
-        thumbnail: isImg ? parsed.toString() : undefined,
+        thumbnail: isImg ? directUrl : undefined,
         platform,
         isDirectFile: true,
         mediaKind: isImg ? "image" : "file",
-        directUrl: parsed.toString()
+        directUrl
       };
     }
   }
 
-  // Fast-path for X/Twitter & Reddit: 3-tier resilient resolver (FxTwitter -> VxTwitter -> Official Syndication / Reddit JSON)
+  // Fast-path for X/Twitter, Instagram photo posts & Reddit: 3-tier resilient resolver
   const fastHost = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  const isIgReel =
+    (fastHost === "instagram.com" || fastHost === "m.instagram.com") &&
+    /\/(?:reel|reels|tv)\//i.test(parsed.pathname);
   if (
     fastHost === "x.com" ||
     fastHost === "twitter.com" ||
     fastHost === "mobile.x.com" ||
     fastHost === "mobile.twitter.com" ||
+    ((fastHost === "instagram.com" || fastHost === "m.instagram.com") && !isIgReel) ||
     fastHost === "reddit.com" ||
     fastHost.endsWith(".reddit.com")
   ) {
