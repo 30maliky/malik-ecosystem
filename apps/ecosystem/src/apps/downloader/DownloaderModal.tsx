@@ -349,7 +349,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
       >
         <X size={13} strokeWidth={1.9} />
       </button>
-      {!isInspectedCurrent && (
+      {!isInspectedCurrent ? (
         <Button
           variant="primary"
           size="sm"
@@ -359,6 +359,17 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
           onClick={() => void handleInspect()}
         >
           Araştır
+        </Button>
+      ) : (
+        <Button
+          variant="primary"
+          size="sm"
+          loading={submitting}
+          disabled={!canAct}
+          leftIcon={<CloudDownload size={13} strokeWidth={2} />}
+          onClick={() => void handleDownload()}
+        >
+          İndir
         </Button>
       )}
     </>
@@ -461,16 +472,6 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                 <span className="dl-preview-target">
                   Hedef: <strong>{isDesktop ? "İndirilenler" : "Galeri / İndirilenler"}</strong> · En İyi Kalite
                 </span>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={submitting}
-                  disabled={!canAct}
-                  leftIcon={<CloudDownload size={14} strokeWidth={1.9} />}
-                  onClick={() => void handleDownload()}
-                >
-                  İndir
-                </Button>
               </div>
             </div>
           )}

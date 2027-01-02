@@ -126,6 +126,14 @@ function extractOgMeta(html: string): { title?: string; image?: string } {
           .replace(/&amp;/g, "&")
           .replace(/&quot;/g, '"')
           .replace(/&#0*39;|&#x0*27;|&apos;/gi, "'")
+          .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) => {
+            const code = Number.parseInt(hex, 16);
+            return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+          })
+          .replace(/&#(\d+);/g, (match, dec: string) => {
+            const code = Number.parseInt(dec, 10);
+            return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+          })
           .trim()
       : undefined;
   };

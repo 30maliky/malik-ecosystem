@@ -313,16 +313,22 @@ function handleProgressEvent(evt: DownloadProgressEvent) {
     ].slice(0, 200);
     setState({ jobs: nextJobs, history: nextHistory });
     void ecosystemServices.storage.write("downloader", "history", nextHistory);
-    syncJobProgressToCloud(done, true);
-    claimedRemoteJobs.delete(done.id);
+    if (claimedRemoteJobs.has(done.id)) {
+      syncJobProgressToCloud(done, true);
+      claimedRemoteJobs.delete(done.id);
+    }
     lastFirestoreSyncAt.delete(done.id);
   } else if (updatedItem) {
     const item = updatedItem as DownloadItem;
     const isTerminal = item.status === "error" || item.status === "canceled";
     setState({ jobs: nextJobs });
-    syncJobProgressToCloud(item, isTerminal || item.status === "processing");
+    if (claimedRemoteJobs.has(item.id)) {
+      syncJobProgressToCloud(item, isTerminal || item.status === "processing");
+      if (isTerminal) {
+        claimedRemoteJobs.delete(item.id);
+      }
+    }
     if (isTerminal) {
-      claimedRemoteJobs.delete(item.id);
       lastFirestoreSyncAt.delete(item.id);
     }
   } else {
@@ -463,8 +469,31 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
       setState({ workerStatus });
     },
     onJobs(remoteJobs) {
+      // Prune orphaned/stale remote queue docs (e.g. legacy mobile-local jobs stuck at %2)
+      const now = Date.now();
+      const STALE_ACTIVE_MS = 10 * 60_000;
+      const STALE_DONE_MS = 2 * 60_000;
+      const activeRemoteJobs: RemoteDownloadJob[] = [];
+
+      for (const rj of remoteJobs) {
+        const ts = Date.parse(rj.updatedAt || rj.createdAt || "") || 0;
+        const ageMs = ts > 0 ? now - ts : STALE_ACTIVE_MS + 1;
+        const isMobileLocal = rj.handledBy === "mobile";
+        const isActiveStatus =
+          rj.status === "queued" || rj.status === "downloading" || rj.status === "processing";
+        const isDoneStatus = rj.status === "completed" || rj.status === "canceled";
+
+        // Native on-device mobile downloads never belong in cross-device Firestore queue;
+        // also auto-clean any abandoned active jobs (>10 min) or old finished docs (>2 min).
+        if (isMobileLocal || (isActiveStatus && ageMs > STALE_ACTIVE_MS) || (isDoneStatus && ageMs > STALE_DONE_MS)) {
+          void deleteRemoteDownloadJob(rj.id);
+          continue;
+        }
+        activeRemoteJobs.push(rj);
+      }
+
       // Refresh shared history whenever a remote job completes
-      const hasNewCompleted = remoteJobs.some(
+      const hasNewCompleted = activeRemoteJobs.some(
         (rj) => rj.status === "completed" && !state.history.some((h) => h.id === rj.id)
       );
       if (hasNewCompleted) {
@@ -480,7 +509,7 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
 
       if (isDesktop) {
         // Check for newly queued mobile jobs (only those NOT handled natively by mobile!) or remote cancellations
-        for (const rj of remoteJobs) {
+        for (const rj of activeRemoteJobs) {
           if (
             rj.requestedBy === "mobile" &&
             rj.handledBy !== "mobile" &&
@@ -496,8 +525,8 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
 
         // Merge remote jobs with any actively running local jobs (keep live local percent & un-echoed local starts)
         const localById = new Map(state.jobs.map((j) => [j.id, j]));
-        const remoteIds = new Set(remoteJobs.map((rj) => rj.id));
-        const merged: DownloadItem[] = remoteJobs.map((rj) => {
+        const remoteIds = new Set(activeRemoteJobs.map((rj) => rj.id));
+        const merged: DownloadItem[] = activeRemoteJobs.map((rj) => {
           const local = localById.get(rj.id);
           if (
             local &&
@@ -511,7 +540,7 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
         for (const local of state.jobs) {
           if (
             !remoteIds.has(local.id) &&
-            (local.status === "queued" || local.status === "downloading" || local.status === "processing")
+            (local.status === "queued" || local.status === "downloading" || local.status === "processing" || local.status === "error")
           ) {
             merged.unshift(local);
           }
@@ -520,8 +549,8 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
       } else {
         // Mobile: merge remote jobs while keeping freshest local live progress & un-echoed local starts
         const localById = new Map(state.jobs.map((j) => [j.id, j]));
-        const remoteIds = new Set(remoteJobs.map((rj) => rj.id));
-        const merged: DownloadItem[] = remoteJobs.map((rj) => {
+        const remoteIds = new Set(activeRemoteJobs.map((rj) => rj.id));
+        const merged: DownloadItem[] = activeRemoteJobs.map((rj) => {
           const local = localById.get(rj.id);
           if (
             local &&
@@ -538,7 +567,7 @@ export function startDownloaderCloudSync(uid: string | null, isDesktop: boolean)
         for (const local of state.jobs) {
           if (
             !remoteIds.has(local.id) &&
-            (local.status === "queued" || local.status === "downloading" || local.status === "processing")
+            (local.status === "queued" || local.status === "downloading" || local.status === "processing" || local.status === "error")
           ) {
             merged.unshift(local);
           }
@@ -654,7 +683,6 @@ export const downloaderActions = {
       };
 
       setState({ jobs: [item, ...state.jobs] });
-      syncJobProgressToCloud(item, true);
 
       void runNativeWithSelfHeal({
         id,
@@ -683,7 +711,6 @@ export const downloaderActions = {
             history: nextHistory
           });
           void ecosystemServices.storage.write("downloader", "history", nextHistory);
-          syncJobProgressToCloud(done, true);
           lastFirestoreSyncAt.delete(id);
         })
         .catch((err) => {
@@ -698,7 +725,6 @@ export const downloaderActions = {
           setState({
             jobs: state.jobs.map((j) => (j.id === id ? failed : j))
           });
-          syncJobProgressToCloud(failed, true);
           lastFirestoreSyncAt.delete(id);
         });
 
@@ -756,12 +782,13 @@ export const downloaderActions = {
     } else if (state.nativeMobileReady) {
       await cancelNativeMobileDownload(id);
     }
+    claimedRemoteJobs.delete(id);
+    lastFirestoreSyncAt.delete(id);
     if (target) {
-      const canceled: DownloadItem = { ...target, status: "canceled" };
       setState({
-        jobs: state.jobs.map((j) => (j.id === id ? canceled : j))
+        jobs: state.jobs.filter((j) => j.id !== id)
       });
-      void upsertRemoteDownloadJob(toRemoteJob(canceled));
+      void deleteRemoteDownloadJob(id);
     }
   },
 
