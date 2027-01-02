@@ -469,11 +469,6 @@ export const memoryActions = {
     await persistClips(clips);
   },
 
-  async clearUnpinnedClips(): Promise<void> {
-    const clips = state.vault.clips.filter((c) => c.pinned);
-    await persistClips(clips);
-  },
-
   async clearAllClips(): Promise<void> {
     await persistClips([]);
   },

@@ -6,7 +6,6 @@ import {
   FolderOpen,
   Paperclip,
   Power,
-  RefreshCw,
   Send,
   ShieldCheck,
   Sparkles,

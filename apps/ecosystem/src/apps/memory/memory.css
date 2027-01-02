@@ -140,14 +140,6 @@
   color: var(--text-secondary);
 }
 
-.mem-watch-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--text-muted);
-  flex-shrink: 0;
-}
-
 .mem-watch-pill.is-live {
   border-color: var(--accent-border);
   background: var(--accent-soft);
@@ -950,10 +942,6 @@
   color: #ffffff;
 }
 
-.mem-foot-count {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Standalone transparent Electron mini-window mode (Ctrl+Alt+Z/X/C/V) */
 html[data-quick-memory="true"],
 html[data-quick-memory="true"] body,
@@ -1240,12 +1228,6 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
 .mem-mobile-card-open:active {
   background: var(--surface-hover);
   color: var(--text);
-}
-
-.mem-mobile-row-chev {
-  color: var(--text-muted);
-  display: block;
-  margin-left: 2px;
 }
 
 @media (max-width: 680px) {
