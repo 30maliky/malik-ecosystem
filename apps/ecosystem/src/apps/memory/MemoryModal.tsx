@@ -36,8 +36,8 @@ import "./memory.css";
 type SheetTab = "clips" | "notes";
 type SheetPhase = "closed" | "entering" | "idle" | "closing";
 
-const ENTER_MS = 280;
-const EXIT_MS = 230;
+const ENTER_MS = 320;
+const EXIT_MS = 240;
 
 function formatRelativeTime(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -317,11 +317,8 @@ export function MemoryModal({
     const touch = e.touches[0];
     if (!touch) return;
     const dy = touch.clientY - dragStartRef.current.y;
-    if (dy > 0) {
-      setSheetDragY(dy);
-    } else {
-      setSheetDragY(Math.max(-18, dy * 0.16));
-    }
+    // Clamp upward drag to 0 so the bottom edge never lifts off the screen
+    setSheetDragY(dy > 0 ? dy : 0);
   }, []);
 
   const handleToggleWatching = useCallback(() => {
@@ -495,9 +492,9 @@ export function MemoryModal({
     ? isSwipingOut
       ? {
           transform: "translateY(100%)",
-          transition: "transform 220ms cubic-bezier(0.32, 0.72, 0, 1)"
+          transition: "transform 240ms cubic-bezier(0.32, 0.72, 0, 1)"
         }
-      : sheetDragY !== 0 || isDraggingSheet
+      : sheetDragY > 0 || isDraggingSheet
         ? {
             transform: `translateY(${sheetDragY}px)`,
             transition: isDraggingSheet ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
@@ -505,9 +502,9 @@ export function MemoryModal({
         : undefined
     : undefined;
 
-  const backdropDragStyle =
+  const scrimDragStyle =
     isMobileSheet && isDraggingSheet && sheetDragY > 0
-      ? { opacity: Math.max(0.12, 1 - sheetDragY / 420), transition: "none" }
+      ? { opacity: Math.max(0.15, 1 - sheetDragY / 420), transition: "none" }
       : undefined;
 
   const sheetContent = (
@@ -1255,15 +1252,15 @@ export function MemoryModal({
   }
 
   return createPortal(
-    <div
-      style={backdropDragStyle}
-      className={`mem-backdrop${animClass}`}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && phase !== "closing") {
-          dismissSheet();
-        }
-      }}
-    >
+    <div className="mem-backdrop">
+      <div
+        className={`mem-scrim${animClass}`}
+        style={scrimDragStyle}
+        aria-hidden="true"
+        onMouseDown={() => {
+          if (phase !== "closing") dismissSheet();
+        }}
+      />
       {sheetContent}
     </div>,
     document.body

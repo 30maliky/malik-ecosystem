@@ -7,21 +7,28 @@
   justify-content: center;
   align-items: center;
   padding: 20px;
+}
+
+.mem-scrim {
+  position: fixed;
+  inset: 0;
   background: rgba(20, 20, 19, 0.46);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
 }
 
-.mem-backdrop.is-entering {
-  animation: ui-fade-in 0.16s ease-out forwards;
+.mem-scrim.is-entering {
+  animation: ui-fade-in 0.2s ease-out forwards;
 }
 
-.mem-backdrop.is-closing {
-  animation: ui-fade-out 0.16s ease-in forwards;
+.mem-scrim.is-closing {
+  animation: ui-fade-out 0.22s ease-in forwards;
   pointer-events: none;
 }
 
 .mem-palette {
+  position: relative;
+  z-index: 1;
   width: min(760px, calc(100vw - 28px));
   height: min(540px, 78dvh);
   border-radius: 16px;
@@ -1045,11 +1052,11 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
   }
 
   .mem-palette.is-mobile-sheet.is-entering {
-    animation: mem-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: mem-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .mem-palette.is-mobile-sheet.is-closing:not(.is-swiping-out) {
-    animation: mem-sheet-out 0.23s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    animation: mem-sheet-out 0.24s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   }
 
   .mem-palette.is-mobile-sheet.is-swiping-out {
