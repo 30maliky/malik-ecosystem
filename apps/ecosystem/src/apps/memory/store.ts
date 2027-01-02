@@ -43,8 +43,12 @@ const CLIPS_KEY = "clips";
 const NOTES_KEY = "notes";
 const LEGACY_VAULT_KEY = "vault";
 const PREF_MOBILE_WATCH = "memory-mobile-watch";
+const PREF_LAST_CAPTURED_CLIP = "memory-last-captured-clip";
 const MAX_UNPINNED_CLIPS = 60;
 const MAX_TEXT_LENGTH = 20_000;
+
+let lastCapturedSystemClip: string | null = null;
+let lastCapturedClipLoaded = false;
 
 function emptyVault(): MemoryVault {
   return { clips: [], notes: [], updatedAt: 0 };
@@ -395,6 +399,25 @@ export const memoryActions = {
         }
       }
       if (!text.trim()) return { ok: true, added: false, empty: true };
+
+      if (silent) {
+        if (!lastCapturedClipLoaded) {
+          lastCapturedClipLoaded = true;
+          const saved = await ecosystemServices.db
+            .getPref<string>(PREF_LAST_CAPTURED_CLIP)
+            .catch(() => null);
+          if (typeof saved === "string") lastCapturedSystemClip = saved;
+        }
+        // Skip re-adding the exact same OS clipboard text that was already captured (even if user deleted it from vault)
+        if (lastCapturedSystemClip === text) {
+          return { ok: true, added: false };
+        }
+      }
+
+      lastCapturedSystemClip = text;
+      lastCapturedClipLoaded = true;
+      void ecosystemServices.db.setPref(PREF_LAST_CAPTURED_CLIP, text).catch(() => undefined);
+
       const added = await memoryActions.addClip(text);
       return { ok: true, added };
     } catch {

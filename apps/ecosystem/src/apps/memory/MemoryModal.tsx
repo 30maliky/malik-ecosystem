@@ -799,11 +799,16 @@ export function MemoryModal({
   );
 
   const showMobileDetail = isMobileSheet && mobileView === "detail";
-  const isCurrentTabEmpty =
-    tab === "clips"
-      ? filteredClips.length === 0
-      : activeNotes.length === 0 && completedNotes.length === 0;
-  const isMobileCompact = isMobileSheet && !showMobileDetail && isCurrentTabEmpty;
+  const currentTabItemCount =
+    tab === "clips" ? filteredClips.length : activeNotes.length + (showCompleted ? completedNotes.length : 0);
+  const mobileHeightClass =
+    isMobileSheet && !showMobileDetail
+      ? currentTabItemCount === 0
+        ? " is-compact"
+        : currentTabItemCount <= 3
+          ? " is-medium"
+          : ""
+      : "";
 
   const sheetStyle = isMobileSheet
     ? isSwipingOut
@@ -833,7 +838,7 @@ export function MemoryModal({
     <div
       ref={paletteRef}
       style={sheetStyle}
-      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${isMobileCompact ? " is-compact" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${mobileHeightClass}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Hafıza — Pano ve Aklımdakiler"

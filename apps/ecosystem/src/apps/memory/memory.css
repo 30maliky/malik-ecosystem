@@ -1266,11 +1266,16 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
   }
 
   .mem-palette.is-mobile-sheet.is-compact {
-    height: min(46dvh, 360px);
+    height: min(54dvh, 430px);
+  }
+
+  .mem-palette.is-mobile-sheet.is-medium {
+    height: min(64dvh, 520px);
   }
 
   .mem-palette.is-mobile-sheet.is-compact .mem-empty {
-    padding: 20px 20px 24px;
+    min-height: 0;
+    padding: 18px 20px 20px;
   }
 
   .mem-palette.is-mobile-sheet.is-dragging {
@@ -1476,11 +1481,11 @@ html[data-quick-memory="true"] .ui-modal-backdrop {
   }
 
   .mem-palette.is-mobile-sheet .mem-foot {
-    padding: 10px 14px calc(10px + var(--mobile-safe-bottom, env(safe-area-inset-bottom, 0px)));
+    padding: 10px 14px calc(12px + max(var(--mobile-safe-bottom, 0px), env(safe-area-inset-bottom, 0px), 24px));
   }
 
   .mem-palette.is-mobile-sheet .mem-foot.is-selection {
-    padding: 10px 14px calc(10px + var(--mobile-safe-bottom, env(safe-area-inset-bottom, 0px)));
+    padding: 10px 14px calc(12px + max(var(--mobile-safe-bottom, 0px), env(safe-area-inset-bottom, 0px), 24px));
   }
 
   .mem-palette.is-mobile-sheet .mem-sel-close {
