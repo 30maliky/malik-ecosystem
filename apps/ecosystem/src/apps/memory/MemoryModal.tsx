@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   AlignLeft,
@@ -113,6 +113,9 @@ export function MemoryModal({
       : false
   );
   const [mobileView, setMobileView] = useState<"list" | "detail">("list");
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const dragStartRef = useRef<{ y: number; ts: number } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -287,6 +290,44 @@ export function MemoryModal({
     onClose();
   }, [flushNoteDraft, noteDraft, onClose, selectedNote]);
 
+  const handleSheetTouchStart = useCallback(
+    (e: TouchEvent<HTMLElement>) => {
+      if (!isMobileSheet || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      dragStartRef.current = { y: touch.clientY, ts: Date.now() };
+      setIsDraggingSheet(true);
+    },
+    [isMobileSheet]
+  );
+
+  const handleSheetTouchMove = useCallback((e: TouchEvent<HTMLElement>) => {
+    if (!dragStartRef.current || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dy = touch.clientY - dragStartRef.current.y;
+    if (dy > 0) {
+      setSheetDragY(dy);
+    } else {
+      setSheetDragY(Math.max(-18, dy * 0.16));
+    }
+  }, []);
+
+  const handleSheetTouchEnd = useCallback(() => {
+    const start = dragStartRef.current;
+    dragStartRef.current = null;
+    setIsDraggingSheet(false);
+    if (!start) return;
+    const elapsed = Math.max(1, Date.now() - start.ts);
+    const velocity = sheetDragY / elapsed;
+    if (sheetDragY > 96 || (sheetDragY > 36 && velocity > 0.55)) {
+      setSheetDragY(0);
+      dismissSheet();
+      return;
+    }
+    setSheetDragY(0);
+  }, [sheetDragY, dismissSheet]);
+
   const handleCopyClip = useCallback(
     async (item: ClipboardItem, closeAfter = true) => {
       const ok = await memoryActions.copyClip(item.text);
@@ -419,24 +460,46 @@ export function MemoryModal({
 
   const showMobileDetail = isMobileSheet && mobileView === "detail";
 
+  const sheetStyle =
+    isMobileSheet && (sheetDragY !== 0 || isDraggingSheet)
+      ? {
+          transform: `translateY(${sheetDragY}px)`,
+          transition: isDraggingSheet ? "none" : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)"
+        }
+      : undefined;
+
   const sheetContent = (
     <div
       ref={paletteRef}
-      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${animClass}`}
+      style={sheetStyle}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${isDraggingSheet ? " is-dragging" : ""}${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Hafıza — Pano ve Aklımdakiler"
     >
-      {/* Mobile Bottom-Sheet Drag Handle */}
+      {/* Mobile Bottom-Sheet Swipe-Down Drag Handle */}
       {isMobileSheet && (
-        <div className="mem-drag-handle-wrap" aria-hidden="true">
+        <div
+          className="mem-drag-handle-wrap"
+          aria-hidden="true"
+          onTouchStart={handleSheetTouchStart}
+          onTouchMove={handleSheetTouchMove}
+          onTouchEnd={handleSheetTouchEnd}
+          onTouchCancel={handleSheetTouchEnd}
+        >
           <span className="mem-drag-handle" />
         </div>
       )}
 
       {/* Top Bar (switches cleanly to native Back bar when inspecting/editing on mobile) */}
       {showMobileDetail ? (
-        <header className="mem-mobile-detail-bar">
+        <header
+          className="mem-mobile-detail-bar"
+          onTouchStart={handleSheetTouchStart}
+          onTouchMove={handleSheetTouchMove}
+          onTouchEnd={handleSheetTouchEnd}
+          onTouchCancel={handleSheetTouchEnd}
+        >
           <button
             type="button"
             className="mem-mobile-back"
@@ -465,7 +528,13 @@ export function MemoryModal({
       ) : (
       <header className="mem-head">
         {isMobileSheet && (
-          <div className="mem-mobile-top-row">
+          <div
+            className="mem-mobile-top-row"
+            onTouchStart={handleSheetTouchStart}
+            onTouchMove={handleSheetTouchMove}
+            onTouchEnd={handleSheetTouchEnd}
+            onTouchCancel={handleSheetTouchEnd}
+          >
             <div className="mem-mobile-brand">
               <strong>Hafıza</strong>
               <span>Bulut senkron</span>

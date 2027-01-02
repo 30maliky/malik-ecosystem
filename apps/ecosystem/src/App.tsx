@@ -442,7 +442,7 @@ function EcosystemAppInner() {
   });
 
   return (
-    <ToastProvider>
+    <ToastProvider paused={showBootSplash}>
       <ConfirmProvider>
         {runtime.kind === "desktop" && <DesktopTitlebar />}
         {runtime.kind === "mobile" && (

@@ -97,9 +97,19 @@ function ToastIcon({ variant }: { variant: ToastVariant }) {
  * position-aware directional enter & exit animations, 4 semantic variants,
  * and automatic timed dismissal with a visual progress bar.
  */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({
+  children,
+  paused = false
+}: {
+  children: ReactNode;
+  /** When true (e.g. fullscreen boot/transition loader active), incoming toasts are queued until unpaused. */
+  paused?: boolean;
+}) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const pausedRef = useRef(paused);
+  const queuedRef = useRef<ToastItem[]>([]);
+  pausedRef.current = paused;
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -136,8 +146,42 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
     }
     timersRef.current.clear();
+    queuedRef.current = [];
     setItems([]);
   }, []);
+
+  const scheduleToastItem = useCallback(
+    (next: ToastItem) => {
+      setItems((prev) => [...prev, next]);
+      if (next.durationMs > 0) {
+        const timer = setTimeout(() => {
+          dismiss(next.id);
+        }, next.durationMs);
+        timersRef.current.set(next.id, timer);
+      }
+    },
+    [dismiss]
+  );
+
+  // Never overlap toasts with fullscreen loading splashes; flush queued toasts right when splash ends
+  useEffect(() => {
+    if (paused) {
+      for (const timer of timersRef.current.values()) {
+        clearTimeout(timer);
+      }
+      timersRef.current.clear();
+      setItems([]);
+      return;
+    }
+
+    if (queuedRef.current.length > 0) {
+      const pending = queuedRef.current;
+      queuedRef.current = [];
+      for (const next of pending) {
+        scheduleToastItem(next);
+      }
+    }
+  }, [paused, scheduleToastItem]);
 
   const toast = useCallback(
     (options: ToastOptions) => {
@@ -156,18 +200,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         closing: false
       };
 
-      setItems((prev) => [...prev, next]);
-
-      if (next.durationMs > 0) {
-        const timer = setTimeout(() => {
-          dismiss(id);
-        }, next.durationMs);
-        timersRef.current.set(id, timer);
+      if (pausedRef.current) {
+        queuedRef.current.push(next);
+        return id;
       }
 
+      scheduleToastItem(next);
       return id;
     },
-    [dismiss]
+    [scheduleToastItem]
   );
 
   const value = useMemo(
