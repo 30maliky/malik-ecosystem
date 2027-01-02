@@ -5,6 +5,7 @@ import {
   BookmarkPlus,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clipboard,
   ClipboardPaste,
@@ -104,6 +105,23 @@ export function MemoryModal({
   const [noteDraft, setNoteDraft] = useState("");
   const [showCompleted, setShowCompleted] = useState(false);
 
+  // Native-grade mobile Master-Detail sheet state (<= 680px)
+  const [isMobileSheet, setIsMobileSheet] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? runtime.kind === "mobile" || window.innerWidth <= 680
+      : false
+  );
+  const [mobileView, setMobileView] = useState<"list" | "detail">("list");
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 680px)");
+    const sync = () => setIsMobileSheet(runtime.kind === "mobile" || mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, [runtime.kind]);
+
   const paletteRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
@@ -155,12 +173,15 @@ export function MemoryModal({
   useEffect(() => {
     if (!open) return;
     setSelectedIdx(0);
+    setMobileView("list");
+    // Avoid auto-popping the virtual keyboard on mobile when opening the sheet
+    if (isMobileSheet) return;
     const id = window.setTimeout(() => {
       if (tab === "clips") searchInputRef.current?.focus();
       else noteInputRef.current?.focus();
     }, 36);
     return () => window.clearTimeout(id);
-  }, [open, tab, focusTick]);
+  }, [open, tab, focusTick, isMobileSheet]);
 
   const filteredClips = useMemo(() => {
     const q = search.trim().toLocaleLowerCase("tr-TR");
@@ -395,23 +416,90 @@ export function MemoryModal({
   const activeClipKind = activeClip ? classifyClip(activeClip.text) : "text";
   const activeLineCount = activeClip ? activeClip.text.split(/\r?\n/).length : 0;
 
+  const showMobileDetail = isMobileSheet && mobileView === "detail";
+
   const sheetContent = (
     <div
       ref={paletteRef}
-      className={`mem-palette${standalone ? " is-standalone" : ""}${animClass}`}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${isMobileSheet ? " is-mobile-sheet" : ""}${showMobileDetail ? " is-mobile-detail" : ""}${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Hafıza — Pano ve Aklımdakiler"
     >
-      {/* Top Bar */}
+      {/* Mobile Bottom-Sheet Drag Handle */}
+      {isMobileSheet && (
+        <div className="mem-drag-handle-wrap" aria-hidden="true">
+          <span className="mem-drag-handle" />
+        </div>
+      )}
+
+      {/* Top Bar (switches cleanly to native Back bar when inspecting/editing on mobile) */}
+      {showMobileDetail ? (
+        <header className="mem-mobile-detail-bar">
+          <button
+            type="button"
+            className="mem-mobile-back"
+            onClick={() => {
+              if (tab === "notes" && selectedNote) {
+                flushNoteDraft(selectedNote.id, noteDraft);
+              }
+              setMobileView("list");
+            }}
+          >
+            <ChevronLeft size={16} strokeWidth={2.1} aria-hidden="true" />
+            <span>Geri</span>
+          </button>
+          <span className="mem-mobile-detail-title">
+            {tab === "clips" ? "Pano Detayı" : "Not Düzenle"}
+          </span>
+          <button
+            type="button"
+            className="mem-close"
+            onClick={dismissSheet}
+            aria-label="Hafıza penceresini kapat"
+          >
+            <X size={14} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </header>
+      ) : (
       <header className="mem-head">
+        {isMobileSheet && (
+          <div className="mem-mobile-top-row">
+            <div className="mem-mobile-brand">
+              <strong>Hafıza</strong>
+              <span>Bulut senkron</span>
+            </div>
+            <div className="mem-head-right">
+              <button
+                type="button"
+                className="mem-capture-btn"
+                onClick={() => void handleCaptureClipboard()}
+              >
+                <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
+                <span>Panodan Al</span>
+              </button>
+              <button
+                type="button"
+                className="mem-close"
+                onClick={dismissSheet}
+                aria-label="Hafıza penceresini kapat"
+              >
+                <X size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="mem-tabs" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={tab === "clips"}
             className={`mem-tab${tab === "clips" ? " is-active" : ""}`}
-            onClick={() => setTab("clips")}
+            onClick={() => {
+              setTab("clips");
+              setMobileView("list");
+            }}
           >
             <Clipboard size={13} strokeWidth={1.9} aria-hidden="true" />
             <span>Kalıcı Pano</span>
@@ -422,7 +510,10 @@ export function MemoryModal({
             role="tab"
             aria-selected={tab === "notes"}
             className={`mem-tab${tab === "notes" ? " is-active" : ""}`}
-            onClick={() => setTab("notes")}
+            onClick={() => {
+              setTab("notes");
+              setMobileView("list");
+            }}
           >
             <BookmarkPlus size={13} strokeWidth={1.9} aria-hidden="true" />
             <span>Aklımdakiler</span>
@@ -430,50 +521,54 @@ export function MemoryModal({
           </button>
         </div>
 
-        <div className="mem-head-right">
-          {runtime.kind === "desktop" ? (
-            <Tooltip
-              content={
-                watchingDesktop
-                  ? "Arka plan pano takibi açık · Duraklatmak için tıkla"
-                  : "Pano takibi duraklatıldı · Açmak için tıkla"
-              }
-              placement="bottom"
-            >
+        {!isMobileSheet && (
+          <div className="mem-head-right">
+            {runtime.kind === "desktop" ? (
+              <Tooltip
+                content={
+                  watchingDesktop
+                    ? "Arka plan pano takibi açık · Duraklatmak için tıkla"
+                    : "Pano takibi duraklatıldı · Açmak için tıkla"
+                }
+                placement="bottom"
+              >
+                <button
+                  type="button"
+                  className={`mem-watch-pill${watchingDesktop ? " is-live" : ""}`}
+                  onClick={() => void memoryActions.setWatchingDesktop(!watchingDesktop)}
+                >
+                  <span className="mem-watch-dot" aria-hidden="true" />
+                  <span>{watchingDesktop ? "İzleniyor" : "Duraklatıldı"}</span>
+                </button>
+              </Tooltip>
+            ) : (
               <button
                 type="button"
-                className={`mem-watch-pill${watchingDesktop ? " is-live" : ""}`}
-                onClick={() => void memoryActions.setWatchingDesktop(!watchingDesktop)}
+                className="mem-capture-btn"
+                onClick={() => void handleCaptureClipboard()}
               >
-                <span className="mem-watch-dot" aria-hidden="true" />
-                <span>{watchingDesktop ? "İzleniyor" : "Duraklatıldı"}</span>
+                <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
+                <span>Panodan Al</span>
               </button>
-            </Tooltip>
-          ) : (
+            )}
+
             <button
               type="button"
-              className="mem-capture-btn"
-              onClick={() => void handleCaptureClipboard()}
+              className="mem-close"
+              onClick={dismissSheet}
+              aria-label="Hafıza penceresini kapat"
             >
-              <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
-              <span>Panodan Al</span>
+              <X size={14} strokeWidth={2} aria-hidden="true" />
             </button>
-          )}
-
-          <button
-            type="button"
-            className="mem-close"
-            onClick={dismissSheet}
-            aria-label="Hafıza penceresini kapat"
-          >
-            <X size={14} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
+          </div>
+        )}
       </header>
+      )}
 
-      {/* TAB 1: SPLIT-PANE CLOUD CLIPBOARD */}
+      {/* TAB 1: SPLIT-PANE CLOUD CLIPBOARD (Desktop) / MASTER-DETAIL CARDS (Mobile) */}
       {tab === "clips" ? (
         <>
+          {!showMobileDetail && (
           <div className="mem-input-bar">
             <Search size={15} strokeWidth={1.85} className="mem-input-ico" aria-hidden="true" />
             <input
@@ -512,6 +607,7 @@ export function MemoryModal({
             )}
             <kbd className="mem-esc-kbd">ESC</kbd>
           </div>
+          )}
 
           {filteredClips.length === 0 ? (
             <div className="mem-empty">
@@ -534,7 +630,73 @@ export function MemoryModal({
                   {filteredClips.map((item, idx) => {
                     const kind = classifyClip(item.text);
                     const isSelected = idx === selectedIdx;
+                    const isCopied = copiedId === item.id;
                     const singleLine = item.text.trim().replace(/\s+/g, " ");
+                    const sourceLabel =
+                      item.source === "mobile" ? "Mobil" : item.source === "web" ? "Web" : "PC";
+
+                    if (isMobileSheet) {
+                      return (
+                        <div
+                          key={item.id}
+                          className={`mem-mobile-card${item.pinned ? " is-pinned" : ""}${isCopied ? " is-copied" : ""}`}
+                        >
+                          <button
+                            type="button"
+                            className="mem-mobile-card-main"
+                            onClick={() => {
+                              setSelectedIdx(idx);
+                              void handleCopyClip(item, false);
+                            }}
+                          >
+                            <span className={`mem-item-ico is-${kind}`}>
+                              {isCopied ? (
+                                <Check size={13} strokeWidth={2.4} aria-hidden="true" />
+                              ) : (
+                                <ClipKindIcon kind={kind} />
+                              )}
+                            </span>
+                            <span className="mem-mobile-card-copy">
+                              <span className={`mem-mobile-card-text is-${kind}`}>
+                                {item.text.trim()}
+                              </span>
+                              <span className="mem-mobile-card-meta">
+                                {isCopied ? (
+                                  <span className="is-copied-label">Kopyalandı</span>
+                                ) : (
+                                  <>
+                                    {item.pinned && (
+                                      <Pin
+                                        size={10}
+                                        strokeWidth={2.2}
+                                        className="mem-pin-mark"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span>{sourceLabel}</span>
+                                    <span>·</span>
+                                    <span>{formatRelativeTime(item.updatedAt)}</span>
+                                  </>
+                                )}
+                              </span>
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="mem-mobile-card-open"
+                            aria-label="Detayı aç"
+                            onClick={() => {
+                              setSelectedIdx(idx);
+                              setMobileView("detail");
+                            }}
+                          >
+                            <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+                          </button>
+                        </div>
+                      );
+                    }
+
                     return (
                       <button
                         key={item.id}
@@ -547,9 +709,7 @@ export function MemoryModal({
                         className={`mem-list-item${item.pinned ? " is-pinned" : ""}${isSelected ? " is-selected" : ""}`}
                         onMouseEnter={() => setSelectedIdx(idx)}
                         onClick={() => {
-                          if (runtime.kind === "mobile") {
-                            void handleCopyClip(item, false);
-                          } else if (isSelected) {
+                          if (isSelected) {
                             void handleCopyClip(item, true);
                           } else {
                             setSelectedIdx(idx);
@@ -659,7 +819,10 @@ export function MemoryModal({
                         type="button"
                         className="mem-act-icon is-danger"
                         aria-label="Sil"
-                        onClick={() => void memoryActions.removeClip(activeClip.id)}
+                        onClick={() => {
+                          void memoryActions.removeClip(activeClip.id);
+                          if (isMobileSheet) setMobileView("list");
+                        }}
                       >
                         <Trash2 size={14} strokeWidth={1.9} aria-hidden="true" />
                       </button>
@@ -707,6 +870,7 @@ export function MemoryModal({
       ) : (
         /* TAB 2: SPLIT-PANE QUICK NOTES & TASKS (AKLIMDAKİLER) */
         <>
+          {!showMobileDetail && (
           <form
             className="mem-input-bar"
             onSubmit={(e) => {
@@ -732,6 +896,7 @@ export function MemoryModal({
               <kbd className="mem-esc-kbd">ESC</kbd>
             )}
           </form>
+          )}
 
           {activeNotes.length === 0 && completedNotes.length === 0 ? (
             <div className="mem-empty">
@@ -760,6 +925,7 @@ export function MemoryModal({
                             flushNoteDraft(selectedNote.id, noteDraft);
                           }
                           setSelectedNoteId(note.id);
+                          if (isMobileSheet) setMobileView("detail");
                         }}
                       >
                         <button
@@ -777,6 +943,9 @@ export function MemoryModal({
                             <Pin size={11} strokeWidth={2.1} className="mem-pin-mark" aria-hidden="true" />
                           )}
                           <span className="mem-item-time">{formatRelativeTime(note.updatedAt)}</span>
+                          {isMobileSheet && (
+                            <ChevronRight size={14} strokeWidth={1.8} className="mem-mobile-row-chev" aria-hidden="true" />
+                          )}
                         </span>
                       </div>
                     );
@@ -818,6 +987,7 @@ export function MemoryModal({
                                   flushNoteDraft(selectedNote.id, noteDraft);
                                 }
                                 setSelectedNoteId(note.id);
+                                if (isMobileSheet) setMobileView("detail");
                               }}
                             >
                               <button
@@ -918,7 +1088,10 @@ export function MemoryModal({
                         type="button"
                         className="mem-act-icon is-danger"
                         aria-label="Sil"
-                        onClick={() => void memoryActions.removeNote(selectedNote.id)}
+                        onClick={() => {
+                          void memoryActions.removeNote(selectedNote.id);
+                          if (isMobileSheet) setMobileView("list");
+                        }}
                       >
                         <Trash2 size={14} strokeWidth={1.9} aria-hidden="true" />
                       </button>
