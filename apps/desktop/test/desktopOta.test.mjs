@@ -16,6 +16,10 @@ const {
   readOtaState,
   writeOtaState,
   resolveActiveWebDistDir,
+  resolveActiveDesktopRuntime,
+  markDesktopBootPending,
+  clearDesktopBootPending,
+  hasDesktopRuntimeBundle,
   rollbackDesktopOta,
   pruneOldOtaBundles,
   fetchDesktopOtaManifest,
@@ -315,5 +319,62 @@ test("fetchDesktopOtaManifest reads registry.json first and falls back to legacy
     assert.ok(fallbackUrls[2].startsWith(DEFAULT_DESKTOP_OTA_MANIFEST_URL));
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("resolveActiveDesktopRuntime loads OTA desktop-dist and auto-rolls back on crash loop", () => {
+  const tmpDir = makeTempDir("malik-ota-desktop-rt-");
+  try {
+    const otaRoot = path.join(tmpDir, "ota");
+    const builtinDesktop = path.join(tmpDir, "builtin-desktop");
+    const builtinWeb = path.join(tmpDir, "builtin-web");
+    fs.mkdirSync(builtinDesktop, { recursive: true });
+    fs.mkdirSync(builtinWeb, { recursive: true });
+    fs.writeFileSync(path.join(builtinWeb, "index.html"), "<html>builtin</html>", "utf8");
+
+    // 1. Web-only OTA bundle (no desktop-dist) -> stays on builtin desktop runtime
+    const v1Dir = createBundle(otaRoot, "1.0.1", true);
+    writeOtaState(otaRoot, {
+      activeVersion: "1.0.1",
+      activeDir: v1Dir,
+      previousVersion: null,
+      previousDir: null,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+    assert.equal(hasDesktopRuntimeBundle(v1Dir), false);
+    const webOnlyRes = resolveActiveDesktopRuntime(otaRoot, builtinDesktop, builtinWeb, "1.0.0");
+    assert.equal(webOnlyRes.source, "builtin");
+
+    // 2. Full-stack OTA bundle (desktop-dist/appMain.js + preload.js + shared) -> loads from OTA
+    const v2Dir = createBundle(otaRoot, "1.0.4", true);
+    fs.mkdirSync(path.join(v2Dir, "desktop-dist", "shared", "dist"), { recursive: true });
+    fs.writeFileSync(path.join(v2Dir, "desktop-dist", "appMain.js"), "module.exports = {};", "utf8");
+    fs.writeFileSync(path.join(v2Dir, "desktop-dist", "preload.js"), "module.exports = {};", "utf8");
+    fs.writeFileSync(path.join(v2Dir, "desktop-dist", "shared", "dist", "index.js"), "module.exports = {};", "utf8");
+    writeOtaState(otaRoot, {
+      activeVersion: "1.0.4",
+      activeDir: v2Dir,
+      previousVersion: "1.0.1",
+      previousDir: v1Dir,
+      failedVersions: [],
+      updatedAt: new Date().toISOString()
+    });
+    assert.equal(hasDesktopRuntimeBundle(v2Dir), true);
+    const fullStackRes = resolveActiveDesktopRuntime(otaRoot, builtinDesktop, builtinWeb, "1.0.0");
+    assert.equal(fullStackRes.source, "ota");
+    assert.equal(fullStackRes.version, "1.0.4");
+    assert.equal(fullStackRes.dir, path.resolve(v2Dir, "desktop-dist"));
+    assert.equal(fullStackRes.sharedDir, path.resolve(v2Dir, "desktop-dist", "shared"));
+
+    // 3. Simulated crash-loop (boot-pending.json left behind for 1.0.4) -> auto-rolls back to builtin/previous
+    markDesktopBootPending(otaRoot, "1.0.4");
+    const afterCrash = resolveActiveDesktopRuntime(otaRoot, builtinDesktop, builtinWeb, "1.0.0");
+    assert.equal(afterCrash.source, "builtin");
+    const stateAfterCrash = readOtaState(otaRoot);
+    assert.ok(stateAfterCrash.failedVersions.includes("1.0.4"));
+    clearDesktopBootPending(otaRoot);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

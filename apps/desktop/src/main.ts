@@ -1,601 +1,124 @@
+import Module from "node:module";
 import path from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, session, shell, Tray } from "electron";
-import { themes } from "@malik/shared";
-import { autoUpdater } from "electron-updater";
-import { registerClipboardIpc, reloadQuickWindow, stopClipboardWatcher } from "./clipboard";
-import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
+import { app } from "electron";
+import type { DesktopBootstrapContext } from "./appMain";
 import {
-  downloadAndStageDesktopOta,
-  fetchDesktopOtaManifest,
-  isNewerOtaVersion,
-  resolveActiveWebDistDir,
-  rollbackDesktopOta,
-  type DesktopOtaManifest
+  clearDesktopBootPending,
+  markDesktopBootPending,
+  resolveActiveDesktopRuntime,
+  rollbackDesktopOta
 } from "./desktopOta";
-import { registerDialogIpc } from "./dialogs";
-import { registerDownloaderIpc, stopAllDownloads } from "./downloader";
-import { registerEngineIpc, stopAllEngineProcesses } from "./engineRunner";
-import { registerLocalDropIpc, stopLocalDropServer } from "./localDrop";
-import { registerMacroIpc, stopMacroEngine } from "./macro";
-import { handleOAuthCallbackRequest, startExternalGoogleOAuth } from "./main/oauthLoopback";
-import {
-  getLocalUiPort,
-  setLocalStaticRoot,
-  startLocalStaticServer,
-  stopLocalStaticServer
-} from "./main/staticServer";
-import { registerSystemAndWindowIpc } from "./main/systemIpc";
-import { setupWindowZoom } from "./main/zoomController";
-import { registerTtsIpc } from "./tts";
-import { loadWindowState, trackWindowState } from "./windowState";
 
-export interface DesktopUpdateStatus {
-  state: "idle" | "checking" | "available" | "downloading" | "downloaded" | "not-available" | "error";
-  version?: string;
-  percent?: number;
-  message?: string;
-}
+/**
+ * Immutable Thin Electron Bootstrapper ("Son .exe"):
+ * - In development, boots local `./appMain` directly.
+ * - In packaged builds, checks `userData/ota` for a newer SHA-256 verified
+ *   `desktop-dist/appMain.js` runtime bundle and loads it with full node_modules
+ *   + `@malik/shared` resolution and automatic crash-loop rollback to builtin.
+ */
+const builtinDesktopDistDir = __dirname;
+const builtinWebDistDir = path.join(__dirname, "..", "web-dist");
+const builtinNodeModulesDir = path.join(__dirname, "..", "node_modules");
+const brandIconPath = app.isPackaged
+  ? path.join(__dirname, "..", "brand", "logo-circle.png")
+  : path.resolve(__dirname, "..", "..", "..", "assets", "brand", "logo-circle.png");
+const otaRootDir = path.join(app.getPath("userData"), "ota");
 
-const DEV_SERVER_URL = process.env.DESKTOP_URL || "";
-
-let mainWindow: BrowserWindow | null = null;
-let tray: Tray | null = null;
-let isQuitting = false;
-let updaterWired = false;
-let ecosystemIpcWired = false;
-let activeOtaVersion: string | null = null;
-let activeUiSource: "ota" | "builtin" = "builtin";
-let otaRollbackAttempted = false;
-
-function getDesktopOtaRootDir(): string {
-  return path.join(app.getPath("userData"), "ota");
-}
-
-function getBuiltinWebDistDir(): string {
-  return path.join(__dirname, "..", "web-dist");
-}
-
-function getBrandIconPath(): string {
-  return app.isPackaged
-    ? path.join(__dirname, "..", "brand", "logo-circle.png")
-    : path.resolve(__dirname, "..", "..", "..", "assets", "brand", "logo-circle.png");
-}
-
-function getCloseToTrayEnabled(): boolean {
-  // Varsayılan: açık. Kullanıcı Ayarlar'dan açıkça kapatmadıkça X, uygulamayı tepsiye gizler.
-  return getPreference<boolean>("close-to-tray") !== false;
-}
-
-function showMainWindow(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createMainWindow();
-    return;
-  }
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
-  mainWindow.focus();
-}
-
-function ensureLocalUiServer(distDir: string): Promise<string> {
-  return startLocalStaticServer(distDir, (req, res) => {
-    handleOAuthCallbackRequest(req, res, showMainWindow);
-  });
-}
-
-function destroyTray(): void {
-  if (tray) {
-    try {
-      tray.destroy();
-    } catch {
-      // ignore
-    }
-    tray = null;
-  }
-}
-
-function ensureTray(): void {
-  if (tray) return;
-  const iconPath = getBrandIconPath();
-  const icon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
-  if (icon.isEmpty()) return;
-  tray = new Tray(icon);
-  tray.setToolTip(getCloseToTrayEnabled() ? "Malik Ecosystem — Arka planda çalışıyor" : "Malik Ecosystem");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      {
-        label: "Malik Ecosystem'i Aç",
-        click: () => showMainWindow()
-      },
-      {
-        label: "Fare Makrosunu Durdur",
-        click: () => {
-          stopMacroEngine();
-        }
-      },
-      { type: "separator" },
-      {
-        label: "Tamamen Çıkış Yap",
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        }
-      }
-    ])
-  );
-  tray.on("click", () => showMainWindow());
-  tray.on("double-click", () => showMainWindow());
-}
-
-function broadcastUpdateStatus(status: DesktopUpdateStatus) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.webContents.send("updater:status", status);
-}
-
-function setupAutoUpdater() {
-  if (updaterWired) return;
-  updaterWired = true;
-
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-
-  autoUpdater.on("checking-for-update", () => {
-    broadcastUpdateStatus({ state: "checking" });
-  });
-
-  autoUpdater.on("update-available", (info) => {
-    broadcastUpdateStatus({ state: "available", version: info.version });
-  });
-
-  autoUpdater.on("download-progress", (progress) => {
-    broadcastUpdateStatus({
-      state: "downloading",
-      percent: Math.round(progress.percent)
-    });
-  });
-
-  autoUpdater.on("update-downloaded", (info) => {
-    broadcastUpdateStatus({ state: "downloaded", version: info.version });
-  });
-
-  autoUpdater.on("update-not-available", () => {
-    broadcastUpdateStatus({ state: "not-available", version: app.getVersion() });
-  });
-
-  autoUpdater.on("error", (err) => {
-    broadcastUpdateStatus({
-      state: "error",
-      message: err instanceof Error ? err.message : "Güncelleme kontrol edilemedi."
-    });
-  });
-
-  ipcMain.handle("updater:check", async () => {
-    if (!app.isPackaged) {
-      broadcastUpdateStatus({ state: "not-available", version: app.getVersion() });
-      return { ok: true, packaged: false };
-    }
-    try {
-      await autoUpdater.checkForUpdates();
-      return { ok: true, packaged: true };
-    } catch {
-      return { ok: false, packaged: true };
-    }
-  });
-
-  ipcMain.handle("updater:install", () => {
-    if (app.isPackaged) {
-      autoUpdater.quitAndInstall();
-    }
-  });
-
-  ipcMain.handle("updater:getOtaState", () => {
-    return {
-      packaged: app.isPackaged,
-      appVersion: app.getVersion(),
-      otaVersion: activeOtaVersion
-    };
-  });
-
-  ipcMain.handle("updater:applyOta", async (_event, manifest: DesktopOtaManifest) => {
-    if (!app.isPackaged) {
-      return {
-        ok: false,
-        error: "Geliştirici modunda OTA paketi uygulanmaz; uygulama doğrudan yerel kaynak koddan çalışır."
-      };
-    }
-
-    const res = await downloadAndStageDesktopOta(getDesktopOtaRootDir(), manifest, (percent) => {
-      broadcastUpdateStatus({
-        state: "downloading",
-        version: manifest?.version,
-        percent
-      });
-    });
-
-    if (!res.ok || !res.dir) {
-      broadcastUpdateStatus({
-        state: "error",
-        version: manifest?.version,
-        message: res.error || "OTA güncellemesi uygulanamadı."
-      });
-      return res;
-    }
-
-    activeOtaVersion = res.version ?? manifest.version;
-    activeUiSource = "ota";
-    otaRollbackAttempted = false;
-    setLocalStaticRoot(res.dir);
-    broadcastUpdateStatus({
-      state: "downloaded",
-      version: activeOtaVersion
-    });
-
-    const targetDir = res.dir;
-    setTimeout(() => {
-      void ensureLocalUiServer(targetDir).then((url) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          void mainWindow.loadURL(url);
-        }
-        reloadQuickWindow(url);
-      });
-    }, 500);
-
-    return res;
-  });
-}
-
-function setupEcosystemIpc() {
-  if (ecosystemIpcWired) return;
-  ecosystemIpcWired = true;
-
-  const getWindow = () => mainWindow;
-  registerDatabaseIpc(getWindow);
-  registerDialogIpc();
-  registerEngineIpc();
-  registerTtsIpc();
-  registerMacroIpc(getWindow);
-  registerClipboardIpc({
-    getMainWindow: getWindow,
-    getRendererUrl: () => {
-      if (!app.isPackaged && DEV_SERVER_URL) return DEV_SERVER_URL;
-      const port = getLocalUiPort();
-      return port > 0 ? `http://127.0.0.1:${port}` : null;
-    },
-    preloadPath: path.join(__dirname, "preload.js")
-  });
-  registerDownloaderIpc(getWindow);
-  registerLocalDropIpc(getWindow);
-  registerSystemAndWindowIpc({
-    getWindow,
-    getCloseToTrayEnabled,
-    ensureTray,
-    distDir: __dirname
-  });
-
-  ipcMain.handle("auth:googleExternal", async () => {
-    const distDir = app.isPackaged
-      ? path.join(__dirname, "..", "web-dist")
-      : path.resolve(__dirname, "..", "..", "ecosystem", "dist");
-    await ensureLocalUiServer(distDir);
-    return startExternalGoogleOAuth({
-      distDir: __dirname,
-      localUiPort: getLocalUiPort()
-    });
-  });
-}
-
-function createMainWindow(): BrowserWindow {
-  const iconPath = getBrandIconPath();
-  const savedBounds = loadWindowState();
-  const savedTheme = getPreference<string>("theme") === "light" ? "light" : "dark";
-  const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
-  nativeTheme.themeSource = savedTheme;
-
-  const window = new BrowserWindow({
-    width: savedBounds.width,
-    height: savedBounds.height,
-    x: savedBounds.x,
-    y: savedBounds.y,
-    minWidth: 760,
-    minHeight: 540,
-    title: "Malik Ecosystem",
-    icon: iconPath,
-    backgroundColor: themes[savedTheme].canvas,
-    titleBarStyle: "hidden",
-    autoHideMenuBar: true,
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      additionalArguments: [
-        `--malik-theme=${savedTheme}`,
-        `--malik-sidebar-open=${savedSidebarOpen ? "true" : "false"}`
-      ],
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
-  });
-
-  mainWindow = window;
-  trackWindowState(window);
-  setupWindowZoom(window);
-
-  window.once("ready-to-show", () => {
-    if (savedBounds.isMaximized) {
-      window.maximize();
-    }
-    window.show();
-    window.focus();
-  });
-
-  window.on("maximize", () => {
-    if (!window.isDestroyed()) window.webContents.send("window:maximized", true);
-  });
-
-  window.on("unmaximize", () => {
-    if (!window.isDestroyed()) window.webContents.send("window:maximized", false);
-  });
-
-  window.on("close", (event) => {
-    if (!isQuitting && getCloseToTrayEnabled()) {
-      event.preventDefault();
-      ensureTray();
-      window.hide();
-    }
-  });
-
-  window.on("closed", () => {
-    if (mainWindow === window) mainWindow = null;
-  });
-
-  const triggerOtaRollback = (reason: string) => {
-    if (!app.isPackaged || activeUiSource !== "ota" || otaRollbackAttempted) return false;
-    console.error(`[desktop] Rolling back OTA bundle (${reason})`);
-    otaRollbackAttempted = true;
-    const rb = rollbackDesktopOta(getDesktopOtaRootDir(), getBuiltinWebDistDir());
-    activeOtaVersion = rb.activeVersion;
-    activeUiSource = rb.activeVersion ? "ota" : "builtin";
-    setLocalStaticRoot(rb.activeDir);
-    void ensureLocalUiServer(rb.activeDir).then((url) => {
-      if (!window.isDestroyed()) {
-        void window.loadURL(url);
-      }
-      reloadQuickWindow(url);
-    });
-    return true;
+function installOtaModuleResolver(otaDesktopDir: string, otaSharedDir: string | null): void {
+  const modApi = Module as unknown as {
+    _resolveFilename: (
+      request: string,
+      parent: NodeModule | undefined,
+      isMain: boolean,
+      options?: { paths?: string[] }
+    ) => string;
   };
+  const originalResolve = modApi._resolveFilename;
+  const normalizedOtaDir = path.resolve(otaDesktopDir).toLowerCase();
 
-  window.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
-    console.error(`[desktop] Failed to load UI (${errorCode}): ${errorDescription}`);
-    if (triggerOtaRollback(`did-fail-load ${errorCode}: ${errorDescription}`)) {
-      return;
-    }
-    window.show();
-  });
-
-  let bootHeartbeatTimer: NodeJS.Timeout | null = null;
-  window.webContents.on("did-finish-load", () => {
-    if (bootHeartbeatTimer) {
-      clearTimeout(bootHeartbeatTimer);
-      bootHeartbeatTimer = null;
-    }
-    if (!app.isPackaged || activeUiSource !== "ota" || otaRollbackAttempted) return;
-    bootHeartbeatTimer = setTimeout(() => {
-      bootHeartbeatTimer = null;
-      if (window.isDestroyed() || activeUiSource !== "ota" || otaRollbackAttempted) return;
-      void window.webContents
-        .executeJavaScript("Boolean(window.__MALIK_APP_BOOTED__)", true)
-        .then((booted) => {
-          if (!booted) {
-            triggerOtaRollback("boot-heartbeat-timeout");
-          }
-        })
-        .catch(() => {
-          triggerOtaRollback("boot-heartbeat-eval-error");
-        });
-    }, 8_000);
-  });
-
-  window.on("closed", () => {
-    if (bootHeartbeatTimer) {
-      clearTimeout(bootHeartbeatTimer);
-      bootHeartbeatTimer = null;
-    }
-  });
-
-  const isAllowedAppNavigation = (targetUrl: string): boolean => {
-    try {
-      const parsed = new URL(targetUrl);
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
-      if (DEV_SERVER_URL) {
-        const devParsed = new URL(DEV_SERVER_URL);
-        if (parsed.origin === devParsed.origin) return true;
-      }
-      const localUiPort = getLocalUiPort();
-      if (localUiPort > 0) {
-        const expectedPort = String(localUiPort);
-        const actualPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
-        if ((parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") && actualPort === expectedPort) {
-          return true;
-        }
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  };
-
-  window.webContents.on("will-navigate", (event, url) => {
-    if (isAllowedAppNavigation(url)) return;
-    event.preventDefault();
-    if (/^https?:\/\//i.test(url)) {
-      void shell.openExternal(url);
-    }
-  });
-
-  window.webContents.on("will-redirect", (event, url) => {
-    if (isAllowedAppNavigation(url)) return;
-    event.preventDefault();
-  });
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    try {
-      if (url === "about:blank") {
-        return {
-          action: "allow",
-          overrideBrowserWindowOptions: {
-            width: 520,
-            height: 660,
-            autoHideMenuBar: true,
-            webPreferences: {
-              contextIsolation: true,
-              nodeIntegration: false,
-              sandbox: true
-            }
-          }
-        };
-      }
-      const parsed = new URL(url);
-      const isAuthPopup =
-        parsed.hostname === "accounts.google.com" ||
-        parsed.hostname.endsWith(".firebaseapp.com") ||
-        parsed.hostname.endsWith(".web.app") ||
-        parsed.hostname === "localhost";
-      if (isAuthPopup) {
-        return {
-          action: "allow",
-          overrideBrowserWindowOptions: {
-            width: 520,
-            height: 660,
-            autoHideMenuBar: true,
-            webPreferences: {
-              contextIsolation: true,
-              nodeIntegration: false,
-              sandbox: true
-            }
-          }
-        };
-      }
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-        void shell.openExternal(url);
-      }
-    } catch {
-      // Ignore malformed URLs
-    }
-    return { action: "deny" };
-  });
-
-  if (app.isPackaged) {
-    const resolved = resolveActiveWebDistDir(
-      getDesktopOtaRootDir(),
-      getBuiltinWebDistDir(),
-      app.getVersion()
-    );
-    activeOtaVersion = resolved.version;
-    activeUiSource = resolved.source;
-    otaRollbackAttempted = false;
-    setLocalStaticRoot(resolved.dir);
-    void ensureLocalUiServer(resolved.dir).then((url) => window.loadURL(url));
-    setTimeout(() => {
-      void autoUpdater.checkForUpdates().catch(() => undefined);
-    }, 3000);
-  } else if (DEV_SERVER_URL) {
-    void window.loadURL(DEV_SERVER_URL);
-  } else {
-    const distDir = path.resolve(__dirname, "..", "..", "ecosystem", "dist");
-    void ensureLocalUiServer(distDir).then((url) => window.loadURL(url));
-  }
-
-  return window;
-}
-
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
-
-if (!gotSingleInstanceLock) {
-  app.quit();
-} else {
-  app.on("second-instance", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      createMainWindow();
-      return;
-    }
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    if (!mainWindow.isVisible()) mainWindow.show();
-    mainWindow.focus();
-  });
-
-  app.whenReady().then(async () => {
-    const cleanChromeUa = session.defaultSession
-      .getUserAgent()
-      .replace(/\s*Electron\/[\d.]+/gi, "");
-    session.defaultSession.webRequest.onBeforeSendHeaders(
-      { urls: ["https://accounts.google.com/*", "https://*.firebaseapp.com/*"] },
-      (details, callback) => {
-        details.requestHeaders["User-Agent"] = cleanChromeUa;
-        callback({ requestHeaders: details.requestHeaders });
-      }
-    );
-
-    await initDatabase();
-
-    if (getPreference<string>("theme") === null) {
-      setPreference("theme", "dark");
-    }
-    if (getPreference<boolean>("close-to-tray") === null) {
-      setPreference("close-to-tray", true);
-    }
-    if (app.isPackaged && getPreference<boolean>("open-at-login") === null) {
-      setPreference("open-at-login", true);
-      try {
-        app.setLoginItemSettings({ openAtLogin: true });
-      } catch {
-        // ignore login item failure
-      }
-    }
-
-    setupAutoUpdater();
-    setupEcosystemIpc();
-    ensureTray();
-    createMainWindow();
-
-    if (app.isPackaged) {
-      void (async () => {
+  modApi._resolveFilename = function resolveWithOtaFallback(request, parent, isMain, options) {
+    // Redirect `@malik/shared` inside OTA desktop-dist to the OTA's own compiled shared bundle if present
+    if (request === "@malik/shared" && otaSharedDir) {
+      const parentFile = parent?.filename?.toLowerCase() ?? "";
+      if (parentFile.startsWith(normalizedOtaDir)) {
         try {
-          const otaRoot = getDesktopOtaRootDir();
-          const current = resolveActiveWebDistDir(otaRoot, getBuiltinWebDistDir(), app.getVersion());
-          const manifest = await fetchDesktopOtaManifest(undefined, 5_000);
-          if (manifest && isNewerOtaVersion(manifest.version, current.version || app.getVersion())) {
-            await downloadAndStageDesktopOta(otaRoot, manifest);
-          }
+          return originalResolve.call(this, otaSharedDir, parent, isMain, options);
         } catch {
-          // Offline or unreachable — will retry on next launch or manual check
+          // Fall back to builtin @malik/shared
         }
-      })();
-    }
-
-    app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        createMainWindow();
       }
-    });
-  }).catch((err) => {
-    console.error("[desktop] Fatal startup error:", err);
-  });
-
-  app.on("before-quit", () => {
-    isQuitting = true;
-    destroyTray();
-    stopLocalStaticServer();
-    stopAllDownloads();
-    stopAllEngineProcesses();
-    stopMacroEngine();
-    stopClipboardWatcher();
-    void stopLocalDropServer();
-    closeDatabase();
-  });
-
-  app.on("window-all-closed", () => {
-    if (process.platform !== "darwin" && !getCloseToTrayEnabled()) {
-      app.quit();
     }
-  });
+
+    try {
+      return originalResolve.call(this, request, parent, isMain, options);
+    } catch (err) {
+      // Allow OTA JS files outside app.asar to resolve bundled deps (sql.js, msedge-tts, electron-updater, @malik/shared)
+      const parentFile = parent?.filename?.toLowerCase() ?? "";
+      if (parentFile.startsWith(normalizedOtaDir)) {
+        const extraPaths = [...(options?.paths ?? []), builtinNodeModulesDir];
+        return originalResolve.call(this, request, parent, isMain, {
+          ...options,
+          paths: extraPaths
+        });
+      }
+      throw err;
+    }
+  };
+}
+
+function bootBuiltin(): void {
+  const ctx: DesktopBootstrapContext = {
+    builtinDesktopDistDir,
+    builtinWebDistDir,
+    brandIconPath,
+    otaRootDir,
+    runtimeSource: "builtin",
+    runtimeVersion: null
+  };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const builtinMod = require("./appMain") as {
+    startDesktopApp: (context: DesktopBootstrapContext) => void;
+  };
+  builtinMod.startDesktopApp(ctx);
+}
+
+if (!app.isPackaged) {
+  bootBuiltin();
+} else {
+  const resolved = resolveActiveDesktopRuntime(
+    otaRootDir,
+    builtinDesktopDistDir,
+    builtinWebDistDir,
+    app.getVersion()
+  );
+
+  if (resolved.source === "ota" && resolved.version) {
+    markDesktopBootPending(otaRootDir, resolved.version);
+    installOtaModuleResolver(resolved.dir, resolved.sharedDir);
+    try {
+      const otaEntry = path.join(resolved.dir, "appMain.js");
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const otaMod = require(otaEntry) as {
+        startDesktopApp?: (context: DesktopBootstrapContext) => void;
+      };
+      if (typeof otaMod.startDesktopApp !== "function") {
+        throw new Error("OTA desktop-dist/appMain.js does not export startDesktopApp");
+      }
+      otaMod.startDesktopApp({
+        builtinDesktopDistDir,
+        builtinWebDistDir,
+        brandIconPath,
+        otaRootDir,
+        runtimeSource: "ota",
+        runtimeVersion: resolved.version
+      });
+    } catch (err) {
+      console.error("[desktop] Failed to boot OTA desktop runtime, rolling back to builtin:", err);
+      clearDesktopBootPending(otaRootDir);
+      rollbackDesktopOta(otaRootDir, builtinWebDistDir);
+      bootBuiltin();
+    }
+  } else {
+    bootBuiltin();
+  }
 }

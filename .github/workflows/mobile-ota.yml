@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "apps/ecosystem/**"
+      - "apps/desktop/src/**"
       - "packages/shared/**"
       - "packages/ui/**"
       - "assets/brand/**"
@@ -108,7 +109,7 @@ jobs:
           echo "next_ver=${NEXT_VER}" >> "$GITHUB_OUTPUT"
           echo "Computed next OTA version: ${NEXT_VER}"
 
-      - name: Build shared, ui, and ecosystem bundles
+      - name: Build shared, ui, desktop, and ecosystem bundles
         env:
           VITE_OTA_VERSION: ${{ steps.version.outputs.next_ver }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -120,6 +121,7 @@ jobs:
         run: |
           npm run build --workspace=@malik/shared
           npm run build --workspace=@malik/ui
+          npm run build --workspace=@malik/desktop
           npm run typecheck
           npm test
           npm run build --workspace=@malik/ecosystem
@@ -129,9 +131,17 @@ jobs:
           NEXT_VER: ${{ steps.version.outputs.next_ver }}
         run: |
           mkdir -p /tmp/ota-data/ota
+          rm -rf /tmp/ota-stage
+          mkdir -p /tmp/ota-stage/desktop-dist/shared
+          cp -R apps/ecosystem/dist/. /tmp/ota-stage/
+          cp -R apps/desktop/dist/. /tmp/ota-stage/desktop-dist/
+          rm -f /tmp/ota-stage/desktop-dist/oauth-config.json
+          cp packages/shared/package.json /tmp/ota-stage/desktop-dist/shared/
+          cp -R packages/shared/dist /tmp/ota-stage/desktop-dist/shared/dist
+
           BUNDLE_NAME="malik-ota-${NEXT_VER}.zip"
           BUNDLE_PATH="/tmp/ota-data/ota/${BUNDLE_NAME}"
-          (cd apps/ecosystem/dist && zip -qr "${BUNDLE_PATH}" .)
+          (cd /tmp/ota-stage && zip -qr "${BUNDLE_PATH}" .)
 
           BUNDLE_SHA256="$(sha256sum "${BUNDLE_PATH}" | awk '{print $1}')"
           BUNDLE_SIZE="$(stat -c%s "${BUNDLE_PATH}")"

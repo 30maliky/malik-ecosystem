@@ -105,6 +105,111 @@ function hasValidIndexHtml(dirPath: string): boolean {
   }
 }
 
+export function hasDesktopRuntimeBundle(dirPath: string): boolean {
+  try {
+    const appMainPath = path.join(dirPath, "desktop-dist", "appMain.js");
+    const preloadPath = path.join(dirPath, "desktop-dist", "preload.js");
+    return (
+      fs.existsSync(appMainPath) &&
+      fs.statSync(appMainPath).isFile() &&
+      fs.existsSync(preloadPath) &&
+      fs.statSync(preloadPath).isFile()
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getBootPendingPath(otaRootDir: string): string {
+  return path.join(path.resolve(otaRootDir), "boot-pending.json");
+}
+
+export function markDesktopBootPending(otaRootDir: string, version: string): void {
+  try {
+    const target = getBootPendingPath(otaRootDir);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(
+      target,
+      JSON.stringify({ version, ts: Date.now() }),
+      "utf8"
+    );
+  } catch {
+    // ignore boot marker errors
+  }
+}
+
+export function clearDesktopBootPending(otaRootDir: string): void {
+  try {
+    const target = getBootPendingPath(otaRootDir);
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+  } catch {
+    // ignore cleanup errors
+  }
+}
+
+export function resolveActiveDesktopRuntime(
+  otaRootDir: string,
+  builtinDesktopDistDir: string,
+  builtinWebDistDir: string,
+  builtinVersion?: string
+): {
+  dir: string;
+  sharedDir: string | null;
+  version: string | null;
+  source: "ota" | "builtin";
+} {
+  const root = path.resolve(otaRootDir);
+  const builtinDesktop = path.resolve(builtinDesktopDistDir);
+  let state = readOtaState(root);
+
+  // Crash-loop guard: if the previous launch tried to boot this OTA main-process
+  // version and never cleared boot-pending.json, roll back automatically.
+  try {
+    const pendingPath = getBootPendingPath(root);
+    if (fs.existsSync(pendingPath)) {
+      const pending = JSON.parse(fs.readFileSync(pendingPath, "utf8")) as { version?: string };
+      clearDesktopBootPending(root);
+      if (pending.version && pending.version === state.activeVersion) {
+        rollbackDesktopOta(root, builtinWebDistDir);
+        state = readOtaState(root);
+      }
+    }
+  } catch {
+    clearDesktopBootPending(root);
+  }
+
+  const isNewerThanBuiltin =
+    !builtinVersion || !state.activeVersion || isNewerOtaVersion(state.activeVersion, builtinVersion);
+
+  if (
+    state.activeVersion &&
+    state.activeDir &&
+    isNewerThanBuiltin &&
+    !state.failedVersions.includes(state.activeVersion) &&
+    isPathInsideDir(root, state.activeDir) &&
+    hasDesktopRuntimeBundle(state.activeDir)
+  ) {
+    const desktopDir = path.resolve(state.activeDir, "desktop-dist");
+    const candidateShared = path.join(desktopDir, "shared");
+    const hasShared =
+      fs.existsSync(path.join(candidateShared, "dist", "index.js")) ||
+      fs.existsSync(path.join(candidateShared, "index.js"));
+    return {
+      dir: desktopDir,
+      sharedDir: hasShared ? candidateShared : null,
+      version: state.activeVersion,
+      source: "ota"
+    };
+  }
+
+  return {
+    dir: builtinDesktop,
+    sharedDir: null,
+    version: null,
+    source: "builtin"
+  };
+}
+
 /**
  * Sanitizes an OTA version string to strictly `[a-zA-Z0-9._-]`,
  * stripping traversal sequences (`..`), leading dots, and disallowed characters.
