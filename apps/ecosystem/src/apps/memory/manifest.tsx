@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { ClipboardList } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
+import { getClientRuntime } from "../../lib/runtime";
 import { useMemoryStore } from "./store";
 
 const loadMemoryModal = () => import("./MemoryModal");
@@ -28,21 +29,11 @@ const memoryToolApp: EcosystemAppDefinition = {
     </Suspense>
   ),
   useToolStatus: () => {
-    const { vault, watchingDesktop } = useMemoryStore();
-    const openNotes = vault.notes.filter((n) => !n.done).length;
-    const clipCount = vault.clips.length;
+    const { watchingDesktop } = useMemoryStore();
+    const isDesktop = getClientRuntime().kind === "desktop";
 
-    if (openNotes > 0) {
-      return {
-        active: true,
-        label: clipCount > 0 ? `${openNotes} not · ${clipCount} pano` : `${openNotes} açık not`
-      };
-    }
-    if (clipCount > 0) {
-      return {
-        active: watchingDesktop,
-        label: `${clipCount} pano`
-      };
+    if (isDesktop && watchingDesktop) {
+      return { active: true, label: "İzleniyor" };
     }
     return { active: false };
   }

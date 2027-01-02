@@ -89,9 +89,10 @@ function HubAppCard({
             ) : (
               <>
                 {toolStatus?.active && toolStatus.label && (
-                  <Badge variant="success" dot>
-                    {toolStatus.label}
-                  </Badge>
+                  <span className="hub-card-live-status">
+                    <span className="hub-card-live-dot" aria-hidden="true" />
+                    <span>{toolStatus.label}</span>
+                  </span>
                 )}
                 {shortcutLabel && <kbd className="ui-tooltip-kbd">{shortcutLabel}</kbd>}
                 <ArrowRight size={14} strokeWidth={1.75} className="hub-card-arrow" aria-hidden="true" />

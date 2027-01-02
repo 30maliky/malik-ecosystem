@@ -137,11 +137,41 @@
 }
 
 .mem-watch-pill.is-live {
-  color: var(--text-secondary);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
-.mem-watch-pill.is-live .mem-watch-dot {
-  background: var(--success);
+.mem-paused-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.mem-paused-enable {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mem-paused-enable:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #141413;
 }
 
 .mem-capture-btn {

@@ -14,6 +14,7 @@ import {
   Link2,
   Pin,
   Plus,
+  Power,
   RotateCcw,
   Search,
   Trash2,
@@ -527,18 +528,29 @@ export function MemoryModal({
               <Tooltip
                 content={
                   watchingDesktop
-                    ? "Arka plan pano takibi açık · Duraklatmak için tıkla"
-                    : "Pano takibi duraklatıldı · Açmak için tıkla"
+                    ? "Pano takibi açık · Kapatmak için tıkla"
+                    : "Pano takibi kapalı · Açmak için tıkla"
                 }
                 placement="bottom"
               >
                 <button
                   type="button"
                   className={`mem-watch-pill${watchingDesktop ? " is-live" : ""}`}
-                  onClick={() => void memoryActions.setWatchingDesktop(!watchingDesktop)}
+                  onClick={() => {
+                    const next = !watchingDesktop;
+                    void memoryActions.setWatchingDesktop(next);
+                    toast({
+                      title: next ? "Pano takibi açıldı" : "Pano takibi kapatıldı",
+                      description: next
+                        ? "Kopyaladığın metinler otomatik kaydedilecek."
+                        : "Arka plan pano kaydı durduruldu.",
+                      variant: next ? "success" : "info",
+                      durationMs: 1800
+                    });
+                  }}
                 >
-                  <span className="mem-watch-dot" aria-hidden="true" />
-                  <span>{watchingDesktop ? "İzleniyor" : "Duraklatıldı"}</span>
+                  <Power size={12} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{watchingDesktop ? "İzleniyor" : "Kapalı"}</span>
                 </button>
               </Tooltip>
             ) : (
@@ -607,6 +619,22 @@ export function MemoryModal({
             )}
             <kbd className="mem-esc-kbd">ESC</kbd>
           </div>
+          )}
+
+          {!showMobileDetail && runtime.kind === "desktop" && !watchingDesktop && (
+            <div className="mem-paused-bar">
+              <span>Pano takibi kapalı — yeni kopyalamalar otomatik kaydedilmiyor.</span>
+              <button
+                type="button"
+                className="mem-paused-enable"
+                onClick={() => {
+                  void memoryActions.setWatchingDesktop(true);
+                  toast({ title: "Pano takibi açıldı", variant: "success", durationMs: 1600 });
+                }}
+              >
+                Aç
+              </button>
+            </div>
           )}
 
           {filteredClips.length === 0 ? (
