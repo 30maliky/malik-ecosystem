@@ -256,7 +256,7 @@ jobs:
           SUMMARY_NOTES="${INPUT_NOTES:-$COMMIT_MSG}"
 
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=latest" >> "$GITHUB_OUTPUT"
           echo "win_sha256=${WIN_SHA256}" >> "$GITHUB_OUTPUT"
           echo "win_size=${WIN_SIZE}" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
@@ -275,8 +275,8 @@ jobs:
           SUMMARY_NOTES: ${{ steps.release_meta.outputs.summary_notes }}
         run: |
           BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          NOTES=$(printf 'Malik Ecosystem **v%s** birleşik Windows & Android sürümü.\n\n- **Özet:** %s\n- **Tarih:** %s\n- **Android Native Shell:** v%s\n- **Windows SHA-256:** `%s`\n- **Android SHA-256:** `%s`' \
-            "$VER" "$SUMMARY_NOTES" "$BUILD_TIME" "$NATIVE_SHELL_VER" "$WIN_SHA256" "$APK_SHA256")
+          NOTES=$(printf 'Malik Ecosystem — Windows & Android birleşik kurulum paketi.\n\n- **Güncelleme:** Bir kez kurulduktan sonra tüm arayüz ve masaüstü çekirdek güncellemeleri otomatik OTA ile gelir.\n- **Derleme Tarihi:** %s\n- **Windows SHA-256:** `%s`\n- **Android SHA-256:** `%s`' \
+            "$BUILD_TIME" "$WIN_SHA256" "$APK_SHA256")
 
           ASSETS=(
             "release-artifacts/windows/Malik-Ecosystem-Windows.exe"
