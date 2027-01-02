@@ -135,6 +135,10 @@ export function MemoryModal({
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const wasOpenRef = useRef(open);
   const prevNoteIdRef = useRef<string | null>(null);
+  const watchingMobileRef = useRef(watchingMobile);
+  watchingMobileRef.current = watchingMobile;
+  const runtimeKindRef = useRef(runtime.kind);
+  runtimeKindRef.current = runtime.kind;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onExitCompleteRef = useRef(onExitComplete);
@@ -155,7 +159,7 @@ export function MemoryModal({
       setIsSwipingOut(false);
       setPhase("entering");
       setSelectedIdx(0);
-      if (runtime.kind === "mobile" && watchingMobile) {
+      if (runtimeKindRef.current === "mobile" && watchingMobileRef.current) {
         void memoryActions.captureFromSystemClipboard(true);
       }
       timerRef.current = setTimeout(() => setPhase("idle"), ENTER_MS);
@@ -176,7 +180,7 @@ export function MemoryModal({
       setIsSwipingOut(false);
       onExitCompleteRef.current?.();
     }, EXIT_MS);
-  }, [open, runtime.kind, watchingMobile]);
+  }, [open]);
 
   useEffect(() => {
     return () => {
@@ -502,10 +506,15 @@ export function MemoryModal({
         : undefined
     : undefined;
 
-  const scrimDragStyle =
-    isMobileSheet && isDraggingSheet && sheetDragY > 0
-      ? { opacity: Math.max(0.15, 1 - sheetDragY / 420), transition: "none" }
-      : undefined;
+  const scrimDragStyle = isMobileSheet
+    ? isSwipingOut
+      ? { opacity: 0, transition: "opacity 220ms ease-out" }
+      : isDraggingSheet && sheetDragY > 0
+        ? { opacity: Math.max(0.15, 1 - sheetDragY / 420), transition: "none" }
+        : phase === "idle"
+          ? { opacity: 1, transition: "opacity 260ms ease-out" }
+          : undefined
+    : undefined;
 
   const sheetContent = (
     <div
@@ -1254,7 +1263,7 @@ export function MemoryModal({
   return createPortal(
     <div className="mem-backdrop">
       <div
-        className={`mem-scrim${animClass}`}
+        className={`mem-scrim${isSwipingOut ? " is-swiping-out" : ""}${animClass}`}
         style={scrimDragStyle}
         aria-hidden="true"
         onMouseDown={() => {

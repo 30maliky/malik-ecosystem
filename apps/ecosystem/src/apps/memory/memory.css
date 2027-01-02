@@ -21,8 +21,13 @@
   animation: ui-fade-in 0.2s ease-out forwards;
 }
 
-.mem-scrim.is-closing {
+.mem-scrim.is-closing:not(.is-swiping-out) {
   animation: ui-fade-out 0.22s ease-in forwards;
+  pointer-events: none;
+}
+
+.mem-scrim.is-swiping-out {
+  animation: none;
   pointer-events: none;
 }
 
