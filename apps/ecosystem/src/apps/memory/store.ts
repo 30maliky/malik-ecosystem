@@ -430,9 +430,29 @@ export const memoryActions = {
     await persistClips(clips);
   },
 
+  async removeClips(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    const clips = state.vault.clips.filter((c) => !idSet.has(c.id));
+    await persistClips(clips);
+  },
+
+  async pinClips(ids: string[], pinned: boolean): Promise<void> {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    const clips = state.vault.clips.map((c) =>
+      idSet.has(c.id) ? { ...c, pinned } : c
+    );
+    await persistClips(clips);
+  },
+
   async clearUnpinnedClips(): Promise<void> {
     const clips = state.vault.clips.filter((c) => c.pinned);
     await persistClips(clips);
+  },
+
+  async clearAllClips(): Promise<void> {
+    await persistClips([]);
   },
 
   async setWatchingDesktop(enabled: boolean): Promise<void> {
@@ -504,9 +524,30 @@ export const memoryActions = {
     await persistNotes(notes);
   },
 
+  async removeNotes(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    const notes = state.vault.notes.filter((n) => !idSet.has(n.id));
+    await persistNotes(notes);
+  },
+
+  async setNotesDone(ids: string[], done: boolean): Promise<void> {
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    const now = Date.now();
+    const notes = state.vault.notes.map((n) =>
+      idSet.has(n.id) ? { ...n, done, updatedAt: now } : n
+    );
+    await persistNotes(notes);
+  },
+
   async clearCompletedNotes(): Promise<void> {
     const notes = state.vault.notes.filter((n) => !n.done);
     await persistNotes(notes);
+  },
+
+  async clearAllNotes(): Promise<void> {
+    await persistNotes([]);
   }
 };
 

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   AlignLeft,
   BookmarkPlus,
   Check,
+  CheckCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { Scroll, Tooltip, useBodyScrollLock, useToast } from "@malik/ui";
 import type { ToolModalProps } from "../../core/types";
+import { triggerNativeHaptic } from "../../lib/nativeBridge";
 import { getClientRuntime } from "../../lib/runtime";
 import {
   classifyClip,
@@ -100,6 +102,16 @@ export function MemoryModal({
   const [search, setSearch] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Multi-select & inline clear confirmation state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [clearArmed, setClearArmed] = useState(false);
+  const clearArmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const lastTapRef = useRef<{ id: string; ts: number } | null>(null);
+  const lastAnchorIdRef = useRef<string | null>(null);
 
   // Notes split-pane state
   const [noteInput, setNoteInput] = useState("");
@@ -186,8 +198,21 @@ export function MemoryModal({
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (clearArmTimerRef.current) clearTimeout(clearArmTimerRef.current);
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     };
   }, []);
+
+  // Reset multi-select and inline clear arm when switching tabs or closing
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setClearArmed(false);
+    lastAnchorIdRef.current = null;
+    if (clearArmTimerRef.current) {
+      clearTimeout(clearArmTimerRef.current);
+      clearArmTimerRef.current = null;
+    }
+  }, [tab, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -412,17 +437,231 @@ export function MemoryModal({
     }
   }, [noteInput]);
 
-  // Keyboard navigation: Esc, Tab (unless typing in multiline editor), ArrowUp/Down + Enter (in clips)
+  const selectionMode = selectedIds.size > 0;
+
+  const currentTabIds = useMemo(
+    () =>
+      tab === "clips"
+        ? filteredClips.map((c) => c.id)
+        : [
+            ...activeNotes.map((n) => n.id),
+            ...(showCompleted ? completedNotes.map((n) => n.id) : [])
+          ],
+    [tab, filteredClips, activeNotes, completedNotes, showCompleted]
+  );
+
+  // Drop stale selected IDs if items were removed or filtered away
+  useEffect(() => {
+    if (selectedIds.size === 0) return;
+    const valid = new Set(currentTabIds);
+    let changed = false;
+    const next = new Set<string>();
+    for (const id of selectedIds) {
+      if (valid.has(id)) next.add(id);
+      else changed = true;
+    }
+    if (changed) setSelectedIds(next);
+  }, [currentTabIds, selectedIds]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    lastAnchorIdRef.current = null;
+  }, []);
+
+  const toggleSelectItem = useCallback(
+    (id: string, shiftKey = false) => {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (shiftKey && lastAnchorIdRef.current) {
+          const a = currentTabIds.indexOf(lastAnchorIdRef.current);
+          const b = currentTabIds.indexOf(id);
+          if (a !== -1 && b !== -1) {
+            const [lo, hi] = a <= b ? [a, b] : [b, a];
+            for (let i = lo; i <= hi; i += 1) {
+              const target = currentTabIds[i];
+              if (target) next.add(target);
+            }
+            return next;
+          }
+        }
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      lastAnchorIdRef.current = id;
+    },
+    [currentTabIds]
+  );
+
+  const toggleSelectAll = useCallback(() => {
+    if (currentTabIds.length === 0) return;
+    const allSelected = currentTabIds.every((id) => selectedIds.has(id));
+    if (allSelected) {
+      clearSelection();
+    } else {
+      setSelectedIds(new Set(currentTabIds));
+    }
+  }, [currentTabIds, selectedIds, clearSelection]);
+
+  const cancelLongPress = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressStartRef.current = null;
+  }, []);
+
+  const handleRowPointerDown = useCallback(
+    (id: string, e: PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      longPressTriggeredRef.current = false;
+      cancelLongPress();
+      longPressStartRef.current = { x: e.clientX, y: e.clientY };
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTimerRef.current = null;
+        longPressTriggeredRef.current = true;
+        triggerNativeHaptic();
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.add(id);
+          return next;
+        });
+        lastAnchorIdRef.current = id;
+      }, 380);
+    },
+    [cancelLongPress]
+  );
+
+  const handleRowPointerMove = useCallback(
+    (e: PointerEvent<HTMLElement>) => {
+      const start = longPressStartRef.current;
+      if (!start) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+        cancelLongPress();
+      }
+    },
+    [cancelLongPress]
+  );
+
+  const handleBulkDelete = useCallback(async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (tab === "clips") {
+      await memoryActions.removeClips(ids);
+    } else {
+      await memoryActions.removeNotes(ids);
+    }
+    triggerNativeHaptic();
+    clearSelection();
+    toast({
+      title: `${ids.length} öğe silindi`,
+      variant: "info",
+      durationMs: 1600
+    });
+  }, [selectedIds, tab, clearSelection, toast]);
+
+  const handleBulkPinClips = useCallback(async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    const selectedItems = vault.clips.filter((c) => selectedIds.has(c.id));
+    const shouldPin = selectedItems.some((c) => !c.pinned);
+    await memoryActions.pinClips(ids, shouldPin);
+    triggerNativeHaptic();
+    clearSelection();
+    toast({
+      title: shouldPin ? `${ids.length} kayıt sabitlendi` : `${ids.length} sabitleme kaldırıldı`,
+      variant: "success",
+      durationMs: 1500
+    });
+  }, [selectedIds, vault.clips, clearSelection, toast]);
+
+  const handleBulkToggleNotesDone = useCallback(async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    const selectedItems = vault.notes.filter((n) => selectedIds.has(n.id));
+    const shouldDone = selectedItems.some((n) => !n.done);
+    await memoryActions.setNotesDone(ids, shouldDone);
+    triggerNativeHaptic();
+    clearSelection();
+    toast({
+      title: shouldDone ? `${ids.length} görev tamamlandı` : `${ids.length} görev tekrar açıldı`,
+      variant: "success",
+      durationMs: 1500
+    });
+  }, [selectedIds, vault.notes, clearSelection, toast]);
+
+  const handleToggleNoteDoneWithToast = useCallback(
+    async (note: NoteTaskItem) => {
+      await memoryActions.toggleNoteDone(note.id);
+      triggerNativeHaptic();
+      toast({
+        title: note.done ? "Tekrar açıldı" : "Tamamlananlara taşındı",
+        variant: "success",
+        durationMs: 1400
+      });
+    },
+    [toast]
+  );
+
+  const handleClearAll = useCallback(async () => {
+    if (!clearArmed) {
+      setClearArmed(true);
+      if (clearArmTimerRef.current) clearTimeout(clearArmTimerRef.current);
+      clearArmTimerRef.current = setTimeout(() => {
+        setClearArmed(false);
+        clearArmTimerRef.current = null;
+      }, 3500);
+      return;
+    }
+
+    if (clearArmTimerRef.current) {
+      clearTimeout(clearArmTimerRef.current);
+      clearArmTimerRef.current = null;
+    }
+    setClearArmed(false);
+    clearSelection();
+
+    if (tab === "clips") {
+      await memoryActions.clearAllClips();
+      toast({ title: "Kalıcı pano temizlendi", variant: "info", durationMs: 1600 });
+    } else {
+      await memoryActions.clearAllNotes();
+      toast({ title: "Aklımdakiler temizlendi", variant: "info", durationMs: 1600 });
+    }
+    triggerNativeHaptic();
+  }, [clearArmed, clearSelection, tab, toast]);
+
+  // Keyboard navigation: Esc, Tab, Ctrl+A, Delete (selection), ArrowUp/Down + Enter (in clips)
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (selectionMode) {
+          clearSelection();
+          return;
+        }
         dismissSheet();
         return;
       }
 
       const activeTag = (document.activeElement?.tagName || "").toUpperCase();
+      const inEditable = activeTag === "INPUT" || activeTag === "TEXTAREA";
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !inEditable) {
+        if (currentTabIds.length > 0) {
+          e.preventDefault();
+          setSelectedIds(new Set(currentTabIds));
+        }
+        return;
+      }
+
+      if ((e.key === "Delete" || e.key === "Backspace") && selectionMode && !inEditable) {
+        e.preventDefault();
+        void handleBulkDelete();
+        return;
+      }
+
       if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (activeTag !== "TEXTAREA") {
           e.preventDefault();
@@ -454,7 +693,7 @@ export function MemoryModal({
         }
       }
 
-      if (tab === "clips" && filteredClips.length > 0) {
+      if (tab === "clips" && filteredClips.length > 0 && !selectionMode) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
           setSelectedIdx((prev) => {
@@ -480,15 +719,81 @@ export function MemoryModal({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, tab, filteredClips, selectedIdx, dismissSheet, handleCopyClip]);
+  }, [
+    open,
+    tab,
+    filteredClips,
+    selectedIdx,
+    selectionMode,
+    currentTabIds,
+    clearSelection,
+    dismissSheet,
+    handleCopyClip,
+    handleBulkDelete
+  ]);
 
   if (phase === "closed") return null;
 
   const animClass =
     phase === "entering" ? " is-entering" : phase === "closing" ? " is-closing" : "";
-  const unpinnedCount = vault.clips.filter((c) => !c.pinned).length;
   const activeClipKind = activeClip ? classifyClip(activeClip.text) : "text";
   const activeLineCount = activeClip ? activeClip.text.split(/\r?\n/).length : 0;
+  const allCurrentSelected =
+    currentTabIds.length > 0 && currentTabIds.every((id) => selectedIds.has(id));
+  const selectedClipsNeedPin =
+    tab === "clips" && vault.clips.some((c) => selectedIds.has(c.id) && !c.pinned);
+  const selectedNotesNeedDone =
+    tab === "notes" && vault.notes.some((n) => selectedIds.has(n.id) && !n.done);
+
+  const renderSelectionFooter = () => (
+    <footer className="mem-foot is-selection">
+      <div className="mem-sel-left">
+        <button
+          type="button"
+          className="mem-sel-close"
+          onClick={clearSelection}
+          aria-label="Seçimi iptal et"
+        >
+          <X size={13} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+        <span className="mem-sel-count">{selectedIds.size} seçili</span>
+        <button type="button" className="mem-sel-all" onClick={toggleSelectAll}>
+          {allCurrentSelected ? "Bırak" : "Tümü"}
+        </button>
+      </div>
+
+      <div className="mem-sel-actions">
+        {tab === "clips" ? (
+          <button
+            type="button"
+            className="mem-sel-btn"
+            onClick={() => void handleBulkPinClips()}
+          >
+            <Pin size={12} strokeWidth={2} aria-hidden="true" />
+            <span>{selectedClipsNeedPin ? "Sabitle" : "Kaldır"}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="mem-sel-btn"
+            onClick={() => void handleBulkToggleNotesDone()}
+          >
+            <CheckCheck size={13} strokeWidth={2} aria-hidden="true" />
+            <span>{selectedNotesNeedDone ? "Tamamla" : "Geri Aç"}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="mem-sel-btn is-danger"
+          onClick={() => void handleBulkDelete()}
+        >
+          <Trash2 size={12} strokeWidth={2} aria-hidden="true" />
+          <span>Sil ({selectedIds.size})</span>
+        </button>
+      </div>
+    </footer>
+  );
 
   const showMobileDetail = isMobileSheet && mobileView === "detail";
 
@@ -773,6 +1078,7 @@ export function MemoryModal({
                   {filteredClips.map((item, idx) => {
                     const kind = classifyClip(item.text);
                     const isSelected = idx === selectedIdx;
+                    const isMultiSelected = selectedIds.has(item.id);
                     const isCopied = copiedId === item.id;
                     const singleLine = item.text.trim().replace(/\s+/g, " ");
                     const sourceLabel =
@@ -782,23 +1088,52 @@ export function MemoryModal({
                       return (
                         <div
                           key={item.id}
-                          className={`mem-mobile-card${item.pinned ? " is-pinned" : ""}${isCopied ? " is-copied" : ""}`}
+                          className={`mem-mobile-card${item.pinned ? " is-pinned" : ""}${isSelected && !selectionMode ? " is-focused" : ""}${isMultiSelected ? " is-multi-selected" : ""}${isCopied ? " is-copied" : ""}`}
+                          onPointerDown={(e) => handleRowPointerDown(item.id, e)}
+                          onPointerMove={handleRowPointerMove}
+                          onPointerUp={cancelLongPress}
+                          onPointerCancel={cancelLongPress}
+                          onContextMenu={(e) => e.preventDefault()}
                         >
                           <button
                             type="button"
                             className="mem-mobile-card-main"
                             onClick={() => {
+                              if (longPressTriggeredRef.current) {
+                                longPressTriggeredRef.current = false;
+                                return;
+                              }
+                              if (selectionMode) {
+                                toggleSelectItem(item.id);
+                                return;
+                              }
                               setSelectedIdx(idx);
-                              void handleCopyClip(item, false);
+                              const now = Date.now();
+                              const prev = lastTapRef.current;
+                              if (prev && prev.id === item.id && now - prev.ts <= 340) {
+                                lastTapRef.current = null;
+                                void handleCopyClip(item, false);
+                              } else {
+                                lastTapRef.current = { id: item.id, ts: now };
+                              }
                             }}
                           >
-                            <span className={`mem-item-ico is-${kind}`}>
-                              {isCopied ? (
-                                <Check size={13} strokeWidth={2.4} aria-hidden="true" />
-                              ) : (
-                                <ClipKindIcon kind={kind} />
-                              )}
-                            </span>
+                            {selectionMode ? (
+                              <span
+                                className={`mem-sel-box${isMultiSelected ? " is-checked" : ""}`}
+                                aria-hidden="true"
+                              >
+                                {isMultiSelected && <Check size={12} strokeWidth={2.6} />}
+                              </span>
+                            ) : (
+                              <span className={`mem-item-ico is-${kind}`}>
+                                {isCopied ? (
+                                  <Check size={13} strokeWidth={2.4} aria-hidden="true" />
+                                ) : (
+                                  <ClipKindIcon kind={kind} />
+                                )}
+                              </span>
+                            )}
                             <span className="mem-mobile-card-copy">
                               <span className={`mem-mobile-card-text is-${kind}`}>
                                 {item.text.trim()}
@@ -825,17 +1160,19 @@ export function MemoryModal({
                             </span>
                           </button>
 
-                          <button
-                            type="button"
-                            className="mem-mobile-card-open"
-                            aria-label="Detayı aç"
-                            onClick={() => {
-                              setSelectedIdx(idx);
-                              setMobileView("detail");
-                            }}
-                          >
-                            <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
-                          </button>
+                          {!selectionMode && (
+                            <button
+                              type="button"
+                              className="mem-mobile-card-open"
+                              aria-label="Detayı aç"
+                              onClick={() => {
+                                setSelectedIdx(idx);
+                                setMobileView("detail");
+                              }}
+                            >
+                              <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
                       );
                     }
@@ -848,20 +1185,48 @@ export function MemoryModal({
                         }}
                         type="button"
                         role="option"
-                        aria-selected={isSelected}
-                        className={`mem-list-item${item.pinned ? " is-pinned" : ""}${isSelected ? " is-selected" : ""}`}
-                        onMouseEnter={() => setSelectedIdx(idx)}
-                        onClick={() => {
-                          if (isSelected) {
-                            void handleCopyClip(item, true);
-                          } else {
-                            setSelectedIdx(idx);
+                        aria-selected={selectionMode ? isMultiSelected : isSelected}
+                        className={`mem-list-item${item.pinned ? " is-pinned" : ""}${isSelected && !selectionMode ? " is-selected" : ""}${isMultiSelected ? " is-multi-selected" : ""}${selectionMode ? " in-select-mode" : ""}`}
+                        onPointerDown={(e) => handleRowPointerDown(item.id, e)}
+                        onPointerMove={handleRowPointerMove}
+                        onPointerUp={cancelLongPress}
+                        onPointerCancel={cancelLongPress}
+                        onClick={(e: MouseEvent<HTMLButtonElement>) => {
+                          if (longPressTriggeredRef.current) {
+                            longPressTriggeredRef.current = false;
+                            return;
                           }
+                          if (selectionMode || e.ctrlKey || e.metaKey || e.shiftKey) {
+                            e.preventDefault();
+                            toggleSelectItem(item.id, e.shiftKey);
+                            return;
+                          }
+                          setSelectedIdx(idx);
+                          lastAnchorIdRef.current = item.id;
                         }}
-                        onDoubleClick={() => void handleCopyClip(item, true)}
+                        onDoubleClick={() => {
+                          if (selectionMode) return;
+                          void handleCopyClip(item, true);
+                        }}
                       >
+                        <span
+                          className={`mem-row-check${isMultiSelected ? " is-checked" : ""}`}
+                          role="checkbox"
+                          aria-checked={isMultiSelected}
+                          aria-label="Seç"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSelectItem(item.id, e.shiftKey);
+                          }}
+                        >
+                          {isMultiSelected && <Check size={11} strokeWidth={2.7} aria-hidden="true" />}
+                        </span>
                         <span className={`mem-item-ico is-${kind}`}>
-                          <ClipKindIcon kind={kind} />
+                          {isCopied ? (
+                            <Check size={12} strokeWidth={2.4} aria-hidden="true" />
+                          ) : (
+                            <ClipKindIcon kind={kind} />
+                          )}
                         </span>
                         <span className="mem-item-title">{singleLine}</span>
                         <span className="mem-item-end">
@@ -976,39 +1341,43 @@ export function MemoryModal({
             </div>
           )}
 
-          <footer className="mem-foot">
-            <div className="mem-foot-hints">
-              {runtime.kind === "desktop" ? (
-                <>
-                  <span>
-                    <kbd>↑↓</kbd> seç
-                  </span>
-                  <span>
-                    <kbd>Enter</kbd> kopyala
-                  </span>
-                  <span>
-                    <kbd>Tab</kbd> sekme
-                  </span>
-                  {shortcutLabel && (
+          {selectionMode ? (
+            renderSelectionFooter()
+          ) : (
+            <footer className="mem-foot">
+              <div className="mem-foot-hints">
+                {runtime.kind === "desktop" ? (
+                  <>
                     <span>
-                      <kbd>{shortcutLabel}</kbd> hızlı aç
+                      <kbd>2× Tık</kbd> kopyala
                     </span>
-                  )}
-                </>
-              ) : (
-                <span>Dokunarak kopyala · Bulut senkron</span>
+                    <span>
+                      <kbd>Ctrl+Tık</kbd> seç
+                    </span>
+                    <span>
+                      <kbd>Tab</kbd> sekme
+                    </span>
+                    {shortcutLabel && (
+                      <span>
+                        <kbd>{shortcutLabel}</kbd> hızlı aç
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span>Çift dokun: kopyala · Basılı tut: seç</span>
+                )}
+              </div>
+              {vault.clips.length > 0 && (
+                <button
+                  type="button"
+                  className={`mem-foot-clear${clearArmed ? " is-armed" : ""}`}
+                  onClick={() => void handleClearAll()}
+                >
+                  {clearArmed ? "Tümünü sil?" : "Temizle"}
+                </button>
               )}
-            </div>
-            {unpinnedCount > 0 && (
-              <button
-                type="button"
-                className="mem-foot-clear"
-                onClick={() => void memoryActions.clearUnpinnedClips()}
-              >
-                Sabitsizleri temizle
-              </button>
-            )}
-          </footer>
+            </footer>
+          )}
         </>
       ) : (
         /* TAB 2: SPLIT-PANE QUICK NOTES & TASKS (AKLIMDAKİLER) */
@@ -1059,35 +1428,100 @@ export function MemoryModal({
                 <div className="mem-list-pad">
                   {activeNotes.map((note) => {
                     const isSelected = selectedNote?.id === note.id;
+                    const isMultiSelected = selectedIds.has(note.id);
                     return (
                       <div
                         key={note.id}
-                        className={`mem-list-item mem-note-item${note.pinned ? " is-pinned" : ""}${isSelected ? " is-selected" : ""}`}
-                        onClick={() => {
+                        className={`mem-list-item mem-note-item${note.pinned ? " is-pinned" : ""}${isSelected && !selectionMode ? " is-selected" : ""}${isMultiSelected ? " is-multi-selected" : ""}${selectionMode ? " in-select-mode" : ""}`}
+                        onPointerDown={(e) => handleRowPointerDown(note.id, e)}
+                        onPointerMove={handleRowPointerMove}
+                        onPointerUp={cancelLongPress}
+                        onPointerCancel={cancelLongPress}
+                        onContextMenu={isMobileSheet ? (e) => e.preventDefault() : undefined}
+                        onClick={(e) => {
+                          if (longPressTriggeredRef.current) {
+                            longPressTriggeredRef.current = false;
+                            return;
+                          }
+                          if (selectionMode || e.ctrlKey || e.metaKey || e.shiftKey) {
+                            e.preventDefault();
+                            toggleSelectItem(note.id, e.shiftKey);
+                            return;
+                          }
                           if (selectedNote && selectedNote.id !== note.id) {
                             flushNoteDraft(selectedNote.id, noteDraft);
                           }
                           setSelectedNoteId(note.id);
-                          if (isMobileSheet) setMobileView("detail");
+                          lastAnchorIdRef.current = note.id;
+                          if (isMobileSheet) {
+                            const now = Date.now();
+                            const prev = lastTapRef.current;
+                            if (prev && prev.id === note.id && now - prev.ts <= 340) {
+                              lastTapRef.current = null;
+                              void handleToggleNoteDoneWithToast(note);
+                            } else {
+                              lastTapRef.current = { id: note.id, ts: now };
+                            }
+                          }
+                        }}
+                        onDoubleClick={() => {
+                          if (isMobileSheet || selectionMode) return;
+                          void handleToggleNoteDoneWithToast(note);
                         }}
                       >
-                        <button
-                          type="button"
-                          className="mem-check"
-                          aria-label="Tamamlandı olarak işaretle"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void memoryActions.toggleNoteDone(note.id);
-                          }}
-                        />
+                        {selectionMode ? (
+                          <span
+                            className={`mem-sel-box${isMultiSelected ? " is-checked" : ""}`}
+                            aria-hidden="true"
+                          >
+                            {isMultiSelected && <Check size={12} strokeWidth={2.6} />}
+                          </span>
+                        ) : (
+                          <>
+                            {!isMobileSheet && (
+                              <span
+                                className={`mem-row-check${isMultiSelected ? " is-checked" : ""}`}
+                                role="checkbox"
+                                aria-checked={isMultiSelected}
+                                aria-label="Seç"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSelectItem(note.id, e.shiftKey);
+                                }}
+                              >
+                                {isMultiSelected && <Check size={11} strokeWidth={2.7} aria-hidden="true" />}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className="mem-check"
+                              aria-label="Tamamlandı olarak işaretle"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleToggleNoteDoneWithToast(note);
+                              }}
+                            />
+                          </>
+                        )}
                         <span className="mem-item-title">{getNoteHeadline(note.text)}</span>
                         <span className="mem-item-end">
                           {note.pinned && (
                             <Pin size={11} strokeWidth={2.1} className="mem-pin-mark" aria-hidden="true" />
                           )}
                           <span className="mem-item-time">{formatRelativeTime(note.updatedAt)}</span>
-                          {isMobileSheet && (
-                            <ChevronRight size={14} strokeWidth={1.8} className="mem-mobile-row-chev" aria-hidden="true" />
+                          {isMobileSheet && !selectionMode && (
+                            <button
+                              type="button"
+                              className="mem-mobile-note-open"
+                              aria-label="Notu düzenle"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedNoteId(note.id);
+                                setMobileView("detail");
+                              }}
+                            >
+                              <ChevronRight size={15} strokeWidth={1.9} aria-hidden="true" />
+                            </button>
                           )}
                         </span>
                       </div>
@@ -1121,32 +1555,102 @@ export function MemoryModal({
                       {showCompleted &&
                         completedNotes.map((note) => {
                           const isSelected = selectedNote?.id === note.id;
+                          const isMultiSelected = selectedIds.has(note.id);
                           return (
                             <div
                               key={note.id}
-                              className={`mem-list-item mem-note-item is-done${isSelected ? " is-selected" : ""}`}
-                              onClick={() => {
+                              className={`mem-list-item mem-note-item is-done${isSelected && !selectionMode ? " is-selected" : ""}${isMultiSelected ? " is-multi-selected" : ""}${selectionMode ? " in-select-mode" : ""}`}
+                              onPointerDown={(e) => handleRowPointerDown(note.id, e)}
+                              onPointerMove={handleRowPointerMove}
+                              onPointerUp={cancelLongPress}
+                              onPointerCancel={cancelLongPress}
+                              onContextMenu={isMobileSheet ? (e) => e.preventDefault() : undefined}
+                              onClick={(e) => {
+                                if (longPressTriggeredRef.current) {
+                                  longPressTriggeredRef.current = false;
+                                  return;
+                                }
+                                if (selectionMode || e.ctrlKey || e.metaKey || e.shiftKey) {
+                                  e.preventDefault();
+                                  toggleSelectItem(note.id, e.shiftKey);
+                                  return;
+                                }
                                 if (selectedNote && selectedNote.id !== note.id) {
                                   flushNoteDraft(selectedNote.id, noteDraft);
                                 }
                                 setSelectedNoteId(note.id);
-                                if (isMobileSheet) setMobileView("detail");
+                                lastAnchorIdRef.current = note.id;
+                                if (isMobileSheet) {
+                                  const now = Date.now();
+                                  const prev = lastTapRef.current;
+                                  if (prev && prev.id === note.id && now - prev.ts <= 340) {
+                                    lastTapRef.current = null;
+                                    void handleToggleNoteDoneWithToast(note);
+                                  } else {
+                                    lastTapRef.current = { id: note.id, ts: now };
+                                  }
+                                }
+                              }}
+                              onDoubleClick={() => {
+                                if (isMobileSheet || selectionMode) return;
+                                void handleToggleNoteDoneWithToast(note);
                               }}
                             >
-                              <button
-                                type="button"
-                                className="mem-check is-checked"
-                                aria-label="Tamamlandı işaretini kaldır"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void memoryActions.toggleNoteDone(note.id);
-                                }}
-                              >
-                                <Check size={11} strokeWidth={2.6} aria-hidden="true" />
-                              </button>
+                              {selectionMode ? (
+                                <span
+                                  className={`mem-sel-box${isMultiSelected ? " is-checked" : ""}`}
+                                  aria-hidden="true"
+                                >
+                                  {isMultiSelected && <Check size={12} strokeWidth={2.6} />}
+                                </span>
+                              ) : (
+                                <>
+                                  {!isMobileSheet && (
+                                    <span
+                                      className={`mem-row-check${isMultiSelected ? " is-checked" : ""}`}
+                                      role="checkbox"
+                                      aria-checked={isMultiSelected}
+                                      aria-label="Seç"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleSelectItem(note.id, e.shiftKey);
+                                      }}
+                                    >
+                                      {isMultiSelected && <Check size={11} strokeWidth={2.7} aria-hidden="true" />}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="mem-check is-checked"
+                                    aria-label="Tamamlandı işaretini kaldır"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void handleToggleNoteDoneWithToast(note);
+                                    }}
+                                  >
+                                    <Check size={11} strokeWidth={2.6} aria-hidden="true" />
+                                  </button>
+                                </>
+                              )}
                               <span className="mem-item-title is-done">
                                 {getNoteHeadline(note.text)}
                               </span>
+                              {isMobileSheet && !selectionMode && (
+                                <span className="mem-item-end">
+                                  <button
+                                    type="button"
+                                    className="mem-mobile-note-open"
+                                    aria-label="Notu düzenle"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedNoteId(note.id);
+                                      setMobileView("detail");
+                                    }}
+                                  >
+                                    <ChevronRight size={15} strokeWidth={1.9} aria-hidden="true" />
+                                  </button>
+                                </span>
+                              )}
                             </div>
                           );
                         })}
@@ -1245,12 +1749,36 @@ export function MemoryModal({
             </div>
           )}
 
-          <footer className="mem-foot">
-            <div className="mem-foot-hints">
-              <span>Çok satırlı detay ekle · Otomatik bulut kayıt</span>
-            </div>
-            <span className="mem-foot-count">{activeNotes.length} açık</span>
-          </footer>
+          {selectionMode ? (
+            renderSelectionFooter()
+          ) : (
+            <footer className="mem-foot">
+              <div className="mem-foot-hints">
+                {runtime.kind === "desktop" ? (
+                  <>
+                    <span>
+                      <kbd>2× Tık</kbd> tamamla
+                    </span>
+                    <span>
+                      <kbd>Ctrl+Tık</kbd> seç
+                    </span>
+                    <span>{activeNotes.length} açık</span>
+                  </>
+                ) : (
+                  <span>Çift dokun: tamamla · Basılı tut: seç</span>
+                )}
+              </div>
+              {vault.notes.length > 0 && (
+                <button
+                  type="button"
+                  className={`mem-foot-clear${clearArmed ? " is-armed" : ""}`}
+                  onClick={() => void handleClearAll()}
+                >
+                  {clearArmed ? "Tümünü sil?" : "Temizle"}
+                </button>
+              )}
+            </footer>
+          )}
         </>
       )}
     </div>
