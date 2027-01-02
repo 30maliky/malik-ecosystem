@@ -3,6 +3,7 @@ import { Cpu, RefreshCw } from "lucide-react";
 import type { EngineHealth } from "@malik/shared";
 import { Badge, Button, Modal, SettingsList, SettingsRow, Switch, useToast } from "@malik/ui";
 import { ecosystemServices } from "../../core/services";
+import { confirmAndDownloadUpdate } from "../../lib/mobileOta";
 import type { ClientRuntime } from "../../lib/runtime";
 import { checkForAppUpdate } from "../../lib/updater";
 
@@ -135,33 +136,34 @@ export function HubSystemModals({
   }
 
   async function handleCheckUpdate() {
+    if (checkingUpdate) return;
     setCheckingUpdate(true);
+    onClose();
+    // Play signature full-screen LogoLoader splash (F5 feel) while checking & applying updates
+    window.dispatchEvent(new CustomEvent("malik:trigger-update-loader"));
+
     const res = await checkForAppUpdate(runtime);
     setCheckingUpdate(false);
-    if (res.status === "up-to-date") {
+
+    if (res.status === "update-available") {
+      // Auto-start download & apply directly from the loading screen (zero extra click/toast)
+      void confirmAndDownloadUpdate();
+      return;
+    }
+
+    if (res.status === "up-to-date" || res.status === "desktop-checking") {
       toast({
         title: "Uygulama güncel",
         description: "En son halini kullanıyorsun.",
-        variant: "success"
+        variant: "success",
+        durationMs: 2000
       });
     } else if (res.status === "dev-mode") {
       toast({
         title: "Geliştirici modu aktif",
         description: "Yerel kaynak kod çalışıyor.",
-        variant: "info"
-      });
-    } else if (res.status === "update-available") {
-      onClose();
-      toast({
-        title: "Yeni güncelleme mevcut",
-        description: "Yüklemek için güncelleme ekranı açılıyor.",
-        variant: "info"
-      });
-    } else if (res.status === "desktop-checking") {
-      toast({
-        title: "Güncellemeler kontrol ediliyor",
-        description: "Yeni güncelleme varsa arka planda hazırlanacak.",
-        variant: "info"
+        variant: "info",
+        durationMs: 2000
       });
     } else if (res.status === "error") {
       toast({ title: "Güncelleme kontrolü başarısız", description: res.error, variant: "warning" });

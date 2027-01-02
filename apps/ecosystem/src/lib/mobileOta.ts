@@ -476,9 +476,15 @@ async function checkDesktopManifestUpdate(
     const displayRemote = formatDisplayVersion(remote.version);
     if (compareSemver(remote.version, activeVersion) <= 0) {
       pendingRemoteManifest = null;
+      if (otaState.phase === "checking") {
+        setOtaState({ kind: "desktop", phase: "done", version: displayActive, percent: 0, error: null });
+      }
       return { status: "up-to-date", version: displayActive };
     }
     if (!ignoreDismissed && dismissedVersion === displayRemote) {
+      if (otaState.phase === "checking") {
+        setOtaState({ kind: "desktop", phase: "done", version: displayActive, percent: 0, error: null });
+      }
       return { status: "up-to-date", version: displayActive };
     }
 

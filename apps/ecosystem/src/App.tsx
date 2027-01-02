@@ -386,17 +386,22 @@ function EcosystemAppInner() {
       if (runtime.kind === "mobile" || !isAuthenticated || isOtaDownloading) return;
       setCommandOpen((prev) => !prev);
     }
+    function onTriggerUpdateLoader() {
+      triggerTransitionLoader();
+    }
     window.addEventListener("malik:set-theme", onSetTheme);
     window.addEventListener("malik:set-sidebar", onSetSidebar);
     window.addEventListener("malik:shortcuts-changed", onShortcutsChanged);
     window.addEventListener("malik:open-command-palette", onOpenCommandPalette);
+    window.addEventListener("malik:trigger-update-loader", onTriggerUpdateLoader);
     return () => {
       window.removeEventListener("malik:set-theme", onSetTheme);
       window.removeEventListener("malik:set-sidebar", onSetSidebar);
       window.removeEventListener("malik:shortcuts-changed", onShortcutsChanged);
       window.removeEventListener("malik:open-command-palette", onOpenCommandPalette);
+      window.removeEventListener("malik:trigger-update-loader", onTriggerUpdateLoader);
     };
-  }, [theme, triggerThemeToggle, isAuthenticated, isOtaDownloading, runtime.kind]);
+  }, [theme, triggerThemeToggle, triggerTransitionLoader, isAuthenticated, isOtaDownloading, runtime.kind]);
 
   const toggleCommand = useCallback(() => setCommandOpen((prev) => !prev), []);
   const toggleShortcutsModal = useCallback(() => setShortcutsModalOpen((prev) => !prev), []);
@@ -460,7 +465,7 @@ function EcosystemAppInner() {
 
         {isOtaDownloading ? (
           <MobileOtaGateView ota={ota} />
-        ) : !cloud.authReady || isOtaChecking ? null : !isAuthenticated ? (
+        ) : !cloud.authReady ? null : !isAuthenticated ? (
           <AuthGateView theme={theme} onToggleTheme={handleToggleTheme} />
         ) : activeApp ? (
           <AppHost
