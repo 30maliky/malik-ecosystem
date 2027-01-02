@@ -6,14 +6,12 @@ import {
   Modal,
   Progress,
   Scroll,
-  SegmentedControl,
   useToast
 } from "@malik/ui";
 import {
   ClipboardPaste,
   CloudDownload,
   Download,
-  FileText,
   Film,
   Image as ImageIcon,
   Link2,
@@ -29,6 +27,7 @@ import { ecosystemServices } from "../../core/services";
 import type { ToolModalProps } from "../../core/types";
 import { getClientRuntime } from "../../lib/runtime";
 import { detectMediaFromUrl, type DetectedMediaKind } from "./detectMedia";
+import { inspectMobileMedia } from "./inspectMobile";
 import { readNativeMobileClipboard, triggerNativeHaptic } from "./nativeBridge";
 import { downloaderActions, formatBytes, useDownloaderStore } from "./store";
 import "./downloader.css";
@@ -44,14 +43,9 @@ interface InspectedMedia {
   durationSec?: number;
   fileSizeBytes?: number;
   format: DownloadFormat;
-  kind: DetectedMediaKind;
+  kind: "video" | "audio" | "image";
   isDirectFile: boolean;
 }
-
-const FORMAT_OPTIONS = [
-  { value: "mp4", label: "Video (MP4)" },
-  { value: "mp3", label: "Ses (MP3)" }
-];
 
 function formatDuration(sec?: number): string | null {
   if (!sec || !Number.isFinite(sec) || sec <= 0) return null;
@@ -63,16 +57,20 @@ function formatDuration(sec?: number): string | null {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+function kindLabel(kind: "video" | "audio" | "image"): string {
+  if (kind === "image") return "Resim";
+  if (kind === "audio") return "Ses";
+  return "Video";
+}
+
 function kindIcon(kind: DetectedMediaKind, size = 16) {
   switch (kind) {
     case "video":
       return <Film size={size} strokeWidth={1.75} />;
     case "audio":
       return <Music size={size} strokeWidth={1.75} />;
-    case "image":
-      return <ImageIcon size={size} strokeWidth={1.75} />;
     default:
-      return <FileText size={size} strokeWidth={1.75} />;
+      return <ImageIcon size={size} strokeWidth={1.75} />;
   }
 }
 
@@ -83,7 +81,6 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
   const [url, setUrl] = useState("");
   const [inspecting, setInspecting] = useState(false);
   const [inspected, setInspected] = useState<InspectedMedia | null>(null);
-  const [selectedFormat, setSelectedFormat] = useState<DownloadFormat>("mp4");
   const [thumbFailed, setThumbFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -98,7 +95,9 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
     }
   }, [open, incomingSharedUrl]);
 
-  const isDesktop = getClientRuntime().kind === "desktop";
+  const runtime = getClientRuntime();
+  const isDesktop = runtime.kind === "desktop";
+  const isMobile = runtime.kind === "mobile";
   const needsTools = isDesktop && ready && (!tools.ytDlpAvailable || !tools.ffmpegAvailable);
 
   const trimmedUrl = url.trim();
@@ -175,16 +174,27 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
       if (isDesktop) {
         const info = await ecosystemServices.downloader.inspect(trimmedUrl).catch(() => null);
         if (info?.ok) {
-          const fmt: DownloadFormat = info.isDirectFile
-            ? "direct"
-            : baseDetect?.format ?? "mp4";
-          const kind: DetectedMediaKind =
+          const rawKind: DetectedMediaKind =
             info.mediaKind ??
             (info.isDirectFile
               ? baseDetect?.kind ?? "file"
-              : fmt === "mp3" || fmt === "m4a"
+              : baseDetect?.format === "mp3" || baseDetect?.format === "m4a"
                 ? "audio"
                 : "video");
+
+          if (rawKind === "file") {
+            toast({
+              variant: "warning",
+              title: "Sadece video, ses veya resim desteklenir"
+            });
+            return;
+          }
+
+          const fmt: DownloadFormat = info.isDirectFile
+            ? "direct"
+            : rawKind === "audio"
+              ? "mp3"
+              : "mp4";
 
           setInspected({
             url: trimmedUrl,
@@ -197,35 +207,43 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
             durationSec: info.durationSec,
             fileSizeBytes: info.fileSizeBytes,
             format: fmt,
-            kind,
+            kind: rawKind,
             isDirectFile: Boolean(info.isDirectFile)
           });
-          setSelectedFormat(fmt);
           triggerNativeHaptic();
           return;
         }
-        if (info && !info.ok && info.error) {
-          toast({
-            variant: "warning",
-            title: "İçerik çözümlenemedi",
-            description: info.error
-          });
-          return;
-        }
+        toast({
+          variant: "warning",
+          title: "Medya bulunamadı",
+          description: info?.error || "Bu bağlantı video, ses veya resim içermiyor."
+        });
+        return;
       }
 
-      // Direct file or mobile fallback
-      const fmt: DownloadFormat = baseDetect?.format ?? "mp4";
+      // Mobile / Web: strictly validate media (video/audio/image) & fetch real cover thumbnail + title
+      const mobileInfo = await inspectMobileMedia(trimmedUrl, isMobile);
+      if (!mobileInfo.ok || !mobileInfo.kind) {
+        toast({
+          variant: "warning",
+          title: "Desteklenmeyen bağlantı",
+          description: mobileInfo.error || "Sadece video, ses veya resim bağlantıları desteklenir."
+        });
+        return;
+      }
+
       setInspected({
         url: trimmedUrl,
-        title: fallbackTitle,
-        platform: baseDetect?.platform || "Web",
-        thumbnail: baseDetect?.kind === "image" ? trimmedUrl : undefined,
-        format: fmt,
-        kind: baseDetect?.kind ?? "video",
-        isDirectFile: fmt === "direct"
+        directUrl: mobileInfo.directUrl,
+        photos: mobileInfo.photos,
+        title: mobileInfo.title || fallbackTitle,
+        uploader: mobileInfo.uploader,
+        platform: mobileInfo.platform || baseDetect?.platform || "Web",
+        thumbnail: mobileInfo.thumbnail,
+        format: mobileInfo.format ?? "mp4",
+        kind: mobileInfo.kind,
+        isDirectFile: Boolean(mobileInfo.isDirectFile)
       });
-      setSelectedFormat(fmt);
       triggerNativeHaptic();
     } finally {
       setInspecting(false);
@@ -267,7 +285,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
         return;
       }
 
-      const finalFormat: DownloadFormat = inspected.isDirectFile ? "direct" : selectedFormat;
+      const finalFormat: DownloadFormat = inspected.isDirectFile ? "direct" : inspected.format;
       const finalQuality = finalFormat === "mp3" || finalFormat === "m4a" ? "320" : "best";
       const downloadUrl = inspected.isDirectFile && inspected.directUrl ? inspected.directUrl : inspected.url;
 
@@ -311,7 +329,6 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
 
   const canAct = !needsTools && !inspecting && !submitting;
   const durationLabel = formatDuration(inspected?.durationSec);
-  const canToggleFormat = Boolean(isInspectedCurrent && inspected && !inspected.isDirectFile);
 
   const inputAction = !hasUrlText ? (
     <Button
@@ -332,18 +349,7 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
       >
         <X size={13} strokeWidth={1.9} />
       </button>
-      {isInspectedCurrent ? (
-        <Button
-          variant="primary"
-          size="sm"
-          loading={submitting}
-          disabled={!canAct}
-          leftIcon={<CloudDownload size={14} strokeWidth={1.9} />}
-          onClick={() => void handleDownload()}
-        >
-          İndir
-        </Button>
-      ) : (
+      {!isInspectedCurrent && (
         <Button
           variant="primary"
           size="sm"
@@ -409,13 +415,13 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                 void handleInspect();
               }
             }}
-            placeholder="Video, ses, resim veya dosya linki yapıştır..."
+            placeholder="Video, ses veya resim linki yapıştır..."
             aria-label="İndirme bağlantısı"
             leftAddon={<Link2 size={15} strokeWidth={1.75} />}
             rightAction={inputAction}
           />
 
-          {/* Inspected Media Preview Card */}
+          {/* Inspected Media Preview Card (Cover Thumbnail + Info + Direct Download) */}
           {isInspectedCurrent && inspected && (
             <div className="dl-preview-card">
               <div className="dl-preview-media">
@@ -429,18 +435,18 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
                   />
                 ) : (
                   <div className="dl-preview-thumb-fallback" aria-hidden="true">
-                    {kindIcon(
-                      selectedFormat === "mp3" || selectedFormat === "m4a"
-                        ? "audio"
-                        : inspected.kind,
-                      18
-                    )}
+                    {kindIcon(inspected.kind, 20)}
                   </div>
                 )}
 
                 <div className="dl-preview-copy">
                   <strong className="dl-preview-title">{inspected.title}</strong>
                   <div className="dl-preview-meta">
+                    <span className="dl-preview-kind-pill">
+                      {inspected.photos && inspected.photos.length > 1
+                        ? `${inspected.photos.length} Resim`
+                        : kindLabel(inspected.kind)}
+                    </span>
                     <span>{inspected.platform}</span>
                     {inspected.uploader && <span>· {inspected.uploader}</span>}
                     {durationLabel && <span className="dl-mono">· {durationLabel}</span>}
@@ -453,20 +459,18 @@ export function DownloaderModal({ open, onClose }: ToolModalProps) {
 
               <div className="dl-preview-bar">
                 <span className="dl-preview-target">
-                  {inspected.photos && inspected.photos.length > 1
-                    ? `${inspected.photos.length} fotoğraf · `
-                    : inspected.kind === "image"
-                      ? "Fotoğraf · "
-                      : ""}
                   Hedef: <strong>{isDesktop ? "İndirilenler" : "Galeri / İndirilenler"}</strong> · En İyi Kalite
                 </span>
-                {canToggleFormat && (
-                  <SegmentedControl
-                    value={selectedFormat === "mp3" ? "mp3" : "mp4"}
-                    options={FORMAT_OPTIONS}
-                    onChange={(val) => setSelectedFormat(val === "mp3" ? "mp3" : "mp4")}
-                  />
-                )}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={submitting}
+                  disabled={!canAct}
+                  leftIcon={<CloudDownload size={14} strokeWidth={1.9} />}
+                  onClick={() => void handleDownload()}
+                >
+                  İndir
+                </Button>
               </div>
             </div>
           )}

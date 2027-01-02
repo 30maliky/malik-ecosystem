@@ -201,13 +201,23 @@
 }
 
 .dl-preview-thumb {
-  width: 92px;
-  height: 54px;
-  border-radius: 8px;
+  width: 104px;
+  height: 62px;
+  border-radius: 9px;
   object-fit: cover;
   border: 1px solid var(--border);
   flex-shrink: 0;
   background: var(--surface);
+}
+
+.dl-preview-kind-pill {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.68rem;
+  font-weight: 650;
 }
 
 .dl-preview-thumb-fallback {
