@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "latestVersion": "1.0.19",
+  "updatedAt": "2027-01-02T12:50:33.913Z",
+  "ota": {
+    "version": "1.0.19",
+    "url": "https://raw.githubusercontent.com/30maliky/malik-ecosystem/ota-data/ota/malik-ota-1.0.19.zip",
+    "sha256": "2d760b417679c7d85989c6e18a4cf4b1b7b612a2dce708e724e01f06db9bdb70",
+    "size": 1169683,
+    "releasedAt": "2027-01-02T12:50:33.913Z",
+    "notes": "chore: remove dead CSS rules, unused clearUnpinnedClips action, and unused import"
+  },
+  "desktop": {
+    "version": "1.0.0",
+    "url": "https://github.com/30maliky/malik-ecosystem/releases/download/latest/Malik-Ecosystem-Windows.exe",
+    "sha256": "4fefd30fce69ccded9b895e29dda59d6dd897a26ba6df8722ac6fdbcef91aa71",
+    "size": 134483170,
+    "releasedAt": "2027-01-02T10:35:38.043Z",
+    "notes": "chore(release): clean versionless latest release tag and notes [skip-ota]"
+  },
+  "android": {
+    "version": "1.0.0",
+    "nativeShellVersion": 5,
+    "url": "https://github.com/30maliky/malik-ecosystem/releases/download/latest/Malik-Ecosystem-Android.apk",
+    "apkUrl": "https://github.com/30maliky/malik-ecosystem/releases/download/latest/Malik-Ecosystem-Android.apk",
+    "sha256": "8c27c6ab166703010cc5ab262b2d70da486e0d7d857d402489e86c87fc254532",
+    "size": 104527803,
+    "releasedAt": "2027-01-02T10:35:38.043Z",
+    "notes": "chore(release): clean versionless latest release tag and notes [skip-ota]"
+  },
+  "history": [
+    {
+      "version": "1.0.19",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T12:50:33.913Z",
+      "date": "2027-01-02T12:50:33.913Z",
+      "notes": "chore: remove dead CSS rules, unused clearUnpinnedClips action, and unused import",
+      "sha256": "2d760b417679c7d85989c6e18a4cf4b1b7b612a2dce708e724e01f06db9bdb70"
+    },
+    {
+      "version": "1.0.18",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T12:44:18.474Z",
+      "date": "2027-01-02T12:44:18.474Z",
+      "notes": "fix(memory): prevent re-capturing deleted OS clipboard text, fix mobile nav-bar safe-area overlap and tiered sheet height",
+      "sha256": "cb59b8870c65a397e76421dc6db37ac8cc542bea6bb91e040c6025ebb63ee56b"
+    },
+    {
+      "version": "1.0.17",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T12:34:57.877Z",
+      "date": "2027-01-02T12:34:57.877Z",
+      "notes": "polish(memory): remove mobile X button, auto-compact empty sheet height, 32% swipe-dismiss threshold, clean selection footer",
+      "sha256": "1819883895984d9d260f5dcf7f2a594a95459fcdc922c772095ea5609212f71e"
+    },
+    {
+      "version": "1.0.16",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T12:26:44.700Z",
+      "date": "2027-01-02T12:26:44.700Z",
+      "notes": "feat(memory): edge-to-edge mobile search bar, multi-select mode, double-tap copy/complete, always-visible Clear",
+      "sha256": "8686452607fa3626eb8773c2f0b32fbbfb5c76bbc8c9014bfde0a27fa754a25a"
+    },
+    {
+      "version": "1.0.15",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T12:09:21.627Z",
+      "date": "2027-01-02T12:09:21.627Z",
+      "notes": "fix(downloader): true uncropped Instagram SSR embed + direct mobile/desktop image downloads",
+      "sha256": "8e257fbd6c54c3fe37787af502f8b33ea4cd3408adb949ba6279030e6eed1801"
+    },
+    {
+      "version": "1.0.14",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:55:03.737Z",
+      "date": "2027-01-02T11:55:03.737Z",
+      "notes": "fix(downloader): place Download button in input bar, prune stuck mobile queue jobs, decode HTML entities",
+      "sha256": "e669fee28846765aacf815a3a77fa0fd8e6977ed847ab28a4ea0f13a7728b0b7"
+    },
+    {
+      "version": "1.0.13",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:50:58.567Z",
+      "date": "2027-01-02T11:50:58.567Z",
+      "notes": "fix(downloader): extract full uncropped original images from Instagram escaped JSON/GraphQL, X name=orig and Pinterest originals",
+      "sha256": "00746f748bfadca2b048172dcfd41672ebe724a435feed64020917b2b7abfa6a"
+    },
+    {
+      "version": "1.0.12",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:45:12.595Z",
+      "date": "2027-01-02T11:45:12.595Z",
+      "notes": "fix(downloader): use ResolverHttpFetch signature in inspectMobile",
+      "sha256": "8f2b9c16334648bddc8f10a9a9667186080a21f525b41c8c0c8b69fdf1b788b7"
+    },
+    {
+      "version": "1.0.11",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:38:16.745Z",
+      "date": "2027-01-02T11:38:16.745Z",
+      "notes": "fix(memory): prevent scrim opacity flash on swipe-dismiss and stop enter replay on watch toggle",
+      "sha256": "e535a2270fcec317812a256f2a03d309ff99e5ab76a8c3ec3348fd5f022644ad"
+    },
+    {
+      "version": "1.0.10",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:31:50.207Z",
+      "date": "2027-01-02T11:31:50.207Z",
+      "notes": "fix(memory): separate scrim from mobile sheet so bottom-sheet stays 100% opaque with clean slide physics",
+      "sha256": "119e993b2526030084fcd77376819f75887c3f1276688631f992615f8ba0cf33"
+    },
+    {
+      "version": "1.0.9",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:28:07.989Z",
+      "date": "2027-01-02T11:28:07.989Z",
+      "notes": "feat(memory): mobile ON/OFF native clipboard auto-capture and silky iOS-grade bottom-sheet slide physics",
+      "sha256": "2ec1db3612b45b4aba736827dc8df28be8c38b5d361563f7ada19640eab2da46"
+    },
+    {
+      "version": "1.0.8",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:20:41.982Z",
+      "date": "2027-01-02T11:20:41.982Z",
+      "notes": "feat(ui,memory): queue toasts during loading splash and add swipe-to-dismiss mobile Hafıza sheet",
+      "sha256": "f663d790657a3d33e45b986794cf2bfe781448f7dc5e87cc2b1704acc6fd21f7"
+    },
+    {
+      "version": "1.0.7",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:10:01.751Z",
+      "date": "2027-01-02T11:10:01.751Z",
+      "notes": "fix(ota): show LogoLoader splash on manual update check instead of black screen and auto-apply available updates",
+      "sha256": "5015f0f8a10f880a5c9fee15e91733a67a02cd4ec7c259ce288397b72a1e7b32"
+    },
+    {
+      "version": "1.0.6",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T11:03:40.244Z",
+      "date": "2027-01-02T11:03:40.244Z",
+      "notes": "feat(hub,memory): subtle monochrome active tool status and clear ON/OFF toggle for Hafıza",
+      "sha256": "b0421aebc8fa36abff343b6315e527e5446a836a92f237b5be731109b7e13a4a"
+    },
+    {
+      "version": "1.0.5",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T10:51:35.213Z",
+      "date": "2027-01-02T10:51:35.213Z",
+      "notes": "feat(memory): native mobile bottom-sheet and Master-Detail UX for Kalıcı Pano & Aklımdakiler",
+      "sha256": "b0bd708c2fd78a267710c0797fb8040e73147a8ba525b3e8dea7d49dc887dcb1"
+    },
+    {
+      "version": "1.0.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2027-01-02T10:35:38.043Z",
+      "date": "2027-01-02T10:35:38.043Z",
+      "notes": "chore(release): clean versionless latest release tag and notes [skip-ota]",
+      "nativeShellVersion": 5,
+      "desktopSha256": "4fefd30fce69ccded9b895e29dda59d6dd897a26ba6df8722ac6fdbcef91aa71",
+      "androidSha256": "8c27c6ab166703010cc5ab262b2d70da486e0d7d857d402489e86c87fc254532"
+    },
+    {
+      "version": "1.0.4",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T10:22:50.419Z",
+      "date": "2027-01-02T10:22:50.419Z",
+      "notes": "feat(desktop-ota): full-stack Electron main+preload+shared OTA with immutable bootstrapper and crash-loop rollback",
+      "sha256": "219068c72acd1080144d211cc731d259e8821b202acc58428a0cb6818a7ec55d"
+    },
+    {
+      "version": "1.0.3",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2027-01-02T09:47:16.635Z",
+      "date": "2027-01-02T09:47:16.635Z",
+      "notes": "feat(ecosystem): hafiza hub, global Ctrl+Alt+Z/X/C/V tools, unified theme engine, account card and UI audit fixes",
+      "sha256": "1f0e3cbd404fa40b02520fc01891fa1a71a69b54c059832811011ddd89f396f9"
+    },
+    {
+      "version": "1.0.2",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-31T20:53:24.736Z",
+      "date": "2026-12-31T20:53:24.736Z",
+      "notes": "feat(farsca): lessonless AI-powered studio, vocab-bound verbs/speaking, hub status dots and repo hardening",
+      "sha256": "0a9d8900f4df88c95d8ea30373863355ebe94eb410b9fa0cba0825a0cd437ebe"
+    },
+    {
+      "version": "1.0.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2026-12-29T17:33:06.040Z",
+      "date": "2026-12-29T17:33:06.040Z",
+      "notes": "Güvenlik sertleştirmesi, sürümsüz güncelleme arayüzü, sıfır-IP/PIN otomatik Yerel Aktarım, Spor Stüdyosu Plaka Hesaplayıcı ve RIR desteği.",
+      "nativeShellVersion": 5,
+      "desktopSha256": "d41cf3561d21c7d55e03287e21314f7067d338c0bcf9638e0ad636b5c624d974",
+      "androidSha256": "870311af2179f0da6042495ecf68fac3ba434257f2ac4f49520871cd13d164ad"
+    },
+    {
+      "version": "1.0.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2026-12-29T17:24:40.883Z",
+      "date": "2026-12-29T17:24:40.883Z",
+      "notes": "Güvenlik sertleştirmesi, sürümsüz güncelleme arayüzü, sıfır-IP/PIN otomatik Yerel Aktarım, Spor Stüdyosu Plaka Hesaplayıcı ve RIR desteği.",
+      "nativeShellVersion": 5,
+      "desktopSha256": "589aa904cd426b6c152ae9d99b38c8420dccfe1a694e341b2f22b1d8fd05fa67",
+      "androidSha256": "82219b0092ef8da32ffc247133819e2cf6a1672954f1e52fdf2582eb0e1ee730"
+    },
+    {
+      "version": "1.0.0",
+      "kind": "release",
+      "channel": "release",
+      "releasedAt": "2026-12-29T17:15:33.310Z",
+      "date": "2026-12-29T17:15:33.310Z",
+      "notes": "Güvenlik sertleştirmesi, sürümsüz güncelleme arayüzü, sıfır-IP/PIN otomatik Yerel Aktarım, Spor Stüdyosu Plaka Hesaplayıcı ve RIR desteği.",
+      "nativeShellVersion": 5,
+      "desktopSha256": "f249d2004e1ac5fc2d02d16c1b77be9879e4d0d0b377efe556d03f6aa48ce9f3",
+      "androidSha256": "0f728fda9429dc851a2096a29dd09bc8f06ddabab72b466e1418acde0d26f71a"
+    },
+    {
+      "version": "1.0.1",
+      "kind": "ota",
+      "channel": "ota",
+      "releasedAt": "2026-12-29T17:11:17.978Z",
+      "date": "2026-12-29T17:11:17.978Z",
+      "notes": "feat: full security, sync, performance hardening, versionless UX, zero-PIN LocalDrop and updated docs",
+      "sha256": "3696120f37c87ce31cb129e6a29e9b4fff68c213044b3777158db0217b1d577d"
+    }
+  ]
+}
