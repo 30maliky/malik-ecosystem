@@ -32,8 +32,8 @@ describe("@malik/shared multi-tier mediaResolver", () => {
     assert.equal(resVx?.provider, "vxtwitter");
     assert.equal(resVx?.mediaKind, "image");
     assert.deepEqual(resVx?.photos, [
-      "https://pbs.twimg.com/media/photo1.jpg",
-      "https://pbs.twimg.com/media/photo2.jpg"
+      "https://pbs.twimg.com/media/photo1?format=jpg&name=orig",
+      "https://pbs.twimg.com/media/photo2?format=jpg&name=orig"
     ]);
     assert.equal(calls.length, 2);
 

@@ -61,12 +61,39 @@ function isHttpUrl(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\//i.test(value.trim());
 }
 
+function upgradeOriginalImageUrl(url: string): string {
+  // 1. X / Twitter pbs.twimg.com: always request full uncropped original (`name=orig`)
+  if (/^https?:\/\/pbs\.twimg\.com\/media\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (!parsed.searchParams.has("format")) {
+        const extMatch = parsed.pathname.match(/\.(jpg|jpeg|png|webp)$/i);
+        if (extMatch?.[1]) {
+          parsed.pathname = parsed.pathname.replace(/\.(jpg|jpeg|png|webp)$/i, "");
+          parsed.searchParams.set("format", extMatch[1].toLowerCase() === "jpeg" ? "jpg" : extMatch[1].toLowerCase());
+        }
+      }
+      parsed.searchParams.set("name", "orig");
+      return parsed.toString();
+    } catch {
+      return url;
+    }
+  }
+
+  // 2. Pinterest i.pinimg.com: upgrade resized thumbnails to `/originals/`
+  if (/^https?:\/\/i\.pinimg\.com\/\d+x\//i.test(url)) {
+    return url.replace(/\/\d+x\//i, "/originals/");
+  }
+
+  return url;
+}
+
 function dedupeUrls(urls: Array<string | undefined | null>): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of urls) {
     if (!isHttpUrl(raw)) continue;
-    const clean = decodeHtmlEntities(raw.trim());
+    const clean = upgradeOriginalImageUrl(decodeHtmlEntities(raw.trim()));
     if (!seen.has(clean)) {
       seen.add(clean);
       out.push(clean);
@@ -329,8 +356,40 @@ async function resolveTwitterViaOfficialSyndication(
 }
 
 function isCroppedOrLowResIgUrl(url: string): boolean {
-  // Instagram crop/thumbnail markers: s150x150 (avatar), p640x640, c0.xxx (cropped square)
-  return /\/(?:s150x150|s320x320|p150x150|c\d+\.\d+\.\d+\.\d+)/i.test(url);
+  // Catch Instagram square-crop & low-res markers BOTH in path (`/c0.180...`) AND in `?stp=c0.180.1440.1440a_dst-jpg_e35_s640x640`
+  return /(?:\/|[?&_=])(?:s150x150|s320x320|s480x480|s640x640|p150x150|p320x320|p480x480|p640x640|c\d+\.\d+\.\d+\.\d+a?)/i.test(
+    url
+  );
+}
+
+function unescapeEmbeddedJsonUrl(raw: string): string {
+  return decodeHtmlEntities(
+    raw
+      .replace(/\\\\\//g, "/")
+      .replace(/\\\//g, "/")
+      .replace(/\\\\u0026/gi, "&")
+      .replace(/\\u0026/gi, "&")
+      .replace(/\\\\u003d/gi, "=")
+      .replace(/\\u003d/gi, "=")
+      .replace(/\\\\u0025/gi, "%")
+      .replace(/\\u0025/gi, "%")
+  );
+}
+
+function extractEmbeddedInstagramFieldUrls(html: string, fieldName: string): string[] {
+  // Matches both raw JSON `"display_url":"https://..."` and escaped JS-string JSON `\"display_url\":\"https:\\/\\/...\"`
+  const re = new RegExp(
+    `(?:\\\\)?"${fieldName}(?:\\\\)?"\\s*:\\s*(?:\\\\)?"(https?:[^"\\\\]*(?:\\\\.[^"\\\\]*)*)(?:\\\\)?"`,
+    "gi"
+  );
+  const out: string[] = [];
+  for (const m of html.matchAll(re)) {
+    if (m[1]) {
+      const cleaned = unescapeEmbeddedJsonUrl(m[1]).replace(/\\+$/g, "");
+      if (isHttpUrl(cleaned)) out.push(cleaned);
+    }
+  }
+  return out;
 }
 
 function pickBestSrcsetUrl(srcset: string): string | null {
@@ -383,13 +442,10 @@ async function resolveInstagram(
     });
     if (res.ok && res.body) {
       const html = res.body;
-      const videoMatch = html.match(/"video_url"\s*:\s*"(https?:[^"]+)"/i)?.[1];
+      const videoUrl = extractEmbeddedInstagramFieldUrls(html, "video_url")[0];
 
-      // 1a. Full-resolution uncropped display_url values from embedded JSON (supports carousels too)
-      const displayMatches = Array.from(
-        html.matchAll(/"display_url"\s*:\s*"(https?:[^"]+)"/gi),
-        (m) => m[1]
-      );
+      // 1a. Full-resolution uncropped display_url values from raw OR escaped embedded JSON (supports carousels too)
+      const displayMatches = extractEmbeddedInstagramFieldUrls(html, "display_url");
 
       // 1b. Highest-width candidate from EmbeddedMediaImage srcset / src
       const imgTagMatch = html.match(/<img[^>]+class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*>/i)?.[0] ?? "";
@@ -400,8 +456,7 @@ async function resolveInstagram(
       const captionMatch = html.match(/class=["']Caption["'][^>]*>([\s\S]*?)<\/div>/i)?.[1]?.replace(/<[^>]+>/g, " ");
       const title = sanitizeTitle(captionMatch, fallbackTitle);
 
-      if (videoMatch) {
-        const videoUrl = decodeHtmlEntities(videoMatch);
+      if (videoUrl) {
         const thumb = rankInstagramImages([...displayMatches, bestFromSrcset, embedImgMatch])[0];
         return {
           ok: true,
@@ -417,6 +472,86 @@ async function resolveInstagram(
       }
 
       const photos = rankInstagramImages([...displayMatches, bestFromSrcset, embedImgMatch]);
+      // If we got at least one genuinely uncropped image, return immediately!
+      if (photos.length > 0 && !isCroppedOrLowResIgUrl(photos[0]!)) {
+        return {
+          ok: true,
+          sourceUrl,
+          provider: "instagram-embed",
+          platform: "Instagram",
+          title,
+          mediaKind: "image",
+          directUrl: photos[0]!,
+          thumbnail: photos[0],
+          photos,
+          mimeType: "image/jpeg"
+        };
+      }
+
+      // 1c. If embed only returned a square-cropped thumbnail, try Instagram GraphQL for full original aspect ratio
+      try {
+        const gqlVars = encodeURIComponent(JSON.stringify({ shortcode }));
+        const gqlRes = await httpFetch({
+          url: `https://www.instagram.com/graphql/query/?query_hash=b3055c01b4b222b8a47dc12b090e4e64&variables=${gqlVars}`,
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+            "X-IG-App-ID": "936619743392459",
+            Accept: "application/json"
+          },
+          timeoutMs: 8_000
+        });
+        if (gqlRes.ok && gqlRes.body) {
+          const gql = JSON.parse(gqlRes.body) as {
+            data?: {
+              shortcode_media?: {
+                is_video?: boolean;
+                video_url?: string;
+                display_url?: string;
+                edge_sidecar_to_children?: {
+                  edges?: Array<{ node?: { display_url?: string; is_video?: boolean; video_url?: string } }>;
+                };
+              };
+            };
+          };
+          const media = gql.data?.shortcode_media;
+          if (media) {
+            if (media.is_video && isHttpUrl(media.video_url)) {
+              return {
+                ok: true,
+                sourceUrl,
+                provider: "instagram-graphql",
+                platform: "Instagram",
+                title,
+                mediaKind: "video",
+                directUrl: media.video_url,
+                thumbnail: isHttpUrl(media.display_url) ? media.display_url : photos[0],
+                mimeType: "video/mp4"
+              };
+            }
+            const sidecar = (media.edge_sidecar_to_children?.edges ?? [])
+              .map((e) => e.node?.display_url)
+              .filter(isHttpUrl);
+            const gqlPhotos = rankInstagramImages(sidecar.length > 0 ? sidecar : [media.display_url]);
+            if (gqlPhotos.length > 0) {
+              return {
+                ok: true,
+                sourceUrl,
+                provider: "instagram-graphql",
+                platform: "Instagram",
+                title,
+                mediaKind: "image",
+                directUrl: gqlPhotos[0]!,
+                thumbnail: gqlPhotos[0],
+                photos: gqlPhotos,
+                mimeType: "image/jpeg"
+              };
+            }
+          }
+        }
+      } catch {
+        // fall back to embed photos below
+      }
+
       if (photos.length > 0) {
         return {
           ok: true,
