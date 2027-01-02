@@ -195,16 +195,15 @@ export async function fetchReleaseRegistry(timeoutMs = 8_000): Promise<ReleaseRe
   const customUrl = (import.meta.env.VITE_RELEASE_REGISTRY_URL ?? "").trim();
   const urls = customUrl ? [customUrl, ...DEFAULT_REGISTRY_URLS] : [...DEFAULT_REGISTRY_URLS];
 
-  // Race mirrors in parallel so a stalled primary CDN never doubles startup latency
-  try {
-    return await Promise.any(
-      urls.map(async (url) => {
-        const parsed = await fetchRegistryFromUrl(url, timeoutMs);
-        if (!parsed) throw new Error("empty-registry");
-        return parsed;
-      })
-    );
-  } catch {
-    return null;
+  // Try primary authoritative source (raw.githubusercontent.com) first so a faster
+  // stale CDN mirror (jsDelivr) can never win a race and hide a freshly published OTA.
+  for (const url of urls) {
+    try {
+      const parsed = await fetchRegistryFromUrl(url, timeoutMs);
+      if (parsed) return parsed;
+    } catch {
+      // fall back to next mirror
+    }
   }
+  return null;
 }
