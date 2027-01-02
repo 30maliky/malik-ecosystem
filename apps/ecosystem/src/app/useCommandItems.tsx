@@ -51,9 +51,19 @@ export function useCommandItems({
       }
     ];
 
+    const pageHubs = hubApps.filter((h) => h.kind !== "tool");
+
     apps.forEach((app) => {
       if (isAppDisabledOnRuntime(app, runtime)) return;
-      const hubIdx = hubApps.findIndex((h) => h.id === app.id);
+      const pageIdx = pageHubs.findIndex((h) => h.id === app.id);
+      const itemShortcut =
+        app.kind === "tool"
+          ? runtime.kind === "desktop"
+            ? app.globalShortcut
+            : undefined
+          : pageIdx >= 0 && pageIdx < 9
+            ? `Alt+${pageIdx + 1}`
+            : undefined;
       list.push({
         id: `app:${app.id}`,
         label: app.name,
@@ -61,7 +71,7 @@ export function useCommandItems({
         group: app.kind === "tool" ? "Araçlar & Kod" : "Uygulamalar",
         keywords: [app.id, app.subtitle ?? "", app.kind === "tool" ? "kod araç makro" : ""],
         icon: app.icon,
-        shortcut: hubIdx >= 0 && hubIdx < 9 ? `Alt+${hubIdx + 1}` : undefined,
+        shortcut: itemShortcut,
         onSelect: () => onOpenApp(app.id)
       });
 
@@ -124,6 +134,7 @@ export function useCommandItems({
         label: sidebarOpen ? "Kenar Çubuğunu Gizle" : "Kenar Çubuğunu Göster",
         group: "Ekosistem",
         keywords: ["sidebar", "menü", "kenar"],
+        shortcut: formatShortcutLabel(shortcuts.toggleSidebar),
         onSelect: onToggleSidebar
       });
     }

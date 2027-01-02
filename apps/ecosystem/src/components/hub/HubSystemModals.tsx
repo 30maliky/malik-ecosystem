@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import { Cloud, Cpu, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { Cpu, RefreshCw } from "lucide-react";
 import type { EngineHealth } from "@malik/shared";
-import { Badge, Button, Modal, SettingsList, SettingsRow, Switch, useConfirm, useToast } from "@malik/ui";
-import { cloudSync, useCloudSyncState } from "../../core/cloudSync";
+import { Badge, Button, Modal, SettingsList, SettingsRow, Switch, useToast } from "@malik/ui";
 import { ecosystemServices } from "../../core/services";
 import type { ClientRuntime } from "../../lib/runtime";
 import { checkForAppUpdate } from "../../lib/updater";
 
-export type HubSystemModalKind = "account" | "system" | null;
+export type HubSystemModalKind = "system" | null;
 
 interface HubSystemModalsProps {
   activeModal: HubSystemModalKind;
@@ -18,15 +17,6 @@ interface HubSystemModalsProps {
   appCount: number;
   engineHealth: EngineHealth | null;
   onEngineHealthUpdate: (next: EngineHealth | null) => void;
-}
-
-function getInitials(name: string | null, email: string | null): string {
-  const src = (name || email || "M").trim();
-  const parts = src.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
-  }
-  return (src[0] || "M").toUpperCase();
 }
 
 export function HubSystemModals({
@@ -40,12 +30,7 @@ export function HubSystemModals({
   onEngineHealthUpdate
 }: HubSystemModalsProps) {
   const { toast } = useToast();
-  const confirm = useConfirm();
-  const cloud = useCloudSyncState();
 
-  const [avatarFailed, setAvatarFailed] = useState(false);
-  const [cloudBusy, setCloudBusy] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [pinging, setPinging] = useState(false);
   const [pingInfo, setPingInfo] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -53,10 +38,6 @@ export function HubSystemModals({
   const [autoLaunchSupported, setAutoLaunchSupported] = useState(false);
   const [closeToTray, setCloseToTray] = useState(false);
   const [closeToTraySupported, setCloseToTraySupported] = useState(false);
-
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [cloud.userPhotoUrl]);
 
   useEffect(() => {
     if (activeModal !== "system") return;
@@ -93,62 +74,6 @@ export function HubSystemModals({
       cancelled = true;
     };
   }, [activeModal, onEngineHealthUpdate, runtime.kind]);
-
-  const cloudVariant =
-    cloud.status === "synced"
-      ? "success"
-      : cloud.status === "syncing" || cloud.status === "connecting"
-        ? "accent"
-        : cloud.status === "error"
-          ? "danger"
-          : "neutral";
-
-  const cloudLabel =
-    cloud.status === "synced"
-      ? "Bağlı & Senkron"
-      : cloud.status === "syncing"
-        ? "Eşitleniyor..."
-        : cloud.status === "connecting"
-          ? "Bağlanıyor..."
-          : cloud.status === "error"
-            ? "Bağlantı Hatası"
-            : "Oturum Kapalı";
-
-  async function handleSyncNow() {
-    setCloudBusy(true);
-    await cloudSync.syncNow();
-    setCloudBusy(false);
-    const latest = cloudSync.getState();
-    if (latest.status === "error") {
-      toast({
-        title: "Bulut senkronizasyonu başarısız",
-        description: latest.error || "İnternet bağlantını kontrol edip tekrar dene.",
-        variant: "danger"
-      });
-    } else {
-      toast({ title: "Bulut senkronizasyonu tamamlandı", variant: "success" });
-    }
-  }
-
-  async function handleSignOut() {
-    const ok = await confirm({
-      title: "Oturum kapatılsın mı?",
-      description:
-        "Google hesabından çıkış yapılacak. Tekrar giriş yaptığında bulut verilerin otomatik yüklenir.",
-      confirmLabel: "Çıkış Yap",
-      cancelLabel: "Vazgeç",
-      danger: true
-    });
-    if (!ok) return;
-    setSigningOut(true);
-    try {
-      await cloudSync.signOut();
-      onClose();
-      toast({ title: "Oturum kapatıldı", variant: "info" });
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   async function handlePingPython() {
     setPinging(true);
@@ -251,91 +176,7 @@ export function HubSystemModals({
 
   return (
     <>
-      {/* 1. Hesap & Bulut Modalı */}
-      <Modal
-        open={activeModal === "account"}
-        onClose={onClose}
-        title="Hesap & Bulut"
-        icon={<Cloud size={16} strokeWidth={1.8} />}
-        maxWidth={440}
-        footer={
-          cloud.userUid ? (
-            <div className="hub-sys-modal-footer">
-              <Button
-                variant="danger"
-                size="sm"
-                leftIcon={<LogOut size={14} strokeWidth={1.8} />}
-                loading={signingOut}
-                onClick={() => void handleSignOut()}
-              >
-                Çıkış Yap
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<RefreshCw size={14} strokeWidth={1.8} />}
-                loading={cloudBusy || cloud.status === "syncing"}
-                onClick={() => void handleSyncNow()}
-              >
-                Şimdi Eşitle
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        <div className="hub-sys-modal-stack">
-          <div className="hub-account-card">
-            <div className="hub-account-avatar-lg" aria-hidden="true">
-              {cloud.userPhotoUrl && !avatarFailed ? (
-                <img
-                  src={cloud.userPhotoUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                />
-              ) : (
-                <span>{getInitials(cloud.userName, cloud.userEmail)}</span>
-              )}
-            </div>
-            <div className="hub-account-copy">
-              <div className="hub-account-name">{cloud.userName || "Malik Ecosystem"}</div>
-              <div className="hub-account-email">{cloud.userEmail || "Oturum bağlı değil"}</div>
-            </div>
-            <Badge variant={cloudVariant} dot>
-              {cloudLabel}
-            </Badge>
-          </div>
-
-          {cloud.error && <div className="hub-sys-error">{cloud.error}</div>}
-
-          <div className="hub-sys-kv-list">
-            <div className="hub-sys-kv-row">
-              <span className="hub-sys-kv-k">
-                <Cloud size={13} strokeWidth={1.75} aria-hidden="true" />
-                Veritabanı
-              </span>
-              <span className="hub-sys-kv-v">Firebase Firestore</span>
-            </div>
-            <div className="hub-sys-kv-row">
-              <span className="hub-sys-kv-k">
-                <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-                Erişim Politikası
-              </span>
-              <span className="hub-sys-kv-v is-accent">Özel Alan · Kilitli</span>
-            </div>
-            <div className="hub-sys-kv-row">
-              <span className="hub-sys-kv-k">Son Eşitleme</span>
-              <span className="hub-sys-kv-v is-mono">
-                {cloud.lastSyncedAt
-                  ? new Date(cloud.lastSyncedAt).toLocaleString("tr-TR")
-                  : "Henüz eşitlenmedi"}
-              </span>
-            </div>
-          </div>
-        </div>
-      </Modal>
-
-      {/* 2. Birleşik Sistem, Motor & Güncellemeler Modalı */}
+      {/* Birleşik Sistem, Motor & Güncellemeler Modalı */}
       <Modal
         open={activeModal === "system"}
         onClose={onClose}

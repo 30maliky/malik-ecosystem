@@ -33,7 +33,7 @@ export function Topbar({
       <div className="topbar-left">
         <Tooltip
           content={sidebarOpen ? "Kenar çubuğunu gizle" : "Kenar çubuğunu göster"}
-          shortcut={sidebarOpen ? shortcuts.sidebarClose : shortcuts.sidebarOpen}
+          shortcut={shortcuts.toggleSidebar}
           placement="bottom"
         >
           <button

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 
 export interface LogoLoaderProps {
   /** Pixel height of the animated logo mark (width scales proportionally). */
@@ -48,6 +48,14 @@ export function LogoLoader({
   const riseClipId = `${uid}-rise`;
   const sheenGradId = `${uid}-sheen`;
   const width = Math.round((size * 880) / 1088);
+
+  useEffect(() => {
+    if (loop || !onComplete || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const id = window.setTimeout(() => onComplete(), 16);
+      return () => window.clearTimeout(id);
+    }
+  }, [loop, onComplete]);
 
   return (
     <div

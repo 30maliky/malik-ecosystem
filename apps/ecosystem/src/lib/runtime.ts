@@ -30,6 +30,7 @@ interface DesktopBridge {
   platform: string;
   initialTheme?: "light" | "dark";
   initialSidebarOpen?: boolean;
+  isQuickMemoryWindow?: boolean;
   auth?: {
     signInWithGoogleExternal: () => Promise<{
       ok: boolean;
@@ -46,6 +47,7 @@ interface DesktopBridge {
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;
     onMaximizedChange: (listener: (maximized: boolean) => void) => () => void;
+    onThemeChanged?: (listener: (theme: "light" | "dark") => void) => () => void;
   };
   system?: {
     getAutoLaunch: () => Promise<{ enabled: boolean; packaged: boolean }>;
@@ -66,6 +68,7 @@ interface DesktopBridge {
     read: <T = unknown>(appId: string, key: string) => Promise<T | null>;
     write: (appId: string, key: string, data: unknown) => Promise<{ ok: boolean }>;
     list: (appId: string) => Promise<StorageEntryMeta[]>;
+    onExternalWrite?: (listener: (payload: { appId: string; key: string }) => void) => () => void;
   };
   dialog?: {
     openPath: (targetPath: string) => Promise<string>;
@@ -113,6 +116,32 @@ interface DesktopBridge {
     openReceiveDir: () => Promise<boolean>;
     showInFolder: (filePath: string) => Promise<boolean>;
     onStatus: (listener: (status: LocalDropStatus) => void) => () => void;
+  };
+  clipboard?: {
+    getState: () => Promise<{
+      watching: boolean;
+      shortcut: string | null;
+      recentBuffer: Array<{ text: string; ts: number }>;
+    }>;
+    setWatching: (enabled: boolean) => Promise<{ watching: boolean }>;
+    readText: () => Promise<string>;
+    writeText: (text: string) => Promise<boolean>;
+    notifyVaultUpdated?: () => Promise<boolean>;
+    hideQuickWindow?: () => Promise<boolean>;
+    returnFocus: () => Promise<boolean>;
+    onChanged: (listener: (entry: { text: string; ts: number }) => void) => () => void;
+    onWatchChanged?: (listener: (watching: boolean) => void) => () => void;
+    onVaultUpdated?: (listener: () => void) => () => void;
+    onQuickShow?: (
+      listener: (payload: { toolId: "memory" | "downloader" | "drop" | "macro" }) => void
+    ) => () => void;
+    onQuickHide?: (listener: () => void) => () => void;
+    onQuickOpen: (
+      listener: (payload: {
+        toolId: "memory" | "downloader" | "drop" | "macro";
+        fromBackground: boolean;
+      }) => void
+    ) => () => void;
   };
   updater?: {
     check: () => Promise<{ ok: boolean; packaged: boolean }>;

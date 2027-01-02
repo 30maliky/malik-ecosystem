@@ -23,10 +23,14 @@ export interface CommandPaletteProps {
   emptyText?: string;
 }
 
+type PalettePhase = "closed" | "entering" | "idle" | "closing";
+const PALETTE_ENTER_MS = 180;
+const PALETTE_EXIT_MS = 150;
+
 /**
  * Centered, keyboard-first Command Palette (Ctrl+K) with Turkish-aware filtering,
  * grouped results, <Scroll fadeEdges>, ArrowUp/ArrowDown/Enter/Escape navigation,
- * and blurred zero-shadow backdrop.
+ * and symmetric enter/exit animations.
  */
 export function CommandPalette({
   open,
@@ -35,13 +39,45 @@ export function CommandPalette({
   placeholder = "Uygulama, sayfa veya komut ara...",
   emptyText = "Eşleşen komut bulunamadı."
 }: CommandPaletteProps) {
+  const [phase, setPhase] = useState<PalettePhase>(open ? "entering" : "closed");
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
-  useBodyScrollLock(open);
+  useBodyScrollLock(phase !== "closed");
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const navModeRef = useRef<"keyboard" | "mouse">("keyboard");
+  const wasOpenRef = useRef(open);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (open) {
+      wasOpenRef.current = true;
+      setPhase("entering");
+      timerRef.current = setTimeout(() => setPhase("idle"), PALETTE_ENTER_MS);
+      return;
+    }
+
+    if (!wasOpenRef.current) {
+      setPhase("closed");
+      return;
+    }
+
+    wasOpenRef.current = false;
+    setPhase("closing");
+    timerRef.current = setTimeout(() => setPhase("closed"), PALETTE_EXIT_MS);
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("tr-TR");
@@ -76,16 +112,18 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
     setQuery("");
     setActiveIndex(0);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
+    return () => {
+      if (prevFocus && document.contains(prevFocus)) {
+        prevFocus.focus();
+      }
+    };
   }, [open]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
 
   useEffect(() => {
     if (!open || navModeRef.current !== "keyboard") return;
@@ -95,7 +133,6 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
-    const prevFocus = document.activeElement as HTMLElement | null;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Tab") {
@@ -139,25 +176,25 @@ export function CommandPalette({
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      if (prevFocus && document.contains(prevFocus)) {
-        prevFocus.focus();
-      }
     };
   }, [open, flatGroupedItems, activeIndex, onClose]);
 
-  if (!open) return null;
+  if (phase === "closed") return null;
 
   let flatCursor = 0;
+  const animClass = phase === "entering" ? " is-entering" : phase === "closing" ? " is-closing" : "";
 
   const paletteNode = (
     <div
-      className="ui-cmd-backdrop"
+      className={`ui-cmd-backdrop${animClass}`}
       role="dialog"
       aria-modal="true"
       aria-label="Komut Paleti"
-      onClick={onClose}
+      onClick={() => {
+        if (phase !== "closing") onClose();
+      }}
     >
-      <div className="panel ui-cmd-box" onClick={(e) => e.stopPropagation()}>
+      <div className={`panel ui-cmd-box${animClass}`} onClick={(e) => e.stopPropagation()}>
         <div className="ui-cmd-search">
           <span className="ui-cmd-search-icon" aria-hidden="true">
             <SearchIcon size={16} />
@@ -171,7 +208,10 @@ export function CommandPalette({
             className="ui-cmd-input"
             value={query}
             placeholder={placeholder}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
           />
           {query && (
             <button
@@ -180,6 +220,7 @@ export function CommandPalette({
               aria-label="Aramayı temizle"
               onClick={() => {
                 setQuery("");
+                setActiveIndex(0);
                 inputRef.current?.focus();
               }}
             >

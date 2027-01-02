@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Copy,
   Download,
@@ -91,34 +91,37 @@ export function DropModal({ open, onClose }: ToolModalProps) {
 
   const activePin = (savedEndpoint?.pin || "").trim();
 
-  async function probeDesktopLan(silent = true): Promise<boolean> {
-    if (!activeBaseUrl || !activePin) {
-      setMobileConnected(false);
-      return false;
-    }
-    try {
-      const res = await fetch(`${activeBaseUrl}/api/items?pin=${encodeURIComponent(activePin)}`, {
-        cache: "no-store"
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { items?: LocalDropItem[] };
-      setMobileConnected(true);
-      setMobileConnecting(false);
-      setMobileError(null);
-      setMobileItems(Array.isArray(data.items) ? data.items : []);
-      if (connectTimeoutRef.current !== null) {
-        window.clearTimeout(connectTimeoutRef.current);
-        connectTimeoutRef.current = null;
+  const probeDesktopLan = useCallback(
+    async (silent = true): Promise<boolean> => {
+      if (!activeBaseUrl || !activePin) {
+        setMobileConnected(false);
+        return false;
       }
-      return true;
-    } catch {
-      setMobileConnected(false);
-      if (!silent) {
-        setMobileError("PC'ye ulaşılamadı. Bilgisayarının açık ve aynı Wi-Fi'da olduğundan emin ol.");
+      try {
+        const res = await fetch(`${activeBaseUrl}/api/items?pin=${encodeURIComponent(activePin)}`, {
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { items?: LocalDropItem[] };
+        setMobileConnected(true);
+        setMobileConnecting(false);
+        setMobileError(null);
+        setMobileItems(Array.isArray(data.items) ? data.items : []);
+        if (connectTimeoutRef.current !== null) {
+          window.clearTimeout(connectTimeoutRef.current);
+          connectTimeoutRef.current = null;
+        }
+        return true;
+      } catch {
+        setMobileConnected(false);
+        if (!silent) {
+          setMobileError("PC'ye ulaşılamadı. Bilgisayarının açık ve aynı Wi-Fi'da olduğundan emin ol.");
+        }
+        return false;
       }
-      return false;
-    }
-  }
+    },
+    [activeBaseUrl, activePin]
+  );
 
   // Auto-connect whenever PC publishes an active endpoint via cloudSync
   useEffect(() => {
@@ -168,7 +171,7 @@ export function DropModal({ open, onClose }: ToolModalProps) {
       window.clearInterval(pollId);
       if (es) es.close();
     };
-  }, [open, isDesktop, activeBaseUrl, activePin]);
+  }, [open, isDesktop, activeBaseUrl, activePin, probeDesktopLan]);
 
   async function handleToggleDesktopServer() {
     if (desktopRunning) {

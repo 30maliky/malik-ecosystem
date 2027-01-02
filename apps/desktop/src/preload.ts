@@ -12,6 +12,7 @@ const themeArg = process.argv.find((arg) => arg.startsWith("--malik-theme="));
 const initialTheme = themeArg?.endsWith("dark") ? "dark" : "light";
 const sidebarArg = process.argv.find((arg) => arg.startsWith("--malik-sidebar-open="));
 const initialSidebarOpen = sidebarArg ? sidebarArg.endsWith("true") : true;
+const isQuickMemoryWindow = process.argv.includes("--malik-quick-memory=true");
 
 /**
  * Secure preload bridge exposing minimal desktop metadata, local SQLite database IPC,
@@ -21,6 +22,7 @@ contextBridge.exposeInMainWorld("malikDesktop", {
   platform: process.platform,
   initialTheme,
   initialSidebarOpen,
+  isQuickMemoryWindow,
   auth: {
     signInWithGoogleExternal: () =>
       ipcRenderer.invoke("auth:googleExternal") as Promise<{
@@ -45,6 +47,15 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       ipcRenderer.on("window:maximized", handler);
       return () => {
         ipcRenderer.removeListener("window:maximized", handler);
+      };
+    },
+    onThemeChanged: (listener: (theme: "light" | "dark") => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, theme: "light" | "dark") => {
+        listener(theme);
+      };
+      ipcRenderer.on("window:theme-changed", handler);
+      return () => {
+        ipcRenderer.removeListener("window:theme-changed", handler);
       };
     }
   },
@@ -88,7 +99,19 @@ contextBridge.exposeInMainWorld("malikDesktop", {
     list: (appId: string) =>
       ipcRenderer.invoke("storage:list", appId) as Promise<
         Array<{ key: string; updatedAt: string; sizeBytes: number }>
-      >
+      >,
+    onExternalWrite: (listener: (payload: { appId: string; key: string }) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        payload: { appId: string; key: string }
+      ) => {
+        listener(payload);
+      };
+      ipcRenderer.on("storage:external-write", handler);
+      return () => {
+        ipcRenderer.removeListener("storage:external-write", handler);
+      };
+    }
   },
   dialog: {
     openPath: (targetPath: string) =>
@@ -196,6 +219,97 @@ contextBridge.exposeInMainWorld("malikDesktop", {
       ipcRenderer.on("drop:status", handler);
       return () => {
         ipcRenderer.removeListener("drop:status", handler);
+      };
+    }
+  },
+  clipboard: {
+    getState: () =>
+      ipcRenderer.invoke("clipboard:getState") as Promise<{
+        watching: boolean;
+        shortcut: string | null;
+        recentBuffer: Array<{ text: string; ts: number }>;
+      }>,
+    setWatching: (enabled: boolean) =>
+      ipcRenderer.invoke("clipboard:setWatching", enabled) as Promise<{ watching: boolean }>,
+    readText: () => ipcRenderer.invoke("clipboard:readText") as Promise<string>,
+    writeText: (text: string) =>
+      ipcRenderer.invoke("clipboard:writeText", text) as Promise<boolean>,
+    notifyVaultUpdated: () =>
+      ipcRenderer.invoke("clipboard:notifyVaultUpdated") as Promise<boolean>,
+    hideQuickWindow: () => ipcRenderer.invoke("clipboard:hideQuickWindow") as Promise<boolean>,
+    returnFocus: () => ipcRenderer.invoke("clipboard:returnFocus") as Promise<boolean>,
+    onChanged: (listener: (entry: { text: string; ts: number }) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        entry: { text: string; ts: number }
+      ) => {
+        listener(entry);
+      };
+      ipcRenderer.on("clipboard:changed", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:changed", handler);
+      };
+    },
+    onWatchChanged: (listener: (watching: boolean) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, watching: boolean) => {
+        listener(watching);
+      };
+      ipcRenderer.on("clipboard:watch-changed", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:watch-changed", handler);
+      };
+    },
+    onVaultUpdated: (listener: () => void) => {
+      const handler = () => {
+        listener();
+      };
+      ipcRenderer.on("clipboard:vault-updated", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:vault-updated", handler);
+      };
+    },
+    onQuickShow: (listener: (payload: { toolId: "memory" | "downloader" | "drop" | "macro" }) => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        payload?: { toolId?: "memory" | "downloader" | "drop" | "macro" }
+      ) => {
+        listener({ toolId: payload?.toolId ?? "memory" });
+      };
+      ipcRenderer.on("clipboard:quick-show", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:quick-show", handler);
+      };
+    },
+    onQuickHide: (listener: () => void) => {
+      const handler = () => {
+        listener();
+      };
+      ipcRenderer.on("clipboard:quick-hide", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:quick-hide", handler);
+      };
+    },
+    onQuickOpen: (
+      listener: (payload: {
+        toolId: "memory" | "downloader" | "drop" | "macro";
+        fromBackground: boolean;
+      }) => void
+    ) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        payload?: {
+          toolId?: "memory" | "downloader" | "drop" | "macro";
+          fromBackground?: boolean;
+        }
+      ) => {
+        listener({
+          toolId: payload?.toolId ?? "memory",
+          fromBackground: Boolean(payload?.fromBackground)
+        });
+      };
+      ipcRenderer.on("clipboard:quick-open", handler);
+      return () => {
+        ipcRenderer.removeListener("clipboard:quick-open", handler);
       };
     }
   },

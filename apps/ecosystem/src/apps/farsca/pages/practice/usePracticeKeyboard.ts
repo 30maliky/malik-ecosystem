@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { farscaActions } from "../../store";
-import { matchesShortcut, useShortcuts } from "../../../../core/shortcuts";
 import type { Quality } from "./logic";
 import type { ActiveQuiz, QueuedCard } from "./types";
 
@@ -8,14 +7,12 @@ export interface UsePracticeKeyboardOptions {
   mode: "lobby" | "session" | "quiz";
   currentCard: QueuedCard | undefined;
   revealed: boolean;
-  showHint: boolean;
   canUndo: boolean;
   quiz: ActiveQuiz | null;
   onEscapeSession: () => void;
   onEscapeQuiz: () => void;
   onUndo: () => void;
   onReveal: () => void;
-  onShowHint: () => void;
   onRate: (quality: Quality) => void;
   onPopBuilderTile: () => void;
   onBuilderCheck: () => void;
@@ -24,29 +21,25 @@ export interface UsePracticeKeyboardOptions {
 }
 
 /**
- * SRS oturumu ve etkileşimli test sırasında `data-study-session` işaretini
- * ve klavye kısayollarını yönetir.
+ * SRS oturumu ve etkileşimli test sırasında yalnızca bu ekrana özgü yerel
+ * klavye kısayollarını yönetir (Space, 1–4, R, Z, Enter, Backspace, Esc).
  */
 export function usePracticeKeyboard({
   mode,
   currentCard,
   revealed,
-  showHint,
   canUndo,
   quiz,
   onEscapeSession,
   onEscapeQuiz,
   onUndo,
   onReveal,
-  onShowHint,
   onRate,
   onPopBuilderTile,
   onBuilderCheck,
   onChoicePick,
   onNextQuestion
 }: UsePracticeKeyboardOptions) {
-  const shortcuts = useShortcuts();
-
   useEffect(() => {
     if (mode === "lobby") return;
     document.documentElement.dataset.studySession = "true";
@@ -77,22 +70,20 @@ export function usePracticeKeyboard({
         return;
       }
 
+      const lowerKey = e.key.toLowerCase();
+
       if (mode === "session") {
-        if (matchesShortcut(e, shortcuts.studyUndo) && canUndo) {
+        if (lowerKey === "z" && canUndo) {
           e.preventDefault();
           onUndo();
           return;
         }
         if (!currentCard) return;
-        if (matchesShortcut(e, shortcuts.studyReveal)) {
+        if (e.code === "Space" || e.key === " ") {
           e.preventDefault();
           if (!revealed) onReveal();
-        } else if (matchesShortcut(e, shortcuts.studySpeak)) {
-          farscaActions.speak(currentCard.speakText || currentCard.front);
-        } else if (matchesShortcut(e, shortcuts.studySolution)) {
-          farscaActions.speak(currentCard.speakText || currentCard.front, 0.72);
-        } else if (matchesShortcut(e, shortcuts.studyHint) && !revealed && !showHint) {
-          onShowHint();
+        } else if (lowerKey === "r") {
+          farscaActions.speakToggle(currentCard.speakText || currentCard.front);
         } else if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
           onRate(Number(e.key) as Quality);
         }
@@ -102,12 +93,8 @@ export function usePracticeKeyboard({
       if (mode === "quiz" && quiz && !quiz.finished) {
         const q = quiz.questions[quiz.index];
         if (!q) return;
-        if (matchesShortcut(e, shortcuts.studySpeak)) {
-          farscaActions.speak(q.speakText);
-          return;
-        }
-        if (matchesShortcut(e, shortcuts.studySolution)) {
-          farscaActions.speak(q.speakText, 0.72);
+        if (lowerKey === "r") {
+          farscaActions.speakToggle(q.speakText);
           return;
         }
         if (q.kind === "builder") {
@@ -142,9 +129,7 @@ export function usePracticeKeyboard({
     onUndo,
     currentCard,
     revealed,
-    showHint,
     onReveal,
-    onShowHint,
     onRate,
     quiz,
     onEscapeSession,
@@ -152,7 +137,6 @@ export function usePracticeKeyboard({
     onPopBuilderTile,
     onBuilderCheck,
     onChoicePick,
-    onNextQuestion,
-    shortcuts
+    onNextQuestion
   ]);
 }

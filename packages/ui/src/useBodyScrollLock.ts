@@ -22,7 +22,7 @@ function findScrollableInsideOverlay(target: HTMLElement | null): HTMLElement | 
 
   let cur: HTMLElement | null = target;
   while (cur && cur !== document.body && cur !== document.documentElement) {
-    if (cur.classList.contains("ui-scroll-viewport")) {
+    if (cur.classList.contains("ui-scroll-viewport") && cur.scrollHeight > cur.clientHeight + 1) {
       return cur;
     }
     const style = window.getComputedStyle(cur);

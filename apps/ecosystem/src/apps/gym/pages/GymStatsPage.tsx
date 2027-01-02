@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
-import { Badge, Button, Card, SegmentedControl } from "@malik/ui";
+import { Badge, Button, Card, SegmentedControl, Tooltip } from "@malik/ui";
 import { ActivityHeatmap } from "../components/ActivityHeatmap";
 import { MuscleBodyMap } from "../components/MuscleBodyMap";
 import {
@@ -242,11 +242,12 @@ export function GymStatsPage() {
                     <div key={row.slug} className="gym-target-row">
                       <span className="gym-target-name">{row.label}</span>
                       <div className="gym-target-track">
-                        <div
-                          className="gym-target-zone"
-                          style={{ left: `${loPct}%`, width: `${hiPct - loPct}%` }}
-                          title={`Optimal aralık: ${row.lo}–${row.hi} set`}
-                        />
+                        <Tooltip content={`Optimal aralık: ${row.lo}–${row.hi} set`} placement="top">
+                          <div
+                            className="gym-target-zone"
+                            style={{ left: `${loPct}%`, width: `${hiPct - loPct}%` }}
+                          />
+                        </Tooltip>
                         {row.sets > 0 && (
                           <div
                             className={`gym-target-fill is-${row.status}`}

@@ -34,8 +34,8 @@ function handleCardMouseMove(event: MouseEvent<HTMLElement>) {
   const rect = el.getBoundingClientRect();
   const px = (event.clientX - rect.left) / rect.width;
   const py = (event.clientY - rect.top) / rect.height;
-  const rotateY = (px - 0.5) * 7; // subtle ±3.5deg
-  const rotateX = (0.5 - py) * 6; // subtle ±3deg
+  const rotateY = (px - 0.5) * 4; // subtle ±2deg
+  const rotateX = (0.5 - py) * 3.6; // subtle ±1.8deg
   el.style.setProperty("--rx", `${rotateX.toFixed(2)}deg`);
   el.style.setProperty("--ry", `${rotateY.toFixed(2)}deg`);
   el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
@@ -50,12 +50,12 @@ function handleCardMouseLeave(event: MouseEvent<HTMLElement>) {
 
 function HubAppCard({
   app,
-  shortcutIdx,
+  shortcutLabel,
   disabled,
   onSelectApp
 }: {
   app: EcosystemAppDefinition;
-  shortcutIdx: number;
+  shortcutLabel?: string;
   disabled: boolean;
   onSelectApp: (appId: string) => void;
 }) {
@@ -93,7 +93,7 @@ function HubAppCard({
                     {toolStatus.label}
                   </Badge>
                 )}
-                {shortcutIdx < 9 && <kbd className="ui-tooltip-kbd">Alt+{shortcutIdx + 1}</kbd>}
+                {shortcutLabel && <kbd className="ui-tooltip-kbd">{shortcutLabel}</kbd>}
                 <ArrowRight size={14} strokeWidth={1.75} className="hub-card-arrow" aria-hidden="true" />
               </>
             )}
@@ -236,11 +236,11 @@ export function HubView({
             <div className={`hub-section-collapse${appsOpen ? " is-open" : ""}`}>
               <div className="hub-section-collapse-inner">
                 <div className={`hub-apps-grid${pageHubs.length === 2 ? " is-two-col" : ""}`}>
-                  {pageHubs.map((app) => (
+                  {pageHubs.map((app, idx) => (
                     <HubAppCard
                       key={app.id}
                       app={app}
-                      shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                      shortcutLabel={runtime.kind !== "mobile" && idx < 9 ? `Alt+${idx + 1}` : undefined}
                       disabled={isAppDisabledOnRuntime(app, runtime)}
                       onSelectApp={onSelectApp}
                     />
@@ -271,12 +271,14 @@ export function HubView({
             </button>
             <div className={`hub-section-collapse${toolsOpen ? " is-open" : ""}`}>
               <div className="hub-section-collapse-inner">
-                <div className={`hub-apps-grid${toolHubs.length === 2 ? " is-two-col" : ""}`}>
+                <div
+                  className={`hub-apps-grid${toolHubs.length === 2 || toolHubs.length === 4 ? " is-two-col" : ""}`}
+                >
                   {toolHubs.map((app) => (
                     <HubAppCard
                       key={app.id}
                       app={app}
-                      shortcutIdx={hubApps.findIndex((h) => h.id === app.id)}
+                      shortcutLabel={runtime.kind === "desktop" ? app.globalShortcut : undefined}
                       disabled={isAppDisabledOnRuntime(app, runtime)}
                       onSelectApp={onSelectApp}
                     />

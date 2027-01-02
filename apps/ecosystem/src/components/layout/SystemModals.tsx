@@ -26,19 +26,24 @@ const FIXED_SYSTEM_ITEMS: Array<{ keys: string[]; label: string; detail: string 
     detail: "Hub'daki sıraya göre ilgili uygulamayı doğrudan açar."
   },
   {
+    keys: ["Ctrl", "Alt", "Z/X/C/V"],
+    label: "Hızlı Araçlar (Her Yerden)",
+    detail: "Makro (Z), İndirici (X), Aktarım (C) ve Hafıza (V) araçlarını anında açar."
+  },
+  {
     keys: ["Ctrl", "Tekerlek"],
     label: "Yakınlaştır / Uzaklaştır",
     detail: "Ctrl + / − ile çalışır, Ctrl 0 sıfırlar."
   },
   {
-    keys: ["1..4"],
-    label: "SM-2 Değerlendir / Şık Seç",
-    detail: "1 Tekrar, 2 Zor, 3 İyi, 4 Kolay veya şık seçimi."
+    keys: ["F5"],
+    label: "Önbelleksiz Yenile",
+    detail: "Masaüstü uygulamasında sayfayı temiz önbellekle yeniler (Ctrl + R)."
   },
   {
     keys: ["Esc"],
-    label: "Kapat / Oturumu Bitir",
-    detail: "Açık pencereyi kapatır veya çalışma oturumunu bitirir."
+    label: "Pencereyi / Menüyü Kapat",
+    detail: "Açık modal, palet veya açılır menüyü kapatır."
   }
 ];
 
@@ -54,8 +59,7 @@ function normalizeRecordedKey(key: string): string {
   return key;
 }
 
-/** Balanced 2×2 bento order: top row (7 + 7), bottom row (4 + 4) — zero wasted space. */
-const GROUP_ORDER: ShortcutGroupId[] = ["ecosystem", "study", "navigation"];
+const GROUP_ORDER: ShortcutGroupId[] = ["ecosystem", "navigation"];
 
 export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
   const { toast } = useToast();
@@ -230,6 +234,36 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
         </div>
 
         <div className="sys-shortcut-grid">
+          <section
+            className={`sys-shortcut-card sys-shortcut-card--fixed${editMode ? " is-fixed-dimmed" : ""}`}
+          >
+            <header className="sys-shortcut-card-head">
+              <span className="sys-shortcut-group-title">Sabit Sistem</span>
+              {editMode ? (
+                <Badge variant="neutral">Sabit</Badge>
+              ) : (
+                <span className="sys-shortcut-count">{FIXED_SYSTEM_ITEMS.length}</span>
+              )}
+            </header>
+            <div className="sys-shortcut-list">
+              {FIXED_SYSTEM_ITEMS.map((item) => (
+                <div key={item.label} className="sys-shortcut-row">
+                  <div className="sys-shortcut-copy">
+                    <strong>{item.label}</strong>
+                    <span>{item.detail}</span>
+                  </div>
+                  <div className="sys-shortcut-keys">
+                    {item.keys.map((k) => (
+                      <kbd key={k} className="sys-keycap">
+                        {k}
+                      </kbd>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {GROUP_ORDER.map((groupId) => {
             const defs = SHORTCUT_DEFINITIONS.filter((d) => d.group === groupId);
             return (
@@ -306,34 +340,6 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
               </section>
             );
           })}
-
-          <section className={`sys-shortcut-card${editMode ? " is-fixed-dimmed" : ""}`}>
-            <header className="sys-shortcut-card-head">
-              <span className="sys-shortcut-group-title">Sabit Sistem</span>
-              {editMode ? (
-                <Badge variant="neutral">Sabit</Badge>
-              ) : (
-                <span className="sys-shortcut-count">{FIXED_SYSTEM_ITEMS.length}</span>
-              )}
-            </header>
-            <div className="sys-shortcut-list">
-              {FIXED_SYSTEM_ITEMS.map((item) => (
-                <div key={item.label} className="sys-shortcut-row">
-                  <div className="sys-shortcut-copy">
-                    <strong>{item.label}</strong>
-                    <span>{item.detail}</span>
-                  </div>
-                  <div className="sys-shortcut-keys">
-                    {item.keys.map((k) => (
-                      <kbd key={k} className="sys-keycap">
-                        {k}
-                      </kbd>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
       </div>
     </Modal>

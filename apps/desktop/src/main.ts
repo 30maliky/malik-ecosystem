@@ -1,6 +1,8 @@
 import path from "node:path";
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, session, shell, Tray } from "electron";
+import { themes } from "@malik/shared";
 import { autoUpdater } from "electron-updater";
+import { registerClipboardIpc, reloadQuickWindow, stopClipboardWatcher } from "./clipboard";
 import { closeDatabase, getPreference, initDatabase, registerDatabaseIpc, setPreference } from "./database";
 import {
   downloadAndStageDesktopOta,
@@ -233,6 +235,7 @@ function setupAutoUpdater() {
         if (mainWindow && !mainWindow.isDestroyed()) {
           void mainWindow.loadURL(url);
         }
+        reloadQuickWindow(url);
       });
     }, 500);
 
@@ -245,11 +248,20 @@ function setupEcosystemIpc() {
   ecosystemIpcWired = true;
 
   const getWindow = () => mainWindow;
-  registerDatabaseIpc();
+  registerDatabaseIpc(getWindow);
   registerDialogIpc();
   registerEngineIpc();
   registerTtsIpc();
   registerMacroIpc(getWindow);
+  registerClipboardIpc({
+    getMainWindow: getWindow,
+    getRendererUrl: () => {
+      if (!app.isPackaged && DEV_SERVER_URL) return DEV_SERVER_URL;
+      const port = getLocalUiPort();
+      return port > 0 ? `http://127.0.0.1:${port}` : null;
+    },
+    preloadPath: path.join(__dirname, "preload.js")
+  });
   registerDownloaderIpc(getWindow);
   registerLocalDropIpc(getWindow);
   registerSystemAndWindowIpc({
@@ -276,6 +288,7 @@ function createMainWindow(): BrowserWindow {
   const savedBounds = loadWindowState();
   const savedTheme = getPreference<string>("theme") === "light" ? "light" : "dark";
   const savedSidebarOpen = getPreference<boolean>("sidebar-open") !== false;
+  nativeTheme.themeSource = savedTheme;
 
   const window = new BrowserWindow({
     width: savedBounds.width,
@@ -286,7 +299,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 540,
     title: "Malik Ecosystem",
     icon: iconPath,
-    backgroundColor: savedTheme === "dark" ? "#141413" : "#e9e9e6",
+    backgroundColor: themes[savedTheme].canvas,
     titleBarStyle: "hidden",
     autoHideMenuBar: true,
     show: false,
@@ -346,6 +359,7 @@ function createMainWindow(): BrowserWindow {
       if (!window.isDestroyed()) {
         void window.loadURL(url);
       }
+      reloadQuickWindow(url);
     });
     return true;
   };
@@ -574,6 +588,7 @@ if (!gotSingleInstanceLock) {
     stopAllDownloads();
     stopAllEngineProcesses();
     stopMacroEngine();
+    stopClipboardWatcher();
     void stopLocalDropServer();
     closeDatabase();
   });

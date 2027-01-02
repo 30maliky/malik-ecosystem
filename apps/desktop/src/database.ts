@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import initSqlJs, { type Database, type SqlJsStatic } from "sql.js";
-import { app, ipcMain } from "electron";
+import { app, type BrowserWindow, ipcMain } from "electron";
 import { sanitizeHubId } from "./security.js";
 
 const FLUSH_DEBOUNCE_MS = 350;
@@ -355,7 +355,7 @@ function listAppData(appId: string): Array<{ key: string; updatedAt: string; siz
   return results;
 }
 
-export function registerDatabaseIpc(): void {
+export function registerDatabaseIpc(getMainWindow?: () => BrowserWindow | null): void {
   // Ecosystem preferences (`malik.db`)
   ipcMain.handle("db:getPref", (_event, key: string) => getPreference(key));
   ipcMain.handle("db:setPref", (_event, key: string, value: unknown) => {
@@ -365,8 +365,14 @@ export function registerDatabaseIpc(): void {
 
   // Per-Hub isolated SQLite local cache (`hubs/<appId>.db`)
   ipcMain.handle("storage:read", (_event, appId: string, key: string) => readAppData(appId, key));
-  ipcMain.handle("storage:write", (_event, appId: string, key: string, data: unknown) => {
+  ipcMain.handle("storage:write", (event, appId: string, key: string, data: unknown) => {
     writeAppData(appId, key, data);
+    // If a secondary window (e.g. standalone quick tool mini-window) wrote to SQLite,
+    // notify mainWindow so it refreshes state and pushes the change to Firestore cloudSync.
+    const mainWin = getMainWindow?.() ?? null;
+    if (mainWin && !mainWin.isDestroyed() && event.sender.id !== mainWin.webContents.id) {
+      mainWin.webContents.send("storage:external-write", { appId, key });
+    }
     return { ok: true };
   });
   ipcMain.handle("storage:list", (_event, appId: string) => listAppData(appId));

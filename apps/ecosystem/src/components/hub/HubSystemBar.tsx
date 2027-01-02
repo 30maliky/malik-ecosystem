@@ -7,6 +7,7 @@ import { ecosystemServices } from "../../core/services";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { useMobileOtaState } from "../../lib/mobileOta";
 import type { ClientRuntime } from "../../lib/runtime";
+import { HubAccountPopover } from "./HubAccountPopover";
 import { HubSystemModals, type HubSystemModalKind } from "./HubSystemModals";
 
 interface HubTopStatusProps {
@@ -33,6 +34,7 @@ function getInitial(name: string | null, email: string | null): string {
 export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
   const cloud = useCloudSyncState();
   const ota = useMobileOtaState();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<HubSystemModalKind>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [engineHealth, setEngineHealth] = useState<EngineHealth | null>(null);
@@ -114,9 +116,13 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
         <Tooltip content={syncTooltip} placement="bottom">
           <button
             type="button"
-            className="hub-top-pill hub-top-pill-account"
+            className={`hub-top-pill hub-top-pill-account${accountOpen ? " is-active" : ""}`}
             aria-label={syncTooltip}
-            onClick={() => setActiveModal("account")}
+            aria-expanded={accountOpen}
+            onClick={() => {
+              setActiveModal(null);
+              setAccountOpen((prev) => !prev);
+            }}
           >
             <span className="hub-status-avatar" aria-hidden="true">
               {cloud.userPhotoUrl && !avatarFailed ? (
@@ -140,7 +146,10 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
             type="button"
             className="hub-top-pill hub-top-pill-system"
             aria-label={systemTooltip}
-            onClick={() => setActiveModal("system")}
+            onClick={() => {
+              setAccountOpen(false);
+              setActiveModal("system");
+            }}
           >
             <span className="hub-status-sys-ico" aria-hidden="true">
               <Cpu size={13} strokeWidth={1.85} />
@@ -160,6 +169,12 @@ export function HubTopStatus({ apps, runtime }: HubTopStatusProps) {
           </Badge>
         )}
       </div>
+
+      <HubAccountPopover
+        open={accountOpen}
+        runtime={runtime}
+        onClose={() => setAccountOpen(false)}
+      />
 
       <HubSystemModals
         activeModal={activeModal}

@@ -122,6 +122,8 @@ export interface EcosystemAppDefinition {
   renderPage: (routeId: string, ctx: AppRuntimeContext) => ReactNode;
   /** Optional Hub-scoped settings page rendered at `#/<appId>/settings` via the Sidebar bottom Ayarlar button. */
   renderSettingsPage?: (ctx: AppRuntimeContext) => ReactNode;
+  /** Optional desktop-wide global shortcut label displayed on tool cards (e.g. `"Ctrl+Alt+V"`). */
+  globalShortcut?: string;
   /** Optional background preloader that warms up lazy page chunks once the Hub is entered. */
   preloadPages?: () => void;
   /** Required for `kind: "tool"` hubs — renders the interactive control modal. */

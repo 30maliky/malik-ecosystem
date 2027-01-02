@@ -78,10 +78,29 @@ export function useGlobalShortcuts({
       }
 
       if (event.altKey && !event.ctrlKey && !event.metaKey && /^[1-9]$/.test(event.key)) {
-        const targetApp = hubApps[Number(event.key) - 1];
+        const pageHubs = hubApps.filter((a) => a.kind !== "tool");
+        const targetApp = pageHubs[Number(event.key) - 1];
         if (targetApp) {
           event.preventDefault();
           onOpenApp(targetApp.id);
+        }
+        return;
+      }
+
+      if (
+        runtime.kind === "web" &&
+        (event.ctrlKey || event.metaKey) &&
+        event.altKey &&
+        !event.shiftKey &&
+        event.key.length === 1
+      ) {
+        const pressedCombo = `Ctrl+Alt+${event.key.toUpperCase()}`;
+        const matchedTool = hubApps.find(
+          (a) => a.kind === "tool" && a.globalShortcut === pressedCombo
+        );
+        if (matchedTool) {
+          event.preventDefault();
+          onOpenApp(matchedTool.id);
         }
       }
     }

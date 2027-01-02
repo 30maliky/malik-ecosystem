@@ -51,6 +51,8 @@ export function DateInput({
     year: selected?.y ?? now.getFullYear(),
     month: selected?.m ?? now.getMonth()
   });
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   useEffect(() => {
     if (!open) {
@@ -73,7 +75,7 @@ export function DateInput({
     };
 
     updatePos();
-    const current = parseIsoDate(value);
+    const current = parseIsoDate(valueRef.current);
     const base = new Date();
     setView({ year: current?.y ?? base.getFullYear(), month: current?.m ?? base.getMonth() });
 
@@ -99,7 +101,7 @@ export function DateInput({
         const popEl = popRef.current;
         if (!popEl) return;
         const days = Array.from(
-          popEl.querySelectorAll<HTMLButtonElement>(".ui-date-cell:not(:disabled)")
+          popEl.querySelectorAll<HTMLButtonElement>(".ui-cal-day:not(:disabled)")
         );
         if (days.length === 0) return;
         event.preventDefault();

@@ -199,10 +199,6 @@ const WORD_OBJECT_SCHEMA = {
       description: "Tahranca günlük konuşma okunuşu; kitap diliyle aynıysa boş bırak"
     },
     tr: { type: "STRING", description: "Net ve doğal Türkçe karşılık" },
-    category: {
-      type: "STRING",
-      description: "Kısa tek kelimelik Türkçe kategori (örn: Günlük, Yiyecek, Fiil, Selamlaşma, Duygu, Seyahat, Zaman, Aile)"
-    },
     pos: { type: "STRING", description: "Sözcük türü: İsim, Fiil, Sıfat, Zarf, İfade, Bağlaç" },
     level: { type: "STRING", enum: ["A1", "A2", "B1", "B2"] },
     note: {
@@ -221,7 +217,7 @@ const WORD_OBJECT_SCHEMA = {
       required: ["fa", "translit", "tr"]
     }
   },
-  required: ["fa", "translit", "tr", "category", "pos", "level", "note", "example"]
+  required: ["fa", "translit", "tr", "pos", "level", "note", "example"]
 };
 
 const SYSTEM_FARSCA_EXPERT = [

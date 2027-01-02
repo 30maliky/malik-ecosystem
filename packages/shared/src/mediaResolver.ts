@@ -40,7 +40,10 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/\\u0026/g, "&")
+    .replace(/&#0*39;|&#x0*27;|&apos;/gi, "'")
+    .replace(/\\u0026/gi, "&")
+    .replace(/\\u003d/gi, "=")
+    .replace(/\\u0025/gi, "%")
     .replace(/\\\//g, "/");
 }
 
@@ -50,7 +53,8 @@ function sanitizeTitle(raw: string | undefined, fallback: string): string {
     .replace(/[\\/:*?"<>|\r\n]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned ? cleaned.slice(0, 80) : fallback;
+  const sliced = Array.from(cleaned).slice(0, 80).join("").replace(/[\s.]+$/g, "");
+  return sliced || fallback;
 }
 
 function isHttpUrl(value: unknown): value is string {
@@ -74,15 +78,16 @@ function dedupeUrls(urls: Array<string | undefined | null>): string[] {
 function extractMetaTag(html: string, key: string): string | null {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re1 = new RegExp(
-    `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["']`,
+    `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=(?:"([^"]*)"|'([^']*)')`,
     "i"
   );
   const re2 = new RegExp(
-    `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["']`,
+    `<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]+(?:property|name)=["']${escaped}["']`,
     "i"
   );
   const match = html.match(re1) || html.match(re2);
-  return match?.[1] ? decodeHtmlEntities(match[1].trim()) : null;
+  const raw = match?.[1] ?? match?.[2];
+  return raw ? decodeHtmlEntities(raw.trim()) : null;
 }
 
 /**
@@ -631,7 +636,9 @@ export async function resolveSocialMedia(
 
   // 2. Instagram (3-tier cascade)
   if (host === "instagram.com" || host === "m.instagram.com") {
-    const m = parsed.pathname.replace(/\/+$/, "").match(/^\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)$/i);
+    const m = parsed.pathname
+      .replace(/\/+$/, "")
+      .match(/^\/(?:(?:[^/]+\/)?(?:p|reel|reels|tv))\/([A-Za-z0-9_-]+)$/i);
     if (m?.[1]) {
       return resolveInstagram(m[1], parsed.toString(), httpFetch);
     }

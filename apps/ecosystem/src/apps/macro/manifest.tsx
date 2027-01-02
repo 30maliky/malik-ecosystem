@@ -3,9 +3,8 @@ import { MousePointerClick } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { useMacroStore } from "./store";
 
-const MacroModal = lazy(() =>
-  import("./MacroModal").then((m) => ({ default: m.MacroModal }))
-);
+const loadMacroModal = () => import("./MacroModal");
+const MacroModal = lazy(async () => ({ default: (await loadMacroModal()).MacroModal }));
 
 const macroToolApp: EcosystemAppDefinition = {
   id: "macro",
@@ -15,10 +14,14 @@ const macroToolApp: EcosystemAppDefinition = {
   description: "Sol ve sağ tık için ayrı ayrı veya birlikte çalışabilen, özelleştirilebilir tuş ve CPS destekli arka plan makrosu",
   order: 3,
   desktopOnly: true,
+  globalShortcut: "Ctrl+Alt+Z",
   icon: <MousePointerClick size={17} strokeWidth={1.7} />,
   defaultRoute: "modal",
   navSections: [],
   renderPage: () => null,
+  preloadPages: () => {
+    void loadMacroModal();
+  },
   renderModal: (props) => (
     <Suspense fallback={null}>
       <MacroModal {...props} />

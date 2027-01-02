@@ -1,27 +1,54 @@
-import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import type { ThemeMode } from "@malik/shared";
+import { applyThemeCssVars, themes, type ThemeMode } from "@malik/shared";
 import { ecosystemServices } from "../core/services";
+
+interface ViewTransitionHandle {
+  ready: Promise<void>;
+  finished: Promise<void>;
+  skipTransition?: () => void;
+}
 
 export function getInitialTheme(): ThemeMode {
   if (window.malikDesktop?.initialTheme === "light") return "light";
   return "dark";
 }
 
+function syncThemeDom(nextTheme: ThemeMode): void {
+  const root = document.documentElement;
+  root.dataset.theme = nextTheme;
+  applyThemeCssVars(nextTheme, root);
+
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.content = themes[nextTheme].canvas;
+  }
+}
+
 /**
- * Tema durumunu, DOM `data-theme` / `theme-color` senkronizasyonunu ve
- * View Transition dairesel tema geçiş animasyonunu yönetir.
+ * Tek kaynaklı (`@malik/shared`) tema denetleyicisi:
+ * DOM `data-theme` + CSS token'ları + `theme-color` + Electron nativeTheme
+ * senkronizasyonunu ve yarış-koşulsuz (race-free) çift yönlü View Transition geçişini yönetir.
  */
 export function useThemeController() {
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const themeRef = useRef<ThemeMode>(theme);
+  const activeTransitionRef = useRef<ViewTransitionHandle | null>(null);
+  const isTransitioningRef = useRef(false);
+  const transitionSeqRef = useRef(0);
+
+  const setTheme = useCallback((next: ThemeMode) => {
+    themeRef.current = next;
+    setThemeState(next);
+  }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.content = theme === "dark" ? "#141413" : "#F7F7F5";
+    themeRef.current = theme;
+    syncThemeDom(theme);
+    // Do not call nativeTheme/setBackgroundColor mid-ViewTransition — it invalidates Chromium's GPU snapshot!
+    if (!isTransitioningRef.current) {
+      void window.malikDesktop?.window?.setThemeOverlay(theme);
     }
-    void window.malikDesktop?.window?.setThemeOverlay(theme);
   }, [theme]);
 
   const persistTheme = useCallback((nextTheme: ThemeMode) => {
@@ -29,54 +56,66 @@ export function useThemeController() {
   }, []);
 
   const triggerThemeToggle = useCallback(
-    (originEl?: HTMLElement | null) => {
-      const nextTheme: ThemeMode = theme === "light" ? "dark" : "light";
+    (_originEl?: HTMLElement | null) => {
+      const nextTheme: ThemeMode = themeRef.current === "light" ? "dark" : "light";
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const doc = document as Document & {
-        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+        startViewTransition?: (cb: () => void) => ViewTransitionHandle;
       };
 
+      themeRef.current = nextTheme;
       persistTheme(nextTheme);
 
       if (!doc.startViewTransition || reducedMotion) {
-        setTheme(nextTheme);
+        syncThemeDom(nextTheme);
+        setThemeState(nextTheme);
+        void window.malikDesktop?.window?.setThemeOverlay(nextTheme);
         return;
       }
 
-      const anchor =
-        originEl ?? (document.querySelector(".theme-toggle-btn") as HTMLElement | null);
-      const rect = anchor?.getBoundingClientRect();
-      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 32;
-      const y = rect ? rect.top + rect.height / 2 : 32;
-      const maxRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      );
+      // Cancel any in-flight transition cleanly so rapid spam-clicks never race or glitch
+      if (activeTransitionRef.current) {
+        try {
+          activeTransitionRef.current.skipTransition?.();
+        } catch {
+          // ignore already-finished transition
+        }
+        activeTransitionRef.current = null;
+      }
 
-      const transition = doc.startViewTransition(() => {
-        flushSync(() => {
-          document.documentElement.dataset.theme = nextTheme;
-          setTheme(nextTheme);
+      const seq = ++transitionSeqRef.current;
+      isTransitioningRef.current = true;
+
+      let transition: ViewTransitionHandle;
+      try {
+        transition = doc.startViewTransition(() => {
+          flushSync(() => {
+            syncThemeDom(nextTheme);
+            setThemeState(nextTheme);
+          });
         });
-      });
+      } catch {
+        isTransitioningRef.current = false;
+        syncThemeDom(nextTheme);
+        setThemeState(nextTheme);
+        void window.malikDesktop?.window?.setThemeOverlay(nextTheme);
+        return;
+      }
 
-      void transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`
-            ]
-          },
-          {
-            duration: 520,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            pseudoElement: "::view-transition-new(root)"
+      activeTransitionRef.current = transition;
+      void transition.ready.catch(() => undefined);
+
+      void transition.finished
+        .catch(() => undefined)
+        .finally(() => {
+          if (transitionSeqRef.current === seq) {
+            isTransitioningRef.current = false;
+            activeTransitionRef.current = null;
+            void window.malikDesktop?.window?.setThemeOverlay(nextTheme);
           }
-        );
-      });
+        });
     },
-    [theme, persistTheme]
+    [persistTheme]
   );
 
   const handleToggleTheme = useCallback(

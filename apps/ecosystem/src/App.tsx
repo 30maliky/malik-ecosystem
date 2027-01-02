@@ -6,9 +6,10 @@ import { HubView } from "./components/hub/HubView";
 import { AppHost } from "./components/layout/AppHost";
 import { DesktopTitlebar } from "./components/layout/DesktopTitlebar";
 import { ShortcutsModal } from "./components/layout/SystemModals";
-import { initCloudSync, useCloudSyncGate } from "./core/cloudSync";
+import { cloudSync, initCloudSync, useCloudSyncGate } from "./core/cloudSync";
 import { subscribeCloudHubContent } from "./core/contentSync";
 import { downloaderActions, startDownloaderCloudSync } from "./apps/downloader/store";
+import { bootMemoryRuntime } from "./apps/memory/store";
 import {
   consumeNativeSharedUrl,
   subscribeNativeSharedUrl,
@@ -100,12 +101,24 @@ function EcosystemAppInner() {
     }
   }, [location.appId, activeApp]);
 
-  const activeToolApp = useMemo(() => {
-    const found = getAppById(activeToolId);
-    return found && found.kind === "tool" && !isAppDisabledOnRuntime(found, runtime)
-      ? found
-      : undefined;
-  }, [activeToolId, runtime]);
+  const enabledToolApps = useMemo(
+    () =>
+      apps.filter(
+        (app) => app.kind === "tool" && Boolean(app.renderModal) && !isAppDisabledOnRuntime(app, runtime)
+      ),
+    [apps, runtime]
+  );
+
+  // Preload lazy tool modal chunks on idle so opening any tool card is instant (0ms delay)
+  useEffect(() => {
+    if (!isAuthenticated || isOtaDownloading) return undefined;
+    const timer = window.setTimeout(() => {
+      for (const tool of enabledToolApps) {
+        tool.preloadPages?.();
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, isOtaDownloading, enabledToolApps]);
 
   useEffect(() => {
     lastAppIdRef.current = location.appId;
@@ -189,7 +202,7 @@ function EcosystemAppInner() {
 
     window.addEventListener("malik:cloud-pref-updated", handleCloudPrefUpdated);
     return () => window.removeEventListener("malik:cloud-pref-updated", handleCloudPrefUpdated);
-  }, [apps, runtime, setTheme]);
+  }, [apps, setTheme]);
 
   const handleSidebarOpenChange = useCallback((next: boolean) => {
     setSidebarOpen(next);
@@ -289,6 +302,36 @@ function EcosystemAppInner() {
     if (!cloud.userUid) return undefined;
     return startDownloaderCloudSync(cloud.userUid, runtime.kind === "desktop");
   }, [cloud.userUid, runtime.kind]);
+
+  // Background cloud clipboard & quick notes runtime + in-app global tool shortcut routing
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const stopMemory = bootMemoryRuntime();
+    const unsubQuickOpen = window.malikDesktop?.clipboard?.onQuickOpen?.(({ toolId }) => {
+      const resolvedTool = toolId ?? "memory";
+      setCommandOpen(false);
+      setShortcutsModalOpen(false);
+      setActiveToolId((prev) => (prev === resolvedTool ? null : resolvedTool));
+    });
+    // Mirror any SQLite write from the standalone quick-tool mini-window into Firestore & live stores
+    const unsubExternalWrite = window.malikDesktop?.storage?.onExternalWrite?.(
+      ({ appId, key }) => {
+        void window.malikDesktop?.storage?.read(appId, key).then((val) => {
+          if (val !== null && val !== undefined) {
+            cloudSync.notifyLocalAppDataWrite(appId, key, val);
+          }
+          window.dispatchEvent(
+            new CustomEvent("malik:cloud-data-updated", { detail: { appId, key } })
+          );
+        });
+      }
+    );
+    return () => {
+      stopMemory();
+      unsubQuickOpen?.();
+      unsubExternalWrite?.();
+    };
+  }, [isAuthenticated]);
 
   // Android Share Target & weekly silent yt-dlp self-update
   useEffect(() => {
@@ -462,25 +505,29 @@ function EcosystemAppInner() {
               onClose={() => setShortcutsModalOpen(false)}
             />
 
-            {activeToolApp?.renderModal?.({
-              open: true,
-              onClose: () => setActiveToolId(null),
-              openApp: (appId, routeId) => {
-                setActiveToolId(null);
-                openApp(appId, routeId);
-              },
-              ctx: {
-                appId: activeToolApp.id,
-                routeId: activeToolApp.defaultRoute,
-                navigate: () => undefined,
-                goToHub: () => {
-                  setActiveToolId(null);
-                  openHub();
-                },
-                runtime,
-                services: ecosystemServices
-              }
-            })}
+            {enabledToolApps.map((toolApp) => (
+              <div key={toolApp.id}>
+                {toolApp.renderModal?.({
+                  open: activeToolId === toolApp.id,
+                  onClose: () => setActiveToolId((prev) => (prev === toolApp.id ? null : prev)),
+                  openApp: (appId, routeId) => {
+                    setActiveToolId(null);
+                    openApp(appId, routeId);
+                  },
+                  ctx: {
+                    appId: toolApp.id,
+                    routeId: toolApp.defaultRoute,
+                    navigate: () => undefined,
+                    goToHub: () => {
+                      setActiveToolId(null);
+                      openHub();
+                    },
+                    runtime,
+                    services: ecosystemServices
+                  }
+                })}
+              </div>
+            ))}
           </>
         )}
 

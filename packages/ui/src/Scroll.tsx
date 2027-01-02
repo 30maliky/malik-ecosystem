@@ -214,9 +214,9 @@ function BoxScroll({
     }
     const trackHeight = Math.max(0, clientHeight - 12);
     const ratio = clientHeight / scrollHeight;
-    const nextHeight = Math.max(28, Math.round(trackHeight * ratio));
+    const nextHeight = Math.min(trackHeight, Math.max(28, Math.round(trackHeight * ratio)));
     const maxScroll = scrollHeight - clientHeight;
-    const maxTop = trackHeight - nextHeight;
+    const maxTop = Math.max(0, trackHeight - nextHeight);
     const nextTop = maxScroll > 0 ? (el.scrollTop / maxScroll) * maxTop : 0;
     setThumbHeight(nextHeight);
     setThumbTop(nextTop);

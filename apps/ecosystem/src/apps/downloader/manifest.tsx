@@ -3,9 +3,10 @@ import { CloudDownload } from "lucide-react";
 import type { EcosystemAppDefinition } from "../../core/types";
 import { useDownloaderStore } from "./store";
 
-const DownloaderModal = lazy(() =>
-  import("./DownloaderModal").then((m) => ({ default: m.DownloaderModal }))
-);
+const loadDownloaderModal = () => import("./DownloaderModal");
+const DownloaderModal = lazy(async () => ({
+  default: (await loadDownloaderModal()).DownloaderModal
+}));
 
 const downloaderToolApp: EcosystemAppDefinition = {
   id: "downloader",
@@ -14,10 +15,14 @@ const downloaderToolApp: EcosystemAppDefinition = {
   subtitle: "Medya & Dosya",
   description: "Video, ses, resim veya dosyaları en iyi kalitede doğrudan cihazına indirir",
   order: 4,
+  globalShortcut: "Ctrl+Alt+X",
   icon: <CloudDownload size={17} strokeWidth={1.7} />,
   defaultRoute: "modal",
   navSections: [],
   renderPage: () => null,
+  preloadPages: () => {
+    void loadDownloaderModal();
+  },
   renderModal: (props) => (
     <Suspense fallback={null}>
       <DownloaderModal {...props} />

@@ -225,10 +225,6 @@ export function Sidebar({
                 >
                   <X size={12} strokeWidth={1.9} aria-hidden="true" />
                 </button>
-              ) : !isMobileUi ? (
-                <kbd className="kbd-hint sidebar-search-kbd">
-                  {formatShortcutLabel(shortcuts.focusSearch)}
-                </kbd>
               ) : undefined
             }
           />

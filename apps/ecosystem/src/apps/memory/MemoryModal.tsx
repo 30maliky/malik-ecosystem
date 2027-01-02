@@ -1,0 +1,960 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  AlignLeft,
+  BookmarkPlus,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clipboard,
+  ClipboardPaste,
+  Code2,
+  Copy,
+  Link2,
+  Pin,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X
+} from "lucide-react";
+import { Scroll, Tooltip, useBodyScrollLock, useToast } from "@malik/ui";
+import type { ToolModalProps } from "../../core/types";
+import { getClientRuntime } from "../../lib/runtime";
+import {
+  classifyClip,
+  memoryActions,
+  useMemoryStore,
+  type ClipboardItem,
+  type ClipKind,
+  type NoteTaskItem
+} from "./store";
+import "./memory.css";
+
+type SheetTab = "clips" | "notes";
+type SheetPhase = "closed" | "entering" | "idle" | "closing";
+
+const ENTER_MS = 190;
+const EXIT_MS = 160;
+
+function formatRelativeTime(ts: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 45) return "Az önce";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} dk`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} sa`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "Dün";
+  if (diffDay < 7) return `${diffDay} gün`;
+  return new Date(ts).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+}
+
+function formatFullTime(ts: number): string {
+  return new Date(ts).toLocaleString("tr-TR", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function getNoteHeadline(text: string): string {
+  const firstLine = text.split(/\r?\n/).find((line) => line.trim().length > 0) ?? text;
+  return firstLine.trim();
+}
+
+function ClipKindIcon({ kind }: { kind: ClipKind }) {
+  if (kind === "link") return <Link2 size={13} strokeWidth={1.85} aria-hidden="true" />;
+  if (kind === "code") return <Code2 size={13} strokeWidth={1.85} aria-hidden="true" />;
+  return <AlignLeft size={13} strokeWidth={1.85} aria-hidden="true" />;
+}
+
+export interface MemoryModalProps extends Partial<ToolModalProps> {
+  open: boolean;
+  onClose: () => void;
+  /** Standalone frameless mini-window mode (opened via global Ctrl+Alt+V). */
+  standalone?: boolean;
+  /** Incremented each time the standalone window is shown so search input refocuses cleanly. */
+  focusTick?: number;
+  /** Called right after the exit animation finishes so Electron can hide the native window cleanly. */
+  onExitComplete?: () => void;
+}
+
+export function MemoryModal({
+  open,
+  onClose,
+  standalone = false,
+  focusTick = 0,
+  onExitComplete
+}: MemoryModalProps) {
+  const runtime = getClientRuntime();
+  const { toast } = useToast();
+  const { vault, watchingDesktop, shortcutLabel } = useMemoryStore();
+
+  const [phase, setPhase] = useState<SheetPhase>(open ? "entering" : "closed");
+  const [tab, setTab] = useState<SheetTab>("clips");
+  const [search, setSearch] = useState("");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Notes split-pane state
+  const [noteInput, setNoteInput] = useState("");
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [showCompleted, setShowCompleted] = useState(false);
+
+  const paletteRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const noteInputRef = useRef<HTMLInputElement>(null);
+  const noteEditorRef = useRef<HTMLTextAreaElement>(null);
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const wasOpenRef = useRef(open);
+  const prevNoteIdRef = useRef<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onExitCompleteRef = useRef(onExitComplete);
+  onExitCompleteRef.current = onExitComplete;
+
+  useBodyScrollLock(!standalone && phase !== "closed");
+
+  useEffect(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (open) {
+      wasOpenRef.current = true;
+      setPhase("entering");
+      setSelectedIdx(0);
+      timerRef.current = setTimeout(() => setPhase("idle"), ENTER_MS);
+      return;
+    }
+
+    if (!wasOpenRef.current) {
+      setPhase("closed");
+      return;
+    }
+
+    wasOpenRef.current = false;
+    setPhase("closing");
+    timerRef.current = setTimeout(() => {
+      setPhase("closed");
+      onExitCompleteRef.current?.();
+    }, EXIT_MS);
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setSelectedIdx(0);
+    const id = window.setTimeout(() => {
+      if (tab === "clips") searchInputRef.current?.focus();
+      else noteInputRef.current?.focus();
+    }, 36);
+    return () => window.clearTimeout(id);
+  }, [open, tab, focusTick]);
+
+  const filteredClips = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase("tr-TR");
+    const sorted = [...vault.clips].sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+    if (!q) return sorted;
+    return sorted.filter((c) => c.text.toLocaleLowerCase("tr-TR").includes(q));
+  }, [vault.clips, search]);
+
+  const { activeNotes, completedNotes } = useMemo(() => {
+    const active: NoteTaskItem[] = [];
+    const done: NoteTaskItem[] = [];
+    for (const n of vault.notes) {
+      if (n.done) done.push(n);
+      else active.push(n);
+    }
+    active.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+    done.sort((a, b) => b.updatedAt - a.updatedAt);
+    return { activeNotes: active, completedNotes: done };
+  }, [vault.notes]);
+
+  const allOrderedNotes = useMemo(
+    () => [...activeNotes, ...completedNotes],
+    [activeNotes, completedNotes]
+  );
+
+  const selectedNote = useMemo(() => {
+    if (selectedNoteId) {
+      const found = allOrderedNotes.find((n) => n.id === selectedNoteId);
+      if (found) return found;
+    }
+    return activeNotes[0] ?? completedNotes[0] ?? null;
+  }, [selectedNoteId, allOrderedNotes, activeNotes, completedNotes]);
+
+  const selectedNoteIdVal = selectedNote?.id ?? null;
+  const selectedNoteText = selectedNote?.text ?? "";
+
+  // Keep right-pane editor draft synced when switching notes or receiving remote updates
+  useEffect(() => {
+    const switchedNote = prevNoteIdRef.current !== selectedNoteIdVal;
+    prevNoteIdRef.current = selectedNoteIdVal;
+    if (switchedNote) {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      setNoteDraft(selectedNoteText);
+      return;
+    }
+    if (document.activeElement !== noteEditorRef.current) {
+      setNoteDraft(selectedNoteText);
+    }
+  }, [selectedNoteIdVal, selectedNoteText]);
+
+  useEffect(() => {
+    if (selectedIdx >= filteredClips.length) {
+      setSelectedIdx(Math.max(0, filteredClips.length - 1));
+    }
+  }, [filteredClips.length, selectedIdx]);
+
+  const activeClip = filteredClips[selectedIdx] ?? null;
+
+  const flushNoteDraft = useCallback(
+    (id: string | undefined, value: string) => {
+      if (!id) return;
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      const existing = allOrderedNotes.find((n) => n.id === id);
+      if (!existing || existing.text === value.trim()) return;
+      void memoryActions.updateNoteText(id, value);
+    },
+    [allOrderedNotes]
+  );
+
+  const handleNoteDraftChange = useCallback(
+    (value: string) => {
+      setNoteDraft(value);
+      const id = selectedNote?.id;
+      if (!id) return;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
+        if (value.trim()) {
+          void memoryActions.updateNoteText(id, value);
+        }
+      }, 320);
+    },
+    [selectedNote?.id]
+  );
+
+  const dismissSheet = useCallback(() => {
+    if (selectedNote) {
+      flushNoteDraft(selectedNote.id, noteDraft);
+    }
+    onClose();
+  }, [flushNoteDraft, noteDraft, onClose, selectedNote]);
+
+  const handleCopyClip = useCallback(
+    async (item: ClipboardItem, closeAfter = true) => {
+      const ok = await memoryActions.copyClip(item.text);
+      if (!ok) {
+        toast({ title: "Panoya kopyalanamadı", variant: "warning", durationMs: 1800 });
+        return;
+      }
+      setCopiedId(item.id);
+      if (standalone && closeAfter) {
+        dismissSheet();
+        return;
+      }
+      toast({
+        title: "Panoya kopyalandı",
+        description: item.text.length > 64 ? `${item.text.slice(0, 64)}…` : item.text,
+        variant: "success",
+        durationMs: 1500
+      });
+      window.setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1300);
+    },
+    [dismissSheet, standalone, toast]
+  );
+
+  const handleCaptureClipboard = useCallback(async () => {
+    const res = await memoryActions.captureFromSystemClipboard();
+    if (!res.ok) {
+      toast({
+        title: "Pano izni gerekli",
+        description: "Tarayıcı veya sistem pano okumaya izin vermedi.",
+        variant: "warning"
+      });
+      return;
+    }
+    if (res.empty) {
+      toast({ title: "Pano boş", variant: "info", durationMs: 1600 });
+    } else if (res.added) {
+      toast({ title: "Panodan kaydedildi", variant: "success", durationMs: 1600 });
+    } else {
+      toast({ title: "Bu metin zaten en üstte", variant: "info", durationMs: 1500 });
+    }
+  }, [toast]);
+
+  const handleAddNote = useCallback(async () => {
+    if (!noteInput.trim()) return;
+    const ok = await memoryActions.addNote(noteInput);
+    if (ok) {
+      setNoteInput("");
+      setSelectedNoteId(null);
+      noteInputRef.current?.focus();
+    }
+  }, [noteInput]);
+
+  // Keyboard navigation: Esc, Tab (unless typing in multiline editor), ArrowUp/Down + Enter (in clips)
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        dismissSheet();
+        return;
+      }
+
+      const activeTag = (document.activeElement?.tagName || "").toUpperCase();
+      if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (activeTag !== "TEXTAREA") {
+          e.preventDefault();
+          setTab((prev) => (prev === "clips" ? "notes" : "clips"));
+          return;
+        }
+        // Trap Tab inside palette when focused in multiline note editor
+        const box = paletteRef.current;
+        if (box) {
+          const focusables = Array.from(
+            box.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          );
+          if (focusables.length > 0) {
+            const first = focusables[0]!;
+            const last = focusables[focusables.length - 1]!;
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+              return;
+            }
+            if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+              return;
+            }
+          }
+        }
+      }
+
+      if (tab === "clips" && filteredClips.length > 0) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSelectedIdx((prev) => {
+            const next = (prev + 1) % filteredClips.length;
+            rowRefs.current[next]?.scrollIntoView({ block: "nearest" });
+            return next;
+          });
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSelectedIdx((prev) => {
+            const next = (prev - 1 + filteredClips.length) % filteredClips.length;
+            rowRefs.current[next]?.scrollIntoView({ block: "nearest" });
+            return next;
+          });
+        } else if (e.key === "Enter" && !e.shiftKey) {
+          const item = filteredClips[selectedIdx];
+          if (item) {
+            e.preventDefault();
+            void handleCopyClip(item, true);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, tab, filteredClips, selectedIdx, dismissSheet, handleCopyClip]);
+
+  if (phase === "closed") return null;
+
+  const animClass =
+    phase === "entering" ? " is-entering" : phase === "closing" ? " is-closing" : "";
+  const unpinnedCount = vault.clips.filter((c) => !c.pinned).length;
+  const activeClipKind = activeClip ? classifyClip(activeClip.text) : "text";
+  const activeLineCount = activeClip ? activeClip.text.split(/\r?\n/).length : 0;
+
+  const sheetContent = (
+    <div
+      ref={paletteRef}
+      className={`mem-palette${standalone ? " is-standalone" : ""}${animClass}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hafıza — Pano ve Aklımdakiler"
+    >
+      {/* Top Bar */}
+      <header className="mem-head">
+        <div className="mem-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "clips"}
+            className={`mem-tab${tab === "clips" ? " is-active" : ""}`}
+            onClick={() => setTab("clips")}
+          >
+            <Clipboard size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>Kalıcı Pano</span>
+            <span className="mem-tab-count">{vault.clips.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "notes"}
+            className={`mem-tab${tab === "notes" ? " is-active" : ""}`}
+            onClick={() => setTab("notes")}
+          >
+            <BookmarkPlus size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>Aklımdakiler</span>
+            <span className="mem-tab-count">{activeNotes.length}</span>
+          </button>
+        </div>
+
+        <div className="mem-head-right">
+          {runtime.kind === "desktop" ? (
+            <Tooltip
+              content={
+                watchingDesktop
+                  ? "Arka plan pano takibi açık · Duraklatmak için tıkla"
+                  : "Pano takibi duraklatıldı · Açmak için tıkla"
+              }
+              placement="bottom"
+            >
+              <button
+                type="button"
+                className={`mem-watch-pill${watchingDesktop ? " is-live" : ""}`}
+                onClick={() => void memoryActions.setWatchingDesktop(!watchingDesktop)}
+              >
+                <span className="mem-watch-dot" aria-hidden="true" />
+                <span>{watchingDesktop ? "İzleniyor" : "Duraklatıldı"}</span>
+              </button>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              className="mem-capture-btn"
+              onClick={() => void handleCaptureClipboard()}
+            >
+              <ClipboardPaste size={13} strokeWidth={1.9} aria-hidden="true" />
+              <span>Panodan Al</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="mem-close"
+            onClick={dismissSheet}
+            aria-label="Hafıza penceresini kapat"
+          >
+            <X size={14} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      {/* TAB 1: SPLIT-PANE CLOUD CLIPBOARD */}
+      {tab === "clips" ? (
+        <>
+          <div className="mem-input-bar">
+            <Search size={15} strokeWidth={1.85} className="mem-input-ico" aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="mem-input"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSelectedIdx(0);
+              }}
+              placeholder="Panoda ara..."
+              aria-label="Panoda ara"
+            />
+            {search && (
+              <button
+                type="button"
+                className="mem-input-clear"
+                onClick={() => setSearch("")}
+                aria-label="Aramayı temizle"
+              >
+                <X size={12} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+            {runtime.kind === "desktop" && (
+              <Tooltip content="Mevcut panoyu şimdi yakala" placement="bottom">
+                <button
+                  type="button"
+                  className="mem-input-action"
+                  onClick={() => void handleCaptureClipboard()}
+                  aria-label="Mevcut panoyu yakala"
+                >
+                  <ClipboardPaste size={13} strokeWidth={1.85} aria-hidden="true" />
+                </button>
+              </Tooltip>
+            )}
+            <kbd className="mem-esc-kbd">ESC</kbd>
+          </div>
+
+          {filteredClips.length === 0 ? (
+            <div className="mem-empty">
+              <div className="mem-empty-ico" aria-hidden="true">
+                <Clipboard size={20} strokeWidth={1.6} />
+              </div>
+              <strong>{search ? "Eşleşen pano kaydı yok" : "Kalıcı pano henüz boş"}</strong>
+              <p>
+                {search
+                  ? "Farklı bir kelimeyle arayabilirsin."
+                  : runtime.kind === "desktop"
+                    ? "Windows'ta kopyaladığın her metin otomatik buraya düşer ve telefonunla eşitlenir."
+                    : "Üstteki \"Panodan Al\" ile kopyaladığın metni buluta kaydet — PC'de anında görünür."}
+              </p>
+            </div>
+          ) : (
+            <div className="mem-split">
+              <Scroll className="mem-split-list" fadeEdges>
+                <div className="mem-list-pad" role="listbox" aria-label="Pano geçmişi">
+                  {filteredClips.map((item, idx) => {
+                    const kind = classifyClip(item.text);
+                    const isSelected = idx === selectedIdx;
+                    const singleLine = item.text.trim().replace(/\s+/g, " ");
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          rowRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`mem-list-item${item.pinned ? " is-pinned" : ""}${isSelected ? " is-selected" : ""}`}
+                        onMouseEnter={() => setSelectedIdx(idx)}
+                        onClick={() => {
+                          if (runtime.kind === "mobile") {
+                            void handleCopyClip(item, false);
+                          } else if (isSelected) {
+                            void handleCopyClip(item, true);
+                          } else {
+                            setSelectedIdx(idx);
+                          }
+                        }}
+                        onDoubleClick={() => void handleCopyClip(item, true)}
+                      >
+                        <span className={`mem-item-ico is-${kind}`}>
+                          <ClipKindIcon kind={kind} />
+                        </span>
+                        <span className="mem-item-title">{singleLine}</span>
+                        <span className="mem-item-end">
+                          {item.pinned && (
+                            <Pin size={11} strokeWidth={2.1} className="mem-pin-mark" aria-hidden="true" />
+                          )}
+                          <span className="mem-item-time">{formatRelativeTime(item.updatedAt)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Scroll>
+
+              {activeClip && (
+                <aside className="mem-preview" aria-label="Seçili pano önizlemesi">
+                  <Scroll className="mem-preview-scroll" fadeEdges>
+                    <div className={`mem-preview-text is-${activeClipKind}`}>
+                      {activeClip.text}
+                    </div>
+                  </Scroll>
+
+                  <div className="mem-preview-meta">
+                    <div className="mem-meta-pair">
+                      <span>Kaynak</span>
+                      <strong>
+                        {activeClip.source === "mobile"
+                          ? "Mobil"
+                          : activeClip.source === "web"
+                            ? "Web"
+                            : "Masaüstü"}
+                      </strong>
+                    </div>
+                    <div className="mem-meta-pair">
+                      <span>Tarih</span>
+                      <strong className="is-mono">{formatFullTime(activeClip.updatedAt)}</strong>
+                    </div>
+                    <div className="mem-meta-pair">
+                      <span>Boyut</span>
+                      <strong className="is-mono">
+                        {activeClip.text.length} krk
+                        {activeLineCount > 1 ? ` · ${activeLineCount} satır` : ""}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="mem-preview-actions">
+                    <button
+                      type="button"
+                      className="mem-act-primary"
+                      onClick={() => void handleCopyClip(activeClip, true)}
+                    >
+                      {copiedId === activeClip.id ? (
+                        <Check size={13} strokeWidth={2.3} aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} strokeWidth={2} aria-hidden="true" />
+                      )}
+                      <span>{copiedId === activeClip.id ? "Kopyalandı" : "Kopyala"}</span>
+                    </button>
+
+                    <Tooltip
+                      content={activeClip.pinned ? "Sabitlemeyi kaldır" : "Sabitle"}
+                      placement="top"
+                    >
+                      <button
+                        type="button"
+                        className={`mem-act-icon${activeClip.pinned ? " is-active" : ""}`}
+                        aria-label={activeClip.pinned ? "Sabitlemeyi kaldır" : "Sabitle"}
+                        onClick={() => void memoryActions.togglePinClip(activeClip.id)}
+                      >
+                        <Pin size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+
+                    <Tooltip content="Aklımdakilere aktar" placement="top">
+                      <button
+                        type="button"
+                        className="mem-act-icon"
+                        aria-label="Aklımdakilere aktar"
+                        onClick={() => {
+                          void memoryActions.promoteClipToNote(activeClip.id).then((ok) => {
+                            if (ok) {
+                              toast({
+                                title: "Aklımdakilere eklendi",
+                                variant: "success",
+                                durationMs: 1500
+                              });
+                            }
+                          });
+                        }}
+                      >
+                        <BookmarkPlus size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+
+                    <Tooltip content="Sil" placement="top">
+                      <button
+                        type="button"
+                        className="mem-act-icon is-danger"
+                        aria-label="Sil"
+                        onClick={() => void memoryActions.removeClip(activeClip.id)}
+                      >
+                        <Trash2 size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+                  </div>
+                </aside>
+              )}
+            </div>
+          )}
+
+          <footer className="mem-foot">
+            <div className="mem-foot-hints">
+              {runtime.kind === "desktop" ? (
+                <>
+                  <span>
+                    <kbd>↑↓</kbd> seç
+                  </span>
+                  <span>
+                    <kbd>Enter</kbd> kopyala
+                  </span>
+                  <span>
+                    <kbd>Tab</kbd> sekme
+                  </span>
+                  {shortcutLabel && (
+                    <span>
+                      <kbd>{shortcutLabel}</kbd> hızlı aç
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span>Dokunarak kopyala · Bulut senkron</span>
+              )}
+            </div>
+            {unpinnedCount > 0 && (
+              <button
+                type="button"
+                className="mem-foot-clear"
+                onClick={() => void memoryActions.clearUnpinnedClips()}
+              >
+                Sabitsizleri temizle
+              </button>
+            )}
+          </footer>
+        </>
+      ) : (
+        /* TAB 2: SPLIT-PANE QUICK NOTES & TASKS (AKLIMDAKİLER) */
+        <>
+          <form
+            className="mem-input-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAddNote();
+            }}
+          >
+            <Plus size={15} strokeWidth={2} className="mem-input-ico is-accent" aria-hidden="true" />
+            <input
+              ref={noteInputRef}
+              type="text"
+              className="mem-input"
+              value={noteInput}
+              onChange={(e) => setNoteInput(e.target.value)}
+              placeholder="Aklına geleni yaz, Enter'a bas..."
+              aria-label="Yeni not veya görev ekle"
+            />
+            {noteInput.trim() ? (
+              <button type="submit" className="mem-add-btn">
+                Ekle
+              </button>
+            ) : (
+              <kbd className="mem-esc-kbd">ESC</kbd>
+            )}
+          </form>
+
+          {activeNotes.length === 0 && completedNotes.length === 0 ? (
+            <div className="mem-empty">
+              <div className="mem-empty-ico" aria-hidden="true">
+                <BookmarkPlus size={20} strokeWidth={1.6} />
+              </div>
+              <strong>Unutulacak bir şey yok</strong>
+              <p>
+                Aklına gelen önemli bir fikir, yapılacak iş veya linki yukarıya yaz — PC ve
+                telefonunda anında senkronlanır.
+              </p>
+            </div>
+          ) : (
+            <div className="mem-split">
+              {/* Left: Clean Active + Collapsible Completed Notes */}
+              <Scroll className="mem-split-list" fadeEdges>
+                <div className="mem-list-pad">
+                  {activeNotes.map((note) => {
+                    const isSelected = selectedNote?.id === note.id;
+                    return (
+                      <div
+                        key={note.id}
+                        className={`mem-list-item mem-note-item${note.pinned ? " is-pinned" : ""}${isSelected ? " is-selected" : ""}`}
+                        onClick={() => {
+                          if (selectedNote && selectedNote.id !== note.id) {
+                            flushNoteDraft(selectedNote.id, noteDraft);
+                          }
+                          setSelectedNoteId(note.id);
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="mem-check"
+                          aria-label="Tamamlandı olarak işaretle"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void memoryActions.toggleNoteDone(note.id);
+                          }}
+                        />
+                        <span className="mem-item-title">{getNoteHeadline(note.text)}</span>
+                        <span className="mem-item-end">
+                          {note.pinned && (
+                            <Pin size={11} strokeWidth={2.1} className="mem-pin-mark" aria-hidden="true" />
+                          )}
+                          <span className="mem-item-time">{formatRelativeTime(note.updatedAt)}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+
+                  {completedNotes.length > 0 && (
+                    <div className="mem-done-group">
+                      <div className="mem-done-head">
+                        <button
+                          type="button"
+                          className="mem-done-toggle"
+                          onClick={() => setShowCompleted((prev) => !prev)}
+                        >
+                          {showCompleted ? (
+                            <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                          ) : (
+                            <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                          )}
+                          <span>Tamamlananlar ({completedNotes.length})</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="mem-foot-clear"
+                          onClick={() => void memoryActions.clearCompletedNotes()}
+                        >
+                          Temizle
+                        </button>
+                      </div>
+
+                      {showCompleted &&
+                        completedNotes.map((note) => {
+                          const isSelected = selectedNote?.id === note.id;
+                          return (
+                            <div
+                              key={note.id}
+                              className={`mem-list-item mem-note-item is-done${isSelected ? " is-selected" : ""}`}
+                              onClick={() => {
+                                if (selectedNote && selectedNote.id !== note.id) {
+                                  flushNoteDraft(selectedNote.id, noteDraft);
+                                }
+                                setSelectedNoteId(note.id);
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="mem-check is-checked"
+                                aria-label="Tamamlandı işaretini kaldır"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void memoryActions.toggleNoteDone(note.id);
+                                }}
+                              >
+                                <Check size={11} strokeWidth={2.6} aria-hidden="true" />
+                              </button>
+                              <span className="mem-item-title is-done">
+                                {getNoteHeadline(note.text)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              </Scroll>
+
+              {/* Right: Live Auto-Save Multi-Line Note Editor & Actions */}
+              {selectedNote && (
+                <aside className="mem-preview" aria-label="Seçili not düzenleyici">
+                  <textarea
+                    ref={noteEditorRef}
+                    className={`mem-note-editor${selectedNote.done ? " is-done" : ""}`}
+                    value={noteDraft}
+                    onChange={(e) => handleNoteDraftChange(e.target.value)}
+                    onBlur={() => flushNoteDraft(selectedNote.id, noteDraft)}
+                    placeholder="Not detaylarını buraya yazabilirsin — otomatik kaydedilir..."
+                    aria-label="Not içeriği"
+                  />
+
+                  <div className="mem-preview-meta">
+                    <div className="mem-meta-pair">
+                      <span>Durum</span>
+                      <strong className={selectedNote.done ? "" : "is-accent"}>
+                        {selectedNote.done ? "Tamamlandı" : "Açık"}
+                      </strong>
+                    </div>
+                    <div className="mem-meta-pair">
+                      <span>Güncelleme</span>
+                      <strong className="is-mono">{formatFullTime(selectedNote.updatedAt)}</strong>
+                    </div>
+                  </div>
+
+                  <div className="mem-preview-actions">
+                    <button
+                      type="button"
+                      className={selectedNote.done ? "mem-act-secondary" : "mem-act-primary"}
+                      onClick={() => void memoryActions.toggleNoteDone(selectedNote.id)}
+                    >
+                      {selectedNote.done ? (
+                        <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Check size={13} strokeWidth={2.3} aria-hidden="true" />
+                      )}
+                      <span>{selectedNote.done ? "Tekrar Aç" : "Tamamla"}</span>
+                    </button>
+
+                    <Tooltip content="Kopyala" placement="top">
+                      <button
+                        type="button"
+                        className="mem-act-icon"
+                        aria-label="Kopyala"
+                        onClick={() => {
+                          void memoryActions.copyClip(noteDraft || selectedNote.text).then((ok) => {
+                            if (ok) {
+                              toast({ title: "Kopyalandı", variant: "success", durationMs: 1400 });
+                            }
+                          });
+                        }}
+                      >
+                        <Copy size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+
+                    <Tooltip
+                      content={selectedNote.pinned ? "Sabitlemeyi kaldır" : "Başa sabitle"}
+                      placement="top"
+                    >
+                      <button
+                        type="button"
+                        className={`mem-act-icon${selectedNote.pinned ? " is-active" : ""}`}
+                        aria-label={selectedNote.pinned ? "Sabitlemeyi kaldır" : "Başa sabitle"}
+                        onClick={() => void memoryActions.toggleNotePin(selectedNote.id)}
+                      >
+                        <Pin size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+
+                    <Tooltip content="Sil" placement="top">
+                      <button
+                        type="button"
+                        className="mem-act-icon is-danger"
+                        aria-label="Sil"
+                        onClick={() => void memoryActions.removeNote(selectedNote.id)}
+                      >
+                        <Trash2 size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+                  </div>
+                </aside>
+              )}
+            </div>
+          )}
+
+          <footer className="mem-foot">
+            <div className="mem-foot-hints">
+              <span>Çok satırlı detay ekle · Otomatik bulut kayıt</span>
+            </div>
+            <span className="mem-foot-count">{activeNotes.length} açık</span>
+          </footer>
+        </>
+      )}
+    </div>
+  );
+
+  if (standalone) {
+    return <div className="mem-standalone-host">{sheetContent}</div>;
+  }
+
+  return createPortal(
+    <div
+      className={`mem-backdrop${animClass}`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && phase !== "closing") {
+          dismissSheet();
+        }
+      }}
+    >
+      {sheetContent}
+    </div>,
+    document.body
+  );
+}

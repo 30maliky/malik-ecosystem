@@ -1,24 +1,13 @@
 import { useSyncExternalStore } from "react";
 
-export type ShortcutGroupId = "ecosystem" | "navigation" | "study";
+export type ShortcutGroupId = "ecosystem" | "navigation";
 
 export type ShortcutActionId =
   | "commandPalette"
   | "goHub"
-  | "toggleTheme"
   | "openShortcuts"
-  | "focusSearch"
-  | "sidebarOpen"
-  | "sidebarClose"
-  | "routePrev"
-  | "routeNext"
-  | "studyReveal"
-  | "studyHint"
-  | "studySolution"
-  | "studySpeak"
-  | "studyUndo"
-  | "studyPrev"
-  | "studyNext";
+  | "toggleSidebar"
+  | "toggleTheme";
 
 export type ShortcutMap = Record<ShortcutActionId, string[]>;
 
@@ -36,12 +25,8 @@ export const SHORTCUT_GROUP_LABELS: Record<ShortcutGroupId, { title: string; des
     desc: "Tüm uygulamalar ve ana ekrandan her an tetiklenen genel kısayollar."
   },
   navigation: {
-    title: "Arayüz & Gezinme",
-    desc: "Kenar çubuğu ve aktif uygulama sayfaları arasında hızlı gezinme tuşları."
-  },
-  study: {
-    title: "Çalışma, Pratik & Soru Oturumları",
-    desc: "Farsça Alıştırmaları ve SM-2 kart tekrarı sırasında aktif çalışma tuşları."
+    title: "Arayüz",
+    desc: "Kenar çubuğu ve görünüm kontrolü kısayolları."
   }
 };
 
@@ -62,106 +47,27 @@ export const SHORTCUT_DEFINITIONS: ShortcutMeta[] = [
     defaultKeys: ["Alt", "H"]
   },
   {
-    id: "toggleTheme",
-    group: "ecosystem",
-    label: "Karanlık / Açık Tema",
-    description: "Dairesel geçiş animasyonuyla temayı anında değiştirir.",
-    defaultKeys: ["K"]
-  },
-  {
     id: "openShortcuts",
     group: "ecosystem",
     label: "Klavye Kısayolları Penceresi",
     description: "Tüm aktif klavye kısayollarını gösteren hızlı pencereyi açar/kapatır.",
     defaultKeys: ["Ctrl", "/"]
   },
-  {
-    id: "focusSearch",
-    group: "ecosystem",
-    label: "Menüde Hızlı Arama",
-    description: "Aktif uygulamanın sol menü arama kutusuna odaklanır.",
-    defaultKeys: ["/"]
-  },
 
-  // Navigation
+  // Arayüz
   {
-    id: "sidebarOpen",
+    id: "toggleSidebar",
     group: "navigation",
-    label: "Kenar Çubuğunu Aç",
-    description: "Uygulama içindeyken gizli olan sol kenar çubuğunu açar.",
-    defaultKeys: ["→"]
+    label: "Kenar Çubuğunu Aç / Gizle",
+    description: "Uygulama içindeyken sol kenar çubuğunu açar veya gizler.",
+    defaultKeys: ["Ctrl", "B"]
   },
   {
-    id: "sidebarClose",
+    id: "toggleTheme",
     group: "navigation",
-    label: "Kenar Çubuğunu Gizle",
-    description: "Uygulama içindeyken sol kenar çubuğunu gizler.",
-    defaultKeys: ["←"]
-  },
-  {
-    id: "routePrev",
-    group: "navigation",
-    label: "Önceki Sayfa",
-    description: "Aktif uygulamanın menüsünde bir üst sayfaya geçer.",
-    defaultKeys: ["↑"]
-  },
-  {
-    id: "routeNext",
-    group: "navigation",
-    label: "Sonraki Sayfa",
-    description: "Aktif uygulamanın menüsünde bir alt sayfaya geçer.",
-    defaultKeys: ["↓"]
-  },
-
-  // Study / Practice
-  {
-    id: "studyReveal",
-    group: "study",
-    label: "Kartı / Formülü Göster",
-    description: "SM-2 kart oturumlarında cevabı açar; testlerde sonraki soruya geçer.",
-    defaultKeys: ["Space"]
-  },
-  {
-    id: "studyHint",
-    group: "study",
-    label: "İpucu Göster",
-    description: "Soru Atölyesi ve SRS oturumlarında kademeli ipucu açar.",
-    defaultKeys: ["H"]
-  },
-  {
-    id: "studySolution",
-    group: "study",
-    label: "Çözümü Aç / Yavaş Ses",
-    description: "Farsça alıştırmalarında 0.75x yavaş okur.",
-    defaultKeys: ["S"]
-  },
-  {
-    id: "studySpeak",
-    group: "study",
-    label: "Tekrar Dinle",
-    description: "Farsça oturumlarında aktif kartı veya soruyu tekrar seslendirir.",
-    defaultKeys: ["R"]
-  },
-  {
-    id: "studyUndo",
-    group: "study",
-    label: "Önceki Karta Geri Dön",
-    description: "Farsça SRS oturumunda son değerlendirilen kartı geri alır.",
-    defaultKeys: ["Z"]
-  },
-  {
-    id: "studyPrev",
-    group: "study",
-    label: "Önceki Soru",
-    description: "Aktif soru çözüm oturumunda bir önceki soruya geçer.",
-    defaultKeys: ["←"]
-  },
-  {
-    id: "studyNext",
-    group: "study",
-    label: "Sonraki Soru",
-    description: "Aktif soru çözüm oturumunda bir sonraki soruya geçer.",
-    defaultKeys: ["→"]
+    label: "Karanlık / Açık Tema",
+    description: "Dairesel geçiş animasyonuyla temayı anında değiştirir.",
+    defaultKeys: ["Alt", "T"]
   }
 ];
 
@@ -172,10 +78,20 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = SHORTCUT_DEFINITIONS.reduce((acc, 
 
 export function mergeShortcuts(saved: Partial<ShortcutMap> | null | undefined): ShortcutMap {
   if (!saved || typeof saved !== "object") return { ...DEFAULT_SHORTCUTS };
+  const raw = saved as Record<string, unknown>;
+  const isLegacySnapshot =
+    "sidebarOpen" in raw ||
+    "routePrev" in raw ||
+    "focusSearch" in raw ||
+    "studyPrev" in raw ||
+    "studyHint" in raw;
   const merged = { ...DEFAULT_SHORTCUTS };
   for (const def of SHORTCUT_DEFINITIONS) {
     const val = saved[def.id];
     if (Array.isArray(val) && val.length > 0) {
+      if (isLegacySnapshot && def.id === "toggleTheme" && val.length === 1 && val[0] === "K") {
+        continue;
+      }
       merged[def.id] = val;
     }
   }

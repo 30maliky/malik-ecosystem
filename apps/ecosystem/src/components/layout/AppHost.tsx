@@ -154,7 +154,7 @@ export function AppHost({
     [onNavigateRoute, onSidebarOpenChange, startRouteTransition]
   );
 
-  // Per-app keyboard shortcuts (Sidebar toggle, quick search, route up/down)
+  // Per-app keyboard shortcuts (Sidebar toggle only — arrow keys stay free for normal scrolling)
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
@@ -164,7 +164,7 @@ export function AppHost({
         target instanceof HTMLSelectElement ||
         Boolean(target?.isContentEditable);
 
-      if (isTyping) return;
+      if (isTyping && shortcuts.toggleSidebar.length === 1) return;
       if (
         document.documentElement.dataset.overlayLock === "true" ||
         document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')
@@ -172,58 +172,15 @@ export function AppHost({
         return;
       }
 
-      if (matchesShortcut(event, shortcuts.focusSearch)) {
+      if (matchesShortcut(event, shortcuts.toggleSidebar)) {
         event.preventDefault();
-        toggleSidebar(true);
-        requestAnimationFrame(() => searchInputRef.current?.focus());
-        return;
-      }
-
-      if (event.defaultPrevented) return;
-      if (document.documentElement.dataset.studySession === "true") return;
-
-      if (matchesShortcut(event, shortcuts.sidebarOpen)) {
-        const insideInteractive = Boolean(
-          target?.closest('.ui-select-root, [role="listbox"], [role="slider"], [role="tablist"]')
-        );
-        if (insideInteractive) return;
-        event.preventDefault();
-        toggleSidebar(true);
-        return;
-      }
-
-      if (matchesShortcut(event, shortcuts.sidebarClose)) {
-        const insideInteractive = Boolean(
-          target?.closest('.ui-select-root, [role="listbox"], [role="slider"], [role="tablist"]')
-        );
-        if (insideInteractive) return;
-        event.preventDefault();
-        toggleSidebar(false);
-        return;
-      }
-
-      if (matchesShortcut(event, shortcuts.routePrev) || matchesShortcut(event, shortcuts.routeNext)) {
-        const insideInteractive = Boolean(
-          target?.closest('.ui-select-root, [role="listbox"], [role="slider"]')
-        );
-        if (insideInteractive) return;
-        event.preventDefault();
-        const isPrev = matchesShortcut(event, shortcuts.routePrev);
-        const idx = orderedRoutes.indexOf(activeRoute);
-        const currentIdx = idx === -1 ? 0 : idx;
-        const nextIdx = isPrev
-          ? Math.max(0, currentIdx - 1)
-          : Math.min(orderedRoutes.length - 1, currentIdx + 1);
-        const targetRoute = orderedRoutes[nextIdx];
-        if (targetRoute && targetRoute !== activeRoute) {
-          handleSelectRoute(targetRoute);
-        }
+        toggleSidebar();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [orderedRoutes, activeRoute, shortcuts, handleSelectRoute, toggleSidebar]);
+  }, [shortcuts, toggleSidebar]);
 
   const ctx = useMemo<AppRuntimeContext>(
     () => ({

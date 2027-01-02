@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { app, type BrowserWindow, ipcMain, shell } from "electron";
+import { app, type BrowserWindow, ipcMain, nativeTheme, shell } from "electron";
+import { themes } from "@malik/shared";
+import { broadcastThemeToQuickWindow } from "../clipboard";
 import { getPreference, setPreference } from "../database";
 
 export interface SystemIpcDeps {
@@ -12,9 +14,11 @@ export interface SystemIpcDeps {
 
 export function registerSystemAndWindowIpc(deps: SystemIpcDeps): void {
   ipcMain.handle("window:setThemeOverlay", (_event, theme: "light" | "dark") => {
+    nativeTheme.themeSource = theme;
+    broadcastThemeToQuickWindow(theme);
     const win = deps.getWindow();
     if (!win || win.isDestroyed()) return;
-    win.setBackgroundColor(theme === "dark" ? "#141413" : "#e9e9e6");
+    win.setBackgroundColor(themes[theme].canvas);
   });
 
   ipcMain.handle("window:minimize", () => {

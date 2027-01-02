@@ -251,74 +251,12 @@
   flex-wrap: wrap;
 }
 
-/* ===== Lessons Master-Detail ===== */
+/* ===== Sidebar Nav List ===== */
 .fa-nav-list {
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.fa-lesson-item {
-  width: 100%;
-  text-align: left;
-  padding: 9px 10px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
-}
-
-.fa-lesson-item:hover {
-  background: var(--surface-hover);
-}
-
-.fa-lesson-item.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.fa-lesson-badge {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 5px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text-muted);
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.fa-lesson-item.is-active .fa-lesson-badge {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #111110;
-}
-
-.fa-lesson-item-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.fa-lesson-item-title {
-  font-size: 0.81rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fa-lesson-item-meta {
-  font-size: 0.71rem;
-  color: var(--text-muted);
-  margin-top: 2px;
 }
 
 .fa-mini-letter-btn {
@@ -1159,7 +1097,7 @@
   }
 }
 
-/* ===== Equal-Height Dashboard Grid & Hairline Lesson Progress List ===== */
+/* ===== Memory Rail ===== */
 
 .fa-mem-rail {
   height: 4px;
@@ -1168,52 +1106,6 @@
   border-bottom: 1px solid var(--border);
   overflow: hidden;
   flex-shrink: 0;
-}
-
-.fa-dash-lesson-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.fa-dash-lesson-row {
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  padding: 11px 20px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 84px 40px;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  color: var(--text);
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-}
-
-.fa-dash-lesson-row:last-child {
-  border-bottom: none;
-}
-
-.fa-dash-lesson-row:hover {
-  background: var(--surface-hover);
-}
-
-.fa-dash-lesson-title {
-  font-size: 0.82rem;
-  font-weight: 550;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fa-dash-lesson-pct {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ===== Flagship Alphabet Letter Inspector ===== */

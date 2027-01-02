@@ -377,13 +377,13 @@ svg.lucide {
 .ui-btn-soft:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 15%, var(--surface));
   border-color: color-mix(in srgb, var(--accent) 68%, var(--border));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ui-btn-soft:active:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* 4. Danger (Restrained at Rest, Decisive Solid Commit on Hover) */
